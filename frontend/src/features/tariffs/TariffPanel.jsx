@@ -289,18 +289,15 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
               return (
                 <a
                   key={item.id || item.url || item.title}
-                  href={item.link || item.url}
+                  href={item.url || item.link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`tariff-news-item ${isCountryRelated ? 'tariff-news-item--relevant' : ''}`}
                 >
                   <div className="tariff-news-title">{item.title}</div>
-                  {item.summary && (
-                    <div className="tariff-news-summary">{item.summary.substring(0, 120)}...</div>
-                  )}
                   <div className="tariff-news-meta">
                     <span>{item.source}</span>
-                    <span>{timeAgo(item.publishedAt || item.date)}</span>
+                    <span>{timeAgo(item.date || item.publishedAt)}</span>
                   </div>
                 </a>
               );

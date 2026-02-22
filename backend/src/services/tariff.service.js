@@ -38,6 +38,22 @@ const TARIFF_QUERIES = [
 // Docs: https://www.federalregister.gov/developers/documentation/api/v1
 const FEDERAL_REGISTER_BASE = 'https://www.federalregister.gov/api/v1';
 
+const FR_FIELDS = [
+  'title', 'publication_date', 'html_url', 'abstract',
+  'executive_order_number', 'presidential_document_type',
+  'signing_date', 'document_number', 'type',
+];
+
+/**
+ * Build a Federal Register API URL with proper array param encoding.
+ * The FR API expects `fields[]=title&fields[]=date` — not URLSearchParams encoding.
+ */
+function buildFRUrl(term, perPage = 25) {
+  const fieldsStr = FR_FIELDS.map(f => `fields[]=${f}`).join('&');
+  const termEncoded = encodeURIComponent(term);
+  return `${FEDERAL_REGISTER_BASE}/articles.json?conditions[term]=${termEncoded}&conditions[type][]=PRESDOCU&conditions[publication_date][gte]=2025-01-01&${fieldsStr}&per_page=${perPage}&order=newest`;
+}
+
 /**
  * Known tariff rate overrides.
  * These represent the latest confirmed tariff changes that may differ
@@ -74,47 +90,18 @@ class TariffService {
 
     try {
       // Search for tariff-related presidential documents
+      // Uses buildFRUrl() to avoid URLSearchParams bracket-encoding issues
       const searches = [
-        // Executive orders and proclamations mentioning tariffs
         {
-          url: `${FEDERAL_REGISTER_BASE}/articles.json?` + new URLSearchParams({
-            'conditions[term]': 'tariff OR tariffs OR duties OR import duty',
-            'conditions[type][]': 'PRESDOCU',
-            'conditions[publication_date][gte]': '2025-01-01',
-            'fields[]': ['title', 'publication_date', 'html_url', 'abstract',
-                         'executive_order_number', 'presidential_document_type',
-                         'signing_date', 'document_number', 'type'].join(','),
-            'per_page': '50',
-            'order': 'newest',
-          }).toString().replace(/%2C/g, '&fields[]='),
+          url: buildFRUrl('tariff OR tariffs OR duties OR import duty', 50),
           label: 'Presidential Documents on Tariffs',
         },
-        // Section 122 / Section 232 / Section 301 specific
         {
-          url: `${FEDERAL_REGISTER_BASE}/articles.json?` + new URLSearchParams({
-            'conditions[term]': 'Section 122 OR Section 232 OR Section 301 trade',
-            'conditions[type][]': 'PRESDOCU',
-            'conditions[publication_date][gte]': '2025-01-01',
-            'fields[]': ['title', 'publication_date', 'html_url', 'abstract',
-                         'executive_order_number', 'presidential_document_type',
-                         'signing_date', 'document_number', 'type'].join(','),
-            'per_page': '25',
-            'order': 'newest',
-          }).toString().replace(/%2C/g, '&fields[]='),
+          url: buildFRUrl('Section 122 OR Section 232 OR Section 301 trade', 25),
           label: 'Section 122/232/301 Documents',
         },
-        // IEEPA tariff-related documents (historical context)
         {
-          url: `${FEDERAL_REGISTER_BASE}/articles.json?` + new URLSearchParams({
-            'conditions[term]': 'IEEPA tariff OR reciprocal tariff',
-            'conditions[type][]': 'PRESDOCU',
-            'conditions[publication_date][gte]': '2025-01-01',
-            'fields[]': ['title', 'publication_date', 'html_url', 'abstract',
-                         'executive_order_number', 'presidential_document_type',
-                         'signing_date', 'document_number', 'type'].join(','),
-            'per_page': '25',
-            'order': 'newest',
-          }).toString().replace(/%2C/g, '&fields[]='),
+          url: buildFRUrl('IEEPA tariff OR reciprocal tariff', 25),
           label: 'IEEPA Tariff Documents',
         },
       ];
@@ -267,8 +254,14 @@ class TariffService {
    */
   async getLiveData() {
     const [news, overrides, fedRegister] = await Promise.all([
-      this.getTariffNews(20),
-      this.getRateOverrides(),
+      this.getTariffNews(20).catch(err => {
+        console.error('[Tariff] News fetch failed:', err.message);
+        return { articles: [], fetchedAt: null };
+      }),
+      this.getRateOverrides().catch(err => {
+        console.error('[Tariff] Rate overrides fetch failed:', err.message);
+        return { overrides: {}, lastChecked: null };
+      }),
       this.getFederalRegisterDocs().catch(err => {
         console.error('[Tariff] Federal Register fetch failed:', err.message);
         return { documents: [], total: 0 };
