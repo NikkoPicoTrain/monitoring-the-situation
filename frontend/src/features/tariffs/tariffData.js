@@ -1,693 +1,819 @@
 /**
- * US Tariff Data by Country
+ * US Tariff Data by Country — Post-SCOTUS IEEPA Ruling
  *
- * Tariff rates represent approximate US import tariff percentages.
- * Includes universal/baseline rate and sector-specific tariffs.
- * Data based on 2025 US trade policy including reciprocal tariffs.
+ * Updated February 22, 2026 to reflect the Supreme Court's decision in
+ * Learning Resources, Inc. v. Trump (No. 24-1287, Feb 20, 2026) which
+ * struck down all IEEPA-based tariffs as unlawful.
+ *
+ * Current tariff structure:
+ *   - Section 122 (Trade Act of 1974): 15% global surcharge on all imports
+ *     (effective Feb 24, 2026; expires July 24, 2026 — 150 days)
+ *   - Section 232 (Trade Expansion Act of 1962): Steel & Aluminum 50%,
+ *     Automobiles 25%, Copper/Lumber 25% — remain in full effect
+ *   - Section 301 (Trade Act of 1974): China-specific tariffs 7.5-100%
+ *     by product — remain in full effect
+ *   - Pre-existing MFN/FTA rates continue to apply
+ *
+ * The "universal" rate per country reflects the general import tariff
+ * rate (Section 122 surcharge + any applicable additional duties).
+ * Sector-specific rates reflect Section 232/301 where applicable.
  */
+
+// Legal authorities for tariff categorization
+export const TARIFF_STATUTES = {
+  SEC_122: {
+    id: 'sec-122',
+    name: 'Section 122',
+    fullName: 'Section 122, Trade Act of 1974',
+    description: 'Temporary import surcharge to address balance-of-payments deficits',
+    rate: 15,
+    effectiveDate: '2026-02-24',
+    expirationDate: '2026-07-24',
+    maxDuration: '150 days',
+    maxRate: '15%',
+    notes: 'First-ever invocation of Section 122. Legal challenges pending — critics argue no balance-of-payments deficit exists to justify its use.',
+  },
+  SEC_232: {
+    id: 'sec-232',
+    name: 'Section 232',
+    fullName: 'Section 232, Trade Expansion Act of 1962',
+    description: 'National security tariffs on specific product categories',
+    notes: 'Steel & Aluminum at 50% (UK 25%); Automobiles at 25% (reduced for EU/Japan/SK/UK deals); Copper & Lumber at 25%',
+  },
+  SEC_301: {
+    id: 'sec-301',
+    name: 'Section 301',
+    fullName: 'Section 301, Trade Act of 1974',
+    description: 'Tariffs on unfair foreign trade practices (currently China-specific)',
+    notes: 'Ranges from 7.5% to 100% depending on product. EVs at 100%, semiconductors at 50%, steel/aluminum at 25%. New investigations launched against "most major trading partners" on Feb 20, 2026.',
+  },
+  IEEPA_STRUCK: {
+    id: 'ieepa-struck',
+    name: 'IEEPA (Struck Down)',
+    fullName: 'International Emergency Economic Powers Act',
+    description: 'Previously used for "reciprocal" tariffs — ruled unlawful by SCOTUS on Feb 20, 2026',
+    notes: 'Learning Resources, Inc. v. Trump, 607 U.S. ___ (2026). All IEEPA tariffs invalidated. $160B+ in collected duties may be subject to refund.',
+  },
+};
 
 const TARIFF_DATA = {
   // --- Major Trading Partners ---
 
   China: {
-    universal: 145,
+    universal: 40,
+    statute: 'sec-301 + sec-122',
     goods: {
-      'Steel & Aluminum': 170,
-      Electronics: 145,
-      Agriculture: 145,
-      Automobiles: 170,
-      'Textiles & Apparel': 145,
-      'Solar Panels': 170,
-      Machinery: 145,
-      'Rare Earth Minerals': 145,
-      Pharmaceuticals: 145,
+      'Steel & Aluminum': 50,
+      'Electric Vehicles': 100,
+      'Semiconductors': 50,
+      'Solar Panels': 50,
+      'Batteries & Parts': 25,
+      'Critical Minerals': 25,
+      Electronics: 40,
+      Machinery: 40,
+      'Textiles & Apparel': 40,
+      Pharmaceuticals: 40,
+      Agriculture: 40,
+      Automobiles: 40,
+      'Rare Earth Minerals': 40,
     },
-    notes: 'Reciprocal tariffs; highest US tariff tier',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      'Electric Vehicles': 'Section 301 (100%)',
+      'Semiconductors': 'Section 301 (50%)',
+      'Solar Panels': 'Section 301 (50%)',
+      'Batteries & Parts': 'Section 301 (25%)',
+      'Critical Minerals': 'Section 301 (25%)',
+      Electronics: 'Section 301 (25%) + Section 122 (15%)',
+      Machinery: 'Section 301 (25%) + Section 122 (15%)',
+      'Textiles & Apparel': 'Section 301 (25%) + Section 122 (15%)',
+      Pharmaceuticals: 'Section 301 (25%) + Section 122 (15%)',
+      Agriculture: 'Section 301 (25%) + Section 122 (15%)',
+      Automobiles: 'Section 301 (25%) + Section 122 (15%)',
+      'Rare Earth Minerals': 'Section 301 (25%) + Section 122 (15%)',
+    },
+    notes: 'Section 301 tariffs (7.5-100%) remain in full effect. Section 122 (15%) stacks on top for non-232 goods. Previous IEEPA rate was 145% — now ~40% effective average.',
+    previousIEEPARate: 145,
   },
 
   Canada: {
-    universal: 25,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
       'Steel & Aluminum': 50,
-      Electronics: 25,
-      Agriculture: 25,
       Automobiles: 25,
-      'Textiles & Apparel': 25,
-      'Lumber & Wood': 30,
-      Energy: 10,
-      Dairy: 30,
-      Pharmaceuticals: 25,
+      'Auto Parts': 25,
+      'Lumber & Wood': 25,
+      Copper: 25,
+      Electronics: 15,
+      Agriculture: 15,
+      Energy: 15,
+      Dairy: 15,
+      Pharmaceuticals: 15,
     },
-    notes: 'USMCA partner; energy imports at reduced rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%, USMCA offset on US content)',
+      'Auto Parts': 'Section 232 (25%)',
+      'Lumber & Wood': 'Section 232 (25%)',
+      Copper: 'Section 232 (25%)',
+      Electronics: 'Section 122 (15%)',
+      Agriculture: 'Section 122 (15%)',
+      Energy: 'Section 122 exempt',
+      Dairy: 'Section 122 (15%)',
+      Pharmaceuticals: 'Section 122 exempt',
+    },
+    notes: 'USMCA-qualifying goods exempt from Section 122. Section 232 on steel/aluminum/autos remains. Previous IEEPA rate was 25%.',
+    previousIEEPARate: 25,
   },
 
   Mexico: {
-    universal: 25,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
       'Steel & Aluminum': 50,
-      Electronics: 25,
-      Agriculture: 25,
       Automobiles: 25,
-      'Textiles & Apparel': 25,
-      Energy: 10,
       'Auto Parts': 25,
-      Machinery: 25,
-      Pharmaceuticals: 25,
+      Electronics: 15,
+      Agriculture: 15,
+      Energy: 15,
+      Machinery: 15,
+      Pharmaceuticals: 15,
     },
-    notes: 'USMCA partner; energy imports at reduced rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%, USMCA offset on US content)',
+      'Auto Parts': 'Section 232 (25%)',
+      Electronics: 'Section 122 (15%)',
+      Agriculture: 'Section 122 (15%)',
+      Energy: 'Section 122 exempt',
+      Machinery: 'Section 122 (15%)',
+      Pharmaceuticals: 'Section 122 exempt',
+    },
+    notes: 'USMCA-qualifying goods exempt from Section 122. Section 232 on steel/aluminum/autos remains. Previous IEEPA rate was 25%.',
+    previousIEEPARate: 25,
   },
 
   // --- European Union ---
 
   Germany: {
-    universal: 20,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 45,
-      Electronics: 20,
-      Agriculture: 20,
-      Automobiles: 45,
-      'Textiles & Apparel': 20,
-      Machinery: 20,
-      Chemicals: 20,
-      Pharmaceuticals: 20,
+      'Steel & Aluminum': 50,
+      Automobiles: 15,
+      Electronics: 15,
+      Machinery: 15,
+      Chemicals: 15,
+      Pharmaceuticals: 15,
     },
-    notes: 'EU reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (15% per US-EU deal)',
+    },
+    notes: 'EU trade deal reduced auto tariffs to 15%. Section 122 replaces struck-down IEEPA reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   France: {
-    universal: 20,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 45,
-      Electronics: 20,
-      Agriculture: 20,
-      Automobiles: 45,
-      'Wine & Spirits': 25,
-      'Luxury Goods': 20,
-      Aerospace: 20,
-      Pharmaceuticals: 20,
+      'Steel & Aluminum': 50,
+      Automobiles: 15,
+      'Wine & Spirits': 15,
+      Aerospace: 15,
+      'Luxury Goods': 15,
+      Pharmaceuticals: 15,
     },
-    notes: 'EU reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (15% per US-EU deal)',
+    },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Italy: {
-    universal: 20,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 45,
-      Electronics: 20,
-      Agriculture: 20,
-      Automobiles: 45,
-      'Textiles & Apparel': 20,
-      'Luxury Goods': 20,
-      'Food & Beverage': 20,
-      Machinery: 20,
+      'Steel & Aluminum': 50,
+      Automobiles: 15,
+      'Textiles & Apparel': 15,
+      'Luxury Goods': 15,
+      'Food & Beverage': 15,
+      Machinery: 15,
     },
-    notes: 'EU reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Spain: {
-    universal: 20,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 45,
-      Agriculture: 20,
-      Automobiles: 45,
-      'Textiles & Apparel': 20,
-      'Food & Beverage': 20,
+      'Steel & Aluminum': 50,
+      Automobiles: 15,
+      Agriculture: 15,
+      'Food & Beverage': 15,
     },
-    notes: 'EU reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Netherlands: {
-    universal: 20,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 45,
-      Electronics: 20,
-      Agriculture: 20,
-      Chemicals: 20,
-      Machinery: 20,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      Chemicals: 15,
+      Machinery: 15,
     },
-    notes: 'EU reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Belgium: {
-    universal: 20,
-    goods: {
-      'Steel & Aluminum': 45,
-      Chemicals: 20,
-      Diamonds: 20,
-      Pharmaceuticals: 20,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Chemicals: 15, Diamonds: 15, Pharmaceuticals: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Poland: {
-    universal: 20,
-    goods: {
-      'Steel & Aluminum': 45,
-      Electronics: 20,
-      Agriculture: 20,
-      Automobiles: 45,
-      Machinery: 20,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Automobiles: 15, Electronics: 15, Machinery: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Sweden: {
-    universal: 20,
-    goods: {
-      'Steel & Aluminum': 45,
-      Electronics: 20,
-      Automobiles: 45,
-      Machinery: 20,
-      'Iron & Steel': 45,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Automobiles: 15, Machinery: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Austria: {
-    universal: 20,
-    goods: {
-      'Steel & Aluminum': 45,
-      Machinery: 20,
-      Automobiles: 45,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Automobiles: 15, Machinery: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Ireland: {
-    universal: 20,
-    goods: {
-      Pharmaceuticals: 20,
-      Electronics: 20,
-      'Medical Devices': 20,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Pharmaceuticals: 15, Electronics: 15, 'Medical Devices': 15 },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Portugal: {
-    universal: 20,
-    goods: {
-      'Steel & Aluminum': 45,
-      'Textiles & Apparel': 20,
-      Agriculture: 20,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, 'Textiles & Apparel': 15, Agriculture: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Greece: {
-    universal: 20,
-    goods: {
-      Agriculture: 20,
-      'Food & Beverage': 20,
-      'Steel & Aluminum': 45,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Agriculture: 15, 'Food & Beverage': 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Finland: {
-    universal: 20,
-    goods: {
-      Electronics: 20,
-      'Lumber & Wood': 20,
-      Machinery: 20,
-      'Steel & Aluminum': 45,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Electronics: 15, 'Lumber & Wood': 15, Machinery: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Denmark: {
-    universal: 20,
-    goods: {
-      Pharmaceuticals: 20,
-      Agriculture: 20,
-      'Wind Energy': 20,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Pharmaceuticals: 15, Agriculture: 15, 'Wind Energy': 15 },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Czechia: {
-    universal: 20,
-    goods: {
-      Automobiles: 45,
-      Electronics: 20,
-      Machinery: 20,
-      'Steel & Aluminum': 45,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Automobiles: 15, Electronics: 15, Machinery: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Romania: {
-    universal: 20,
-    goods: {
-      Automobiles: 45,
-      Electronics: 20,
-      'Textiles & Apparel': 20,
-      'Steel & Aluminum': 45,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Automobiles: 15, Electronics: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   Hungary: {
-    universal: 20,
-    goods: {
-      Automobiles: 45,
-      Electronics: 20,
-      Machinery: 20,
-    },
-    notes: 'EU reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Automobiles: 15, Electronics: 15, Machinery: 15 },
+    notes: 'EU reciprocal rate. Previous IEEPA rate was 20%.',
+    previousIEEPARate: 20,
   },
 
   // --- Asia-Pacific ---
 
   Japan: {
-    universal: 24,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 49,
-      Electronics: 24,
-      Agriculture: 24,
-      Automobiles: 49,
-      Machinery: 24,
-      'Auto Parts': 24,
-      'Semiconductors': 24,
-      Pharmaceuticals: 24,
+      'Steel & Aluminum': 50,
+      Automobiles: 15,
+      Electronics: 15,
+      Machinery: 15,
+      'Auto Parts': 15,
+      'Semiconductors': 15,
+      Pharmaceuticals: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (15% per US-Japan deal)',
+    },
+    notes: 'US-Japan deal reduced auto tariffs to 15%. Section 122 replaces struck-down IEEPA rate. Previous IEEPA rate was 24%.',
+    previousIEEPARate: 24,
   },
 
   'South Korea': {
-    universal: 25,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
       'Steel & Aluminum': 50,
-      Electronics: 25,
-      Agriculture: 25,
-      Automobiles: 50,
-      'Semiconductors': 25,
-      Machinery: 25,
-      'Shipbuilding': 25,
-      Petrochemicals: 25,
+      Automobiles: 15,
+      Electronics: 15,
+      'Semiconductors': 15,
+      Machinery: 15,
+      'Shipbuilding': 15,
+      Petrochemicals: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (15% per KORUS + 232)',
+    },
+    notes: 'KORUS deal reduces auto tariffs to 15%. Section 122 replaces struck-down IEEPA rate. Previous IEEPA rate was 25%.',
+    previousIEEPARate: 25,
   },
 
   India: {
-    universal: 26,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 51,
-      Electronics: 26,
-      Agriculture: 26,
-      Automobiles: 51,
-      'Textiles & Apparel': 26,
-      Pharmaceuticals: 26,
-      'IT Services': 26,
-      Gems: 26,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      Agriculture: 15,
+      Automobiles: 25,
+      'Textiles & Apparel': 15,
+      Pharmaceuticals: 15,
+      'IT Services': 15,
+      Gems: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%)',
+    },
+    notes: 'India had negotiated 18% IEEPA deal in Feb 2026 — wiped out by SCOTUS ruling. Now flat 15% Section 122. Previous IEEPA rate was 26%.',
+    previousIEEPARate: 26,
   },
 
   Taiwan: {
-    universal: 32,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 57,
-      Electronics: 32,
-      'Semiconductors': 32,
-      Machinery: 32,
-      Petrochemicals: 32,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      'Semiconductors': 15,
+      Machinery: 15,
+      Petrochemicals: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'US-Taiwan ART deal (Feb 12, 2026) that set 15% via IEEPA was invalidated. Same 15% now applies via Section 122. Previous IEEPA rate was 32%.',
+    previousIEEPARate: 32,
   },
 
   Vietnam: {
-    universal: 46,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 71,
-      Electronics: 46,
-      Agriculture: 46,
-      'Textiles & Apparel': 46,
-      Furniture: 46,
-      Footwear: 46,
-      'Seafood': 46,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      'Textiles & Apparel': 15,
+      Furniture: 15,
+      Footwear: 15,
+      'Seafood': 15,
+      Agriculture: 15,
     },
-    notes: 'Reciprocal tariff rate; trade rerouting concerns',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Massive reduction from previous 46% IEEPA rate. Negotiated 19% deal may still be honored per USTR Greer. Section 301 investigation likely.',
+    previousIEEPARate: 46,
   },
 
   Thailand: {
-    universal: 36,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 61,
-      Electronics: 36,
-      Agriculture: 36,
-      Automobiles: 61,
-      'Textiles & Apparel': 36,
-      Rubber: 36,
-      'Seafood': 36,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      Automobiles: 25,
+      'Textiles & Apparel': 15,
+      Rubber: 15,
+      'Seafood': 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%)',
+    },
+    notes: 'Reduced from previous 36% IEEPA rate. Previous IEEPA rate was 36%.',
+    previousIEEPARate: 36,
   },
 
   Indonesia: {
-    universal: 32,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 57,
-      Electronics: 32,
-      Agriculture: 32,
-      'Palm Oil': 32,
-      'Textiles & Apparel': 32,
-      'Rubber & Timber': 32,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      'Palm Oil': 15,
+      'Textiles & Apparel': 15,
+      'Rubber & Timber': 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Reduced from previous 32% IEEPA rate. Previous IEEPA rate was 32%.',
+    previousIEEPARate: 32,
   },
 
   Malaysia: {
-    universal: 24,
+    universal: 19,
+    statute: 'sec-122 (negotiated)',
     goods: {
-      'Steel & Aluminum': 49,
-      Electronics: 24,
-      'Semiconductors': 24,
-      'Palm Oil': 24,
-      Rubber: 24,
+      'Steel & Aluminum': 50,
+      Electronics: 19,
+      'Semiconductors': 19,
+      'Palm Oil': 19,
+      Rubber: 19,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'USTR Greer stated negotiated rates (19%) will be honored despite Section 122 being 15%. Previous IEEPA rate was 24%.',
+    previousIEEPARate: 24,
   },
 
   Philippines: {
-    universal: 17,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 42,
-      Electronics: 17,
-      Agriculture: 17,
-      'Textiles & Apparel': 17,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      Agriculture: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Reduced from previous 17% IEEPA rate. Previous IEEPA rate was 17%.',
+    previousIEEPARate: 17,
   },
 
   Singapore: {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 35,
-      Electronics: 10,
-      Pharmaceuticals: 10,
-      Petrochemicals: 10,
+      'Steel & Aluminum': 50,
+      Electronics: 15,
+      Pharmaceuticals: 15,
+      Petrochemicals: 15,
     },
-    notes: 'Baseline tariff; free trade ally',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Increased from previous 10% IEEPA baseline. Free trade ally now at flat 15% Section 122.',
+    previousIEEPARate: 10,
   },
 
   Bangladesh: {
-    universal: 37,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 62,
-      'Textiles & Apparel': 37,
-      Agriculture: 37,
+      'Steel & Aluminum': 50,
+      'Textiles & Apparel': 15,
+      Agriculture: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Reduced from previous 37% IEEPA rate. Previous IEEPA rate was 37%.',
+    previousIEEPARate: 37,
   },
 
   Pakistan: {
-    universal: 29,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 54,
-      'Textiles & Apparel': 29,
-      Agriculture: 29,
-      'Surgical Instruments': 29,
+      'Steel & Aluminum': 50,
+      'Textiles & Apparel': 15,
+      Agriculture: 15,
+      'Surgical Instruments': 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Reduced from previous 29% IEEPA rate. Previous IEEPA rate was 29%.',
+    previousIEEPARate: 29,
   },
 
   Cambodia: {
-    universal: 49,
+    universal: 19,
+    statute: 'sec-122 (negotiated)',
     goods: {
-      'Textiles & Apparel': 49,
-      Footwear: 49,
-      Agriculture: 49,
+      'Textiles & Apparel': 19,
+      Footwear: 19,
+      Agriculture: 19,
     },
-    notes: 'Reciprocal tariff rate',
+    notes: 'USTR Greer stated negotiated rates (19%) will be honored despite Section 122 being 15%. Previous IEEPA rate was 49%.',
+    previousIEEPARate: 49,
   },
 
   'Sri Lanka': {
-    universal: 44,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Textiles & Apparel': 44,
-      Agriculture: 44,
-      Tea: 44,
+      'Textiles & Apparel': 15,
+      Agriculture: 15,
+      Tea: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    notes: 'Reduced from previous 44% IEEPA rate. Previous IEEPA rate was 44%.',
+    previousIEEPARate: 44,
   },
 
   // --- Oceania ---
 
   Australia: {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 35,
-      Agriculture: 10,
-      'Mining & Minerals': 10,
-      Energy: 10,
-      Beef: 10,
+      'Steel & Aluminum': 50,
+      Agriculture: 15,
+      'Mining & Minerals': 15,
+      Energy: 15,
+      Beef: 15,
     },
-    notes: 'Baseline tariff; close security partner',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Increased from previous 10% IEEPA baseline. Close security partner now at flat 15% Section 122.',
+    previousIEEPARate: 10,
   },
 
   'New Zealand': {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      Agriculture: 10,
-      Dairy: 10,
-      'Wine & Spirits': 10,
-      Beef: 10,
+      Agriculture: 15,
+      Dairy: 15,
+      'Wine & Spirits': 15,
+      Beef: 15,
     },
-    notes: 'Baseline tariff; FTA partner',
+    notes: 'Increased from previous 10% IEEPA baseline. FTA partner now at flat 15% Section 122.',
+    previousIEEPARate: 10,
   },
 
   // --- United Kingdom ---
 
   'United Kingdom': {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 35,
-      Electronics: 10,
-      Automobiles: 35,
-      Pharmaceuticals: 10,
-      'Financial Services': 10,
-      Aerospace: 10,
-      'Scotch Whisky': 10,
+      'Steel & Aluminum': 25,
+      Automobiles: 10,
+      Electronics: 15,
+      Pharmaceuticals: 15,
+      'Financial Services': 15,
+      Aerospace: 15,
+      'Scotch Whisky': 15,
     },
-    notes: 'Baseline tariff rate; special relationship',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (25% per US-UK Economic Prosperity Deal)',
+      Automobiles: 'Section 232 (10% within 100k quota, 25% over)',
+    },
+    notes: 'UK has special Section 232 deals: 25% on steel/aluminum (vs 50% for others), 10% on first 100k autos. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   // --- Americas ---
 
   Brazil: {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 35,
-      Agriculture: 10,
-      'Iron Ore': 10,
-      'Coffee & Soybeans': 10,
-      Automobiles: 35,
-      'Ethanol': 10,
+      'Steel & Aluminum': 50,
+      Agriculture: 15,
+      'Iron Ore': 15,
+      Automobiles: 25,
+      'Ethanol': 15,
     },
-    notes: 'Baseline tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%)',
+    },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Argentina: {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 35,
-      Agriculture: 10,
-      'Beef & Wine': 10,
-      'Lithium': 10,
+      'Steel & Aluminum': 50,
+      Agriculture: 15,
+      'Beef & Wine': 15,
+      'Lithium': 15,
     },
-    notes: 'Baseline tariff rate',
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Colombia: {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      'Coffee': 10,
-      Energy: 10,
-      'Cut Flowers': 10,
-    },
-    notes: 'Baseline tariff; FTA partner',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, 'Coffee': 15, Energy: 15, 'Cut Flowers': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. FTA partner. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Chile: {
-    universal: 10,
-    goods: {
-      'Copper & Lithium': 10,
-      Agriculture: 10,
-      'Wine': 10,
-      'Seafood': 10,
-    },
-    notes: 'Baseline tariff; FTA partner',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Copper & Lithium': 15, Agriculture: 15, 'Wine': 15, 'Seafood': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. FTA partner. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Peru: {
-    universal: 10,
-    goods: {
-      'Mining & Minerals': 10,
-      Agriculture: 10,
-      'Textiles & Apparel': 10,
-    },
-    notes: 'Baseline tariff; FTA partner',
-  },
-
-  Venezuela: {
     universal: 15,
-    goods: {
-      Energy: 25,
-      'Steel & Aluminum': 40,
-      'Petroleum': 25,
-    },
-    notes: 'Sanctions and tariffs in place',
+    statute: 'sec-122',
+    goods: { 'Mining & Minerals': 15, Agriculture: 15, 'Textiles & Apparel': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. FTA partner. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Ecuador: {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      'Bananas': 10,
-      'Petroleum': 10,
-      'Seafood': 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, 'Bananas': 15, 'Petroleum': 15, 'Seafood': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   // --- Middle East & Africa ---
 
   'Saudi Arabia': {
-    universal: 10,
-    goods: {
-      Energy: 10,
-      Petrochemicals: 10,
-      'Aluminum': 35,
-    },
-    notes: 'Baseline tariff; energy partner',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Energy: 15, Petrochemicals: 15, 'Aluminum': 50 },
+    goodsStatutes: { 'Aluminum': 'Section 232 (50%)' },
+    notes: 'Increased from previous 10% IEEPA baseline. Energy partner. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   'United Arab Emirates': {
-    universal: 10,
-    goods: {
-      Energy: 10,
-      'Aluminum': 35,
-      'Gold & Jewelry': 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Energy: 15, 'Aluminum': 50, 'Gold & Jewelry': 15 },
+    goodsStatutes: { 'Aluminum': 'Section 232 (50%)' },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Israel: {
-    universal: 17,
-    goods: {
-      Electronics: 17,
-      Agriculture: 17,
-      'Diamonds': 17,
-      'Defense Equipment': 17,
-      Pharmaceuticals: 17,
-    },
-    notes: 'FTA partner; reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Electronics: 15, Agriculture: 15, 'Diamonds': 15, 'Defense Equipment': 15, Pharmaceuticals: 15 },
+    notes: 'FTA partner. Reduced from previous 17% IEEPA rate. Previous IEEPA rate was 17%.',
+    previousIEEPARate: 17,
   },
 
   Turkey: {
-    universal: 10,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 55,
-      'Textiles & Apparel': 10,
-      Agriculture: 10,
-      Automobiles: 35,
+      'Steel & Aluminum': 50,
+      'Textiles & Apparel': 15,
+      Agriculture: 15,
+      Automobiles: 25,
     },
-    notes: 'Baseline tariff; elevated steel/aluminum',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%)',
+    },
+    notes: 'Increased from previous 10% IEEPA baseline. Elevated steel/aluminum under Section 232. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Egypt: {
-    universal: 10,
-    goods: {
-      'Textiles & Apparel': 10,
-      Agriculture: 10,
-      Energy: 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Textiles & Apparel': 15, Agriculture: 15, Energy: 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   'South Africa': {
-    universal: 30,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Steel & Aluminum': 55,
-      'Mining & Minerals': 30,
-      Automobiles: 55,
-      Agriculture: 30,
+      'Steel & Aluminum': 50,
+      'Mining & Minerals': 15,
+      Automobiles: 25,
+      Agriculture: 15,
     },
-    notes: 'Reciprocal tariff rate',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      Automobiles: 'Section 232 (25%)',
+    },
+    notes: 'Reduced from previous 30% IEEPA rate. Previous IEEPA rate was 30%.',
+    previousIEEPARate: 30,
   },
 
   Nigeria: {
-    universal: 14,
-    goods: {
-      Energy: 14,
-      Agriculture: 14,
-    },
-    notes: 'Reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Energy: 15, Agriculture: 15 },
+    notes: 'Slight increase from previous 14% IEEPA rate. Previous IEEPA rate was 14%.',
+    previousIEEPARate: 14,
   },
 
   Kenya: {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      'Coffee & Tea': 10,
-      'Textiles & Apparel': 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, 'Coffee & Tea': 15, 'Textiles & Apparel': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Morocco: {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      'Textiles & Apparel': 10,
-      Phosphates: 10,
-    },
-    notes: 'FTA partner; baseline rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, 'Textiles & Apparel': 15, Phosphates: 15 },
+    notes: 'FTA partner. Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Ethiopia: {
-    universal: 10,
-    goods: {
-      Coffee: 10,
-      'Textiles & Apparel': 10,
-      Agriculture: 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Coffee: 15, 'Textiles & Apparel': 15, Agriculture: 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   // --- Other European ---
 
   Switzerland: {
-    universal: 31,
-    goods: {
-      Pharmaceuticals: 31,
-      'Watches & Jewelry': 31,
-      Machinery: 31,
-      Chemicals: 31,
-    },
-    notes: 'Reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Pharmaceuticals: 15, 'Watches & Jewelry': 15, Machinery: 15, Chemicals: 15 },
+    notes: 'Reduced from previous 31% IEEPA rate. Previous IEEPA rate was 31%.',
+    previousIEEPARate: 31,
   },
 
   Norway: {
     universal: 15,
-    goods: {
-      'Seafood': 15,
-      Energy: 15,
-      'Aluminum': 40,
-      'Petroleum': 15,
-    },
-    notes: 'Reciprocal tariff rate',
+    statute: 'sec-122',
+    goods: { 'Seafood': 15, Energy: 15, 'Aluminum': 50, 'Petroleum': 15 },
+    goodsStatutes: { 'Aluminum': 'Section 232 (50%)' },
+    notes: 'Same as previous 15% IEEPA rate. Previous IEEPA rate was 15%.',
+    previousIEEPARate: 15,
   },
 
   Ukraine: {
-    universal: 10,
-    goods: {
-      'Steel & Aluminum': 35,
-      Agriculture: 10,
-      'Iron & Steel': 35,
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Agriculture: 15, 'Iron & Steel': 50 },
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (50%)',
+      'Iron & Steel': 'Section 232 (50%)',
     },
-    notes: 'Baseline tariff rate',
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Russia: {
@@ -701,89 +827,80 @@ const TARIFF_DATA = {
       'Seafood': 0,
       'Gold': 0,
     },
-    notes: 'Extensive sanctions + elevated tariffs. Oil, diamonds, gold, and seafood imports fully banned. Column 2 (non-MFN) tariff rates on remaining goods.',
+    goodsStatutes: {
+      'Steel & Aluminum': 'Section 232 (200% — Russian smelted/cast)',
+    },
+    notes: 'Extensive sanctions + Column 2 (non-MFN) tariff rates. Oil, diamonds, gold, and seafood imports fully banned. 200% on Russian-origin aluminum under Section 232.',
     sanctioned: true,
   },
 
   Serbia: {
-    universal: 37,
-    goods: {
-      'Steel & Aluminum': 62,
-      Agriculture: 37,
-    },
-    notes: 'Reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Steel & Aluminum': 50, Agriculture: 15 },
+    goodsStatutes: { 'Steel & Aluminum': 'Section 232 (50%)' },
+    notes: 'Reduced from previous 37% IEEPA rate. Previous IEEPA rate was 37%.',
+    previousIEEPARate: 37,
   },
 
   // --- Central & East Asia ---
 
   Mongolia: {
-    universal: 10,
-    goods: {
-      'Mining & Minerals': 10,
-      'Textiles & Apparel': 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Mining & Minerals': 15, 'Textiles & Apparel': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Kazakhstan: {
-    universal: 10,
-    goods: {
-      Energy: 10,
-      'Uranium': 10,
-      'Mining & Minerals': 10,
-    },
-    notes: 'Baseline tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Energy: 15, 'Uranium': 15, 'Mining & Minerals': 15 },
+    notes: 'Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   // --- Central America & Caribbean ---
 
   'Costa Rica': {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      Electronics: 10,
-      'Medical Devices': 10,
-    },
-    notes: 'CAFTA-DR partner; baseline rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, Electronics: 15, 'Medical Devices': 15 },
+    notes: 'CAFTA-DR partner. Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   'Dominican Rep.': {
-    universal: 10,
-    goods: {
-      'Textiles & Apparel': 10,
-      Agriculture: 10,
-      'Tobacco': 10,
-    },
-    notes: 'CAFTA-DR partner; baseline rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Textiles & Apparel': 15, Agriculture: 15, 'Tobacco': 15 },
+    notes: 'CAFTA-DR partner. Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Guatemala: {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      'Textiles & Apparel': 10,
-      'Coffee': 10,
-    },
-    notes: 'CAFTA-DR partner; baseline rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, 'Textiles & Apparel': 15, 'Coffee': 15 },
+    notes: 'CAFTA-DR partner. Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Honduras: {
-    universal: 10,
-    goods: {
-      'Textiles & Apparel': 10,
-      Agriculture: 10,
-      'Coffee': 10,
-    },
-    notes: 'CAFTA-DR partner; baseline rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Textiles & Apparel': 15, Agriculture: 15, 'Coffee': 15 },
+    notes: 'CAFTA-DR partner. Increased from previous 10% IEEPA baseline. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Nicaragua: {
-    universal: 18,
-    goods: {
-      'Textiles & Apparel': 18,
-      Agriculture: 18,
-    },
-    notes: 'Reciprocal tariff rate',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { 'Textiles & Apparel': 15, Agriculture: 15 },
+    notes: 'Reduced from previous 18% IEEPA rate. Previous IEEPA rate was 18%.',
+    previousIEEPARate: 18,
   },
 
   Cuba: {
@@ -823,19 +940,21 @@ const TARIFF_DATA = {
     notes: 'Extensive US sanctions aligned with Russia response. Most trade restricted, key sectors fully blocked.',
   },
 
-  // --- Heavily Sanctioned (not full embargo but severe restrictions) ---
+  // --- Heavily Sanctioned ---
 
   Myanmar: {
-    universal: 44,
+    universal: 15,
+    statute: 'sec-122',
     goods: {
-      'Textiles & Apparel': 44,
-      Agriculture: 44,
-      Gems: 44,
+      'Textiles & Apparel': 15,
+      Agriculture: 15,
+      Gems: 15,
       'Jade & Rubies': 0,
       'Timber & Lumber': 0,
     },
-    notes: 'Reciprocal tariff + targeted sanctions. Jade, rubies, and timber imports banned under JADE Act.',
+    notes: 'Section 122 + targeted sanctions. Jade, rubies, and timber imports banned under JADE Act. Previous IEEPA rate was 44%.',
     sanctioned: true,
+    previousIEEPARate: 44,
   },
 
   Venezuela: {
@@ -846,31 +965,34 @@ const TARIFF_DATA = {
   },
 
   Sudan: {
-    universal: 10,
-    goods: {
-      Agriculture: 10,
-      'Gum Arabic': 10,
-    },
-    notes: 'Some sanctions lifted in 2017; baseline tariff applies to limited trade.',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Agriculture: 15, 'Gum Arabic': 15 },
+    notes: 'Some sanctions lifted in 2017. Section 122 rate applies. Previous IEEPA rate was 10%.',
+    previousIEEPARate: 10,
   },
 
   Libya: {
-    universal: 10,
-    goods: {
-      Energy: 10,
-    },
-    notes: 'Targeted sanctions on specific entities; limited trade permitted under baseline tariff.',
+    universal: 15,
+    statute: 'sec-122',
+    goods: { Energy: 15 },
+    notes: 'Targeted sanctions on specific entities. Section 122 rate applies. Previous IEEPA rate was 10%.',
     sanctioned: true,
+    previousIEEPARate: 10,
   },
 };
 
 // Default tariff for countries not listed
 const DEFAULT_TARIFF = {
-  universal: 10,
+  universal: 15,
+  statute: 'sec-122',
   goods: {
-    'Steel & Aluminum': 35,
+    'Steel & Aluminum': 50,
   },
-  notes: 'Baseline universal tariff rate',
+  goodsStatutes: {
+    'Steel & Aluminum': 'Section 232 (50%)',
+  },
+  notes: 'Section 122 global surcharge (15%). Section 232 applies to steel, aluminum, and autos.',
 };
 
 /**
@@ -904,7 +1026,7 @@ export function getUniversalRate(countryName) {
     return 0;
   const data = getTariffByName(countryName);
   if (data?.embargo) return -1;
-  return data?.universal ?? 10;
+  return data?.universal ?? 15;
 }
 
 /**
@@ -913,6 +1035,16 @@ export function getUniversalRate(countryName) {
 export function isEmbargoed(countryName) {
   const data = getTariffByName(countryName);
   return data?.embargo === true;
+}
+
+/**
+ * Get the statute(s) under which a country's tariffs are imposed.
+ */
+export function getStatuteInfo(countryName) {
+  const data = getTariffByName(countryName);
+  if (!data?.statute) return null;
+  const ids = data.statute.split(' + ').map(s => s.trim().replace(/-/g, '_').toUpperCase());
+  return ids.map(id => TARIFF_STATUTES[id]).filter(Boolean);
 }
 
 /**
