@@ -3936,6 +3936,17 @@ body {
   border-right-color: rgba(32, 96, 192, 0.2);
 }
 
+/* -- Expanded hotspot panel -- */
+[data-theme="light-analytic"] .hs-panel-title {
+  color: #1a2540;
+}
+[data-theme="light-analytic"] .hs-panel-subtitle {
+  color: rgba(0, 0, 0, 0.4);
+}
+[data-theme="light-analytic"] .hs-panel-head {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
 @media (min-width: 2560px) {
   .snap-zone-drawer { width: 380px; }
 }
