@@ -19,6 +19,8 @@ function Navbar({
   onSetTheme,
   useGlobe,
   onToggleGlobe,
+  liveFeedOpen,
+  onToggleLiveFeed,
   musicPlaying,
   onToggleMusic,
   musicVolume,
@@ -245,6 +247,19 @@ function Navbar({
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            className={`navbar-icon-btn ${liveFeedOpen ? 'navbar-icon-btn--active' : ''}`}
+            onClick={onToggleLiveFeed}
+            aria-label={liveFeedOpen ? 'Close live feed' : 'Open live feed'}
+            title={liveFeedOpen ? 'Close live feed' : 'Open live feed'}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="23 7 16 12 23 17 23 7" fill={liveFeedOpen ? 'currentColor' : 'none'} />
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+            </svg>
+          </button>
 
           <div className="navbar-music-wrap"
             onMouseEnter={() => setShowVolumeSlider(true)}
