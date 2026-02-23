@@ -6,17 +6,30 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION } from './scotusData';
 import InlineMarkets from '../../components/InlineMarkets';
+import { formatTimeForTimezone } from '../../services/timezoneMap';
 import './country.css';
 
-function getCurrentTimeForOffset(offsetHours) {
+/**
+ * Get formatted local time and timezone abbreviation.
+ * Uses IANA timezone (via Intl API) when available for accurate DST-aware time.
+ * Falls back to manual UTC offset calculation for entries without IANA data.
+ */
+function getLocalTimeDisplay(ianaTimezone, utcOffsetString) {
+  // Prefer IANA timezone — gives correct DST-aware time + abbreviation
+  if (ianaTimezone) {
+    const result = formatTimeForTimezone(ianaTimezone);
+    if (result) return result;
+  }
+  // Fallback: manual offset calculation
+  const offset = parseOffsetFromTimezone(utcOffsetString);
   const now = new Date();
   const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-  const targetTime = new Date(utc + (3600000 * offsetHours));
+  const targetTime = new Date(utc + (3600000 * offset));
   const hours = targetTime.getHours();
   const minutes = targetTime.getMinutes().toString().padStart(2, '0');
   const ampm = hours >= 12 ? 'PM' : 'AM';
   const displayHours = hours % 12 || 12;
-  return `${displayHours}:${minutes} ${ampm}`;
+  return { time: `${displayHours}:${minutes} ${ampm}`, abbr: utcOffsetString || 'UTC' };
 }
 
 function parseOffsetFromTimezone(tzString) {
@@ -655,15 +668,14 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
 
   // Live-ticking local time — updates every 30 seconds
-  const [localTime, setLocalTime] = useState('--');
+  const [localTimeDisplay, setLocalTimeDisplay] = useState({ time: '--', abbr: '' });
   useEffect(() => {
-    if (!data?.timezone) return;
-    const offset = parseOffsetFromTimezone(data.timezone);
-    const update = () => setLocalTime(getCurrentTimeForOffset(offset));
+    if (!data?.timezone && !data?.ianaTimezone) return;
+    const update = () => setLocalTimeDisplay(getLocalTimeDisplay(data.ianaTimezone, data.timezone));
     update();
     const timer = setInterval(update, 30000);
     return () => clearInterval(timer);
-  }, [data?.timezone]);
+  }, [data?.timezone, data?.ianaTimezone]);
 
   if (!data) return null;
 
@@ -1249,7 +1261,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             )}
             <div className="cp-detail-row">
               <span className="cp-detail-key">Local Time</span>
-              <span className="cp-detail-val">{localTime} ({data.timezone})</span>
+              <span className="cp-detail-val">{localTimeDisplay.time}{localTimeDisplay.abbr ? ` (${localTimeDisplay.abbr})` : ''}</span>
             </div>
             {isScope && data.area && (
               <div className="cp-detail-row">

@@ -1,3 +1,5 @@
+import { getIANATimezone } from './timezoneMap';
+
 const COUNTRY_INFO_API =
   import.meta.env.VITE_COUNTRY_INFO_API ||
   'https://restcountries.com/v3.1/name';
@@ -147,12 +149,16 @@ export async function fetchCountryProfile(name) {
   // Start of week
   const startOfWeek = country.startOfWeek || null;
 
+  // Look up IANA timezone for accurate DST-aware time + abbreviations
+  const ianaTimezone = getIANATimezone(country.cca2) || null;
+
   const profile = {
     name: country.name?.common || name,
     officialName: country.name?.official || name,
     population,
     populationRaw: country.population,
     timezone,
+    ianaTimezone,
     timezoneCount: Array.isArray(country.timezones) ? country.timezones.length : 1,
     capital,
     leader,

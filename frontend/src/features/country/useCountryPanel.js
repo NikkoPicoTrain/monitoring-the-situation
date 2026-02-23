@@ -11,6 +11,7 @@ import { fetchEconomicProfile } from '../../services/economicService';
 import { fetchMarketData } from '../../services/marketService';
 import { getLeader, getLeaderLive, fetchLeaderPhoto } from './worldLeaders';
 import { resolveCountryName } from './countryAliases';
+import { getSubnationalIANA } from '../../services/timezoneMap';
 import US_STATE_INFO from '../../usStateInfo';
 import CA_PROVINCE_INFO from '../../caProvinceInfo';
 import IN_STATE_INFO from '../../indiaStateInfo';
@@ -205,6 +206,7 @@ export function useCountryPanel() {
             leaderTitle: leader.title || '',
             leaderPhoto: finalPhoto || null,
             timezone: profile.timezone || 'UTC',
+            ianaTimezone: profile.ianaTimezone || null,
             timezoneCount: profile.timezoneCount,
             capital: profile.capital,
             region: profile.region,
@@ -263,6 +265,7 @@ export function useCountryPanel() {
         region: 'United States',
         subregion: info?.abbr || '',
         timezone: info?.timezone || 'UTC-5',
+        ianaTimezone: getSubnationalIANA(info?.abbr, 'United States'),
         population: pop ? pop.toLocaleString() : '',
         populationRaw: pop || null,
         area: info?.area || null,
@@ -303,6 +306,7 @@ export function useCountryPanel() {
         region: 'Canada',
         subregion: info?.abbr || '',
         timezone: info?.timezone || 'UTC-5',
+        ianaTimezone: getSubnationalIANA(info?.abbr, 'Canada'),
         population: pop ? pop.toLocaleString() : '',
         populationRaw: pop || null,
         area: info?.area || null,
@@ -356,6 +360,7 @@ export function useCountryPanel() {
         leaderTitle: 'President of the European Commission',
         leaderPhoto: null,
         timezone: 'UTC+1',
+        ianaTimezone: 'Europe/Brussels',
         timezoneCount: 4,
         independent: true,
         unMember: false,
@@ -408,6 +413,7 @@ export function useCountryPanel() {
         region: 'India',
         subregion: info?.abbr || '',
         timezone: info?.timezone || 'UTC+5:30',
+        ianaTimezone: 'Asia/Kolkata',
         population: pop ? pop.toLocaleString() : '',
         populationRaw: pop || null,
         area: info?.area || null,
@@ -484,6 +490,7 @@ export function useCountryPanel() {
         region: 'United Kingdom',
         subregion: info?.abbr || '',
         timezone: info?.timezone || 'UTC+0',
+        ianaTimezone: 'Europe/London',
         population: pop ? pop.toLocaleString() : '',
         populationRaw: pop || null,
         area: info?.area || null,
