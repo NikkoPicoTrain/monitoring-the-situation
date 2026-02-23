@@ -743,11 +743,21 @@ router.get('/predictions', async (req, res) => {
       return hits >= Math.max(1, Math.ceil(market.outcomes.length / 3));
     }
 
-    // Merge both lists, sort by volume descending
-    const combined = [...polymarkets, ...kalshiMarkets]
-      .filter(m => !hasBracketOutcomes(m))
-      .sort((a, b) => (b.volume || 0) - (a.volume || 0))
-      .slice(0, maxResults * 2);
+    // Interleave both sources so each gets fair representation,
+    // then fill remaining slots with leftovers sorted by volume.
+    const polyFiltered = polymarkets.filter(m => !hasBracketOutcomes(m));
+    const kalshiFiltered = kalshiMarkets.filter(m => !hasBracketOutcomes(m));
+    const combined = [];
+    const maxPer = Math.ceil(maxResults * 2 / 2);
+    const pSlice = polyFiltered.slice(0, maxPer);
+    const kSlice = kalshiFiltered.slice(0, maxPer);
+    const maxLen = Math.max(pSlice.length, kSlice.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (i < pSlice.length) combined.push(pSlice[i]);
+      if (i < kSlice.length) combined.push(kSlice[i]);
+    }
+    // Cap at limit * 2
+    combined.splice(maxResults * 2);
 
     res.json({
       success: true,

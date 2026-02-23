@@ -1,14 +1,15 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Map as MapGL, Source, Layer, Marker, NavigationControl } from '@vis.gl/react-maplibre';
+import { Map as MapGL, Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
-import worldData from 'world-atlas/countries-50m.json';
+import worldData from 'world-atlas/countries-10m.json';
 import usData from 'us-atlas/states-10m.json';
 import countries from 'world-countries';
 import canadaProvinces from './canadaProvinces.json';
 import CAPITAL_COORDS from './capitalCoords';
+import MAJOR_CITIES from './majorCities';
 import US_STATE_INFO from './usStateInfo';
 import CA_PROVINCE_INFO from './caProvinceInfo';
 import POPULATION_POINTS from './populationData';
@@ -56,7 +57,6 @@ import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
 import MinimizedTray from './components/MinimizedTray';
 import AccountPanel from './components/AccountPanel';
-import GlobalStatusBar from './components/GlobalStatusBar';
 import NewsTicker from './components/NewsTicker';
 import { useDisasters } from './hooks/useDisasters';
 import { useCyber } from './hooks/useCyber';
@@ -121,43 +121,16 @@ import { useAiTech } from './hooks/useAiTech';
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 
-// Fix polygons for MapLibre rendering:
-// 1. Clamp latitudes to ±85 (Mercator can't handle ±90)
-// 2. Shift negative longitudes by +360 in rings that cross the antimeridian
-function fixGeoJSON(geojson) {
-  function fixRing(ring) {
-    let crosses = false;
-    for (let i = 1; i < ring.length; i++) {
-      if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) { crosses = true; break; }
-    }
-    return ring.map(([lon, lat]) => [
-      crosses && lon < 0 ? lon + 360 : lon,
-      Math.max(-85, Math.min(85, lat)),
-    ]);
-  }
-  function fixGeometry(geom) {
-    if (geom.type === 'Polygon') {
-      return { ...geom, coordinates: geom.coordinates.map(fixRing) };
-    }
-    if (geom.type === 'MultiPolygon') {
-      return { ...geom, coordinates: geom.coordinates.map(poly => poly.map(fixRing)) };
-    }
-    return geom;
-  }
-  return geojson.map(f => ({ ...f, geometry: fixGeometry(f.geometry) }));
-}
-
-// Safe guard in case topojson fails to load
-const GEO_FEATURES = fixGeoJSON(
-  worldData?.objects?.countries
-    ? feature(worldData, worldData.objects.countries).features
-    : []
-);
+// Extract GeoJSON features from TopoJSON — MapLibre 5.x handles antimeridian
+// wrapping and polar clamping natively in both globe and mercator modes.
+const GEO_FEATURES = worldData?.objects?.countries
+  ? feature(worldData, worldData.objects.countries).features
+  : [];
 const US_STATE_FEATURES = usData?.objects?.states
   ? feature(usData, usData.objects.states).features
   : [];
 
-const CA_PROVINCE_FEATURES = fixGeoJSON(canadaProvinces?.features || []);
+const CA_PROVINCE_FEATURES = canadaProvinces?.features || [];
 
 // EU member state names as they appear in the TopoJSON world-atlas data
 const EU_MEMBER_NAMES = new Set([
@@ -252,7 +225,19 @@ const PROVINCE_MARKERS = CA_PROVINCE_FEATURES.map((geo, idx) => {
   };
 }).filter(Boolean);
 
-const GEO_MARKERS = [...COUNTRY_MARKERS, ...STATE_MARKERS, ...PROVINCE_MARKERS];
+const CITY_MARKERS = MAJOR_CITIES.map(city => ({
+  id: city.id,
+  name: city.name,
+  lon: city.lon,
+  lat: city.lat,
+  match: city.match,
+  altMatch: city.altMatch || null,
+  scope: 'city',
+  country: city.country,
+  population: city.population,
+}));
+
+const GEO_MARKERS = [...COUNTRY_MARKERS, ...STATE_MARKERS, ...PROVINCE_MARKERS, ...CITY_MARKERS];
 
 // Pre-generate static GeoJSON data for MapLibre layers
 // Build graticule manually — d3's geoGraticule generates latitude lines that
@@ -335,6 +320,10 @@ const AMBIGUOUS_NAMES = new Set([
   'turkey', 'china', 'japan', 'india', 'france', 'brazil', 'cuba',
   'panama', 'monaco', 'malta', 'cyprus', 'togo', 'nauru', 'oman',
   'peru', 'fiji', 'laos', 'iran', 'iraq', 'israel', 'congo',
+  // City names that overlap with common words or other places
+  'phoenix', 'portland', 'lima', 'santiago', 'dublin', 'perth',
+  'wellington', 'austin', 'denver', 'boston', 'atlanta', 'miami',
+  'rome', 'milan', 'oslo', 'aden', 'accra',
 ]);
 
 // Words that commonly cause false-positive matches for country names.
@@ -368,6 +357,7 @@ function deriveHotspots(items) {
     ...marker,
     items: [],
     regex: marker.match ? buildMatchRegex(marker.match) : null,
+    altRegexes: marker.altMatch ? marker.altMatch.map(buildMatchRegex) : [],
   }));
 
   items.forEach(item => {
@@ -375,8 +365,9 @@ function deriveHotspots(items) {
     const textLower = text.toLowerCase();
     buckets.forEach(bucket => {
       if (!bucket.regex) return;
-      // Strict word-boundary match to avoid substring false positives
-      if (!bucket.regex.test(text)) return;
+      // Check primary match and alternate names
+      const matched = bucket.regex.test(text) || bucket.altRegexes.some(r => r.test(text));
+      if (!matched) return;
 
       // Check for known false-positive patterns (turkey recipes, Woman, etc.)
       const exclusion = FALSE_POSITIVE_EXCLUSIONS[bucket.match];
@@ -392,9 +383,10 @@ function deriveHotspots(items) {
     });
   });
 
-  // Require minimum 2 items for a hotspot to appear (reduces noise)
+  // Require minimum 2 items for country/state hotspots; 1 for city hotspots
+  // (city names are specific enough that even a single mention is meaningful)
   return buckets
-    .filter(bucket => bucket.items.length >= 2)
+    .filter(bucket => bucket.items.length >= (bucket.scope === 'city' ? 1 : 2))
     .map(bucket => {
       const byType = {};
       bucket.items.forEach(entry => {
@@ -531,7 +523,7 @@ function HotspotPopover({ hotspot, position, onClose, onOpenInPanel, onPositionC
       <div className="hs-popover-inner">
         <div className="hs-popover-head" style={{ cursor: 'grab' }}>
           <div className="hs-popover-title-row">
-            <h3 className="hs-popover-title">{hotspot.name}</h3>
+            <h3 className="hs-popover-title">{hotspot.name}{hotspot.scope === 'city' && hotspot.country ? <span className="hs-popover-subtitle">, {hotspot.country}</span> : ''}</h3>
             <span className="hs-popover-count">{hotspot.count}</span>
           </div>
           <button className="hs-popover-close" onClick={onClose} aria-label="Close">
@@ -569,6 +561,8 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
   const panelRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [panelSize, setPanelSize] = useState({ width: 420, height: 540 });
+  const resizeRef = useRef(null);
 
   useEffect(() => {
     const handleEscape = (e) => {
@@ -583,7 +577,7 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
   }, [onClose]);
 
   const handleDragStart = (e) => {
-    if (e.target.closest('button, a')) return;
+    if (e.target.closest('button, a, .hs-panel-rh')) return;
     setIsDragging(true);
     setDragOffset({
       x: e.clientX - position.x,
@@ -615,6 +609,44 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
     }
   }, [isDragging, dragOffset]);
 
+  // Resize from any edge/corner
+  useEffect(() => {
+    const onMove = (e) => {
+      const rs = resizeRef.current;
+      if (!rs) return;
+      const dx = e.clientX - rs.startX;
+      const dy = e.clientY - rs.startY;
+      const dir = rs.direction;
+      let newW = rs.origW, newH = rs.origH, newX = rs.origX, newY = rs.origY;
+      if (dir.includes('e')) newW = Math.max(280, rs.origW + dx);
+      else if (dir.includes('w')) { const dw = Math.min(dx, rs.origW - 280); newW = rs.origW - dw; newX = rs.origX + dw; }
+      if (dir.includes('s')) newH = Math.max(200, rs.origH + dy);
+      else if (dir.includes('n')) { const dh = Math.min(dy, rs.origH - 200); newH = rs.origH - dh; newY = rs.origY + dh; }
+      setPanelSize({ width: newW, height: newH });
+      if (onPositionChange && (newX !== rs.origX || newY !== rs.origY)) {
+        onPositionChange({ x: newX, y: newY });
+      }
+    };
+    const onUp = () => { resizeRef.current = null; };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    };
+  }, [onPositionChange]);
+
+  const onResizeDown = (direction) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizeRef.current = {
+      startX: e.clientX, startY: e.clientY,
+      origW: panelSize.width, origH: panelSize.height,
+      origX: position.x, origY: position.y,
+      direction,
+    };
+  };
+
   if (!hotspot || !position) return null;
 
   return (
@@ -625,6 +657,8 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
         position: 'absolute',
         left: position.x,
         top: position.y,
+        width: panelSize.width,
+        height: panelSize.height,
         zIndex: 1001,
         cursor: isDragging ? 'grabbing' : 'default'
       }}
@@ -644,13 +678,22 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
           <NewsItem key={item.id || idx} item={item} />
         ))}
       </div>
+      {/* Resize handles */}
+      <div className="hs-panel-rh hs-panel-rh--n"  onPointerDown={onResizeDown('n')} />
+      <div className="hs-panel-rh hs-panel-rh--s"  onPointerDown={onResizeDown('s')} />
+      <div className="hs-panel-rh hs-panel-rh--e"  onPointerDown={onResizeDown('e')} />
+      <div className="hs-panel-rh hs-panel-rh--w"  onPointerDown={onResizeDown('w')} />
+      <div className="hs-panel-rh hs-panel-rh--ne" onPointerDown={onResizeDown('ne')} />
+      <div className="hs-panel-rh hs-panel-rh--nw" onPointerDown={onResizeDown('nw')} />
+      <div className="hs-panel-rh hs-panel-rh--se" onPointerDown={onResizeDown('se')} />
+      <div className="hs-panel-rh hs-panel-rh--sw" onPointerDown={onResizeDown('sw')} />
     </div>
   );
 }
 
 const THEMES = [
   { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
-  { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#8080ff' },
+  { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#60a5fa' },
   { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
@@ -829,6 +872,8 @@ function App() {
 
   // Sidebar state
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(400);
+  const sidebarResizeRef = useRef(null);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [sidebarTabOrder, setSidebarTabOrder] = useState([
     { id: 'world', label: 'World' },
@@ -839,8 +884,8 @@ function App() {
   ]);
   const [chatOpen, setChatOpen] = useState(false);
   const dragTabRef = useRef(null);
-  // Collapsible sidebar sections — only 'live-data' open by default for a clean start
-  const [openSections, setOpenSections] = useState(new Set(['live-data']));
+  // Collapsible sidebar sections — none open by default for a clean start
+  const [openSections, setOpenSections] = useState(new Set());
   const [panelOpacity, setPanelOpacity] = useState(0.75);
   const [textSize, setTextSize] = useState('medium'); // 'small' | 'medium' | 'large'
   const [showNewsTicker, setShowNewsTicker] = useState(true);
@@ -855,6 +900,24 @@ function App() {
       return next;
     });
   }, []);
+
+  // Sidebar right-edge resize
+  const onSidebarResizePointerDown = useCallback((e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarResizeRef.current ?? sidebarWidth;
+    const onMove = (ev) => {
+      const newW = Math.min(560, Math.max(280, startW + (ev.clientX - startX)));
+      setSidebarWidth(newW);
+      sidebarResizeRef.current = newW;
+    };
+    const onUp = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+  }, [sidebarWidth]);
 
   // Each drawer gets a unique position so they don't overlap
   const DRAWER_POSITIONS = {
@@ -1029,12 +1092,10 @@ function App() {
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
   const [rotateCCW, setRotateCCW] = useState(false);
   const [mapControlsCollapsed, setMapControlsCollapsed] = useState(false);
-  const [mapControlsPos, setMapControlsPos] = useState(null); // null = default CSS position
-  const mapControlsDragRef = useRef(null);
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
-  const [musicPlaying, setMusicPlaying] = useState(true);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
   const [conflictMode, setConflictMode] = useState(false);
@@ -1074,26 +1135,6 @@ function App() {
   // Audio ref for background music
   const audioRef = useRef(null);
 
-  // Auto-play music on mount; if browser blocks autoplay, start on first interaction
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = musicVolume;
-    const tryPlay = () => {
-      audio.play().catch(() => {
-        // Browser blocked autoplay — listen for first user interaction
-        const startOnInteraction = () => {
-          audio.volume = musicVolume;
-          audio.play().then(() => setMusicPlaying(true)).catch(() => {});
-          document.removeEventListener('click', startOnInteraction);
-          document.removeEventListener('keydown', startOnInteraction);
-        };
-        document.addEventListener('click', startOnInteraction, { once: true });
-        document.addEventListener('keydown', startOnInteraction, { once: true });
-      });
-    };
-    tryPlay();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popover state
   const [popoverHotspot, setPopoverHotspot] = useState(null);
@@ -1113,6 +1154,8 @@ function App() {
   const hoveredRUOblastIdRef = useRef(null);
   const hoveredUKNationIdRef = useRef(null);
   const hoveredEUIdRef = useRef(null);
+  // Tracks the feature whose hover state is "locked" by a click (persists until deselect)
+  const lockedHoverRef = useRef(null); // { source: string, id: number|string }
 
   // News panel state
   const [newsPanelHotspot, setNewsPanelHotspot] = useState(null);
@@ -1632,6 +1675,17 @@ function App() {
     })),
   }), [flightPaths]);
 
+  // City labels GeoJSON for symbol layer
+  const cityLabelsGeoJSON = useMemo(() => ({
+    type: 'FeatureCollection',
+    features: MAJOR_CITIES.map((city, i) => ({
+      type: 'Feature',
+      id: i,
+      properties: { name: city.name, population: city.population || 0 },
+      geometry: { type: 'Point', coordinates: [city.lon, city.lat] },
+    })),
+  }), []);
+
   // Aggregate events from all data sources for the TimelineNavigator
   const timelineEvents = useMemo(() => {
     const events = [];
@@ -1743,8 +1797,8 @@ function App() {
     // Positron basemap desaturated and heavily darkened — provides subtle
     // terrain texture (rivers, coastlines, mountains) without its own colors
     const basemapUrl = isLightTheme
-      ? 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png'
-      : 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png';
+      ? 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png'
+      : 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png';
 
     let basemapPaint;
     if (isLightTheme) {
@@ -1800,7 +1854,7 @@ function App() {
           tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
           encoding: 'terrarium',
           tileSize: 256,
-          maxzoom: 7,
+          maxzoom: 13,
         },
       },
       layers: [
@@ -1876,6 +1930,9 @@ function App() {
     const map = mapRef.current;
     if (!map) return;
 
+    // Helper: check if a source+id is the locked (clicked/selected) feature
+    const isLocked = (src, fid) => lockedHoverRef.current && lockedHoverRef.current.source === src && lockedHoverRef.current.id === fid;
+
     // In globe mode, ignore interactions on "space" outside the globe surface.
     // Unproject the screen point to a coordinate and project it back — if the
     // round-trip deviates significantly the cursor is off the visible globe.
@@ -1885,34 +1942,48 @@ function App() {
       const dx = reprojected.x - event.point.x;
       const dy = reprojected.y - event.point.y;
       if (dx * dx + dy * dy > 100) {
-        // Off globe — clear any hover state
+        // Off globe — clear any hover state (but preserve locked feature)
         if (hoveredCountryIdRef.current !== null) {
-          map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+          if (!isLocked('countries', hoveredCountryIdRef.current)) {
+            map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+          }
           hoveredCountryIdRef.current = null;
         }
         if (hoveredStateIdRef.current !== null && map.getSource('us-states')) {
-          map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+          if (!isLocked('us-states', hoveredStateIdRef.current)) {
+            map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+          }
           hoveredStateIdRef.current = null;
         }
         if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
-          map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+          if (!isLocked('ca-provinces', hoveredProvinceIdRef.current)) {
+            map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+          }
           hoveredProvinceIdRef.current = null;
         }
         if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
-          map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+          if (!isLocked('in-states', hoveredINStateIdRef.current)) {
+            map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+          }
           hoveredINStateIdRef.current = null;
         }
         if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
-          map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+          if (!isLocked('ru-oblasts', hoveredRUOblastIdRef.current)) {
+            map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+          }
           hoveredRUOblastIdRef.current = null;
         }
         if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
-          map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+          if (!isLocked('uk-nations', hoveredUKNationIdRef.current)) {
+            map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+          }
           hoveredUKNationIdRef.current = null;
         }
         if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-          for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-            map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+          if (!isLocked('eu-countries', hoveredEUIdRef.current)) {
+            for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+              map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+            }
           }
           hoveredEUIdRef.current = null;
         }
@@ -1924,52 +1995,48 @@ function App() {
 
     const features = event.features;
 
-    // Clear previous hover states
+    // Clear previous hover states (but preserve locked feature)
     if (hoveredCountryIdRef.current !== null) {
-      map.setFeatureState(
-        { source: 'countries', id: hoveredCountryIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('countries', hoveredCountryIdRef.current)) {
+        map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+      }
       hoveredCountryIdRef.current = null;
     }
     if (hoveredStateIdRef.current !== null && map.getSource('us-states')) {
-      map.setFeatureState(
-        { source: 'us-states', id: hoveredStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('us-states', hoveredStateIdRef.current)) {
+        map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+      }
       hoveredStateIdRef.current = null;
     }
     if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
-      map.setFeatureState(
-        { source: 'ca-provinces', id: hoveredProvinceIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ca-provinces', hoveredProvinceIdRef.current)) {
+        map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+      }
       hoveredProvinceIdRef.current = null;
     }
     if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
-      map.setFeatureState(
-        { source: 'in-states', id: hoveredINStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('in-states', hoveredINStateIdRef.current)) {
+        map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+      }
       hoveredINStateIdRef.current = null;
     }
     if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
-      map.setFeatureState(
-        { source: 'ru-oblasts', id: hoveredRUOblastIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ru-oblasts', hoveredRUOblastIdRef.current)) {
+        map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+      }
       hoveredRUOblastIdRef.current = null;
     }
     if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
-      map.setFeatureState(
-        { source: 'uk-nations', id: hoveredUKNationIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('uk-nations', hoveredUKNationIdRef.current)) {
+        map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+      }
       hoveredUKNationIdRef.current = null;
     }
     if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+      if (!isLocked('eu-countries', hoveredEUIdRef.current)) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
       }
       hoveredEUIdRef.current = null;
     }
@@ -2049,51 +2116,49 @@ function App() {
     const map = mapRef.current;
     if (!map) return;
 
+    const isLocked = (src, fid) => lockedHoverRef.current && lockedHoverRef.current.source === src && lockedHoverRef.current.id === fid;
+
     if (hoveredCountryIdRef.current !== null) {
-      map.setFeatureState(
-        { source: 'countries', id: hoveredCountryIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('countries', hoveredCountryIdRef.current)) {
+        map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+      }
       hoveredCountryIdRef.current = null;
     }
     if (hoveredStateIdRef.current !== null && map.getSource('us-states')) {
-      map.setFeatureState(
-        { source: 'us-states', id: hoveredStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('us-states', hoveredStateIdRef.current)) {
+        map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+      }
       hoveredStateIdRef.current = null;
     }
     if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
-      map.setFeatureState(
-        { source: 'ca-provinces', id: hoveredProvinceIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ca-provinces', hoveredProvinceIdRef.current)) {
+        map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+      }
       hoveredProvinceIdRef.current = null;
     }
     if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
-      map.setFeatureState(
-        { source: 'in-states', id: hoveredINStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('in-states', hoveredINStateIdRef.current)) {
+        map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+      }
       hoveredINStateIdRef.current = null;
     }
     if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
-      map.setFeatureState(
-        { source: 'ru-oblasts', id: hoveredRUOblastIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ru-oblasts', hoveredRUOblastIdRef.current)) {
+        map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+      }
       hoveredRUOblastIdRef.current = null;
     }
     if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
-      map.setFeatureState(
-        { source: 'uk-nations', id: hoveredUKNationIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('uk-nations', hoveredUKNationIdRef.current)) {
+        map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+      }
       hoveredUKNationIdRef.current = null;
     }
     if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+      if (!isLocked('eu-countries', hoveredEUIdRef.current)) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
       }
       hoveredEUIdRef.current = null;
     }
@@ -2134,6 +2199,34 @@ function App() {
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
 
+      // Lock hover state on clicked feature (persist highlight)
+      const clickMap = mapRef.current;
+      if (clickMap) {
+        // Clear previous lock
+        if (lockedHoverRef.current) {
+          const prev = lockedHoverRef.current;
+          if (prev.source === 'eu-countries') {
+            for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+              clickMap.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+            }
+          } else {
+            clickMap.setFeatureState({ source: prev.source, id: prev.id }, { hover: false });
+          }
+        }
+        // Set new lock and hover state
+        if (feat.id !== undefined && sourceId) {
+          if (sourceId === 'eu-countries') {
+            for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+              clickMap.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+            }
+            lockedHoverRef.current = { source: 'eu-countries', id: -1 };
+          } else {
+            clickMap.setFeatureState({ source: sourceId, id: feat.id }, { hover: true });
+            lockedHoverRef.current = { source: sourceId, id: feat.id };
+          }
+        }
+      }
+
       // Auto-pause globe rotation when user clicks into a region
       if (sourceId && autoRotateRef.current) {
         setAutoRotate(false);
@@ -2165,14 +2258,7 @@ function App() {
             setTariffPanel({ open: true, country: name, pos: { x, y } });
           }
 
-          // If a country panel is already open, open this as an extra panel
-          if (countryPanel.open && countryPanel.data?.name !== name) {
-            openExtraPanel('country', { name, loading: true }, { position: { x, y } });
-            // Also fetch full data for the extra panel
-            openCountryPanel(name);
-          } else {
-            openCountryPanel(name);
-          }
+          openCountryPanel(name);
         }
       } else if (sourceId === 'us-states') {
         setSelectedRegion({ type: 'state', id: originalId, name });
@@ -2380,6 +2466,19 @@ function App() {
   };
 
   const handleBackToWorld = () => {
+    // Clear locked hover state
+    const map = mapRef.current;
+    if (map && lockedHoverRef.current) {
+      const prev = lockedHoverRef.current;
+      if (prev.source === 'eu-countries') {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+      } else {
+        map.setFeatureState({ source: prev.source, id: prev.id }, { hover: false });
+      }
+      lockedHoverRef.current = null;
+    }
     setViewMode('world');
     setSelectedRegion(null);
     setSelectedHotspotId(null);
@@ -2458,9 +2557,10 @@ function App() {
       ];
     } else if (viewMode === 'hotspot') {
       const hotspot = hotspots.find(h => h.id === selectedHotspotId);
+      const label = hotspot ? (hotspot.scope === 'city' && hotspot.country ? `${hotspot.name}, ${hotspot.country}` : hotspot.name) : 'Hotspot';
       return [
         { label: 'World', active: false, onClick: handleBackToWorld },
-        { label: hotspot?.name || 'Hotspot', active: true },
+        { label, active: true },
       ];
     }
     return [];
@@ -2549,6 +2649,10 @@ function App() {
     const map = mapRef.current;
     if (!map) return;
 
+    // Reset interaction flag — previous cleanup may have removed the mouseup
+    // listener before it could fire, leaving this stuck at true.
+    userInteractingRef.current = false;
+
     let animId;
     let resumeTimer = null;
 
@@ -2628,7 +2732,7 @@ function App() {
 
       <div className="app-body">
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity }}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? { width: sidebarWidth } : {}) }}>
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">
@@ -3125,10 +3229,14 @@ function App() {
               </svg>
             )}
           </button>
+          {/* Sidebar right-edge resize handle */}
+          {sidebarExpanded && (
+            <div className="sidebar-resize-handle" onPointerDown={onSidebarResizePointerDown} />
+          )}
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}`} ref={mapContainerRef}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
@@ -3964,8 +4072,6 @@ function App() {
         {/* News Ticker */}
         <NewsTicker items={feed} visible={showNewsTicker} />
 
-        {/* Global Status Bar */}
-        <GlobalStatusBar tensionData={tensionData} disasterData={disasterData} cyberData={cyberData} commoditiesData={commoditiesData} />
 
         {/* Keyboard shortcut hint */}
         <div className="keyboard-hint">
@@ -4021,25 +4127,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* Extra panels (multi-instance — opened when clicking countries while a panel is already open) */}
-        {extraPanels.filter(p => p.type === 'country' && !p.minimized).map(panel => (
-          <PanelWindow
-            key={panel.id}
-            id={panel.id}
-            title={panel.data?.name || 'Country'}
-            onClose={() => closeExtraPanel(panel.id)}
-            defaultWidth={360}
-            defaultHeight={600}
-            defaultMode="floating"
-            defaultPosition={panel.position}
-          >
-            <CountryPanel
-              data={panel.data}
-              onClose={() => closeExtraPanel(panel.id)}
-              tempUnit={tempUnit}
-            />
-          </PanelWindow>
-        ))}
 
         <MapGL
           mapLib={maplibregl}
@@ -4072,7 +4159,7 @@ function App() {
           touchPitch={false}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
-          maxZoom={8}
+          maxZoom={14}
           minZoom={useGlobe ? 0.8 : 1}
         >
           {/* Basemap raster + hillshade are baked into mapStyle for globe compatibility */}
@@ -4180,7 +4267,11 @@ function App() {
                         isLightTheme ? '#FFFD7C' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
                         ['get', 'fillColor'],
                       ],
-                'fill-opacity': showTariffHeatmap ? 0.85 : (visualLayers.countryFill ? 0.75 : 0),
+                'fill-opacity': showTariffHeatmap
+                  ? ['interpolate', ['linear'], ['zoom'], 5, 0.85, 7, 0.3, 9, 0]
+                  : (visualLayers.countryFill
+                    ? ['interpolate', ['linear'], ['zoom'], 5, 0.75, 7, 0.25, 9, 0]
+                    : 0),
               }}
             />
             {/* Holo glow layers: outer blur, mid glow, inner bright */}
@@ -4227,25 +4318,26 @@ function App() {
                   ? [
                       'case',
                       ['boolean', ['feature-state', 'hover'], false],
-                      2.8,
-                      1.4,
+                      ['interpolate', ['linear'], ['zoom'], 2, 2.8, 6, 3.5, 10, 5, 14, 7],
+                      ['interpolate', ['linear'], ['zoom'], 2, 1.4, 6, 2, 10, 3.5, 14, 5],
                     ]
                   : holoMode
                     ? [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        2.5,
-                        1.6,
+                        ['interpolate', ['linear'], ['zoom'], 2, 2.5, 6, 3.5, 10, 5, 14, 7],
+                        ['interpolate', ['linear'], ['zoom'], 2, 1.6, 6, 2.5, 10, 4, 14, 6],
                       ]
                     : [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        1.8,
-                        0.8,
+                        ['interpolate', ['linear'], ['zoom'], 2, 1.8, 6, 3, 10, 5, 14, 7],
+                        ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                       ],
                 'line-opacity': showEUCountries
-                  ? ['case', ['boolean', ['get', 'isEU'], false], 0, 1]
-                  : 1,
+                  ? ['case', ['boolean', ['get', 'isEU'], false], 0,
+                     ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0]]
+                  : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
               }}
             />
             {/* Selected country highlight */}
@@ -4345,7 +4437,9 @@ function App() {
                           : isThemedDark ? themedColor('rgba(224, 160, 32, 0.12)', 'rgba(224, 48, 80, 0.12)', 'rgba(48, 192, 80, 0.12)', 'rgba(61, 194, 208, 0.15)') : 'rgba(61, 194, 208, 0.15)',
                         'rgba(0, 0, 0, 0)',
                       ],
-                  'fill-opacity': electionMode ? 0.7 : 1,
+                  'fill-opacity': electionMode
+                    ? ['interpolate', ['linear'], ['zoom'], 5, 0.7, 7, 0.25, 9, 0]
+                    : ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4355,7 +4449,8 @@ function App() {
                   'line-color': isLightTheme
                     ? 'rgba(11, 84, 167, 0.35)'
                     : isThemedDark ? themedColor('rgba(224, 160, 32, 0.30)', 'rgba(224, 48, 80, 0.30)', 'rgba(48, 192, 80, 0.30)', 'rgba(35, 220, 245, 0.35)') : 'rgba(35, 220, 245, 0.35)',
-                  'line-width': 2,
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 6, 2.5, 10, 4, 14, 6],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               <Layer
@@ -4387,7 +4482,7 @@ function App() {
               <Layer
                 id="ca-provinces-fill"
                 type="fill"
-                paint={{ 'fill-color': 'rgba(37, 96, 173, 0.15)', 'fill-opacity': 1 }}
+                paint={{ 'fill-color': 'rgba(37, 96, 173, 0.15)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0] }}
               />
               {/* Province border lines */}
               <Layer
@@ -4403,9 +4498,10 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               {/* Selected province highlight — just a brighter border */}
@@ -4434,7 +4530,7 @@ function App() {
                     isLightTheme ? 'rgba(255, 140, 20, 0.18)' : 'rgba(255, 153, 51, 0.2)',
                     'rgba(255, 153, 51, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4450,9 +4546,10 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               {/* Selected state highlight — fill + border */}
@@ -4491,7 +4588,7 @@ function App() {
                     isLightTheme ? 'rgba(220, 50, 50, 0.18)' : 'rgba(230, 70, 70, 0.2)',
                     'rgba(200, 60, 60, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4507,9 +4604,10 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               <Layer
@@ -4547,7 +4645,7 @@ function App() {
                     isLightTheme ? 'rgba(30, 120, 180, 0.18)' : 'rgba(50, 160, 220, 0.2)',
                     'rgba(40, 140, 200, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4563,9 +4661,10 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               <Layer
@@ -4624,9 +4723,10 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    2.5,
-                    1.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 2.5, 6, 3.5, 10, 5, 14, 7],
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.8, 6, 2.5, 10, 4, 14, 6],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               {/* Subtle EU tinted fill — interactive */}
@@ -4640,7 +4740,7 @@ function App() {
                     isLightTheme ? 'rgba(180, 160, 30, 0.18)' : 'rgba(255, 215, 0, 0.12)',
                     isLightTheme ? 'rgba(180, 160, 30, 0.08)' : 'rgba(255, 215, 0, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
             </Source>
@@ -4737,6 +4837,32 @@ function App() {
               }}
             />
           )}
+
+          {/* City name labels — visible at higher zoom */}
+          <Source id="city-labels" type="geojson" data={cityLabelsGeoJSON}>
+            <Layer
+              id="city-labels-text"
+              type="symbol"
+              layout={{
+                'text-field': ['get', 'name'],
+                'text-font': ['Open Sans Regular'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 10, 13, 14, 15],
+                'text-offset': [0, 0.8],
+                'text-anchor': 'top',
+                'text-allow-overlap': false,
+                'text-ignore-placement': false,
+                'text-optional': true,
+                'text-max-width': 8,
+                'symbol-sort-key': ['*', -1, ['get', 'population']],
+              }}
+              paint={{
+                'text-color': isLightTheme ? '#2a3d5a' : isThemedDark ? themedColor('#dcc090', '#dca0b0', '#a0d8a8', '#c8e4ff') : '#c8e4ff',
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(12,10,6,0.8)', 'rgba(12,4,6,0.8)', 'rgba(4,12,6,0.8)', 'rgba(3,8,16,0.8)') : 'rgba(3,8,16,0.8)',
+                'text-halo-width': 1.5,
+                'text-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 6, 0.8, 10, 1],
+              }}
+            />
+          </Source>
 
           {/* Country risk markers on map */}
           {showCountryRiskMode && countryRiskData?.scores && (
@@ -4837,7 +4963,7 @@ function App() {
           {showInfrastructurePanel && infrastructureData?.infrastructure?.map((infra) => {
             if (!infra.location?.lat || !infra.location?.lon) return null;
             if (!isMarkerVisible(infra.location.lon, infra.location.lat)) return null;
-            const catColors = { energy: '#f59e0b', digital: '#3b82f6', transport: '#06b6d4', financial: '#22c55e', food_water: '#8b5cf6' };
+            const catColors = { energy: '#f59e0b', digital: '#3b82f6', transport: '#06b6d4', financial: '#22c55e', food_water: '#0ea5e9' };
             const color = catColors[infra.category] || '#888';
             const vulnColor = infra.vulnerabilityScore >= 75 ? '#ef4444' : infra.vulnerabilityScore >= 50 ? '#f97316' : color;
             return (
@@ -4893,14 +5019,32 @@ function App() {
             </Marker>
           )}
 
-          {/* Hotspots — dot size scales with article count */}
-          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).map((hotspot) => {
+          {/* Hotspots — dot size scales with article count; city hotspots cluster off at zoom >= 4 */}
+          {(() => {
+            // At zoom >= 4, find which countries/states have active city hotspots
+            // so we can hide the parent and show the children instead
+            const cityHotspots = mapZoom >= 4 ? hotspots.filter(h => h.scope === 'city' && h.count >= 1) : [];
+            const countriesWithCities = new Set(cityHotspots.map(h => (h.country || '').toLowerCase()));
+            // Also map country marker names to their match strings for comparison
+            const countryNameToMatch = {};
+            hotspots.forEach(h => {
+              if (h.scope === 'country') countryNameToMatch[h.name.toLowerCase()] = h.match;
+            });
+
+            return hotspots.filter((h) => {
+              if (!isMarkerVisible(h.lon, h.lat)) return false;
+              // City hotspots only visible at zoom >= 4
+              if (h.scope === 'city') return mapZoom >= 4;
+              // At zoom >= 4, hide country hotspot if it has city hotspots showing
+              if (mapZoom >= 4 && (h.scope === 'country' || h.scope === 'state') && countriesWithCities.has(h.name.toLowerCase())) return false;
+              return true;
+            }).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
             // Tier: high (10+), mid (5-9), low (2-4) items
             const tier = hotspot.count >= 10 ? 'high' : hotspot.count >= 5 ? 'mid' : 'low';
-            // Dynamic dot size: 10px at 2 items → 28px at 20+ items
+            // Dynamic dot size: 10px at 1-2 items → 28px at 20+ items
             const dotSize = Math.round(10 + Math.min(18, (hotspot.count / 20) * 18));
 
             return (
@@ -4926,7 +5070,8 @@ function App() {
                 </div>
               </Marker>
             );
-          })}
+          });
+          })()}
 
           {/* Pole markers — 3D globe only */}
           {useGlobe && (
@@ -4946,7 +5091,7 @@ function App() {
             </>
           )}
 
-          <NavigationControl position="bottom-left" showCompass={false} />
+          {/* Zoom controls moved to custom map-controls-group below */}
         </MapGL>
 
         {/* Fixed cardinal directions for 3D globe */}
@@ -4959,77 +5104,49 @@ function App() {
           </div>
         )}
 
-        {/* Map controls - bottom left, grouped with zoom */}
-        {(() => {
-          // Determine if arrow is in top or bottom half of map — controls expand away from the edge
-          const containerH = mapContainerRef.current?.getBoundingClientRect().height || 600;
-          const bottomPx = mapControlsPos ? mapControlsPos.y : 150;
-          const arrowInBottomHalf = bottomPx < containerH / 2;
-          // When arrow is in bottom half → controls above arrow (column, arrow last)
-          // When arrow is in top half → controls below arrow (column-reverse, arrow first)
-
-          const collapseBtn = (
-            <div className="map-collapse-toggle-bl">
+        {/* Map controls - fixed bottom left, stacked vertically with collapse arrow at bottom */}
+        <div className="map-controls-group">
+          {!mapControlsCollapsed && (
+            <div className="map-controls-bl">
+              {/* Zoom in / out */}
               <button
-                className={`map-autorotate-btn map-controls-collapse-btn${mapControlsCollapsed ? ' map-controls-draggable' : ''}`}
-                onClick={() => {
-                  if (!mapControlsDragRef.current?.dragged) {
-                    setMapControlsCollapsed(prev => !prev);
-                  }
-                  if (mapControlsDragRef.current) mapControlsDragRef.current.dragged = false;
-                }}
-                onMouseDown={mapControlsCollapsed ? (e) => {
-                  const startX = e.clientX;
-                  const startY = e.clientY;
-                  const container = mapContainerRef.current;
-                  if (!container) return;
-                  const rect = container.getBoundingClientRect();
-                  const group = e.currentTarget.closest('.map-controls-group');
-                  const groupRect = group.getBoundingClientRect();
-                  const startLeft = groupRect.left - rect.left;
-                  const startBottom = rect.bottom - groupRect.bottom;
-                  mapControlsDragRef.current = { dragged: false };
-
-                  const onMove = (ev) => {
-                    const dx = ev.clientX - startX;
-                    const dy = ev.clientY - startY;
-                    if (!mapControlsDragRef.current.dragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-                      mapControlsDragRef.current.dragged = true;
-                    }
-                    if (mapControlsDragRef.current.dragged) {
-                      const newLeft = Math.max(0, Math.min(rect.width - 40, startLeft + dx));
-                      const newBottom = Math.max(0, Math.min(rect.height - 40, startBottom - dy));
-                      setMapControlsPos({ x: newLeft, y: newBottom });
-                    }
-                  };
-                  const onUp = () => {
-                    window.removeEventListener('mousemove', onMove);
-                    window.removeEventListener('mouseup', onUp);
-                  };
-                  window.addEventListener('mousemove', onMove);
-                  window.addEventListener('mouseup', onUp);
-                } : undefined}
-                title={mapControlsCollapsed ? 'Show controls (drag to reposition)' : 'Hide controls'}
-                aria-label="Toggle map controls"
+                className="map-autorotate-btn"
+                onClick={() => mapRef.current?.zoomIn({ duration: 300 })}
+                title="Zoom in"
+                aria-label="Zoom in"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  {/* Arrow points toward the controls: down when controls below, up when controls above */}
-                  {mapControlsCollapsed
-                    ? (arrowInBottomHalf
-                        ? <polyline points="6 15 12 9 18 15" />
-                        : <polyline points="6 9 12 15 18 9" />)
-                    : (arrowInBottomHalf
-                        ? <polyline points="6 9 12 15 18 9" />
-                        : <polyline points="6 15 12 9 18 15" />)
-                  }
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
               </button>
-            </div>
-          );
+              <button
+                className="map-autorotate-btn"
+                onClick={() => mapRef.current?.zoomOut({ duration: 300 })}
+                title="Zoom out"
+                aria-label="Zoom out"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
 
-          const controls = (
-            <div className="map-controls-bl">
-              {useGlobe && !mapControlsCollapsed && (
+              {/* Recenter */}
+              <button
+                className="map-recenter-btn"
+                onClick={handleRecenter}
+                title="Recenter map"
+                aria-label="Recenter map to default view"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <ellipse cx="12" cy="12" rx="4" ry="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                </svg>
+              </button>
+
+              {/* Globe rotation controls */}
+              {useGlobe && (
                 <div className="map-rotation-controls">
                   {autoRotate && (
                     <input
@@ -5085,36 +5202,24 @@ function App() {
                   )}
                 </div>
               )}
-              {!mapControlsCollapsed && (
-                <button
-                  className="map-recenter-btn"
-                  onClick={handleRecenter}
-                  title="Recenter map"
-                  aria-label="Recenter map to default view"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <ellipse cx="12" cy="12" rx="4" ry="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                  </svg>
-                </button>
-              )}
             </div>
-          );
+          )}
 
-          return (
-            <div
-              className="map-controls-group"
-              style={mapControlsPos ? { left: mapControlsPos.x, bottom: mapControlsPos.y } : undefined}
-            >
-              {arrowInBottomHalf ? (
-                <>{controls}{collapseBtn}</>
-              ) : (
-                <>{collapseBtn}{controls}</>
-              )}
-            </div>
-          );
-        })()}
+          {/* Collapse arrow — always at the bottom */}
+          <button
+            className="map-autorotate-btn map-controls-collapse-btn"
+            onClick={() => setMapControlsCollapsed(prev => !prev)}
+            title={mapControlsCollapsed ? 'Show controls' : 'Hide controls'}
+            aria-label="Toggle map controls"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              {mapControlsCollapsed
+                ? <polyline points="6 15 12 9 18 15" />
+                : <polyline points="6 9 12 15 18 9" />
+              }
+            </svg>
+          </button>
+        </div>
 
         {/* Tooltip — ref-based, updated imperatively to avoid re-renders */}
         <div

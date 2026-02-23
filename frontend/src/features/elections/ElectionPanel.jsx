@@ -1547,7 +1547,7 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
             }}
             title={`${activeTab === 'senate' ? 'Senate' : activeTab === 'governor' ? 'Governor' : activeDistrict ? activeDistrict.code : 'House'} Markets`}
             enabled={true}
-            maxItems={4}
+            maxItems={12}
           />
         </div>}
 

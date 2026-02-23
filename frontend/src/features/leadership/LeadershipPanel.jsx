@@ -49,7 +49,7 @@ const STYLE_COLORS = {
   technocrat: '#1e40af',
   populist: '#d97706',
   diplomat: '#047857',
-  reformer: '#7c3aed',
+  reformer: '#0d9488',
   caretaker: '#6b7280',
 };
 

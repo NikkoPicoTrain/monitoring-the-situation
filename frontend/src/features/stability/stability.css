@@ -533,11 +533,21 @@
   font-family: inherit;
   color: #e8e0d8;
 }
+.protest-popup--dragged {
+  pointer-events: auto;
+}
+
 .protest-popup-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
+  cursor: grab;
+  user-select: none;
+}
+
+.protest-popup-header:active {
+  cursor: grabbing;
 }
 .protest-popup-title-row {
   display: flex;

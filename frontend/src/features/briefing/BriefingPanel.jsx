@@ -4,7 +4,7 @@ import { timeAgo } from '../../utils/time';
 /* ── category config ── */
 const CATEGORY_META = {
   conflict:   { icon: '\u2694\uFE0F', label: 'Conflict',   color: '#ef4444' },
-  politics:   { icon: '\uD83C\uDFDB\uFE0F', label: 'Politics',   color: '#8b5cf6' },
+  politics:   { icon: '\uD83C\uDFDB\uFE0F', label: 'Politics',   color: '#0ea5e9' },
   economy:    { icon: '\uD83D\uDCC8', label: 'Economy',    color: '#22c55e' },
   disaster:   { icon: '\uD83C\uDF0A', label: 'Disaster',   color: '#f59e0b' },
   technology: { icon: '\uD83D\uDCBB', label: 'Technology', color: '#3b82f6' },
@@ -208,7 +208,7 @@ export function BriefingPanel({ data, loading, onRefresh }) {
             <div style={{ fontSize: 9, color: '#8899aa', textTransform: 'uppercase', letterSpacing: 0.3 }}>Active Conflicts</div>
           </div>
           <div style={{ flex: 1, textAlign: 'center' }}>
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#8b5cf6' }}>{data.electionsUpcoming ?? '—'}</div>
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#0ea5e9' }}>{data.electionsUpcoming ?? '—'}</div>
             <div style={{ fontSize: 9, color: '#8899aa', textTransform: 'uppercase', letterSpacing: 0.3 }}>Elections Soon</div>
           </div>
         </div>

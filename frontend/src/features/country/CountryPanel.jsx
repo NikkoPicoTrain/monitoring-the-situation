@@ -378,11 +378,13 @@ function EconIndicator({ label, value, unit, date, color }) {
   );
 }
 
-function EconomicPopup({ data, onClose }) {
+function EconomicPopup({ data, onClose, toggleRef }) {
   const popupRef = useRef(null);
 
   useEffect(() => {
     const handleClick = (e) => {
+      // Don't fire outside-click when clicking the toggle button itself
+      if (toggleRef?.current && toggleRef.current.contains(e.target)) return;
       if (popupRef.current && !popupRef.current.contains(e.target)) onClose();
     };
     const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -619,7 +621,7 @@ function SCOTUSPanel({ onClose }) {
         boost={['ruling', 'justice', 'overturn']}
         title="SCOTUS Markets"
         enabled={true}
-        maxItems={4}
+        maxItems={12}
       />
 
       <div className="cp-scotus-footer">
@@ -636,6 +638,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const [showEconomic, setShowEconomic] = useState(false);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
+  const econBtnRef = useRef(null);
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
   const hasEconomic = !!(economicData && (economicData.policyRate != null || economicData.inflation != null));
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
@@ -735,6 +738,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                 <button
                   className="cp-approval-btn"
                   onClick={() => setShowApproval(prev => !prev)}
+                  onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowApproval(false); }}
                   aria-label="View approval rating"
                   title="Approval rating"
                 >
@@ -765,7 +769,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         {!isScope && data.name === 'United States' && (
           <div className="cp-section">
             {!showSCOTUS ? (
-              <button className="cp-scotus-btn" onClick={() => setShowSCOTUS(true)}>
+              <button className="cp-scotus-btn" onClick={() => setShowSCOTUS(true)} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowSCOTUS(false); }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 21h18M4 18h16M5 18V9M19 18V9M9 18V9M15 18V9M12 2L2 9h20L12 2z" />
                 </svg>
@@ -823,8 +827,10 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         {!isScope && hasEconomic && (
           <div className="cp-section">
             <button
+              ref={econBtnRef}
               className="cp-econ-btn"
               onClick={() => setShowEconomic(!showEconomic)}
+              onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowEconomic(false); }}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="12" y1="20" x2="12" y2="10" />
@@ -835,7 +841,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               {economicLoading && <span className="cp-econ-loading">Loading...</span>}
             </button>
             {showEconomic && economicData && (
-              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} />
+              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} toggleRef={econBtnRef} />
             )}
           </div>
         )}
@@ -851,6 +857,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             <button
               className="cp-markets-btn"
               onClick={() => setShowMarkets(!showMarkets)}
+              onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowMarkets(false); }}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
@@ -1134,7 +1141,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             boost={isScope ? [data.region || '', data.leader || ''] : []}
             title={`${data.name} Markets`}
             enabled={true}
-            maxItems={4}
+            maxItems={12}
           />
         </div>
 

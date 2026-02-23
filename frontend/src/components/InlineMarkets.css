@@ -163,6 +163,27 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.25) transparent;
+}
+
+.im-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.im-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.im-list::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.25);
+  border-radius: 2px;
+}
+
+.im-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.4);
 }
 
 /* ── Market card (now an <a> link) ── */
@@ -213,9 +234,9 @@
 }
 
 .im-source-polymarket {
-  background: rgba(99, 102, 241, 0.15);
-  color: #818cf8;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: rgba(56, 152, 236, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(56, 152, 236, 0.3);
 }
 
 .im-source-kalshi {
@@ -319,4 +340,198 @@
 .im-updated {
   font-size: 9px;
   color: var(--color-text-muted);
+}
+
+/* ── Filter / Sort toolbar ── */
+
+.im-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 0 6px;
+}
+
+.im-filter-group,
+.im-sort-group {
+  display: flex;
+  gap: 2px;
+}
+
+.im-filter-btn,
+.im-sort-btn {
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 600;
+  font-family: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  letter-spacing: 0.2px;
+}
+
+.im-filter-btn:hover,
+.im-sort-btn:hover {
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--color-text-primary);
+}
+
+.im-filter-btn--active {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--color-accent);
+}
+
+.im-filter-btn--active.im-filter-btn--poly {
+  background: rgba(56, 152, 236, 0.15);
+  border-color: rgba(56, 152, 236, 0.4);
+  color: #60a5fa;
+}
+
+.im-filter-btn--active.im-filter-btn--kalshi {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.im-sort-btn--active {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--color-accent);
+}
+
+/* ── Popout button ── */
+
+.im-popout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0;
+  transition: color 0.15s, background 0.15s;
+}
+
+.im-popout-btn:hover {
+  color: var(--color-accent);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+/* ── Popout floating window ── */
+
+.im-popout-window {
+  position: fixed;
+  z-index: 9990;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-left: 3px solid var(--color-accent);
+  background: rgba(var(--snap-bg-rgb, 8, 12, 20), 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(var(--accent-rgb), 0.08);
+  overflow: hidden;
+  animation: im-popout-in 0.2s ease-out;
+}
+
+@keyframes im-popout-in {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.im-popout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(var(--accent-rgb), 0.06);
+  border-bottom: 1px solid var(--color-border);
+  cursor: grab;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.im-popout-header:active {
+  cursor: grabbing;
+}
+
+.im-popout-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.im-popout-close {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.im-popout-close:hover {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.im-popout-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.25) transparent;
+}
+
+.im-popout-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.im-popout-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.im-popout-body::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.25);
+  border-radius: 2px;
+}
+
+.im-popout-body .im-list {
+  max-height: none;
+}
+
+/* Resize handles (all edges and corners) */
+.im-popout-rh { position: absolute; z-index: 10; }
+.im-popout-rh--n  { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.im-popout-rh--s  { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.im-popout-rh--e  { top: 8px; bottom: 8px; right: -3px; width: 6px; cursor: ew-resize; }
+.im-popout-rh--w  { top: 8px; bottom: 8px; left: -3px; width: 6px; cursor: ew-resize; }
+.im-popout-rh--nw { top: -4px; left: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+.im-popout-rh--ne { top: -4px; right: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.im-popout-rh--sw { bottom: -4px; left: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.im-popout-rh--se { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+
+/* ── Light theme overrides ── */
+
+[data-theme="light-analytic"] .im-popout-window {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light-analytic"] .im-outcome-track {
+  background: rgba(0, 0, 0, 0.08);
 }

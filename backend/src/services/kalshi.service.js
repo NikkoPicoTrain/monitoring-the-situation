@@ -148,11 +148,11 @@ class KalshiService {
     const titleText = normalizeText(market.question || '');
 
     function matches(kw) {
-      const regex = new RegExp(`\\b${escapeRegex(kw)}\\b`, 'i');
+      const regex = new RegExp(`\\b${escapeRegex(kw)}`, 'i');
       return regex.test(text) || regex.test(rawText);
     }
     function matchesTitle(kw) {
-      return new RegExp(`\\b${escapeRegex(kw)}\\b`, 'i').test(titleText);
+      return new RegExp(`\\b${escapeRegex(kw)}`, 'i').test(titleText);
     }
 
     const reqMatches = requiredKeywords.filter(k => matches(normalizeText(k)));

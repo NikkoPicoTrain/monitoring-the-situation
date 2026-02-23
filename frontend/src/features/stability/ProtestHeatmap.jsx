@@ -4,7 +4,7 @@
  * that show country details, intensity, and live GDELT news articles.
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 
 // Convert ISO alpha-2 → flag emoji
@@ -45,9 +45,47 @@ function ProtestPopup({ protest, onClose }) {
   const articles = protest.articles || [];
   const searchQuery = `${protest.country || protest.code} protest unrest ${new Date().getFullYear()}`;
 
+  const [dragPos, setDragPos] = useState(null);
+  const dragState = useRef(null);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const ds = dragState.current;
+      if (!ds) return;
+      setDragPos({
+        x: e.clientX - ds.offsetX,
+        y: e.clientY - ds.offsetY,
+      });
+    };
+    const onUp = () => { dragState.current = null; };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
+  const onHeaderPointerDown = (e) => {
+    if (e.target.closest('button, a')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = e.currentTarget.closest('.protest-popup').getBoundingClientRect();
+    const startX = dragPos ? dragPos.x : rect.left;
+    const startY = dragPos ? dragPos.y : rect.top;
+    dragState.current = {
+      offsetX: e.clientX - startX,
+      offsetY: e.clientY - startY,
+    };
+  };
+
+  const popupStyle = dragPos
+    ? { position: 'fixed', left: dragPos.x, top: dragPos.y, zIndex: 1300 }
+    : undefined;
+
   return (
-    <div className="protest-popup" onClick={(e) => e.stopPropagation()}>
-      <div className="protest-popup-header">
+    <div className={`protest-popup${dragPos ? ' protest-popup--dragged' : ''}`} style={popupStyle} onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="protest-popup-header" style={{ cursor: dragState.current ? 'grabbing' : 'grab' }} onPointerDown={onHeaderPointerDown}>
         <div className="protest-popup-title-row">
           <span className="protest-popup-flag">{flag}</span>
           <span className="protest-popup-title">{protest.country || protest.code}</span>
@@ -236,7 +274,7 @@ export default function ProtestHeatmap({ visible, protests = [], zoom = 2, isMar
       {showMarkers && protests
         .filter((p) => p.lat && p.lon && (!isMarkerVisible || isMarkerVisible(p.lon, p.lat)))
         .map((p) => (
-          <Marker key={`pm-${p.id}`} longitude={p.lon} latitude={p.lat} anchor="center">
+          <Marker key={`pm-${p.id}`} longitude={p.lon} latitude={p.lat} anchor="center" offset={[12, -12]}>
             <ProtestMarker
               protest={p}
               showLabel={showLabels}

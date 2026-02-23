@@ -11,7 +11,6 @@
 import { useRef, useEffect, useState } from 'react';
 import { getTariffByName, TARIFF_STATUTES } from './tariffData';
 import useTariffData from '../../hooks/useTariffData';
-import InlineMarkets from '../../components/InlineMarkets';
 import { timeAgo } from '../../utils/time';
 import './tariffs.css';
 
@@ -165,13 +164,6 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
           Live News
           {news.length > 0 && <span className="tariff-tab-count">{news.length}</span>}
         </button>
-        <button className={`tariff-tab ${tab === 'orders' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('orders')}>
-          Fed. Register
-          {fedDocs.length > 0 && <span className="tariff-tab-count">{fedDocs.length}</span>}
-        </button>
-        <button className={`tariff-tab ${tab === 'markets' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('markets')}>
-          Markets
-        </button>
       </div>
 
       <div className="tariff-panel-body">
@@ -302,64 +294,6 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
                 </a>
               );
             })}
-          </div>
-        )}
-
-        {tab === 'orders' && (
-          <div className="tariff-news-feed">
-            <div style={{ fontSize: '10px', opacity: 0.6, padding: '4px 0 8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              Official presidential documents on tariffs from the Federal Register (federalregister.gov). Free government data — no API key required.
-            </div>
-            {loading && fedDocs.length === 0 && (
-              <div className="tariff-news-loading">Loading Federal Register data...</div>
-            )}
-            {!loading && fedDocs.length === 0 && (
-              <div className="tariff-news-empty">No Federal Register documents available</div>
-            )}
-            {fedDocs.map((doc) => (
-              <a
-                key={doc.id}
-                href={doc.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tariff-news-item"
-              >
-                <div className="tariff-news-title">{doc.title}</div>
-                {doc.abstract && (
-                  <div className="tariff-news-summary">{doc.abstract.substring(0, 150)}...</div>
-                )}
-                <div className="tariff-news-meta">
-                  <span style={{
-                    background: 'rgba(100,149,237,0.12)',
-                    color: '#6495ed',
-                    padding: '1px 4px',
-                    borderRadius: 2,
-                    fontSize: '9px',
-                    fontWeight: 600,
-                  }}>
-                    {doc.type || 'Presidential Document'}
-                  </span>
-                  {doc.executiveOrderNumber && (
-                    <span style={{ fontSize: '9px', opacity: 0.7 }}>
-                      EO {doc.executiveOrderNumber}
-                    </span>
-                  )}
-                  <span>{doc.date}</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        )}
-
-        {tab === 'markets' && (
-          <div style={{ padding: '8px 0' }}>
-            <InlineMarkets
-              require={['tariff', 'trade war', 'trade deal']}
-              boost={[countryName, 'sanctions', 'embargo']}
-              title="Trade & Tariff Markets"
-              enabled={true}
-              maxItems={6}
-            />
           </div>
         )}
 
