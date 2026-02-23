@@ -121,43 +121,16 @@ import { useAiTech } from './hooks/useAiTech';
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 
-// Fix polygons for MapLibre rendering:
-// 1. Clamp latitudes to ±85 (Mercator can't handle ±90)
-// 2. Shift negative longitudes by +360 in rings that cross the antimeridian
-function fixGeoJSON(geojson) {
-  function fixRing(ring) {
-    let crosses = false;
-    for (let i = 1; i < ring.length; i++) {
-      if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) { crosses = true; break; }
-    }
-    return ring.map(([lon, lat]) => [
-      crosses && lon < 0 ? lon + 360 : lon,
-      Math.max(-85, Math.min(85, lat)),
-    ]);
-  }
-  function fixGeometry(geom) {
-    if (geom.type === 'Polygon') {
-      return { ...geom, coordinates: geom.coordinates.map(fixRing) };
-    }
-    if (geom.type === 'MultiPolygon') {
-      return { ...geom, coordinates: geom.coordinates.map(poly => poly.map(fixRing)) };
-    }
-    return geom;
-  }
-  return geojson.map(f => ({ ...f, geometry: fixGeometry(f.geometry) }));
-}
-
-// Safe guard in case topojson fails to load
-const GEO_FEATURES = fixGeoJSON(
-  worldData?.objects?.countries
-    ? feature(worldData, worldData.objects.countries).features
-    : []
-);
+// Extract GeoJSON features from TopoJSON — MapLibre 5.x handles antimeridian
+// wrapping and polar clamping natively in both globe and mercator modes.
+const GEO_FEATURES = worldData?.objects?.countries
+  ? feature(worldData, worldData.objects.countries).features
+  : [];
 const US_STATE_FEATURES = usData?.objects?.states
   ? feature(usData, usData.objects.states).features
   : [];
 
-const CA_PROVINCE_FEATURES = fixGeoJSON(canadaProvinces?.features || []);
+const CA_PROVINCE_FEATURES = canadaProvinces?.features || [];
 
 // EU member state names as they appear in the TopoJSON world-atlas data
 const EU_MEMBER_NAMES = new Set([
@@ -1824,8 +1797,8 @@ function App() {
     // Positron basemap desaturated and heavily darkened — provides subtle
     // terrain texture (rivers, coastlines, mountains) without its own colors
     const basemapUrl = isLightTheme
-      ? 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png'
-      : 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png';
+      ? 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png'
+      : 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png';
 
     let basemapPaint;
     if (isLightTheme) {
