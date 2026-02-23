@@ -56,7 +56,6 @@ import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
 import MinimizedTray from './components/MinimizedTray';
 import AccountPanel from './components/AccountPanel';
-import GlobalStatusBar from './components/GlobalStatusBar';
 import NewsTicker from './components/NewsTicker';
 import { useDisasters } from './hooks/useDisasters';
 import { useCyber } from './hooks/useCyber';
@@ -1034,7 +1033,7 @@ function App() {
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
-  const [musicPlaying, setMusicPlaying] = useState(true);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
   const [conflictMode, setConflictMode] = useState(false);
@@ -1074,26 +1073,6 @@ function App() {
   // Audio ref for background music
   const audioRef = useRef(null);
 
-  // Auto-play music on mount; if browser blocks autoplay, start on first interaction
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = musicVolume;
-    const tryPlay = () => {
-      audio.play().catch(() => {
-        // Browser blocked autoplay — listen for first user interaction
-        const startOnInteraction = () => {
-          audio.volume = musicVolume;
-          audio.play().then(() => setMusicPlaying(true)).catch(() => {});
-          document.removeEventListener('click', startOnInteraction);
-          document.removeEventListener('keydown', startOnInteraction);
-        };
-        document.addEventListener('click', startOnInteraction, { once: true });
-        document.addEventListener('keydown', startOnInteraction, { once: true });
-      });
-    };
-    tryPlay();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popover state
   const [popoverHotspot, setPopoverHotspot] = useState(null);
@@ -3957,8 +3936,6 @@ function App() {
         {/* News Ticker */}
         <NewsTicker items={feed} visible={showNewsTicker} />
 
-        {/* Global Status Bar */}
-        <GlobalStatusBar tensionData={tensionData} disasterData={disasterData} cyberData={cyberData} commoditiesData={commoditiesData} />
 
         {/* Keyboard shortcut hint */}
         <div className="keyboard-hint">
