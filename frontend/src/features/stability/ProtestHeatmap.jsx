@@ -274,7 +274,7 @@ export default function ProtestHeatmap({ visible, protests = [], zoom = 2, isMar
       {showMarkers && protests
         .filter((p) => p.lat && p.lon && (!isMarkerVisible || isMarkerVisible(p.lon, p.lat)))
         .map((p) => (
-          <Marker key={`pm-${p.id}`} longitude={p.lon} latitude={p.lat} anchor="center">
+          <Marker key={`pm-${p.id}`} longitude={p.lon} latitude={p.lat} anchor="center" offset={[12, -12]}>
             <ProtestMarker
               protest={p}
               showLabel={showLabels}

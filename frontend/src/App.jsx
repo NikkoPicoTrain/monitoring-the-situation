@@ -4942,23 +4942,33 @@ function App() {
             </Marker>
           )}
 
-          {/* Hotspots — dot size scales with article count; city hotspots appear at zoom >= 4 */}
-          {hotspots.filter((h) => {
-            if (!isMarkerVisible(h.lon, h.lat)) return false;
-            // City-scope hotspots only visible when zoomed in enough
-            if (h.scope === 'city' && mapZoom < 4) return false;
-            return true;
-          }).map((hotspot) => {
+          {/* Hotspots — dot size scales with article count; city hotspots cluster off at zoom >= 4 */}
+          {(() => {
+            // At zoom >= 4, find which countries/states have active city hotspots
+            // so we can hide the parent and show the children instead
+            const cityHotspots = mapZoom >= 4 ? hotspots.filter(h => h.scope === 'city' && h.count >= 1) : [];
+            const countriesWithCities = new Set(cityHotspots.map(h => (h.country || '').toLowerCase()));
+            // Also map country marker names to their match strings for comparison
+            const countryNameToMatch = {};
+            hotspots.forEach(h => {
+              if (h.scope === 'country') countryNameToMatch[h.name.toLowerCase()] = h.match;
+            });
+
+            return hotspots.filter((h) => {
+              if (!isMarkerVisible(h.lon, h.lat)) return false;
+              // City hotspots only visible at zoom >= 4
+              if (h.scope === 'city') return mapZoom >= 4;
+              // At zoom >= 4, hide country hotspot if it has city hotspots showing
+              if (mapZoom >= 4 && (h.scope === 'country' || h.scope === 'state') && countriesWithCities.has(h.name.toLowerCase())) return false;
+              return true;
+            }).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
-            const isCity = hotspot.scope === 'city';
             // Tier: high (10+), mid (5-9), low (2-4) items
             const tier = hotspot.count >= 10 ? 'high' : hotspot.count >= 5 ? 'mid' : 'low';
-            // Dynamic dot size: city dots start smaller (8px) than country dots (10px)
-            const baseSize = isCity ? 8 : 10;
-            const maxExtra = isCity ? 14 : 18;
-            const dotSize = Math.round(baseSize + Math.min(maxExtra, (hotspot.count / 20) * maxExtra));
+            // Dynamic dot size: 10px at 1-2 items → 28px at 20+ items
+            const dotSize = Math.round(10 + Math.min(18, (hotspot.count / 20) * 18));
 
             return (
               <Marker
@@ -4968,7 +4978,7 @@ function App() {
                 anchor="center"
               >
                 <div
-                  className={`hs-wrap ${isStale ? 'hs-stale' : ''} ${isActive ? 'hs-selected' : ''} hs-${tier} ${isCity ? 'hs-city' : ''}`}
+                  className={`hs-wrap ${isStale ? 'hs-stale' : ''} ${isActive ? 'hs-selected' : ''} hs-${tier}`}
                   onMouseEnter={(e) => handleHotspotMouseEnter(hotspot, e)}
                   onMouseLeave={handleHotspotMouseLeave}
                   onClick={(e) => handleHotspotClick(hotspot, e)}
@@ -4983,7 +4993,8 @@ function App() {
                 </div>
               </Marker>
             );
-          })}
+          });
+          })()}
 
           {/* Pole markers — 3D globe only */}
           {useGlobe && (
