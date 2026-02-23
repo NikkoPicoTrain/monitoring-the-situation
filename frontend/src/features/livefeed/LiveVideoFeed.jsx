@@ -1,62 +1,64 @@
 import { useState } from 'react';
 import './livefeed.css';
 
+// Using YouTube channel IDs with the live_stream embed format.
+// This always shows whatever is currently live on each channel,
+// so embeds never go stale when a network starts a new stream.
 const LIVE_CHANNELS = [
   {
-    id: 'bloomberg',
-    label: 'Bloomberg TV',
-    embedId: 'dp8PhLsUcFEkB',
-    type: 'live',
-  },
-  {
     id: 'france24-en',
-    label: 'France 24 (EN)',
-    embedId: 'h3MuIUNCCzw',
-    type: 'video',
+    label: 'France 24',
+    channelId: 'UCQfwfsi5VrQ8yKZ-UWmAEFg',
   },
   {
     id: 'aljazeera',
     label: 'Al Jazeera',
-    embedId: 'gCNeDWCI0vo',
-    type: 'video',
+    channelId: 'UCNye-wNBqNL5ZzHSJj3l8Bg',
   },
   {
     id: 'dw-news',
     label: 'DW News',
-    embedId: 'GE_SfNVNyqk',
-    type: 'video',
+    channelId: 'UCknLrEdhRCp1aegoMqRaCZg',
   },
   {
     id: 'sky-news',
     label: 'Sky News',
-    embedId: 'w9aI8AmS_Eo',
-    type: 'video',
+    channelId: 'UCoMdktPbSTixAyNGwb-UYkQ',
   },
   {
-    id: 'abc-news',
-    label: 'ABC News',
-    embedId: 'gCNeDWCI0vo',
-    type: 'video',
+    id: 'bloomberg',
+    label: 'Bloomberg',
+    channelId: 'UCUMZ7gohGMw76HZGOXQl_lg',
+  },
+  {
+    id: 'wion',
+    label: 'WION',
+    channelId: 'UC_gUM8rL-Lrg6O3adPW9K1g',
+  },
+  {
+    id: 'cna',
+    label: 'CNA',
+    channelId: 'UCo8bcnLyZH8tBIH9V1mLgqQ',
   },
   {
     id: 'nhk-world',
     label: 'NHK World',
-    embedId: 'f0lYkdAGbnc',
-    type: 'video',
+    channelId: 'UCi6ECZPVR6pP1J66jx1PcCQ',
+  },
+  {
+    id: 'nbc-news',
+    label: 'NBC News',
+    channelId: 'UCeY0bbntWzzVIaj2z3QCkBg',
   },
   {
     id: 'india-today',
     label: 'India Today',
-    embedId: 'Nq2wYlWFucg',
-    type: 'video',
+    channelId: 'UCYPvAwZP8pZhSMW8qs7cVCw',
   },
 ];
 
 function getEmbedUrl(channel) {
-  if (channel.type === 'live') {
-    return `https://www.youtube.com/embed/live_stream?channel=${channel.embedId}&autoplay=1&mute=1`;
-  }
-  return `https://www.youtube.com/embed/${channel.embedId}?autoplay=1&mute=1`;
+  return `https://www.youtube.com/embed/live_stream?channel=${channel.channelId}&autoplay=1&mute=1`;
 }
 
 export default function LiveVideoFeed({ onClose }) {
