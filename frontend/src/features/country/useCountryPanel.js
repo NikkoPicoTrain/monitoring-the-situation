@@ -233,13 +233,18 @@ export function useCountryPanel() {
       }
     } catch (err) {
       const leaderPhotoUrl = await photoPromise.catch(() => null);
+      // Build a clean error state — do NOT spread prev.data because it may
+      // contain stale timezone/gini/etc. from a previously loaded country,
+      // which would cause every failed lookup to display the old country's data.
       setCountryPanel(prev => ({
         ...prev,
         data: {
-          ...prev.data,
+          name: countryName,
           population: 'Unknown',
           leader: leaderData?.name || 'Unavailable',
+          leaderTitle: leaderData?.title || '',
           leaderPhoto: leaderPhotoUrl || null,
+          timezone: 'UTC',
           error: err?.message || 'Unable to load country info',
           loading: false,
         },

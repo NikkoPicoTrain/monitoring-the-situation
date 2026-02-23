@@ -20,10 +20,24 @@ function getCurrentTimeForOffset(offsetHours) {
 }
 
 function parseOffsetFromTimezone(tzString) {
-  const match = (tzString || '').match(/([-+]?\d+(?:\.\d+)?)/);
-  if (!match) return 0;
-  const val = parseFloat(match[1]);
-  return Number.isFinite(val) ? val : 0;
+  if (!tzString) return 0;
+  // Handle "UTC+HH:MM", "UTC-HH:MM", "UTC+H", "UTC-H", "UTC"
+  const utcMatch = tzString.match(/UTC([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (utcMatch) {
+    const sign = utcMatch[1] === '-' ? -1 : 1;
+    const hours = parseInt(utcMatch[2], 10);
+    const minutes = parseInt(utcMatch[3] || '0', 10);
+    return sign * (hours + minutes / 60);
+  }
+  // Bare "UTC" with no offset
+  if (/^UTC$/i.test(tzString.trim())) return 0;
+  // Fallback: try to extract a plain number (e.g. "+5", "-3.5")
+  const numMatch = tzString.match(/([-+]?\d+(?:\.\d+)?)/);
+  if (numMatch) {
+    const val = parseFloat(numMatch[1]);
+    return Number.isFinite(val) ? val : 0;
+  }
+  return 0;
 }
 
 function displayTemp(celsius, unit) {
@@ -640,9 +654,19 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const hasEconomic = !!(economicData && (economicData.policyRate != null || economicData.inflation != null));
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
 
+  // Live-ticking local time — updates every 30 seconds
+  const [localTime, setLocalTime] = useState('--');
+  useEffect(() => {
+    if (!data?.timezone) return;
+    const offset = parseOffsetFromTimezone(data.timezone);
+    const update = () => setLocalTime(getCurrentTimeForOffset(offset));
+    update();
+    const timer = setInterval(update, 30000);
+    return () => clearInterval(timer);
+  }, [data?.timezone]);
+
   if (!data) return null;
 
-  const localTime = getCurrentTimeForOffset(parseOffsetFromTimezone(data.timezone));
   const isScope = ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(data.scope);
   const isEU = data.scope === 'eu';
   const bgImage = weather?.image?.url;
