@@ -624,12 +624,26 @@ body {
   width: 400px;
   min-width: 280px;
   max-width: 560px;
-  resize: horizontal;
   overflow: auto;
 }
 
 .sidebar.collapsed {
   width: 64px;
+}
+
+/* Sidebar right-edge resize handle */
+.sidebar-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 20;
+}
+.sidebar-resize-handle:hover,
+.sidebar-resize-handle:active {
+  background: rgba(var(--accent-rgb), 0.25);
 }
 
 .sidebar-header {
@@ -2912,17 +2926,21 @@ body {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-shadow-glow);
-  width: 420px;
-  max-width: calc(100vw - 440px);
-  height: 540px;
+  min-width: 280px;
+  min-height: 200px;
+  max-width: calc(100vw - 40px);
   max-height: calc(100vh - 80px);
-  transform: translate(-50%, -50%);
   pointer-events: all;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: hs-pop-in 0.15s ease-out;
+  animation: hs-panel-in 0.15s ease-out;
   transition: box-shadow 0.3s ease;
+}
+
+@keyframes hs-panel-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 .hs-panel-head {
@@ -2956,6 +2974,17 @@ body {
   flex-direction: column;
   gap: 8px;
 }
+
+/* Resize handles for hs-panel (news panel) */
+.hs-panel-rh { position: absolute; z-index: 10; }
+.hs-panel-rh--n  { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.hs-panel-rh--s  { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.hs-panel-rh--e  { top: 8px; bottom: 8px; right: -3px; width: 6px; cursor: ew-resize; }
+.hs-panel-rh--w  { top: 8px; bottom: 8px; left: -3px; width: 6px; cursor: ew-resize; }
+.hs-panel-rh--nw { top: -4px; left: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+.hs-panel-rh--ne { top: -4px; right: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.hs-panel-rh--sw { bottom: -4px; left: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.hs-panel-rh--se { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
 
 /* ===========================================
    SIDEBAR COLLAPSIBLE CHAT

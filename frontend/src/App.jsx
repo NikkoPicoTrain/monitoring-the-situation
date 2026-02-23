@@ -568,6 +568,8 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
   const panelRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [panelSize, setPanelSize] = useState({ width: 420, height: 540 });
+  const resizeRef = useRef(null);
 
   useEffect(() => {
     const handleEscape = (e) => {
@@ -582,7 +584,7 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
   }, [onClose]);
 
   const handleDragStart = (e) => {
-    if (e.target.closest('button, a')) return;
+    if (e.target.closest('button, a, .hs-panel-rh')) return;
     setIsDragging(true);
     setDragOffset({
       x: e.clientX - position.x,
@@ -614,6 +616,44 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
     }
   }, [isDragging, dragOffset]);
 
+  // Resize from any edge/corner
+  useEffect(() => {
+    const onMove = (e) => {
+      const rs = resizeRef.current;
+      if (!rs) return;
+      const dx = e.clientX - rs.startX;
+      const dy = e.clientY - rs.startY;
+      const dir = rs.direction;
+      let newW = rs.origW, newH = rs.origH, newX = rs.origX, newY = rs.origY;
+      if (dir.includes('e')) newW = Math.max(280, rs.origW + dx);
+      else if (dir.includes('w')) { const dw = Math.min(dx, rs.origW - 280); newW = rs.origW - dw; newX = rs.origX + dw; }
+      if (dir.includes('s')) newH = Math.max(200, rs.origH + dy);
+      else if (dir.includes('n')) { const dh = Math.min(dy, rs.origH - 200); newH = rs.origH - dh; newY = rs.origY + dh; }
+      setPanelSize({ width: newW, height: newH });
+      if (onPositionChange && (newX !== rs.origX || newY !== rs.origY)) {
+        onPositionChange({ x: newX, y: newY });
+      }
+    };
+    const onUp = () => { resizeRef.current = null; };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    };
+  }, [onPositionChange]);
+
+  const onResizeDown = (direction) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resizeRef.current = {
+      startX: e.clientX, startY: e.clientY,
+      origW: panelSize.width, origH: panelSize.height,
+      origX: position.x, origY: position.y,
+      direction,
+    };
+  };
+
   if (!hotspot || !position) return null;
 
   return (
@@ -624,6 +664,8 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
         position: 'absolute',
         left: position.x,
         top: position.y,
+        width: panelSize.width,
+        height: panelSize.height,
         zIndex: 1001,
         cursor: isDragging ? 'grabbing' : 'default'
       }}
@@ -643,6 +685,15 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
           <NewsItem key={item.id || idx} item={item} />
         ))}
       </div>
+      {/* Resize handles */}
+      <div className="hs-panel-rh hs-panel-rh--n"  onPointerDown={onResizeDown('n')} />
+      <div className="hs-panel-rh hs-panel-rh--s"  onPointerDown={onResizeDown('s')} />
+      <div className="hs-panel-rh hs-panel-rh--e"  onPointerDown={onResizeDown('e')} />
+      <div className="hs-panel-rh hs-panel-rh--w"  onPointerDown={onResizeDown('w')} />
+      <div className="hs-panel-rh hs-panel-rh--ne" onPointerDown={onResizeDown('ne')} />
+      <div className="hs-panel-rh hs-panel-rh--nw" onPointerDown={onResizeDown('nw')} />
+      <div className="hs-panel-rh hs-panel-rh--se" onPointerDown={onResizeDown('se')} />
+      <div className="hs-panel-rh hs-panel-rh--sw" onPointerDown={onResizeDown('sw')} />
     </div>
   );
 }
@@ -828,6 +879,8 @@ function App() {
 
   // Sidebar state
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(400);
+  const sidebarResizeRef = useRef(null);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [sidebarTabOrder, setSidebarTabOrder] = useState([
     { id: 'world', label: 'World' },
@@ -854,6 +907,24 @@ function App() {
       return next;
     });
   }, []);
+
+  // Sidebar right-edge resize
+  const onSidebarResizePointerDown = useCallback((e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarResizeRef.current ?? sidebarWidth;
+    const onMove = (ev) => {
+      const newW = Math.min(560, Math.max(280, startW + (ev.clientX - startX)));
+      setSidebarWidth(newW);
+      sidebarResizeRef.current = newW;
+    };
+    const onUp = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+  }, [sidebarWidth]);
 
   // Each drawer gets a unique position so they don't overlap
   const DRAWER_POSITIONS = {
@@ -2602,7 +2673,7 @@ function App() {
 
       <div className="app-body">
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity }}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? { width: sidebarWidth } : {}) }}>
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">
@@ -3099,6 +3170,10 @@ function App() {
               </svg>
             )}
           </button>
+          {/* Sidebar right-edge resize handle */}
+          {sidebarExpanded && (
+            <div className="sidebar-resize-handle" onPointerDown={onSidebarResizePointerDown} />
+          )}
         </div>
 
         {/* Map */}
