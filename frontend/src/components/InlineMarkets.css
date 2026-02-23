@@ -163,6 +163,27 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.25) transparent;
+}
+
+.im-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.im-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.im-list::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.25);
+  border-radius: 2px;
+}
+
+.im-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--accent-rgb), 0.4);
 }
 
 /* ── Market card (now an <a> link) ── */

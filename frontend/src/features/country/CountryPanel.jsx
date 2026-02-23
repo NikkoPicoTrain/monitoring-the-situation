@@ -619,7 +619,7 @@ function SCOTUSPanel({ onClose }) {
         boost={['ruling', 'justice', 'overturn']}
         title="SCOTUS Markets"
         enabled={true}
-        maxItems={4}
+        maxItems={12}
       />
 
       <div className="cp-scotus-footer">
@@ -1134,7 +1134,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             boost={isScope ? [data.region || '', data.leader || ''] : []}
             title={`${data.name} Markets`}
             enabled={true}
-            maxItems={4}
+            maxItems={12}
           />
         </div>
 

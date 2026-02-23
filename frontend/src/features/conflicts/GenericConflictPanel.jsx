@@ -304,7 +304,7 @@ function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor,
         boost={marketKeywords.boost}
         title="Related Markets"
         enabled={true}
-        maxItems={4}
+        maxItems={12}
       />
     </div>
   );
