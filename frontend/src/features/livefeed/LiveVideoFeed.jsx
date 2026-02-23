@@ -6,19 +6,14 @@ import './livefeed.css';
 // so embeds never go stale when a network starts a new stream.
 const LIVE_CHANNELS = [
   {
-    id: 'france24-en',
-    label: 'France 24',
-    channelId: 'UCQfwfsi5VrQ8yKZ-UWmAEFg',
-  },
-  {
     id: 'aljazeera',
     label: 'Al Jazeera',
     channelId: 'UCNye-wNBqNL5ZzHSJj3l8Bg',
   },
   {
-    id: 'dw-news',
-    label: 'DW News',
-    channelId: 'UCknLrEdhRCp1aegoMqRaCZg',
+    id: 'france24-en',
+    label: 'France 24',
+    channelId: 'UCQfwfsi5VrQ8yKZ-UWmAEFg',
   },
   {
     id: 'sky-news',
@@ -26,9 +21,9 @@ const LIVE_CHANNELS = [
     channelId: 'UCoMdktPbSTixAyNGwb-UYkQ',
   },
   {
-    id: 'bloomberg',
-    label: 'Bloomberg',
-    channelId: 'UCUMZ7gohGMw76HZGOXQl_lg',
+    id: 'dw-news',
+    label: 'DW News',
+    channelId: 'UCknLrEdhRCp1aegoMqRaCZg',
   },
   {
     id: 'wion',
@@ -36,19 +31,29 @@ const LIVE_CHANNELS = [
     channelId: 'UC_gUM8rL-Lrg6O3adPW9K1g',
   },
   {
-    id: 'cna',
-    label: 'CNA',
-    channelId: 'UCo8bcnLyZH8tBIH9V1mLgqQ',
+    id: 'abc-news',
+    label: 'ABC News',
+    channelId: 'UCBi2mrWuNuyYy4gbM6fU18Q',
   },
   {
-    id: 'nhk-world',
-    label: 'NHK World',
-    channelId: 'UCi6ECZPVR6pP1J66jx1PcCQ',
+    id: 'cbs-news',
+    label: 'CBS News',
+    channelId: 'UCgRvm1yLFoaQKhmaTqXk9SA',
   },
   {
     id: 'nbc-news',
     label: 'NBC News',
-    channelId: 'UCeY0bbntWzzVIaj2z3QCkBg',
+    channelId: 'UCeY0bbntWzzVIaj2z3QigXg',
+  },
+  {
+    id: 'euronews',
+    label: 'Euronews',
+    channelId: 'UCSrZ3UV4jOidv8ppoVuvW9Q',
+  },
+  {
+    id: 'cna',
+    label: 'CNA',
+    channelId: 'UCo8bcnLyZH8tBIH9V1mLgqQ',
   },
   {
     id: 'india-today',
