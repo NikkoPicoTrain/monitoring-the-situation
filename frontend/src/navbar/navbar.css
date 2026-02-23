@@ -171,6 +171,13 @@
   text-shadow: 0 0 8px rgba(var(--accent-rgb), 0.3);
 }
 
+.navbar-icon-btn--active {
+  color: var(--color-accent);
+  border-color: var(--panel-neon-color);
+  background: rgba(var(--accent-rgb), 0.08);
+  text-shadow: 0 0 8px rgba(var(--accent-rgb), 0.3);
+}
+
 .navbar-icon-btn-label {
   font-family: var(--font-mono);
   font-size: 0.7rem;

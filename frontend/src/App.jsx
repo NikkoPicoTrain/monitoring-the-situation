@@ -98,6 +98,7 @@ import { InfrastructurePanel } from './features/infrastructure/InfrastructurePan
 import { DemographicPanel } from './features/demographic/DemographicPanel';
 import { CredibilityPanel } from './features/credibility/CredibilityPanel';
 import { LeadershipPanel } from './features/leadership/LeadershipPanel';
+import LiveVideoFeed from './features/livefeed/LiveVideoFeed';
 import { TimelineNavigator } from './components/TimelineNavigator';
 import { useI18n } from './i18n/I18nContext';
 import IN_STATE_INFO from './indiaStateInfo';
@@ -1036,6 +1037,7 @@ function App() {
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
   const [musicPlaying, setMusicPlaying] = useState(true);
   const [musicVolume, setMusicVolume] = useState(0.5);
+  const [liveFeedOpen, setLiveFeedOpen] = useState(false);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
@@ -2604,6 +2606,8 @@ function App() {
         onSetTheme={setTheme}
         useGlobe={useGlobe}
         onToggleGlobe={handleToggleGlobe}
+        liveFeedOpen={liveFeedOpen}
+        onToggleLiveFeed={() => setLiveFeedOpen(prev => !prev)}
         musicPlaying={musicPlaying}
         onToggleMusic={handleToggleMusic}
         musicVolume={musicVolume}
@@ -5114,6 +5118,7 @@ function App() {
     </div>
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} />
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
+    {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
     <MinimizedTray />
     {showShortcutsHelp && (
       <div
