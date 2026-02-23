@@ -2165,14 +2165,7 @@ function App() {
             setTariffPanel({ open: true, country: name, pos: { x, y } });
           }
 
-          // If a country panel is already open, open this as an extra panel
-          if (countryPanel.open && countryPanel.data?.name !== name) {
-            openExtraPanel('country', { name, loading: true }, { position: { x, y } });
-            // Also fetch full data for the extra panel
-            openCountryPanel(name);
-          } else {
-            openCountryPanel(name);
-          }
+          openCountryPanel(name);
         }
       } else if (sourceId === 'us-states') {
         setSelectedRegion({ type: 'state', id: originalId, name });
@@ -4021,26 +4014,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* Extra panels (multi-instance — opened when clicking countries while a panel is already open) */}
-        {extraPanels.filter(p => p.type === 'country' && !p.minimized).map(panel => (
-          <PanelWindow
-            key={panel.id}
-            id={panel.id}
-            title={panel.data?.name || 'Country'}
-            onClose={() => closeExtraPanel(panel.id)}
-            defaultWidth={360}
-            defaultHeight={600}
-            defaultMode="floating"
-            defaultPosition={panel.position}
-          >
-            <CountryPanel
-              data={panel.data}
-              onClose={() => closeExtraPanel(panel.id)}
-              tempUnit={tempUnit}
-              enablePredictionMarkets={false}
-            />
-          </PanelWindow>
-        ))}
 
         <MapGL
           mapLib={maplibregl}
