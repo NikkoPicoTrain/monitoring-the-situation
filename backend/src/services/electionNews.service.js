@@ -1,18 +1,16 @@
 /**
  * Election News Service
- * Uses GDELT Project API (free, no auth) to fetch live election-related news.
+ * Fetches live election-related news via Google News RSS (primary)
+ * with GDELT as fallback.
  * Provides per-state election coverage, candidate mentions, and trending topics.
- *
- * GDELT Doc API: https://api.gdeltproject.org/api/v2/doc/doc
- * - ArtList mode: article titles, URLs, sources, dates
- * - ToneChart mode: sentiment analysis over time
- * - TimelineVol mode: volume of coverage over time
  *
  * Refreshes every 10 minutes. Cache TTL: 600s.
  */
 
 import { cacheService } from './cache.service.js';
+import { fetchGoogleNews } from './googleNews.client.js';
 import { fetchGDELTRaw } from './gdelt.client.js';
+import { computeTone } from '../utils/sentiment.js';
 
 const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc';
 const CACHE_KEY_PREFIX = 'election-news';
@@ -48,28 +46,49 @@ class ElectionNewsService {
     this._memCacheTime = {};
   }
 
-  async _fetchGDELT(query, mode = 'ArtList', maxRecords = 20, timespan = '14d') {
-    const params = new URLSearchParams({
-      query: `${query} sourcelang:english`,
-      mode,
-      maxrecords: String(maxRecords),
+  /**
+   * Fetch articles: Google News RSS primary, GDELT fallback.
+   */
+  async _fetchArticles(query, maxResults = 20, timespan = '14d') {
+    let articles = await fetchGoogleNews(query, {
+      maxResults,
       timespan,
-      format: 'json',
-      sort: 'DateDesc',
+      caller: 'ElectionNews',
     });
 
-    const url = `${GDELT_BASE}?${params}`;
-
-    try {
-      const data = await fetchGDELTRaw(url, 'ElectionNews');
-      return data && Object.keys(data).length > 0 ? data : null;
-    } catch {
-      return null;
+    // Fallback to GDELT
+    if (articles.length === 0) {
+      try {
+        const params = new URLSearchParams({
+          query: `${query} sourcelang:english`,
+          mode: 'ArtList',
+          maxrecords: String(maxResults),
+          timespan,
+          format: 'json',
+          sort: 'DateDesc',
+        });
+        const data = await fetchGDELTRaw(`${GDELT_BASE}?${params}`, 'ElectionNews');
+        if (data?.articles) {
+          articles = data.articles
+            .filter(a => a.url && a.title)
+            .map(a => ({
+              title: a.title,
+              url: a.url,
+              source: a.domain || null,
+              date: a.seendate ? this._parseGdeltDate(a.seendate) : null,
+              summary: '',
+            }));
+        }
+      } catch {
+        // GDELT fallback failed
+      }
     }
+
+    return articles;
   }
 
   /**
-   * Fetch top election news articles from GDELT.
+   * Fetch top election news articles.
    * Returns articles about 2026 midterms, Senate races, key candidates.
    */
   async getTopElectionNews() {
@@ -81,19 +100,17 @@ class ElectionNewsService {
       return this._memCache[cacheKey];
     }
 
-    // Broad election query
-    const data = await this._fetchGDELT(
+    const articles = await this._fetchArticles(
       '(midterm OR "2026 election" OR "senate race" OR "governor race" OR "house race") (republican OR democrat OR candidate OR poll)',
-      'ArtList',
       50,
       '14d'
     );
 
-    const articles = this._parseArticles(data);
+    const parsed = this._normalizeArticles(articles);
 
     const result = {
-      articles: articles.slice(0, 30),
-      count: articles.length,
+      articles: parsed.slice(0, 30),
+      count: parsed.length,
       fetchedAt: new Date().toISOString(),
     };
 
@@ -124,25 +141,18 @@ class ElectionNewsService {
       ? ` OR ${candidates.map(c => `"${c}"`).join(' OR ')}`
       : '';
 
-    const query = `("${stateName}" (election OR senate OR governor OR "house race" OR primary OR candidate OR poll OR campaign)${candidateQuery})`;
+    const query = `"${stateName}" election OR senate OR governor OR campaign${candidateQuery}`;
 
-    const [articlesData, toneData] = await Promise.allSettled([
-      this._fetchGDELT(query, 'ArtList', 25, '14d'),
-      this._fetchGDELT(query, 'TimelineTone', 25, '30d'),
-    ]);
+    const articles = await this._fetchArticles(query, 25, '14d');
+    const parsed = this._normalizeArticles(articles);
 
-    const articles = this._parseArticles(
-      articlesData.status === 'fulfilled' ? articlesData.value : null
-    );
-
-    const tone = this._parseTone(
-      toneData.status === 'fulfilled' ? toneData.value : null
-    );
+    // Compute tone from article titles
+    const tone = this._computeLocalTone(parsed);
 
     const result = {
       state: stateName,
-      articles: articles.slice(0, 15),
-      articleCount: articles.length,
+      articles: parsed.slice(0, 15),
+      articleCount: parsed.length,
       tone,
       fetchedAt: new Date().toISOString(),
     };
@@ -156,7 +166,7 @@ class ElectionNewsService {
 
   /**
    * Fetch news coverage volume for all battleground states at once.
-   * Returns a map of state → { articleCount, avgTone, trending }
+   * Returns a map of state -> { articleCount, topArticle }
    */
   async getBattlegroundOverview() {
     const cacheKey = `${CACHE_KEY_PREFIX}:battleground`;
@@ -167,7 +177,7 @@ class ElectionNewsService {
       return this._memCache[cacheKey];
     }
 
-    // Batch fetch — 3 states at a time to avoid overwhelming GDELT
+    // Batch fetch — 3 states at a time
     const results = {};
     const batches = [];
     for (let i = 0; i < BATTLEGROUND_STATES.length; i += 3) {
@@ -176,18 +186,17 @@ class ElectionNewsService {
 
     for (const batch of batches) {
       const promises = batch.map(async (state) => {
-        const query = `"${state}" (election OR senate OR governor OR campaign OR candidate) sourcelang:english`;
-        const data = await this._fetchGDELT(query, 'ArtList', 10, '7d');
-        const articles = this._parseArticles(data);
+        const query = `"${state}" election OR senate OR governor OR campaign OR candidate`;
+        const articles = await this._fetchArticles(query, 10, '7d');
+        const parsed = this._normalizeArticles(articles);
 
         results[state] = {
-          articleCount: articles.length,
-          topArticle: articles[0] || null,
+          articleCount: parsed.length,
+          topArticle: parsed[0] || null,
         };
       });
 
       await Promise.allSettled(promises);
-      // Small delay between batches
       await new Promise(r => setTimeout(r, 100));
     }
 
@@ -205,68 +214,57 @@ class ElectionNewsService {
   }
 
   /**
-   * Parse GDELT ArtList response into clean article objects.
+   * Normalize articles from either Google News RSS or GDELT into uniform shape.
    */
-  _parseArticles(data) {
-    if (!data || !data.articles) return [];
+  _normalizeArticles(articles) {
+    if (!Array.isArray(articles)) return [];
 
-    return data.articles
-      .filter(a => a.url && a.title)
+    return articles
+      .filter(a => (a.url || a.link) && a.title)
       .map(a => ({
         title: a.title,
-        url: a.url,
-        source: a.domain || null,
-        date: a.seendate ? this._parseGdeltDate(a.seendate) : null,
-        image: a.socialimage || null,
+        url: a.url || a.link,
+        source: a.source || a.domain || null,
+        date: a.date || null,
+        image: a.image || null,
         language: a.language || 'English',
-        sourceCountry: a.sourcecountry || null,
+        sourceCountry: a.sourceCountry || null,
       }))
       .filter((a, i, arr) => {
-        // Deduplicate by domain (keep first per source)
+        // Deduplicate by URL
         const seen = new Set();
         for (let j = 0; j < i; j++) {
-          if (arr[j].source) seen.add(arr[j].source);
+          seen.add(arr[j].url);
         }
-        return !a.source || !seen.has(a.source);
+        return !seen.has(a.url);
       });
   }
 
   /**
-   * Parse GDELT ToneChart response into sentiment data.
+   * Compute local tone analysis from article titles.
+   * Replaces GDELT TimelineTone with keyword-based sentiment.
    */
-  _parseTone(data) {
-    if (!data || !data.timeline || !Array.isArray(data.timeline)) return null;
+  _computeLocalTone(articles) {
+    if (!articles || articles.length === 0) return null;
 
-    const series = data.timeline[0];
-    if (!series || !series.data) return null;
+    const avgTone = computeTone(articles.map(a => a.title).join(' '));
+    const recentTone = articles.length >= 3
+      ? computeTone(articles.slice(0, 3).map(a => a.title).join(' '))
+      : avgTone;
 
-    const points = series.data
-      .filter(d => d.date && d.value != null)
-      .map(d => ({
-        date: d.date,
-        tone: Math.round(d.value * 10) / 10,
-      }));
-
-    if (points.length === 0) return null;
-
-    const avgTone = Math.round(points.reduce((s, p) => s + p.tone, 0) / points.length * 10) / 10;
-    const recentTone = points.length > 0 ? points[points.length - 1].tone : avgTone;
-    const trend = points.length >= 3
-      ? (points[points.length - 1].tone - points[0].tone > 0.5 ? 'improving' :
-        points[points.length - 1].tone - points[0].tone < -0.5 ? 'declining' : 'stable')
-      : 'stable';
+    const trend = Math.abs(recentTone - avgTone) < 0.5 ? 'stable'
+      : recentTone > avgTone ? 'improving' : 'declining';
 
     return {
       avgTone,
       recentTone,
       trend,
-      points: points.slice(-14), // Last 14 data points
+      points: [], // No time-series data from RSS — frontend handles gracefully
     };
   }
 
   _parseGdeltDate(dateStr) {
     if (!dateStr || dateStr.length < 8) return null;
-    // GDELT dates: "20260215T120000Z" format
     const y = dateStr.slice(0, 4);
     const m = dateStr.slice(4, 6);
     const d = dateStr.slice(6, 8);

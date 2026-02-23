@@ -3,6 +3,9 @@
  *   1. Major court cases (ICJ, ICC, SCOTUS, ECHR, etc.)
  *   2. Legal news headlines
  *
+ * Cases with detailed opinion data (like the IEEPA tariff ruling)
+ * render an expandable breakdown of majority, concurrences, and dissents.
+ *
  * Accepts { data, loading, onRefresh } via props (no self-fetching).
  */
 
@@ -35,6 +38,7 @@ const COURT_BADGES = {
   ECHR:   { short: 'ECHR',   bg: 'rgba(139,195,74,0.12)',  color: '#8bc34a' },
   WTO:    { short: 'WTO',    bg: 'rgba(255,215,0,0.12)',   color: '#ffd700' },
   ITLOS:  { short: 'ITLOS',  bg: 'rgba(0,191,255,0.12)',   color: '#00bfff' },
+  Federal:{ short: 'FED',    bg: 'rgba(180,180,180,0.12)', color: '#b4b4b4' },
 };
 
 const TABS = [
@@ -73,8 +77,133 @@ function StatusBadge({ status }) {
   );
 }
 
+/* ── Opinion Detail (for expanded landmark cases) ── */
+
+const opinionSectionStyle = {
+  margin: '6px 0',
+  padding: '6px 8px',
+  borderRadius: 4,
+  fontSize: '11px',
+  lineHeight: 1.45,
+};
+
+function OpinionSection({ label, color, author, joinedBy, pages, summary }) {
+  return (
+    <div style={{ ...opinionSectionStyle, background: `${color}10`, borderLeft: `2px solid ${color}` }}>
+      <div style={{ fontWeight: 600, color, marginBottom: 2 }}>
+        {label}: {author}
+        {pages ? <span style={{ opacity: 0.6, fontWeight: 400 }}> ({pages}p)</span> : null}
+      </div>
+      {joinedBy && joinedBy.length > 0 && (
+        <div style={{ opacity: 0.7, marginBottom: 2 }}>
+          Joined by: {joinedBy.join(', ')}
+        </div>
+      )}
+      <div style={{ opacity: 0.85 }}>{summary}</div>
+    </div>
+  );
+}
+
+function VoteBadge({ vote }) {
+  if (!vote) return null;
+  return (
+    <span style={{
+      display: 'inline-block',
+      padding: '1px 6px',
+      borderRadius: 3,
+      fontSize: '10px',
+      fontWeight: 700,
+      background: 'rgba(100,149,237,0.15)',
+      color: '#6495ed',
+      marginLeft: 6,
+    }}>
+      {vote}
+    </span>
+  );
+}
+
+function ExpandedCaseDetails({ caseItem }) {
+  const { opinions, constitutionalBasis, practicalEffect, financialImpact, docket, dateDecided, vote } = caseItem;
+  if (!opinions) return null;
+
+  return (
+    <div style={{ marginTop: 8 }}>
+      {/* Case metadata */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: '10px', opacity: 0.7, marginBottom: 6 }}>
+        {docket && <span>Docket: {docket}</span>}
+        {dateDecided && <span>Decided: {dateDecided}</span>}
+        {vote && <span>Vote: <VoteBadge vote={vote} /></span>}
+      </div>
+
+      {/* Majority opinion */}
+      {opinions.majority && (
+        <OpinionSection
+          label="Majority"
+          color="#8bc34a"
+          author={opinions.majority.author}
+          joinedBy={opinions.majority.joinedBy}
+          summary={opinions.majority.summary}
+        />
+      )}
+
+      {/* Concurrences */}
+      {opinions.concurrences?.map((c, i) => (
+        <OpinionSection
+          key={`conc-${i}`}
+          label="Concurrence"
+          color="#6495ed"
+          author={c.author}
+          joinedBy={c.joinedBy}
+          pages={c.pages}
+          summary={c.summary}
+        />
+      ))}
+
+      {/* Dissents */}
+      {opinions.dissents?.map((d, i) => (
+        <OpinionSection
+          key={`diss-${i}`}
+          label="Dissent"
+          color="#ff4444"
+          author={d.author}
+          joinedBy={d.joinedBy}
+          pages={d.pages}
+          summary={d.summary}
+        />
+      ))}
+
+      {/* Constitutional basis */}
+      {constitutionalBasis && (
+        <div style={{ ...opinionSectionStyle, background: 'rgba(255,215,0,0.08)', borderLeft: '2px solid #ffd700' }}>
+          <div style={{ fontWeight: 600, color: '#ffd700', marginBottom: 2 }}>Constitutional Basis</div>
+          <div style={{ opacity: 0.85, fontSize: '11px' }}>{constitutionalBasis}</div>
+        </div>
+      )}
+
+      {/* Practical effect */}
+      {practicalEffect && (
+        <div style={{ ...opinionSectionStyle, background: 'rgba(94,224,239,0.08)', borderLeft: '2px solid #5ee0ef' }}>
+          <div style={{ fontWeight: 600, color: '#5ee0ef', marginBottom: 2 }}>Practical Effect</div>
+          <div style={{ opacity: 0.85, fontSize: '11px' }}>{practicalEffect}</div>
+        </div>
+      )}
+
+      {/* Financial impact */}
+      {financialImpact && (
+        <div style={{ ...opinionSectionStyle, background: 'rgba(255,140,0,0.08)', borderLeft: '2px solid #ff8c00' }}>
+          <div style={{ fontWeight: 600, color: '#ff8c00', marginBottom: 2 }}>Financial Impact</div>
+          <div style={{ opacity: 0.85, fontSize: '11px' }}>{financialImpact}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CaseCard({ caseItem, onClick }) {
+  const [expanded, setExpanded] = useState(false);
+  const hasDetails = !!caseItem.opinions;
   const borderColor = IMPACT_COLORS[caseItem.impact] || '#666';
+
   return (
     <div
       className="ct-case"
@@ -84,6 +213,7 @@ function CaseCard({ caseItem, onClick }) {
         <CourtBadge court={caseItem.court} />
         <StatusBadge status={caseItem.status} />
         <ImpactBadge impact={caseItem.impact} />
+        {caseItem.vote && <VoteBadge vote={caseItem.vote} />}
       </div>
       <div className="ct-case-title" style={{ whiteSpace: 'normal', overflow: 'visible', textOverflow: 'unset' }}>
         {caseItem.link ? (
@@ -98,9 +228,34 @@ function CaseCard({ caseItem, onClick }) {
       {caseItem.description && (
         <div className="ct-case-desc">{caseItem.description}</div>
       )}
+
+      {/* Expand/collapse for detailed opinions */}
+      {hasDetails && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          style={{
+            background: 'rgba(100,149,237,0.1)',
+            border: '1px solid rgba(100,149,237,0.3)',
+            borderRadius: 4,
+            color: '#6495ed',
+            fontSize: '10px',
+            padding: '3px 8px',
+            cursor: 'pointer',
+            marginTop: 6,
+            width: '100%',
+            textAlign: 'center',
+          }}
+        >
+          {expanded ? 'Collapse Details' : 'View Full Ruling Details — Opinions, Dissents & Impact'}
+        </button>
+      )}
+
+      {expanded && <ExpandedCaseDetails caseItem={caseItem} />}
+
       <div className="ct-case-meta">
         {caseItem.category && <span className="ct-case-category">{caseItem.category}</span>}
-        {caseItem.date && <span className="ct-case-date">{timeAgoShort(caseItem.date)}</span>}
+        {caseItem.dateDecided && <span className="ct-case-date">{caseItem.dateDecided}</span>}
+        {!caseItem.dateDecided && caseItem.date && <span className="ct-case-date">{timeAgoShort(caseItem.date)}</span>}
         {caseItem.link && (
           <a
             className="ct-case-link"

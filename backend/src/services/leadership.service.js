@@ -1,21 +1,23 @@
 /**
  * Leadership Data Service
  * Tracks political leaders using Wikidata for biographical data and
- * GDELT for raw media coverage (article counts and tone).
+ * Google News RSS for media coverage (article counts and tone).
  * Pure data passthrough — no influence scores, power rankings, or risk levels.
  *
  * Data sources:
  *   - Static LEADER_PROFILES (curated biographical baseline)
- *   - GDELT Project API (raw article counts and tone per leader)
+ *   - Google News RSS (primary: article counts and tone per leader)
+ *   - GDELT Project API (fallback when Google News returns empty)
  *   - Wikidata (basic biographical data via wikidataService)
  *
- * API: https://api.gdeltproject.org/api/v2/doc/doc (no key required)
  * Cache: 1 hour (leadership media coverage changes frequently).
  */
 
 import { cacheService } from './cache.service.js';
 import { wikidataService } from './wikidata.service.js';
+import { fetchGoogleNews } from './googleNews.client.js';
 import { fetchGDELTRaw } from './gdelt.client.js';
+import { computeTone } from '../utils/sentiment.js';
 
 const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc';
 const CACHE_TTL = 3600; // 1 hour
@@ -140,46 +142,62 @@ const REGION_MAP = {
 
 class LeadershipService {
   /**
-   * Fetch raw GDELT media activity for a specific leader.
+   * Fetch media activity for a specific leader.
+   * Primary: Google News RSS. Fallback: GDELT.
    * Returns article count, average tone, and recent articles.
-   * No visibility index or derived scores.
    */
   async fetchLeaderActivity(leaderName) {
     const cacheKey = `${CACHE_KEYS.activity}:${leaderName.replace(/\s+/g, '_').toLowerCase()}`;
     const cached = await cacheService.get(cacheKey);
     if (cached) return cached;
 
-    console.log(`[Leadership] Fetching GDELT activity for ${leaderName}...`);
+    console.log(`[Leadership] Fetching activity for ${leaderName}...`);
 
     try {
-      const query = encodeURIComponent(`"${leaderName}"`);
-      const timespan = '7d';
-      const url = `${GDELT_BASE}?query=${query}&mode=artlist&maxrecords=50&timespan=${timespan}&format=json&sort=datedesc`;
+      // Primary: Google News RSS
+      let articles = await fetchGoogleNews(`"${leaderName}"`, {
+        maxResults: 50,
+        timespan: '7d',
+        caller: 'Leadership',
+      });
 
-      const data = await fetchGDELTRaw(url, 'Leadership');
-      if (!data || Object.keys(data).length === 0) {
-        return this._emptyActivity();
+      // Fallback: GDELT if Google News returned nothing
+      if (articles.length === 0) {
+        console.log(`[Leadership] Google News empty for ${leaderName}, trying GDELT fallback...`);
+        try {
+          const query = encodeURIComponent(`"${leaderName}"`);
+          const url = `${GDELT_BASE}?query=${query}&mode=artlist&maxrecords=50&timespan=7d&format=json&sort=datedesc`;
+          const data = await fetchGDELTRaw(url, 'Leadership');
+          if (data?.articles?.length > 0) {
+            articles = data.articles.map(a => ({
+              id: `gdelt-${a.url || a.title}`,
+              title: a.title || 'Untitled',
+              url: a.url || '',
+              source: a.domain || a.source || 'Unknown',
+              date: a.seendate || a.dateadded || '',
+              summary: '',
+            }));
+          }
+        } catch {
+          // GDELT fallback failed, continue with empty
+        }
       }
-      const articles = data?.articles || [];
 
       const articleCount = articles.length;
 
-      // Calculate average tone from raw GDELT tone scores
-      const tones = articles
-        .map((a) => parseFloat(a.tone))
-        .filter((t) => !isNaN(t));
-      const avgTone = tones.length > 0
-        ? Math.round((tones.reduce((sum, t) => sum + t, 0) / tones.length) * 100) / 100
+      // Compute tone from article titles
+      const avgTone = articleCount > 0
+        ? computeTone(articles.map(a => a.title).join(' '))
         : null;
 
       // Format recent articles for display
       const recentArticles = articles.slice(0, 10).map((a) => ({
         title: a.title || 'Untitled',
         url: a.url || '',
-        source: a.domain || a.source || 'Unknown',
-        date: a.seendate || a.dateadded || '',
-        tone: parseFloat(a.tone) || 0,
-        language: a.language || 'English',
+        source: a.source || 'Unknown',
+        date: a.date || '',
+        tone: computeTone(a.title || ''),
+        language: 'English',
       }));
 
       const result = { articleCount, avgTone, recentArticles };
@@ -187,17 +205,13 @@ class LeadershipService {
       await cacheService.set(cacheKey, result, CACHE_TTL);
       return result;
     } catch (error) {
-      if (error.name === 'TimeoutError') {
-        console.warn(`[Leadership] GDELT timeout for ${leaderName}`);
-      } else {
-        console.error(`[Leadership] Activity fetch failed for ${leaderName}:`, error.message);
-      }
+      console.error(`[Leadership] Activity fetch failed for ${leaderName}:`, error.message);
       return this._emptyActivity();
     }
   }
 
   /**
-   * Detect potential leadership changes by scanning GDELT for
+   * Detect potential leadership changes by scanning Google News for
    * destabilizing keywords associated with tracked leaders.
    * Returns raw matched articles — no severity classification.
    */
@@ -210,38 +224,58 @@ class LeadershipService {
 
     try {
       const keywords = 'resignation OR impeachment OR "election result" OR coup OR "succession crisis" OR "removed from office"';
-      const query = encodeURIComponent(keywords);
-      const url = `${GDELT_BASE}?query=${query}&mode=artlist&maxrecords=75&timespan=3d&format=json&sort=datedesc`;
 
-      const data = await fetchGDELTRaw(url, 'Leadership');
-      if (data && Object.keys(data).length > 0) {
-        const articles = data?.articles || [];
+      // Primary: Google News RSS
+      let articles = await fetchGoogleNews(keywords, {
+        maxResults: 75,
+        timespan: '3d',
+        caller: 'Leadership',
+      });
 
-        // Match articles to tracked leaders
-        for (const profile of LEADER_PROFILES) {
-          const nameParts = profile.name.toLowerCase().split(' ');
-          const lastName = nameParts[nameParts.length - 1];
-
-          const matchedArticles = articles.filter((a) => {
-            const title = (a.title || '').toLowerCase();
-            return title.includes(lastName) || title.includes(profile.country.toLowerCase());
-          });
-
-          if (matchedArticles.length > 0) {
-            alerts.push({
-              leaderName: profile.name,
-              country: profile.country,
-              iso2: profile.iso2,
-              articleCount: matchedArticles.length,
-              articles: matchedArticles.slice(0, 5).map((a) => ({
-                title: a.title || 'Untitled',
-                url: a.url || '',
-                date: a.seendate || '',
-                tone: parseFloat(a.tone) || 0,
-              })),
-              detectedAt: new Date().toISOString(),
-            });
+      // Fallback: GDELT if Google News returned nothing
+      if (articles.length === 0) {
+        try {
+          const query = encodeURIComponent(keywords);
+          const url = `${GDELT_BASE}?query=${query}&mode=artlist&maxrecords=75&timespan=3d&format=json&sort=datedesc`;
+          const data = await fetchGDELTRaw(url, 'Leadership');
+          if (data?.articles?.length > 0) {
+            articles = data.articles.map(a => ({
+              title: a.title || 'Untitled',
+              url: a.url || '',
+              source: a.domain || 'Unknown',
+              date: a.seendate || '',
+              summary: '',
+            }));
           }
+        } catch {
+          // GDELT fallback failed
+        }
+      }
+
+      // Match articles to tracked leaders
+      for (const profile of LEADER_PROFILES) {
+        const nameParts = profile.name.toLowerCase().split(' ');
+        const lastName = nameParts[nameParts.length - 1];
+
+        const matchedArticles = articles.filter((a) => {
+          const title = (a.title || '').toLowerCase();
+          return title.includes(lastName) || title.includes(profile.country.toLowerCase());
+        });
+
+        if (matchedArticles.length > 0) {
+          alerts.push({
+            leaderName: profile.name,
+            country: profile.country,
+            iso2: profile.iso2,
+            articleCount: matchedArticles.length,
+            articles: matchedArticles.slice(0, 5).map((a) => ({
+              title: a.title || 'Untitled',
+              url: a.url || '',
+              date: a.date || '',
+              tone: computeTone(a.title || ''),
+            })),
+            detectedAt: new Date().toISOString(),
+          });
         }
       }
 
@@ -345,7 +379,7 @@ class LeadershipService {
         ideologyDistribution: this._countByField(leaders, 'ideology'),
         styleDistribution: this._countByField(leaders, 'style'),
       },
-      dataSource: 'GDELT Project API v2, Wikidata SPARQL',
+      dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback), Wikidata SPARQL',
       updatedAt: new Date().toISOString(),
     };
 
