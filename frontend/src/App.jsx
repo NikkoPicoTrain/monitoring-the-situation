@@ -4,7 +4,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
-import worldData from 'world-atlas/countries-50m.json';
+import worldData from 'world-atlas/countries-10m.json';
 import usData from 'us-atlas/states-10m.json';
 import countries from 'world-countries';
 import canadaProvinces from './canadaProvinces.json';
