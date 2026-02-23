@@ -4229,7 +4229,11 @@ function App() {
                         isLightTheme ? '#FFFD7C' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
                         ['get', 'fillColor'],
                       ],
-                'fill-opacity': showTariffHeatmap ? 0.85 : (visualLayers.countryFill ? 0.75 : 0),
+                'fill-opacity': showTariffHeatmap
+                  ? ['interpolate', ['linear'], ['zoom'], 5, 0.85, 7, 0.3, 9, 0]
+                  : (visualLayers.countryFill
+                    ? ['interpolate', ['linear'], ['zoom'], 5, 0.75, 7, 0.25, 9, 0]
+                    : 0),
               }}
             />
             {/* Holo glow layers: outer blur, mid glow, inner bright */}
@@ -4293,8 +4297,9 @@ function App() {
                         ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                       ],
                 'line-opacity': showEUCountries
-                  ? ['case', ['boolean', ['get', 'isEU'], false], 0, 1]
-                  : 1,
+                  ? ['case', ['boolean', ['get', 'isEU'], false], 0,
+                     ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0]]
+                  : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
               }}
             />
             {/* Selected country highlight */}
@@ -4394,7 +4399,9 @@ function App() {
                           : isThemedDark ? themedColor('rgba(224, 160, 32, 0.12)', 'rgba(224, 48, 80, 0.12)', 'rgba(48, 192, 80, 0.12)', 'rgba(61, 194, 208, 0.15)') : 'rgba(61, 194, 208, 0.15)',
                         'rgba(0, 0, 0, 0)',
                       ],
-                  'fill-opacity': electionMode ? 0.7 : 1,
+                  'fill-opacity': electionMode
+                    ? ['interpolate', ['linear'], ['zoom'], 5, 0.7, 7, 0.25, 9, 0]
+                    : ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4405,6 +4412,7 @@ function App() {
                     ? 'rgba(11, 84, 167, 0.35)'
                     : isThemedDark ? themedColor('rgba(224, 160, 32, 0.30)', 'rgba(224, 48, 80, 0.30)', 'rgba(48, 192, 80, 0.30)', 'rgba(35, 220, 245, 0.35)') : 'rgba(35, 220, 245, 0.35)',
                   'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 6, 2.5, 10, 4, 14, 6],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               <Layer
@@ -4436,7 +4444,7 @@ function App() {
               <Layer
                 id="ca-provinces-fill"
                 type="fill"
-                paint={{ 'fill-color': 'rgba(37, 96, 173, 0.15)', 'fill-opacity': 1 }}
+                paint={{ 'fill-color': 'rgba(37, 96, 173, 0.15)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0] }}
               />
               {/* Province border lines */}
               <Layer
@@ -4455,6 +4463,7 @@ function App() {
                     ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
                     ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               {/* Selected province highlight — just a brighter border */}
@@ -4483,7 +4492,7 @@ function App() {
                     isLightTheme ? 'rgba(255, 140, 20, 0.18)' : 'rgba(255, 153, 51, 0.2)',
                     'rgba(255, 153, 51, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4502,6 +4511,7 @@ function App() {
                     ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
                     ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               {/* Selected state highlight — fill + border */}
@@ -4540,7 +4550,7 @@ function App() {
                     isLightTheme ? 'rgba(220, 50, 50, 0.18)' : 'rgba(230, 70, 70, 0.2)',
                     'rgba(200, 60, 60, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4559,6 +4569,7 @@ function App() {
                     ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
                     ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               <Layer
@@ -4596,7 +4607,7 @@ function App() {
                     isLightTheme ? 'rgba(30, 120, 180, 0.18)' : 'rgba(50, 160, 220, 0.2)',
                     'rgba(40, 140, 200, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
               <Layer
@@ -4615,6 +4626,7 @@ function App() {
                     ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
                     ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               <Layer
@@ -4676,6 +4688,7 @@ function App() {
                     ['interpolate', ['linear'], ['zoom'], 2, 2.5, 6, 3.5, 10, 5, 14, 7],
                     ['interpolate', ['linear'], ['zoom'], 2, 1.8, 6, 2.5, 10, 4, 14, 6],
                   ],
+                  'line-opacity': ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.4, 12, 0],
                 }}
               />
               {/* Subtle EU tinted fill — interactive */}
@@ -4689,7 +4702,7 @@ function App() {
                     isLightTheme ? 'rgba(180, 160, 30, 0.18)' : 'rgba(255, 215, 0, 0.12)',
                     isLightTheme ? 'rgba(180, 160, 30, 0.08)' : 'rgba(255, 215, 0, 0.05)',
                   ],
-                  'fill-opacity': 1,
+                  'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 7, 0.3, 9, 0],
                 }}
               />
             </Source>
