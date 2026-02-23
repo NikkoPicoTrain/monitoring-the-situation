@@ -838,8 +838,8 @@ function App() {
   ]);
   const [chatOpen, setChatOpen] = useState(false);
   const dragTabRef = useRef(null);
-  // Collapsible sidebar sections — only 'live-data' open by default for a clean start
-  const [openSections, setOpenSections] = useState(new Set(['live-data']));
+  // Collapsible sidebar sections — none open by default for a clean start
+  const [openSections, setOpenSections] = useState(new Set());
   const [panelOpacity, setPanelOpacity] = useState(0.75);
   const [textSize, setTextSize] = useState('medium'); // 'small' | 'medium' | 'large'
   const [showNewsTicker, setShowNewsTicker] = useState(true);
