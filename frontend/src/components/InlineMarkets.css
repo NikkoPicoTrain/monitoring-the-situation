@@ -341,3 +341,202 @@
   font-size: 9px;
   color: var(--color-text-muted);
 }
+
+/* ── Filter / Sort toolbar ── */
+
+.im-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 0 6px;
+}
+
+.im-filter-group,
+.im-sort-group {
+  display: flex;
+  gap: 2px;
+}
+
+.im-filter-btn,
+.im-sort-btn {
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 600;
+  font-family: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  letter-spacing: 0.2px;
+}
+
+.im-filter-btn:hover,
+.im-sort-btn:hover {
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--color-text-primary);
+}
+
+.im-filter-btn--active {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--color-accent);
+}
+
+.im-filter-btn--active.im-filter-btn--poly {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: rgba(99, 102, 241, 0.4);
+  color: #818cf8;
+}
+
+.im-filter-btn--active.im-filter-btn--kalshi {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.im-sort-btn--active {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--color-accent);
+}
+
+/* ── Popout button ── */
+
+.im-popout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0;
+  transition: color 0.15s, background 0.15s;
+}
+
+.im-popout-btn:hover {
+  color: var(--color-accent);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+/* ── Popout floating window ── */
+
+.im-popout-window {
+  position: fixed;
+  z-index: 9990;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  border-left: 3px solid var(--color-accent);
+  background: rgba(var(--snap-bg-rgb, 8, 12, 20), 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), 0 0 20px rgba(var(--accent-rgb), 0.08);
+  overflow: hidden;
+  animation: im-popout-in 0.2s ease-out;
+}
+
+@keyframes im-popout-in {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.im-popout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: rgba(var(--accent-rgb), 0.06);
+  border-bottom: 1px solid var(--color-border);
+  cursor: grab;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.im-popout-header:active {
+  cursor: grabbing;
+}
+
+.im-popout-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.im-popout-close {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.im-popout-close:hover {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.im-popout-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--accent-rgb), 0.25) transparent;
+}
+
+.im-popout-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.im-popout-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.im-popout-body::-webkit-scrollbar-thumb {
+  background: rgba(var(--accent-rgb), 0.25);
+  border-radius: 2px;
+}
+
+.im-popout-body .im-list {
+  max-height: none;
+}
+
+.im-popout-resize {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  cursor: se-resize;
+}
+
+.im-popout-resize::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(var(--accent-rgb), 0.3);
+  border-bottom: 2px solid rgba(var(--accent-rgb), 0.3);
+}
+
+/* ── Light theme overrides ── */
+
+[data-theme="light"] .im-popout-window {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 0 1px rgba(0, 0, 0, 0.1);
+}
