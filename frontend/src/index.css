@@ -1412,7 +1412,7 @@ body {
 /* Wrapper for all bottom-left map controls — fixed in corner */
 .map-controls-group {
   position: absolute;
-  bottom: 80px;
+  bottom: 20px;
   left: 17px;
   z-index: 10;
   display: flex;
