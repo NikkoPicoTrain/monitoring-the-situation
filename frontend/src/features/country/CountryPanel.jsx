@@ -6,24 +6,51 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION } from './scotusData';
 import InlineMarkets from '../../components/InlineMarkets';
+import { formatTimeForTimezone } from '../../services/timezoneMap';
 import './country.css';
 
-function getCurrentTimeForOffset(offsetHours) {
+/**
+ * Get formatted local time and timezone abbreviation.
+ * Uses IANA timezone (via Intl API) when available for accurate DST-aware time.
+ * Falls back to manual UTC offset calculation for entries without IANA data.
+ */
+function getLocalTimeDisplay(ianaTimezone, utcOffsetString) {
+  // Prefer IANA timezone — gives correct DST-aware time + abbreviation
+  if (ianaTimezone) {
+    const result = formatTimeForTimezone(ianaTimezone);
+    if (result) return result;
+  }
+  // Fallback: manual offset calculation
+  const offset = parseOffsetFromTimezone(utcOffsetString);
   const now = new Date();
   const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-  const targetTime = new Date(utc + (3600000 * offsetHours));
+  const targetTime = new Date(utc + (3600000 * offset));
   const hours = targetTime.getHours();
   const minutes = targetTime.getMinutes().toString().padStart(2, '0');
   const ampm = hours >= 12 ? 'PM' : 'AM';
   const displayHours = hours % 12 || 12;
-  return `${displayHours}:${minutes} ${ampm}`;
+  return { time: `${displayHours}:${minutes} ${ampm}`, abbr: utcOffsetString || 'UTC' };
 }
 
 function parseOffsetFromTimezone(tzString) {
-  const match = (tzString || '').match(/([-+]?\d+(?:\.\d+)?)/);
-  if (!match) return 0;
-  const val = parseFloat(match[1]);
-  return Number.isFinite(val) ? val : 0;
+  if (!tzString) return 0;
+  // Handle "UTC+HH:MM", "UTC-HH:MM", "UTC+H", "UTC-H", "UTC"
+  const utcMatch = tzString.match(/UTC([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (utcMatch) {
+    const sign = utcMatch[1] === '-' ? -1 : 1;
+    const hours = parseInt(utcMatch[2], 10);
+    const minutes = parseInt(utcMatch[3] || '0', 10);
+    return sign * (hours + minutes / 60);
+  }
+  // Bare "UTC" with no offset
+  if (/^UTC$/i.test(tzString.trim())) return 0;
+  // Fallback: try to extract a plain number (e.g. "+5", "-3.5")
+  const numMatch = tzString.match(/([-+]?\d+(?:\.\d+)?)/);
+  if (numMatch) {
+    const val = parseFloat(numMatch[1]);
+    return Number.isFinite(val) ? val : 0;
+  }
+  return 0;
 }
 
 function displayTemp(celsius, unit) {
@@ -643,9 +670,18 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const hasEconomic = !!(economicData && (economicData.policyRate != null || economicData.inflation != null));
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
 
+  // Live-ticking local time — updates every 30 seconds
+  const [localTimeDisplay, setLocalTimeDisplay] = useState({ time: '--', abbr: '' });
+  useEffect(() => {
+    if (!data?.timezone && !data?.ianaTimezone) return;
+    const update = () => setLocalTimeDisplay(getLocalTimeDisplay(data.ianaTimezone, data.timezone));
+    update();
+    const timer = setInterval(update, 30000);
+    return () => clearInterval(timer);
+  }, [data?.timezone, data?.ianaTimezone]);
+
   if (!data) return null;
 
-  const localTime = getCurrentTimeForOffset(parseOffsetFromTimezone(data.timezone));
   const isScope = ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(data.scope);
   const isEU = data.scope === 'eu';
   const bgImage = weather?.image?.url;
@@ -1232,7 +1268,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             )}
             <div className="cp-detail-row">
               <span className="cp-detail-key">Local Time</span>
-              <span className="cp-detail-val">{localTime} ({data.timezone})</span>
+              <span className="cp-detail-val">{localTimeDisplay.time}{localTimeDisplay.abbr ? ` (${localTimeDisplay.abbr})` : ''}</span>
             </div>
             {isScope && data.area && (
               <div className="cp-detail-row">

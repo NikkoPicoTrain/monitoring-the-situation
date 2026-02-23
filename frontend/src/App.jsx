@@ -1085,6 +1085,13 @@ function App() {
   ];
 
   const [showTimezones, setShowTimezones] = useState(false);
+  // Tick counter to force timezone label re-renders every 30s
+  const [, setTzTick] = useState(0);
+  useEffect(() => {
+    if (!showTimezones) return;
+    const timer = setInterval(() => setTzTick(t => t + 1), 30000);
+    return () => clearInterval(timer);
+  }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(true);
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
