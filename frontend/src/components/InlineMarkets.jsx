@@ -192,15 +192,29 @@ export default function InlineMarkets({ require: requiredKeywords, boost: boostK
     filtered = filtered.filter(m => m.source === sourceFilter);
   }
 
-  // Apply sort
+  // Sort helper — interleaves sources when showing "all" so neither dominates
+  const interleave = (list, sortFn) => {
+    if (sourceFilter !== 'all') return list.sort(sortFn);
+    const poly = list.filter(m => m.source === 'polymarket').sort(sortFn);
+    const kalshi = list.filter(m => m.source === 'kalshi').sort(sortFn);
+    const result = [];
+    const maxLen = Math.max(poly.length, kalshi.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (i < poly.length) result.push(poly[i]);
+      if (i < kalshi.length) result.push(kalshi[i]);
+    }
+    return result;
+  };
+
+  // Apply sort (interleave handles "all" filter to mix both sources)
   if (sortBy === 'newest') {
-    filtered.sort((a, b) => {
+    filtered = interleave(filtered, (a, b) => {
       const aDate = a.endDate ? new Date(a.endDate).getTime() : 0;
       const bDate = b.endDate ? new Date(b.endDate).getTime() : 0;
       return bDate - aDate;
     });
   } else {
-    filtered.sort((a, b) => (b.volume || 0) - (a.volume || 0));
+    filtered = interleave(filtered, (a, b) => (b.volume || 0) - (a.volume || 0));
   }
 
   const displayMarkets = poppedOut ? filtered : filtered.slice(0, maxItems);
