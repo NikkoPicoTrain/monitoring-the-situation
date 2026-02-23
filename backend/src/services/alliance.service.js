@@ -1,6 +1,6 @@
 /**
  * Alliance Network Data Service
- * Pure data passthrough — returns raw GDELT diplomatic tone data
+ * Pure data passthrough — returns diplomatic tone data
  * between alliance member countries.
  *
  * No cohesion scores, no tone-to-strength modifiers, no internal tension
@@ -8,11 +8,14 @@
  *
  * Data sources:
  *   - Static reference data for major alliances/blocs and bilateral relationships
- *   - GDELT Project for raw article tone data on alliance/bilateral queries
+ *   - Google News RSS (primary) for article tone data on alliance/bilateral queries
+ *   - GDELT Project (fallback) for raw article tone data
  */
 
 import { cacheService } from './cache.service.js';
+import { fetchGoogleNews } from './googleNews.client.js';
 import { fetchGDELTRaw } from './gdelt.client.js';
+import { computeTone } from '../utils/sentiment.js';
 
 const CACHE_TTL = 3600; // 1 hour
 
@@ -352,61 +355,49 @@ const BILATERAL_TENSIONS = [
 ];
 
 // ---------------------------------------------------------------------------
-// GDELT tone fetcher
+// News fetcher: Google News RSS primary, GDELT fallback
 // ---------------------------------------------------------------------------
 
 /**
- * Fetch GDELT tone chart data and return raw average tone + data point count.
+ * Fetch articles + compute tone for a query.
+ * Single call replaces the old 2-call pattern (ToneChart + ArtList).
  */
-async function fetchGdeltTone(query, timespan = '14d') {
+async function fetchToneAndCount(query, timespan = '14d') {
   try {
-    const url =
-      `${GDELT_BASE}?query=${encodeURIComponent(query)}` +
-      `&mode=ToneChart&timespan=${timespan}&format=json`;
+    // Primary: Google News RSS
+    let articles = await fetchGoogleNews(query, {
+      maxResults: 100,
+      timespan,
+      caller: 'Alliance',
+    });
 
-    const data = await fetchGDELTRaw(url, 'Alliance');
-    if (!data || Object.keys(data).length === 0) return { dataPointCount: 0, avgTone: null };
-    const timeline = data.timeline || [];
-
-    if (timeline.length === 0) return { dataPointCount: 0, avgTone: null };
-
-    let totalTone = 0;
-    let totalCount = 0;
-
-    for (const series of timeline) {
-      const dataPoints = series.data || [];
-      for (const point of dataPoints) {
-        const value = point.value || 0;
-        totalTone += value;
-        totalCount += 1;
+    // Fallback: GDELT
+    if (articles.length === 0) {
+      try {
+        const url =
+          `${GDELT_BASE}?query=${encodeURIComponent(query)}` +
+          `&mode=ArtList&maxrecords=250&timespan=${timespan}&format=json`;
+        const data = await fetchGDELTRaw(url, 'Alliance');
+        if (data?.articles) {
+          articles = data.articles.map(a => ({ title: a.title || '', url: a.url || '' }));
+        }
+      } catch {
+        // GDELT fallback failed
       }
     }
 
-    const avgTone = totalCount > 0 ? totalTone / totalCount : null;
+    const articleCount = articles.length;
+    const avgTone = articleCount > 0
+      ? computeTone(articles.map(a => a.title).join(' '))
+      : null;
+
     return {
-      dataPointCount: totalCount,
+      dataPointCount: articleCount,
       avgTone: avgTone !== null ? Math.round(avgTone * 100) / 100 : null,
+      articleCount,
     };
   } catch {
-    return { dataPointCount: 0, avgTone: null };
-  }
-}
-
-/**
- * Fetch GDELT article count for a given query.
- */
-async function fetchGdeltArticleCount(query, timespan = '14d') {
-  try {
-    const url =
-      `${GDELT_BASE}?query=${encodeURIComponent(query)}` +
-      `&mode=ArtList&maxrecords=250&timespan=${timespan}&format=json`;
-
-    const data = await fetchGDELTRaw(url, 'Alliance');
-    if (!data) return 0;
-    const articles = data.articles || [];
-    return articles.length;
-  } catch {
-    return 0;
+    return { dataPointCount: 0, avgTone: null, articleCount: 0 };
   }
 }
 
@@ -433,27 +424,21 @@ class AllianceService {
     console.log(`[Alliance] Fetching tone data for ${alliance.name}...`);
 
     try {
-      const [toneResult, articleCountResult] = await Promise.allSettled([
-        fetchGdeltTone(alliance.gdeltQuery, '14d'),
-        fetchGdeltArticleCount(alliance.gdeltQuery, '14d'),
-      ]);
-
-      const tone = toneResult.status === 'fulfilled' ? toneResult.value : { dataPointCount: 0, avgTone: null };
-      const articleCount = articleCountResult.status === 'fulfilled' ? articleCountResult.value : 0;
+      const data = await fetchToneAndCount(alliance.gdeltQuery, '14d');
 
       const result = {
         allianceId: alliance.id,
         allianceName: alliance.name,
         gdelt: {
-          avgTone: tone.avgTone,
-          toneDataPoints: tone.dataPointCount,
-          articleCount,
+          avgTone: data.avgTone,
+          toneDataPoints: data.dataPointCount,
+          articleCount: data.articleCount,
         },
         fetchedAt: new Date().toISOString(),
       };
 
       await cacheService.set(cacheKey, result, CACHE_TTL);
-      console.log(`[Alliance] ${alliance.name} tone data fetched (avgTone: ${tone.avgTone}, articles: ${articleCount})`);
+      console.log(`[Alliance] ${alliance.name} tone data fetched (avgTone: ${data.avgTone}, articles: ${data.articleCount})`);
       return result;
     } catch (error) {
       console.error(`[Alliance] Failed to fetch tone data for ${alliance.name}:`, error.message);
@@ -479,13 +464,7 @@ class AllianceService {
     const tensionResults = await Promise.allSettled(
       BILATERAL_TENSIONS.map(async (bt) => {
         try {
-          const [toneResult, articleCountResult] = await Promise.allSettled([
-            fetchGdeltTone(bt.gdeltQuery, '14d'),
-            fetchGdeltArticleCount(bt.gdeltQuery, '14d'),
-          ]);
-
-          const tone = toneResult.status === 'fulfilled' ? toneResult.value : { dataPointCount: 0, avgTone: null };
-          const articleCount = articleCountResult.status === 'fulfilled' ? articleCountResult.value : 0;
+          const data = await fetchToneAndCount(bt.gdeltQuery, '14d');
 
           return {
             id: bt.id,
@@ -493,9 +472,9 @@ class AllianceService {
             names: bt.names,
             issues: bt.issues,
             gdelt: {
-              avgTone: tone.avgTone,
-              toneDataPoints: tone.dataPointCount,
-              articleCount,
+              avgTone: data.avgTone,
+              toneDataPoints: data.dataPointCount,
+              articleCount: data.articleCount,
             },
           };
         } catch (error) {
@@ -578,7 +557,7 @@ class AllianceService {
       bilateralToneData,
       summary,
       dataSources: [
-        'GDELT Project — https://www.gdeltproject.org',
+        'Google News RSS (primary), GDELT Project (fallback)',
       ],
       updatedAt: new Date().toISOString(),
     };

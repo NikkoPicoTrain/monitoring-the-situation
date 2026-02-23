@@ -1,21 +1,21 @@
 /**
  * Source Credibility Data Service
- * Pure data passthrough — returns raw GDELT tone data per source/topic:
- *   - Average tone, article count, source list from GDELT
+ * Pure data passthrough — returns tone data per source/topic:
+ *   - Average tone, article count, source list
  *   - Raw article metadata grouped by topic
  *
  * No sensationalism scoring, no tone extremity scoring, no credibility
  * assessment formulas, no composite credibility scores, no verification
  * status classifications.
  *
- * Sources: GDELT Project API (free, no auth)
+ * Sources: NewsData.io / Google News RSS / GDELT (3-tier)
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELTRaw } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
+import { computeTone } from '../utils/sentiment.js';
 
 const CACHE_TTL = 600; // 10 minutes
-const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc';
 
 /* -- Helper utilities -- */
 
@@ -75,12 +75,9 @@ class CredibilityService {
       const allArticles = [];
 
       const results = await Promise.allSettled(
-        queries.map(async (query) => {
-          const encoded = encodeURIComponent(query);
-          const url = `${GDELT_BASE}?query=${encoded}&mode=artlist&maxrecords=50&format=json&timespan=3d&sort=datedesc`;
-          const data = await fetchGDELTRaw(url, 'Credibility');
-          return data?.articles || [];
-        })
+        queries.map(query =>
+          fetchNews(query, { maxResults: 50, timespan: '3d', caller: 'Credibility' })
+        )
       );
 
       for (const result of results) {
@@ -109,11 +106,12 @@ class CredibilityService {
         }
 
         const group = claimGroups.get(titleKey);
-        const domain = extractDomain(article.url || article.domain);
+        const domain = extractDomain(article.url || article.source);
         group.articles.push(article);
         if (domain) group.sources.add(domain);
         if (article.sourcecountry) group.countries.add(article.sourcecountry);
-        if (article.tone != null) group.tones.push(parseFloat(article.tone));
+        const tone = computeTone(article.title || '');
+        group.tones.push(tone);
       }
 
       // Convert groups to claims array with raw data
@@ -160,10 +158,9 @@ class CredibilityService {
     if (cached) return cached;
 
     try {
-      const query = encodeURIComponent('breaking OR crisis OR scandal OR threat OR war');
-      const url = `${GDELT_BASE}?query=${query}&mode=artlist&maxrecords=100&format=json&timespan=2d&sort=datedesc`;
-      const data = await fetchGDELTRaw(url, 'Credibility');
-      const articles = data?.articles || [];
+      const articles = await fetchNews('breaking OR crisis OR scandal OR threat OR war', {
+        maxResults: 100, timespan: '2d', caller: 'Credibility',
+      });
 
       // Group by approximate topic
       const topicGroups = new Map();
@@ -182,7 +179,7 @@ class CredibilityService {
 
         const group = topicGroups.get(key);
         group.articles.push(article);
-        const domain = extractDomain(article.url || article.domain);
+        const domain = extractDomain(article.url || article.source);
         if (domain) group.sources.push(domain);
         if (article.sourcecountry) group.countries.push(article.sourcecountry);
       }
@@ -195,9 +192,7 @@ class CredibilityService {
         const uniqueSources = [...new Set(group.sources)];
         const uniqueCountries = [...new Set(group.countries)];
 
-        const tones = group.articles
-          .filter(a => a.tone != null)
-          .map(a => parseFloat(a.tone));
+        const tones = group.articles.map(a => computeTone(a.title || ''));
         const avgTone = tones.length > 0
           ? tones.reduce((s, t) => s + t, 0) / tones.length
           : null;
@@ -232,7 +227,7 @@ class CredibilityService {
   }
 
   /**
-   * Analyze source distribution across geographies from recent GDELT data.
+   * Analyze source distribution across geographies from recent news data.
    * Returns raw counts of articles by source country and domain.
    * No tier classification, no bias labels.
    */
@@ -242,17 +237,16 @@ class CredibilityService {
     if (cached) return cached;
 
     try {
-      const query = encodeURIComponent('*');
-      const url = `${GDELT_BASE}?query=${query}&mode=artlist&maxrecords=100&format=json&timespan=1d&sort=datedesc`;
-      const data = await fetchGDELTRaw(url, 'Credibility');
-      const articles = data?.articles || [];
+      const articles = await fetchNews('world news today', {
+        maxResults: 100, timespan: '1d', caller: 'Credibility',
+      });
 
       const countryCounts = {};
       const domainCounts = {};
       const sourcesUsed = new Set();
 
       for (const article of articles) {
-        const domain = extractDomain(article.url || article.domain);
+        const domain = extractDomain(article.url || article.source);
         if (domain) {
           sourcesUsed.add(domain);
           domainCounts[domain] = (domainCounts[domain] || 0) + 1;
@@ -295,7 +289,7 @@ class CredibilityService {
   }
 
   /**
-   * Main method: fetch and combine all raw GDELT data.
+   * Main method: fetch and combine all news source data.
    * Returns a unified payload for the frontend.
    * No credibility scores, no verification statuses.
    */
@@ -324,7 +318,7 @@ class CredibilityService {
         trendingTopics: claims.length,
       },
       dataSources: [
-        'GDELT Project — https://www.gdeltproject.org',
+        'NewsData.io / Google News RSS / GDELT (3-tier)',
       ],
       updatedAt: new Date().toISOString(),
     };

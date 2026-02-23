@@ -1,20 +1,20 @@
 /**
  * Narrative & Tone Tracking Service
  *
- * Tracks global narratives using the GDELT API and returns raw tone data.
- * Pure data passthrough — returns GDELT average tone, article count, and
- * tone distribution per topic. No custom sentiment labels, momentum scoring,
- * or divergence flags.
+ * Tracks global narratives using Google News RSS (primary) with GDELT fallback.
+ * Returns average tone, article count, and tone distribution per topic.
+ * Tone computed locally from article titles using keyword-based sentiment.
  *
- * Data source: GDELT Project (Global Database of Events, Language, and Tone)
- *   - ToneChart mode: tone histogram for a given query
- *   - TimelineTone mode: tone over time
- *   - TimelineVol mode: volume over time
- *   - ArtList mode: article listings
+ * Data sources:
+ *   - Google News RSS (primary)
+ *   - GDELT Project (fallback)
+ *   - Local sentiment analysis (replaces GDELT ToneChart)
  */
 
 import { cacheService } from './cache.service.js';
+import { fetchGoogleNews } from './googleNews.client.js';
 import { fetchGDELTRaw } from './gdelt.client.js';
+import { computeTone, toneToSentiment } from '../utils/sentiment.js';
 
 const CACHE_TTL = 600; // 10 minutes
 
@@ -90,155 +90,59 @@ const COMPARISON_SOURCES = ['US', 'GB', 'RU', 'CN', 'IN'];
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 /**
- * Build a GDELT API URL with the given parameters.
+ * Fetch articles from Google News RSS with GDELT fallback.
  */
-function buildGdeltUrl(params) {
-  const searchParams = new URLSearchParams(params);
-  return `${GDELT_BASE}?${searchParams.toString()}`;
-}
+async function fetchArticles(query, maxResults = 50, timespan = '7d') {
+  let articles = await fetchGoogleNews(query, {
+    maxResults,
+    timespan,
+    caller: 'Narrative',
+  });
 
-/**
- * Safely fetch JSON from a URL with a 12-second timeout.
- * Returns null on any error.
- */
-async function safeFetchJson(url, label = 'GDELT') {
-  // Route GDELT URLs through rate-limited shared client
-  if (url.includes('gdeltproject.org')) {
+  // Fallback: GDELT ArtList
+  if (articles.length === 0) {
     try {
-      const data = await fetchGDELTRaw(url, 'Narrative');
-      return data && Object.keys(data).length > 0 ? data : null;
+      const params = new URLSearchParams({
+        query, mode: 'ArtList', maxrecords: String(maxResults),
+        timespan, format: 'json', sort: 'DateDesc',
+      });
+      const data = await fetchGDELTRaw(`${GDELT_BASE}?${params}`, 'Narrative');
+      if (data?.articles) {
+        articles = data.articles
+          .filter(a => a.url && a.title)
+          .map(a => ({
+            title: a.title || 'Untitled',
+            url: a.url || '',
+            source: a.domain || a.sourcecountry || 'Unknown',
+            date: a.seendate || null,
+            summary: '',
+          }));
+      }
     } catch {
-      return null;
+      // GDELT fallback failed
     }
   }
 
-  try {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(12000),
-      headers: {
-        'Accept': 'application/json',
-        'User-Agent': 'monitr/1.0 (narrative-tracker)',
-      },
-    });
-    if (!res.ok) {
-      console.warn(`[Narrative] ${label} responded ${res.status} for ${url.substring(0, 120)}`);
-      return null;
-    }
-    const text = await res.text();
-    if (!text || text.trim().length === 0) return null;
-    return JSON.parse(text);
-  } catch (err) {
-    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
-      console.warn(`[Narrative] ${label} request timed out`);
-    } else {
-      console.warn(`[Narrative] ${label} fetch error:`, err.message);
-    }
-    return null;
-  }
+  return articles;
 }
 
 /**
- * Extract average tone from a GDELT ToneChart response.
- * ToneChart returns a histogram of { bin, count } entries.
- * We compute a weighted average: sum(bin * count) / sum(count).
+ * Build tone distribution from article titles.
+ * Mimics GDELT's ToneChart histogram format: { bin, count }
  */
-function extractAvgToneFromChart(chartData) {
-  if (!chartData) return { avgTone: 0, totalArticles: 0, toneDistribution: [] };
+function buildToneDistribution(articles) {
+  if (!articles || articles.length === 0) return [];
 
-  let entries = [];
-  if (chartData.tonechart && Array.isArray(chartData.tonechart)) {
-    entries = chartData.tonechart;
-  } else if (Array.isArray(chartData)) {
-    entries = chartData;
+  const bins = {};
+  for (const a of articles) {
+    const tone = computeTone(a.title || '');
+    const bin = Math.round(tone); // integer bins
+    bins[bin] = (bins[bin] || 0) + 1;
   }
 
-  if (entries.length === 0) {
-    return { avgTone: 0, totalArticles: 0, toneDistribution: [] };
-  }
-
-  let weightedSum = 0;
-  let totalCount = 0;
-  const toneDistribution = [];
-
-  for (const e of entries) {
-    const bin = parseFloat(e.bin ?? 0);
-    const count = parseInt(e.count ?? 0, 10);
-    if (isNaN(bin) || isNaN(count) || count === 0) continue;
-    weightedSum += bin * count;
-    totalCount += count;
-    toneDistribution.push({ bin, count });
-  }
-
-  const avgTone = totalCount > 0 ? Math.round((weightedSum / totalCount) * 100) / 100 : 0;
-  return { avgTone, totalArticles: totalCount, toneDistribution };
-}
-
-/**
- * Extract tone time-series from a GDELT TimelineTone response.
- */
-function extractToneTimeline(timelineData) {
-  if (!timelineData) return [];
-
-  let series = null;
-  if (timelineData.timeline && Array.isArray(timelineData.timeline) && timelineData.timeline.length > 0) {
-    series = timelineData.timeline[0];
-  }
-
-  if (!series || !Array.isArray(series.data)) return [];
-
-  return series.data
-    .filter(d => d.date && d.value != null)
-    .map(d => ({
-      date: d.date,
-      tone: Math.round(parseFloat(d.value) * 100) / 100,
-    }));
-}
-
-/**
- * Extract volume time-series from a GDELT TimelineVol response.
- */
-function extractVolumeTimeline(volData) {
-  if (!volData) return [];
-
-  let series = null;
-  if (volData.timeline && Array.isArray(volData.timeline) && volData.timeline.length > 0) {
-    series = volData.timeline[0];
-  }
-
-  if (!series || !Array.isArray(series.data)) return [];
-
-  return series.data
-    .filter(d => d.date && d.value != null)
-    .map(d => ({
-      date: d.date,
-      volume: Math.round(parseFloat(d.value) * 10000) / 10000,
-    }));
-}
-
-/**
- * Extract articles from a GDELT ArtList response.
- */
-function extractArticles(artListData) {
-  if (!artListData) return [];
-
-  let articles = [];
-  if (Array.isArray(artListData)) {
-    articles = artListData;
-  } else if (artListData.articles && Array.isArray(artListData.articles)) {
-    articles = artListData.articles;
-  }
-
-  return articles
-    .filter(a => a.url && a.title)
-    .map((a) => ({
-      title: a.title || 'Untitled',
-      url: a.url || '',
-      source: a.domain || a.sourcecountry || 'Unknown',
-      date: a.seendate || null,
-      sourceCountry: a.sourcecountry || null,
-      language: a.language || null,
-      image: a.socialimage || null,
-    }));
+  return Object.entries(bins)
+    .map(([bin, count]) => ({ bin: parseInt(bin), count }))
+    .sort((a, b) => a.bin - b.bin);
 }
 
 /**
@@ -264,7 +168,7 @@ class NarrativeService {
   // ─── 1. Fetch Narrative Tone ─────────────────────────────────────────────────
 
   /**
-   * Fetch raw tone data for a given topic using GDELT ToneChart + TimelineTone.
+   * Fetch tone data for a given topic.
    * Returns { avgTone, totalArticles, toneDistribution, toneHistory }
    */
   async fetchNarrativeTone(topic) {
@@ -274,17 +178,14 @@ class NarrativeService {
 
     console.log(`[Narrative] Fetching tone for "${topic}"...`);
 
-    const [chartData, timelineData] = await Promise.all([
-      safeFetchJson(buildGdeltUrl({
-        query: topic, mode: 'ToneChart', timespan: '30d', format: 'json',
-      }), `ToneChart(${topic})`),
-      safeFetchJson(buildGdeltUrl({
-        query: topic, mode: 'TimelineTone', timespan: '30d', format: 'json',
-      }), `TimelineTone(${topic})`),
-    ]);
+    const articles = await fetchArticles(topic, 100, '30d');
 
-    const { avgTone, totalArticles, toneDistribution } = extractAvgToneFromChart(chartData);
-    const toneHistory = extractToneTimeline(timelineData);
+    const avgTone = articles.length > 0
+      ? computeTone(articles.map(a => a.title).join(' '))
+      : 0;
+    const totalArticles = articles.length;
+    const toneDistribution = buildToneDistribution(articles);
+    const toneHistory = []; // No time-series from RSS
 
     const result = { avgTone, totalArticles, toneDistribution, toneHistory };
     await cacheService.set(cacheKey, result, CACHE_TTL);
@@ -294,10 +195,8 @@ class NarrativeService {
   // ─── 2. Fetch Top Narratives ─────────────────────────────────────────────────
 
   /**
-   * Query GDELT for tone data across all tracked topics.
-   * For each topic: average tone, article count, tone distribution,
-   * tone history, volume history, and top articles.
-   * No custom sentiment labels or momentum scores.
+   * Query for tone data across all tracked topics.
+   * For each topic: average tone, article count, tone distribution, top articles.
    */
   async fetchTopNarratives() {
     const cacheKey = 'narrative:top_narratives';
@@ -308,49 +207,14 @@ class NarrativeService {
 
     const narrativePromises = TRACKED_TOPICS.map(async (topicDef) => {
       try {
-        const artUrl = buildGdeltUrl({
-          query: topicDef.query,
-          mode: 'ArtList',
-          maxrecords: '50',
-          timespan: '7d',
-          format: 'json',
-          sort: 'DateDesc',
-        });
+        const articles = await fetchArticles(topicDef.query, 50, '7d');
 
-        const toneChartUrl = buildGdeltUrl({
-          query: topicDef.query,
-          mode: 'ToneChart',
-          timespan: '14d',
-          format: 'json',
-        });
+        const avgTone = articles.length > 0
+          ? computeTone(articles.map(a => a.title).join(' '))
+          : 0;
 
-        const toneTimelineUrl = buildGdeltUrl({
-          query: topicDef.query,
-          mode: 'TimelineTone',
-          timespan: '14d',
-          format: 'json',
-        });
-
-        const volTimelineUrl = buildGdeltUrl({
-          query: topicDef.query,
-          mode: 'TimelineVol',
-          timespan: '14d',
-          format: 'json',
-        });
-
-        const [artData, toneChartData, toneTimelineData, volTimelineData] = await Promise.all([
-          safeFetchJson(artUrl, `ArtList(${topicDef.query})`),
-          safeFetchJson(toneChartUrl, `ToneChart(${topicDef.query})`),
-          safeFetchJson(toneTimelineUrl, `TimelineTone(${topicDef.query})`),
-          safeFetchJson(volTimelineUrl, `TimelineVol(${topicDef.query})`),
-        ]);
-
-        const articles = extractArticles(artData);
-        const { avgTone, totalArticles, toneDistribution } = extractAvgToneFromChart(toneChartData);
-        const toneHistory = extractToneTimeline(toneTimelineData);
-        const volumeHistory = extractVolumeTimeline(volTimelineData);
-
-        const articleCount = totalArticles > 0 ? totalArticles : articles.length;
+        const articleCount = articles.length;
+        const toneDistribution = buildToneDistribution(articles);
 
         const topArticles = articles
           .slice(0, 5)
@@ -368,8 +232,8 @@ class NarrativeService {
           articleCount,
           avgTone,
           toneDistribution,
-          toneHistory,
-          volumeHistory,
+          toneHistory: [],
+          volumeHistory: [],
           topArticles,
         };
       } catch (err) {
@@ -403,9 +267,8 @@ class NarrativeService {
   // ─── 3. Fetch Tone by Country ──────────────────────────────────────────
 
   /**
-   * Fetch GDELT tone data per source country.
-   * Returns raw average tone, article count, and tone history per country.
-   * No custom sentiment labels.
+   * Fetch tone data per source country.
+   * Uses country name as search context to approximate per-country tone.
    */
   async fetchToneByCountry() {
     const cacheKey = 'narrative:tone_by_country';
@@ -422,26 +285,23 @@ class NarrativeService {
 
       const batchPromises = batch.map(async (country) => {
         try {
-          const [chartData, timelineData] = await Promise.all([
-            safeFetchJson(buildGdeltUrl({
-              query: `sourcecountry:${country.code}`,
-              mode: 'ToneChart', timespan: '14d', format: 'json',
-            }), `CountryToneChart(${country.code})`),
-            safeFetchJson(buildGdeltUrl({
-              query: `sourcecountry:${country.code}`,
-              mode: 'TimelineTone', timespan: '14d', format: 'json',
-            }), `CountryTimelineTone(${country.code})`),
-          ]);
+          // Use country name as search context for general news tone
+          const articles = await fetchArticles(
+            `${country.name} news politics`,
+            50,
+            '14d'
+          );
 
-          const { avgTone, totalArticles } = extractAvgToneFromChart(chartData);
-          const toneHistory = extractToneTimeline(timelineData);
+          const avgTone = articles.length > 0
+            ? computeTone(articles.map(a => a.title).join(' '))
+            : 0;
 
           return {
             code: country.code,
             name: country.name,
             avgTone,
-            articleCount: totalArticles || toneHistory.length || 0,
-            toneHistory: toneHistory.slice(-7),
+            articleCount: articles.length,
+            toneHistory: [],
           };
         } catch (err) {
           console.warn(`[Narrative] Error fetching tone for ${country.code}:`, err.message);
@@ -463,7 +323,7 @@ class NarrativeService {
         }
       });
 
-      // Small delay between batches to respect rate limits
+      // Small delay between batches
       if (i + batchSize < TONE_COUNTRIES.length) {
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
@@ -477,8 +337,8 @@ class NarrativeService {
   // ─── 4. Cross-Country Tone Comparison ──────────────────────────────────
 
   /**
-   * Compare raw tone for the same topic across different source countries.
-   * Returns tone per country per topic. No divergence flags or thresholds.
+   * Compare tone for the same topic across different source countries.
+   * Returns tone per country per topic.
    */
   async fetchCrossCountryTone() {
     const cacheKey = 'narrative:cross_country_tone';
@@ -495,17 +355,21 @@ class NarrativeService {
 
       const sourcePromises = COMPARISON_SOURCES.map(async (countryCode) => {
         try {
-          const chartData = await safeFetchJson(buildGdeltUrl({
-            query: `${topicDef.query} sourcecountry:${countryCode}`,
-            mode: 'ToneChart', timespan: '14d', format: 'json',
-          }), `CrossTone(${topicDef.query}/${countryCode})`);
+          const countryName = TONE_COUNTRIES.find(c => c.code === countryCode)?.name || countryCode;
+          const articles = await fetchArticles(
+            `${topicDef.query} ${countryName}`,
+            30,
+            '14d'
+          );
 
-          const { avgTone, totalArticles } = extractAvgToneFromChart(chartData);
+          const avgTone = articles.length > 0
+            ? computeTone(articles.map(a => a.title).join(' '))
+            : 0;
 
           return {
             countryCode,
             avgTone,
-            articleCount: totalArticles,
+            articleCount: articles.length,
           };
         } catch (err) {
           console.warn(`[Narrative] Cross-country error for ${topicDef.query}/${countryCode}:`, err.message);
@@ -538,8 +402,6 @@ class NarrativeService {
 
   /**
    * Main method: calls all sub-methods and returns a combined result.
-   * Returns raw GDELT tone data throughout. No custom sentiment labels
-   * or divergence flags.
    */
   async getCombinedData() {
     const cacheKey = 'narrative:combined';
@@ -565,7 +427,7 @@ class NarrativeService {
         }),
       ]);
 
-      // Compute global average tone from raw GDELT data
+      // Compute global average tone
       const totalArticles = narratives.reduce((sum, n) => sum + n.articleCount, 0);
       const allTones = narratives.filter((n) => n.articleCount > 0).map((n) => n.avgTone);
       const avgGlobalTone = allTones.length > 0
@@ -582,7 +444,7 @@ class NarrativeService {
           avgGlobalTone,
           countriesTracked: Object.keys(toneMap).length,
         },
-        dataSource: 'GDELT Project API v2 (ToneChart, TimelineTone, TimelineVol, ArtList)',
+        dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback)',
         updatedAt: new Date().toISOString(),
       };
 
@@ -604,10 +466,6 @@ class NarrativeService {
 
   // ─── Fallback & Utilities ────────────────────────────────────────────────────
 
-  /**
-   * Generate fallback data structure when all fetches fail.
-   * Ensures the frontend always receives a valid response shape.
-   */
   getFallbackData(errorMessage) {
     const fallbackNarratives = TRACKED_TOPICS.map((topicDef) => ({
       id: hashString(topicDef.query),
@@ -632,15 +490,12 @@ class NarrativeService {
         avgGlobalTone: 0,
         countriesTracked: 0,
       },
-      dataSource: 'GDELT Project API v2 (ToneChart, TimelineTone, TimelineVol, ArtList)',
+      dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback)',
       updatedAt: new Date().toISOString(),
       error: errorMessage || 'Data temporarily unavailable',
     };
   }
 
-  /**
-   * Get service health status for monitoring.
-   */
   getHealthStatus() {
     return {
       service: 'NarrativeService',
