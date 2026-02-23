@@ -4037,7 +4037,7 @@ function App() {
               data={panel.data}
               onClose={() => closeExtraPanel(panel.id)}
               tempUnit={tempUnit}
-              showMarkets={false}
+              enablePredictionMarkets={false}
             />
           </PanelWindow>
         ))}
