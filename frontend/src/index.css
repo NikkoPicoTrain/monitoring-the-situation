@@ -1409,41 +1409,30 @@ body {
     0 0 160px 55px rgba(0, 100, 30, 0.05);
 }
 
-/* Wrapper for all bottom-left map controls (draggable when collapsed) */
+/* Wrapper for all bottom-left map controls — fixed in corner */
 .map-controls-group {
   position: absolute;
-  bottom: 150px;
+  bottom: 80px;
   left: 17px;
   z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
 }
 
 .map-controls-bl {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-}
-
-/* Spacing between controls and the arrow toggle */
-.map-collapse-toggle-bl + .map-controls-bl {
-  margin-top: 8px;
-}
-.map-controls-bl + .map-collapse-toggle-bl {
-  margin-top: 8px;
+  gap: 6px;
 }
 
 .map-rotation-controls {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-}
-
-.map-collapse-toggle-bl {
-  position: relative;
+  gap: 6px;
 }
 
 .map-controls-collapse-btn {
@@ -1451,12 +1440,6 @@ body {
 }
 .map-controls-collapse-btn:hover {
   opacity: 1;
-}
-.map-controls-collapse-btn.map-controls-draggable {
-  cursor: grab;
-}
-.map-controls-collapse-btn.map-controls-draggable:active {
-  cursor: grabbing;
 }
 
 .map-recenter-btn,
@@ -1535,43 +1518,9 @@ body {
   cursor: pointer;
 }
 
+/* Hide any remaining MapLibre default controls */
 .map-container .maplibregl-ctrl-bottom-left {
-  bottom: 80px;
-  left: 6px;
-}
-
-.map-container.map-controls-hidden .maplibregl-ctrl-bottom-left {
   display: none;
-}
-
-.map-container .maplibregl-ctrl-group {
-  background: var(--glass-bg-dense);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.map-container .maplibregl-ctrl-group button {
-  width: 36px;
-  height: 36px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--glass-border);
-  color: var(--color-text-secondary);
-}
-
-.map-container .maplibregl-ctrl-group button:last-child {
-  border-bottom: none;
-}
-
-.map-container .maplibregl-ctrl-group button:hover {
-  background: var(--toggle-bg-hover);
-}
-
-.map-container .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(0.7) sepia(0.2) hue-rotate(200deg);
 }
 
 .map-container .maplibregl-ctrl-attrib {

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { Map as MapGL, Source, Layer, Marker, NavigationControl } from '@vis.gl/react-maplibre';
+import { Map as MapGL, Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { feature } from 'topojson-client';
@@ -1028,8 +1028,6 @@ function App() {
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
   const [rotateCCW, setRotateCCW] = useState(false);
   const [mapControlsCollapsed, setMapControlsCollapsed] = useState(false);
-  const [mapControlsPos, setMapControlsPos] = useState(null); // null = default CSS position
-  const mapControlsDragRef = useRef(null);
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
@@ -3104,7 +3102,7 @@ function App() {
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}`} ref={mapContainerRef}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
@@ -4901,7 +4899,7 @@ function App() {
             </>
           )}
 
-          <NavigationControl position="bottom-left" showCompass={false} />
+          {/* Zoom controls moved to custom map-controls-group below */}
         </MapGL>
 
         {/* Fixed cardinal directions for 3D globe */}
@@ -4914,77 +4912,49 @@ function App() {
           </div>
         )}
 
-        {/* Map controls - bottom left, grouped with zoom */}
-        {(() => {
-          // Determine if arrow is in top or bottom half of map — controls expand away from the edge
-          const containerH = mapContainerRef.current?.getBoundingClientRect().height || 600;
-          const bottomPx = mapControlsPos ? mapControlsPos.y : 150;
-          const arrowInBottomHalf = bottomPx < containerH / 2;
-          // When arrow is in bottom half → controls above arrow (column, arrow last)
-          // When arrow is in top half → controls below arrow (column-reverse, arrow first)
-
-          const collapseBtn = (
-            <div className="map-collapse-toggle-bl">
+        {/* Map controls - fixed bottom left, stacked vertically with collapse arrow at bottom */}
+        <div className="map-controls-group">
+          {!mapControlsCollapsed && (
+            <div className="map-controls-bl">
+              {/* Zoom in / out */}
               <button
-                className={`map-autorotate-btn map-controls-collapse-btn${mapControlsCollapsed ? ' map-controls-draggable' : ''}`}
-                onClick={() => {
-                  if (!mapControlsDragRef.current?.dragged) {
-                    setMapControlsCollapsed(prev => !prev);
-                  }
-                  if (mapControlsDragRef.current) mapControlsDragRef.current.dragged = false;
-                }}
-                onMouseDown={mapControlsCollapsed ? (e) => {
-                  const startX = e.clientX;
-                  const startY = e.clientY;
-                  const container = mapContainerRef.current;
-                  if (!container) return;
-                  const rect = container.getBoundingClientRect();
-                  const group = e.currentTarget.closest('.map-controls-group');
-                  const groupRect = group.getBoundingClientRect();
-                  const startLeft = groupRect.left - rect.left;
-                  const startBottom = rect.bottom - groupRect.bottom;
-                  mapControlsDragRef.current = { dragged: false };
-
-                  const onMove = (ev) => {
-                    const dx = ev.clientX - startX;
-                    const dy = ev.clientY - startY;
-                    if (!mapControlsDragRef.current.dragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-                      mapControlsDragRef.current.dragged = true;
-                    }
-                    if (mapControlsDragRef.current.dragged) {
-                      const newLeft = Math.max(0, Math.min(rect.width - 40, startLeft + dx));
-                      const newBottom = Math.max(0, Math.min(rect.height - 40, startBottom - dy));
-                      setMapControlsPos({ x: newLeft, y: newBottom });
-                    }
-                  };
-                  const onUp = () => {
-                    window.removeEventListener('mousemove', onMove);
-                    window.removeEventListener('mouseup', onUp);
-                  };
-                  window.addEventListener('mousemove', onMove);
-                  window.addEventListener('mouseup', onUp);
-                } : undefined}
-                title={mapControlsCollapsed ? 'Show controls (drag to reposition)' : 'Hide controls'}
-                aria-label="Toggle map controls"
+                className="map-autorotate-btn"
+                onClick={() => mapRef.current?.zoomIn({ duration: 300 })}
+                title="Zoom in"
+                aria-label="Zoom in"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  {/* Arrow points toward the controls: down when controls below, up when controls above */}
-                  {mapControlsCollapsed
-                    ? (arrowInBottomHalf
-                        ? <polyline points="6 15 12 9 18 15" />
-                        : <polyline points="6 9 12 15 18 9" />)
-                    : (arrowInBottomHalf
-                        ? <polyline points="6 9 12 15 18 9" />
-                        : <polyline points="6 15 12 9 18 15" />)
-                  }
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
               </button>
-            </div>
-          );
+              <button
+                className="map-autorotate-btn"
+                onClick={() => mapRef.current?.zoomOut({ duration: 300 })}
+                title="Zoom out"
+                aria-label="Zoom out"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
 
-          const controls = (
-            <div className="map-controls-bl">
-              {useGlobe && !mapControlsCollapsed && (
+              {/* Recenter */}
+              <button
+                className="map-recenter-btn"
+                onClick={handleRecenter}
+                title="Recenter map"
+                aria-label="Recenter map to default view"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <ellipse cx="12" cy="12" rx="4" ry="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                </svg>
+              </button>
+
+              {/* Globe rotation controls */}
+              {useGlobe && (
                 <div className="map-rotation-controls">
                   {autoRotate && (
                     <input
@@ -5040,36 +5010,24 @@ function App() {
                   )}
                 </div>
               )}
-              {!mapControlsCollapsed && (
-                <button
-                  className="map-recenter-btn"
-                  onClick={handleRecenter}
-                  title="Recenter map"
-                  aria-label="Recenter map to default view"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <ellipse cx="12" cy="12" rx="4" ry="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                  </svg>
-                </button>
-              )}
             </div>
-          );
+          )}
 
-          return (
-            <div
-              className="map-controls-group"
-              style={mapControlsPos ? { left: mapControlsPos.x, bottom: mapControlsPos.y } : undefined}
-            >
-              {arrowInBottomHalf ? (
-                <>{controls}{collapseBtn}</>
-              ) : (
-                <>{collapseBtn}{controls}</>
-              )}
-            </div>
-          );
-        })()}
+          {/* Collapse arrow — always at the bottom */}
+          <button
+            className="map-autorotate-btn map-controls-collapse-btn"
+            onClick={() => setMapControlsCollapsed(prev => !prev)}
+            title={mapControlsCollapsed ? 'Show controls' : 'Hide controls'}
+            aria-label="Toggle map controls"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              {mapControlsCollapsed
+                ? <polyline points="6 15 12 9 18 15" />
+                : <polyline points="6 9 12 15 18 9" />
+              }
+            </svg>
+          </button>
+        </div>
 
         {/* Tooltip — ref-based, updated imperatively to avoid re-renders */}
         <div
