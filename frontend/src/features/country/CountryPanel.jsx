@@ -629,7 +629,7 @@ function SCOTUSPanel({ onClose }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading }) {
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, showMarkets = true }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
@@ -1128,15 +1128,17 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         )}
 
         {/* Prediction Markets */}
-        <div className="cp-section">
-          <InlineMarkets
-            require={[data.name]}
-            boost={isScope ? [data.region || '', data.leader || ''] : []}
-            title={`${data.name} Markets`}
-            enabled={true}
-            maxItems={4}
-          />
-        </div>
+        {showMarkets && (
+          <div className="cp-section">
+            <InlineMarkets
+              require={[data.name]}
+              boost={isScope ? [data.region || '', data.leader || ''] : []}
+              title={`${data.name} Markets`}
+              enabled={true}
+              maxItems={4}
+            />
+          </div>
+        )}
 
         {/* Weather section */}
         {(weather || weatherLoading) && (
