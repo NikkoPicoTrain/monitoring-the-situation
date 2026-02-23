@@ -410,9 +410,10 @@ function deriveHotspots(items) {
     });
   });
 
-  // Require minimum 2 items for a hotspot to appear (reduces noise)
+  // Require minimum 2 items for country/state hotspots; 1 for city hotspots
+  // (city names are specific enough that even a single mention is meaningful)
   return buckets
-    .filter(bucket => bucket.items.length >= 2)
+    .filter(bucket => bucket.items.length >= (bucket.scope === 'city' ? 1 : 2))
     .map(bucket => {
       const byType = {};
       bucket.items.forEach(entry => {
@@ -1867,7 +1868,7 @@ function App() {
           tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
           encoding: 'terrarium',
           tileSize: 256,
-          maxzoom: 7,
+          maxzoom: 13,
         },
       },
       layers: [
@@ -4275,21 +4276,21 @@ function App() {
                   ? [
                       'case',
                       ['boolean', ['feature-state', 'hover'], false],
-                      2.8,
-                      1.4,
+                      ['interpolate', ['linear'], ['zoom'], 2, 2.8, 6, 3.5, 10, 5, 14, 7],
+                      ['interpolate', ['linear'], ['zoom'], 2, 1.4, 6, 2, 10, 3.5, 14, 5],
                     ]
                   : holoMode
                     ? [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        2.5,
-                        1.6,
+                        ['interpolate', ['linear'], ['zoom'], 2, 2.5, 6, 3.5, 10, 5, 14, 7],
+                        ['interpolate', ['linear'], ['zoom'], 2, 1.6, 6, 2.5, 10, 4, 14, 6],
                       ]
                     : [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        1.8,
-                        0.8,
+                        ['interpolate', ['linear'], ['zoom'], 2, 1.8, 6, 3, 10, 5, 14, 7],
+                        ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                       ],
                 'line-opacity': showEUCountries
                   ? ['case', ['boolean', ['get', 'isEU'], false], 0, 1]
@@ -4403,7 +4404,7 @@ function App() {
                   'line-color': isLightTheme
                     ? 'rgba(11, 84, 167, 0.35)'
                     : isThemedDark ? themedColor('rgba(224, 160, 32, 0.30)', 'rgba(224, 48, 80, 0.30)', 'rgba(48, 192, 80, 0.30)', 'rgba(35, 220, 245, 0.35)') : 'rgba(35, 220, 245, 0.35)',
-                  'line-width': 2,
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 6, 2.5, 10, 4, 14, 6],
                 }}
               />
               <Layer
@@ -4451,8 +4452,8 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
                 }}
               />
@@ -4498,8 +4499,8 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
                 }}
               />
@@ -4555,8 +4556,8 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
                 }}
               />
@@ -4611,8 +4612,8 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    1.5,
-                    0.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.5, 6, 2.5, 10, 4, 14, 6],
+                    ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.5, 10, 3, 14, 5],
                   ],
                 }}
               />
@@ -4672,8 +4673,8 @@ function App() {
                   'line-width': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    2.5,
-                    1.8,
+                    ['interpolate', ['linear'], ['zoom'], 2, 2.5, 6, 3.5, 10, 5, 14, 7],
+                    ['interpolate', ['linear'], ['zoom'], 2, 1.8, 6, 2.5, 10, 4, 14, 6],
                   ],
                 }}
               />
