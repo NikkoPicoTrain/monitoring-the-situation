@@ -1,11 +1,11 @@
 /**
  * Sanctions & Compliance Monitoring Service
- * Sources: GDELT Doc API for sanctions-related news
+ * Sources: NewsData.io / Google News RSS / GDELT (3-tier) for sanctions-related news
  *          Static sanctioned regimes reference data
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELT } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'sanctions:combined';
 const CACHE_TTL = 900; // 15 minutes
@@ -34,7 +34,7 @@ async function fetchSanctionsArticles() {
 
   const results = await Promise.allSettled(
     SANCTIONS_QUERIES.map(query =>
-      fetchGDELT(query, { maxRecords: 30, timespan: '7d', caller: 'Sanctions' })
+      fetchNews(query, { maxResults: 30, timespan: '7d', caller: 'Sanctions' })
     )
   );
 
@@ -69,7 +69,7 @@ export const sanctionsService = {
       },
       dataSource: {
         regimes: 'Static reference data (OFAC/EU programs)',
-        articles: 'GDELT Doc API',
+        articles: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       },
       lastUpdated: new Date().toISOString(),
     };

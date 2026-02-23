@@ -1,22 +1,21 @@
 /**
  * Infrastructure Monitoring Service
- * Monitors critical global infrastructure by fetching articles from the GDELT Project API.
- * Pure data passthrough — returns raw GDELT articles with their tone, source, and date.
+ * Monitors critical global infrastructure by fetching news articles.
+ * Pure data passthrough — returns articles with their tone, source, and date.
  * No composite vulnerability scores or derived risk levels.
  *
  * Data sources:
- *   - GDELT Project API (news article feeds with tone metadata)
+ *   - NewsData.io / Google News RSS / GDELT (3-tier) for news articles
  *   - Static infrastructure registry (curated list of critical assets)
  *
- * API: https://api.gdeltproject.org/api/v2/doc/doc (no key required)
  * Cache: 15 minutes
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELTRaw } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
+import { computeTone } from '../utils/sentiment.js';
 
 const CACHE_TTL = 900; // 15 minutes
-const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc';
 
 /* ────────────────────────────────────────────────────────────────────────────
  * CRITICAL INFRASTRUCTURE DATABASE
@@ -329,65 +328,17 @@ const CRITICAL_INFRASTRUCTURE = [
  * ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Build a GDELT API query URL with standard parameters.
- */
-function buildGdeltUrl(queryTerms, opts = {}) {
-  const {
-    maxrecords = 50,
-    timespan = '7d',
-    mode = 'artlist',
-    format = 'json',
-  } = opts;
-  const encoded = encodeURIComponent(queryTerms);
-  return `${GDELT_BASE}?query=${encoded}&mode=${mode}&maxrecords=${maxrecords}&format=${format}&timespan=${timespan}`;
-}
-
-/**
- * Safely fetch JSON from a URL with timeout.
- * Routes GDELT URLs through the shared rate-limited client.
- */
-async function safeFetchJson(url) {
-  if (url.includes('gdeltproject.org')) {
-    try {
-      const data = await fetchGDELTRaw(url, 'Infrastructure');
-      return data && Object.keys(data).length > 0 ? data : null;
-    } catch {
-      return null;
-    }
-  }
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-  } catch (err) {
-    console.error('[Infrastructure] Fetch error:', err.message);
-    return null;
-  }
-}
-
-/**
- * Parse the GDELT tone field into a numeric value.
- * GDELT tone is sometimes a comma-separated string (avgTone,posScore,negScore,...).
- */
-function parseTone(tone) {
-  if (typeof tone === 'number') return tone;
-  if (typeof tone === 'string') return parseFloat(tone.split(',')[0]) || 0;
-  return 0;
-}
-
-/**
- * Format a raw GDELT article into a consistent article object.
+ * Format a fetched article into a consistent article object.
  */
 function formatArticle(article) {
-  const tone = parseTone(article.tone);
   return {
     title: article.title || 'Untitled',
     url: article.url || '',
-    source: article.domain || 'Unknown',
+    source: article.source || 'Unknown',
     sourceCountry: article.sourcecountry || 'Unknown',
-    date: article.seendate || null,
+    date: article.date || null,
     language: article.language || 'English',
-    tone,
+    tone: computeTone(article.title || ''),
   };
 }
 
@@ -423,14 +374,9 @@ class InfrastructureService {
     if (cached) return cached;
 
     const query = 'infrastructure attack OR infrastructure sabotage OR infrastructure disruption OR infrastructure outage OR critical infrastructure threat';
-    const url = buildGdeltUrl(query, { maxrecords: 75, timespan: '7d' });
-    const data = await safeFetchJson(url);
+    const raw = await fetchNews(query, { maxResults: 75, timespan: '7d', caller: 'Infrastructure' });
 
-    if (!data || !data.articles) {
-      return [];
-    }
-
-    const articles = data.articles
+    const articles = raw
       .map(formatArticle)
       .sort((a, b) => new Date(b.date) - new Date(a.date))
       .slice(0, 50);
@@ -449,14 +395,9 @@ class InfrastructureService {
     if (cached) return cached;
 
     const query = 'submarine cable cut OR submarine cable damaged OR submarine cable severed OR undersea cable fault OR internet cable disruption';
-    const url = buildGdeltUrl(query, { maxrecords: 30, timespan: '14d' });
-    const data = await safeFetchJson(url);
+    const raw = await fetchNews(query, { maxResults: 30, timespan: '14d', caller: 'Infrastructure' });
 
-    if (!data || !data.articles) {
-      return [];
-    }
-
-    const articles = data.articles
+    const articles = raw
       .map(formatArticle)
       .sort((a, b) => new Date(b.date) - new Date(a.date))
       .slice(0, 20);
@@ -475,14 +416,9 @@ class InfrastructureService {
     if (cached) return cached;
 
     const query = 'pipeline explosion OR oil facility attack OR power grid failure OR blackout OR energy infrastructure sabotage OR refinery fire';
-    const url = buildGdeltUrl(query, { maxrecords: 50, timespan: '7d' });
-    const data = await safeFetchJson(url);
+    const raw = await fetchNews(query, { maxResults: 50, timespan: '7d', caller: 'Infrastructure' });
 
-    if (!data || !data.articles) {
-      return [];
-    }
-
-    const articles = data.articles
+    const articles = raw
       .map(formatArticle)
       .sort((a, b) => new Date(b.date) - new Date(a.date))
       .slice(0, 30);
@@ -533,7 +469,7 @@ class InfrastructureService {
         totalEnergyArticles: energyAlerts.length,
         categories,
       },
-      dataSource: 'GDELT Project API v2 (infrastructure registry is curated)',
+      dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier) + curated infrastructure registry',
       updatedAt: new Date().toISOString(),
     };
 

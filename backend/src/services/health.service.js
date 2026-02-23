@@ -1,17 +1,17 @@
 /**
  * Health & Pandemic Monitoring Service
- * Fetches disease outbreak data from WHO and health-related news via GDELT.
+ * Fetches disease outbreak data from WHO and health-related news.
  *
  * Sources:
  *   - WHO Disease Outbreak News (DON) RSS (official WHO data)
- *   - GDELT Doc API (pandemic/health keywords)
+ *   - NewsData.io / Google News RSS / GDELT (3-tier) for pandemic/health news
  *
  * Cache: 30 minutes (health alerts don't change minute-by-minute)
  */
 
 import Parser from 'rss-parser';
 import { cacheService } from './cache.service.js';
-import { fetchGDELT } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'health:combined';
 const CACHE_TTL = 1800; // 30 minutes
@@ -56,7 +56,7 @@ class HealthService {
       },
       dataSource: {
         outbreaks: 'WHO Disease Outbreak News RSS',
-        articles: 'GDELT Doc API',
+        articles: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       },
       lastUpdated: new Date().toISOString(),
     };
@@ -94,7 +94,7 @@ class HealthService {
 
     const results = await Promise.allSettled(
       HEALTH_QUERIES.map(query =>
-        fetchGDELT(query, { maxRecords: 25, timespan: '7d', caller: 'Health' })
+        fetchNews(query, { maxResults: 25, timespan: '7d', caller: 'Health' })
       )
     );
 

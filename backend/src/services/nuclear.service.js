@@ -12,12 +12,11 @@
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELTRaw } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
+import { computeTone } from '../utils/sentiment.js';
 
 const CACHE_KEY = 'nuclear:combined';
 const CACHE_TTL = 1800; // 30 minutes
-
-const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc';
 
 const NUCLEAR_QUERIES = [
   'nuclear weapon threat',
@@ -38,15 +37,7 @@ const NUCLEAR_STATES = [
   { name: 'Iran', code: 'IR', estimatedWarheads: 0, status: 'suspected-program' },
 ];
 
-/**
- * Parse the GDELT tone field into a numeric value.
- * GDELT tone is sometimes a comma-separated string (avgTone,posScore,negScore,...).
- */
-function parseTone(tone) {
-  if (typeof tone === 'number') return tone;
-  if (typeof tone === 'string') return parseFloat(tone.split(',')[0]) || 0;
-  return 0;
-}
+// (tone now computed locally via computeTone)
 
 /**
  * Generate a deterministic short ID from a string.
@@ -92,7 +83,7 @@ class NuclearService {
     const cached = await cacheService.get(CACHE_KEY);
     if (cached) return cached;
 
-    console.log('[Nuclear] Fetching nuclear-related articles from GDELT...');
+    console.log('[Nuclear] Fetching nuclear-related articles...');
 
     const [articlesResult] = await Promise.allSettled([
       this.fetchNuclearArticles(),
@@ -113,19 +104,19 @@ class NuclearService {
         totalArticles: articles.length,
         queriesUsed: NUCLEAR_QUERIES,
       },
-      dataSource: 'GDELT Project API v2',
+      dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       lastUpdated: new Date().toISOString(),
     };
 
     await cacheService.set(CACHE_KEY, result, CACHE_TTL);
-    console.log(`[Nuclear] ${articles.length} articles fetched from GDELT`);
+    console.log(`[Nuclear] ${articles.length} articles fetched`);
 
     return result;
   }
 
   /**
-   * Fetch nuclear-related articles from GDELT.
-   * Returns raw articles with their GDELT tone data.
+   * Fetch nuclear-related articles via the 3-tier news client.
+   * Returns articles with locally computed tone data.
    */
   async fetchNuclearArticles() {
     const allArticles = [];
@@ -133,25 +124,20 @@ class NuclearService {
     const results = await Promise.allSettled(
       NUCLEAR_QUERIES.map(async (query) => {
         try {
-          const encoded = encodeURIComponent(query);
-          const url = `${GDELT_BASE}?query=${encoded}&mode=artlist&maxrecords=30&timespan=7d&format=json&sort=datedesc`;
-
-          const data = await fetchGDELTRaw(url, 'Nuclear');
-          if (!data || !data.articles) return [];
-
-          return data.articles.slice(0, 15).map(article => ({
+          const articles = await fetchNews(query, { maxResults: 15, timespan: '7d', caller: 'Nuclear' });
+          return articles.map(article => ({
             id: hashString(article.url || article.title),
             title: article.title || 'Untitled',
             url: article.url || '',
-            source: article.domain || 'Unknown',
+            source: article.source || 'Unknown',
             sourceCountry: article.sourcecountry || 'Unknown',
-            date: article.seendate || null,
+            date: article.date || null,
             language: article.language || 'English',
-            tone: parseTone(article.tone),
+            tone: computeTone(article.title || ''),
             query,
           }));
         } catch (err) {
-          console.error(`[Nuclear] GDELT error (${query}):`, err.message);
+          console.error(`[Nuclear] Fetch error (${query}):`, err.message);
           return [];
         }
       })

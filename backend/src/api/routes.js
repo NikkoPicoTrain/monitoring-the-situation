@@ -549,13 +549,35 @@ router.get('/tariffs/news', async (req, res) => {
     const data = await tariffService.getTariffNews(limit);
     res.json({
       success: true,
-      count: data.items.length,
+      count: data.articles?.length || 0,
       data,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
     console.error('[API] Tariff news error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch tariff news' });
+  }
+});
+
+/**
+ * GET /api/tariffs/federal-register
+ * Get tariff-related presidential documents from Federal Register API.
+ * Free, no API key required. Tracks executive orders, proclamations,
+ * and other presidential documents related to tariffs/trade policy.
+ * Source: federalregister.gov (official US government data)
+ */
+router.get('/tariffs/federal-register', async (req, res) => {
+  try {
+    const data = await tariffService.getFederalRegisterDocs();
+    res.json({
+      success: true,
+      count: data.total,
+      data,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('[API] Federal Register error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Federal Register data' });
   }
 });
 

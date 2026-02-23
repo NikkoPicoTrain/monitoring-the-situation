@@ -1,7 +1,7 @@
 /**
  * Regime Stability Data Service
  * Pure data passthrough — returns raw data from upstream APIs per country:
- *   - GDELT articles about regime change/coups
+ *   - News articles about regime change/coups (Google News RSS primary, GDELT fallback)
  *   - World Bank governance/economic indicators
  *   - Static regime metadata (type, leadership tenure, succession, military role)
  *
@@ -9,14 +9,16 @@
  * no composite indices, no severity classifications.
  *
  * Sources:
- *   GDELT Project API v2  — https://api.gdeltproject.org (free, no key)
- *   World Bank Indicators  — via worldBankService
+ *   Google News RSS (primary) — free, no key
+ *   GDELT Project API v2 (fallback) — https://api.gdeltproject.org (free, no key)
+ *   World Bank Indicators — via worldBankService
  *
  * Cache: 30 minutes
  */
 
 import { cacheService } from './cache.service.js';
 import { worldBankService } from './worldbank.service.js';
+import { fetchGoogleNews } from './googleNews.client.js';
 import { fetchGDELT as gdeltFetchArticles } from './gdelt.client.js';
 
 const CACHE_TTL = 1800; // 30 minutes
@@ -121,9 +123,14 @@ const REGIME_DATA = {
   AZ: { country: 'Azerbaijan', iso2: 'AZ', regimeType: 'authoritarian', leaderSince: 2003, succession: 'unclear', militaryRole: 'moderate-influence' },
 };
 
-// -- GDELT fetch helper (via shared rate-limited client) --
-async function fetchGDELT(query, maxRecords = 50, timespan = '7d') {
-  return gdeltFetchArticles(query, { maxRecords, timespan, caller: 'Regime' });
+// -- News fetch helper: Google News RSS primary, GDELT fallback --
+async function fetchNews(query, maxRecords = 50, timespan = '7d') {
+  let articles = await fetchGoogleNews(query, { maxResults: maxRecords, timespan, caller: 'Regime' });
+  if (articles.length === 0) {
+    // Fallback to GDELT
+    articles = await gdeltFetchArticles(query, { maxRecords, timespan, caller: 'Regime' });
+  }
+  return articles;
 }
 
 // -- Main service class --
@@ -152,7 +159,7 @@ class RegimeService {
     const [gdeltResult, wbResult] = await Promise.allSettled([
       (async () => {
         const query = `"coup" OR "military takeover" OR "regime change" OR "political crisis" OR "power struggle" ${countryName}`;
-        return fetchGDELT(query, 50, '14d');
+        return fetchNews(query, 50, '14d');
       })(),
       worldBankService.getEconomicData(countryCode),
     ]);
@@ -190,7 +197,7 @@ class RegimeService {
         population: economicData.population ?? null,
       } : null,
       dataSources: [
-        'GDELT Project — https://www.gdeltproject.org',
+        'Google News RSS (primary), GDELT Project (fallback)',
         'World Bank Indicators API — https://api.worldbank.org/v2/',
       ],
     };
@@ -224,7 +231,7 @@ class RegimeService {
     ];
 
     const results = await Promise.allSettled(
-      queries.map((q) => fetchGDELT(q, Math.ceil(maxRecords / 2), '14d'))
+      queries.map((q) => fetchNews(q, Math.ceil(maxRecords / 2), '14d'))
     );
 
     // Merge and deduplicate by URL
@@ -337,7 +344,7 @@ class RegimeService {
       profiles,
       summary,
       dataSources: [
-        'GDELT Project — https://www.gdeltproject.org',
+        'Google News RSS (primary), GDELT Project (fallback)',
         'World Bank Indicators API — https://api.worldbank.org/v2/',
       ],
       updatedAt: new Date().toISOString(),

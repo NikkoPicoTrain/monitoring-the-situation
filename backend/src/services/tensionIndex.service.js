@@ -12,12 +12,10 @@
 import { cacheService } from './cache.service.js';
 import { ucdpService } from './ucdp.service.js';
 import { stabilityService } from './stability.service.js';
-import { fetchGDELTRaw } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'tension:index';
 const CACHE_TTL = 900; // 15 minutes
-
-const GDELT_DOC_URL = 'https://api.gdeltproject.org/api/v2/doc/doc';
 
 // ---------------------------------------------------------------------------
 // Reference data: conflict metadata
@@ -267,15 +265,10 @@ const FLASHPOINT_METADATA = [
 // GDELT fetcher: returns article count for a given query over a time span
 // ---------------------------------------------------------------------------
 
-async function fetchGdeltArticleCount(query, timespan = '14d') {
+async function fetchArticleCount(query, timespan = '14d') {
   try {
-    const url =
-      `${GDELT_DOC_URL}?query=${encodeURIComponent(query)}` +
-      `&mode=ArtList&maxrecords=250&timespan=${timespan}&format=json`;
-
-    const data = await fetchGDELTRaw(url, 'TensionIndex');
-    if (!data) return 0;
-    return (data.articles || []).length;
+    const articles = await fetchNews(query, { maxResults: 250, timespan, caller: 'TensionIndex' });
+    return articles.length;
   } catch {
     return 0;
   }
@@ -388,7 +381,7 @@ export const tensionIndexService = {
     ];
 
     const gdeltResults = await Promise.allSettled(
-      allGdeltQueries.map(q => fetchGdeltArticleCount(q, '14d'))
+      allGdeltQueries.map(q => fetchArticleCount(q, '14d'))
     );
 
     const gdeltCounts = gdeltResults.map(r =>
@@ -481,8 +474,8 @@ export const tensionIndexService = {
       },
       dataSources: [
         'UCDP (Uppsala Conflict Data Program) — https://ucdp.uu.se',
-        'GDELT Project — https://www.gdeltproject.org',
-        'Stability service (GDELT + Google News RSS aggregation)',
+        'NewsData.io / Google News RSS / GDELT (3-tier)',
+        'Stability service aggregation',
       ],
       updatedAt: new Date().toISOString(),
     };

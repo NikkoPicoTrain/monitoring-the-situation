@@ -5,7 +5,7 @@
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELTRaw } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 import Parser from 'rss-parser';
 
 const parser = new Parser({ timeout: 10000 });
@@ -76,25 +76,25 @@ async function fetchCISAVulns() {
   }
 }
 
-async function fetchGDELTCyber() {
+async function fetchNewsCyber() {
   try {
-    const query = encodeURIComponent('cyberattack OR "data breach" OR ransomware OR "critical infrastructure"');
-    const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${query}&mode=artlist&maxrecords=30&format=json&timespan=7d`;
-    const data = await fetchGDELTRaw(url, 'Cyber');
-    if (!data) return [];
-    return (data.articles || []).map(a => ({
-      id: `gdelt-cyber-${Buffer.from(a.url || '').toString('base64').slice(0, 20)}`,
+    const articles = await fetchNews('cyberattack OR "data breach" OR ransomware OR "critical infrastructure"', {
+      maxResults: 20,
+      timespan: '7d',
+      caller: 'Cyber',
+    });
+    return articles.map(a => ({
+      id: a.id || `news-cyber-${Buffer.from(a.url || '').toString('base64').slice(0, 20)}`,
       title: a.title,
       link: a.url,
-      date: a.seendate,
-      source: a.domain || 'GDELT',
+      date: a.date,
+      source: a.source || 'News',
       language: a.language,
       country: a.sourcecountry,
-      tone: a.tone,
       type: 'cyber',
-    })).slice(0, 20);
+    }));
   } catch (err) {
-    console.error('[Cyber] GDELT fetch error:', err.message);
+    console.error('[Cyber] News fetch error:', err.message);
     return [];
   }
 }
@@ -104,20 +104,20 @@ export const cyberService = {
     const cached = await cacheService.get(CACHE_KEY);
     if (cached) return cached;
 
-    const [rssItems, cisaVulns, gdeltItems] = await Promise.allSettled([
+    const [rssItems, cisaVulns, newsItems] = await Promise.allSettled([
       fetchRSSCyber(),
       fetchCISAVulns(),
-      fetchGDELTCyber(),
+      fetchNewsCyber(),
     ]);
 
     const incidents = rssItems.status === 'fulfilled' ? rssItems.value : [];
     const vulns = cisaVulns.status === 'fulfilled' ? cisaVulns.value : [];
-    const gdelt = gdeltItems.status === 'fulfilled' ? gdeltItems.value : [];
+    const newsArticles = newsItems.status === 'fulfilled' ? newsItems.value : [];
 
-    // Merge RSS + GDELT, dedup
+    // Merge RSS + news articles, dedup
     const allIncidents = [...incidents];
     const existingTitles = new Set(incidents.map(i => i.title?.toLowerCase().slice(0, 40)));
-    gdelt.forEach(g => {
+    newsArticles.forEach(g => {
       const key = g.title?.toLowerCase().slice(0, 40);
       if (!existingTitles.has(key)) {
         allIncidents.push(g);
