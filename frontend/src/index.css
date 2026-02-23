@@ -1934,6 +1934,40 @@ body {
 .hs-wrap:hover .hs-name { color: rgba(255,255,255,0.95); }
 .hs-wrap:hover .hs-count { color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.12); }
 
+/* City-scope hotspot styling — diamond-shaped dot with teal accent */
+.hs-city .hs-dot {
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--hs-color-city, #4ecdc4);
+  box-shadow: 0 0 6px rgba(78, 205, 196, 0.4);
+}
+.hs-city:hover .hs-dot {
+  transform: rotate(45deg) scale(1.25);
+  box-shadow: 0 0 14px rgba(78, 205, 196, 0.7);
+}
+.hs-city.hs-selected .hs-dot {
+  box-shadow: 0 0 16px rgba(78, 205, 196, 0.8);
+}
+.hs-city.hs-high .hs-dot {
+  background: var(--hs-color-high, #ff8c6b);
+  box-shadow: 0 0 10px var(--hs-glow-high, rgba(255,140,107,0.5));
+}
+.hs-city .hs-ping {
+  border-radius: 2px;
+  transform: translateY(-50%) rotate(45deg);
+  border-color: rgba(78, 205, 196, 0.6);
+}
+.hs-city .hs-name {
+  font-size: 0.56rem;
+}
+
+/* Popover subtitle for city → country context */
+.hs-popover-subtitle {
+  font-weight: 400;
+  font-size: 0.75em;
+  opacity: 0.6;
+}
+
 .hotspot-card {
   display: flex;
   flex-direction: column;

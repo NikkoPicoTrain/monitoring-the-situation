@@ -9,6 +9,7 @@ import usData from 'us-atlas/states-10m.json';
 import countries from 'world-countries';
 import canadaProvinces from './canadaProvinces.json';
 import CAPITAL_COORDS from './capitalCoords';
+import MAJOR_CITIES from './majorCities';
 import US_STATE_INFO from './usStateInfo';
 import CA_PROVINCE_INFO from './caProvinceInfo';
 import POPULATION_POINTS from './populationData';
@@ -251,7 +252,19 @@ const PROVINCE_MARKERS = CA_PROVINCE_FEATURES.map((geo, idx) => {
   };
 }).filter(Boolean);
 
-const GEO_MARKERS = [...COUNTRY_MARKERS, ...STATE_MARKERS, ...PROVINCE_MARKERS];
+const CITY_MARKERS = MAJOR_CITIES.map(city => ({
+  id: city.id,
+  name: city.name,
+  lon: city.lon,
+  lat: city.lat,
+  match: city.match,
+  altMatch: city.altMatch || null,
+  scope: 'city',
+  country: city.country,
+  population: city.population,
+}));
+
+const GEO_MARKERS = [...COUNTRY_MARKERS, ...STATE_MARKERS, ...PROVINCE_MARKERS, ...CITY_MARKERS];
 
 // Pre-generate static GeoJSON data for MapLibre layers
 // Build graticule manually — d3's geoGraticule generates latitude lines that
@@ -334,6 +347,10 @@ const AMBIGUOUS_NAMES = new Set([
   'turkey', 'china', 'japan', 'india', 'france', 'brazil', 'cuba',
   'panama', 'monaco', 'malta', 'cyprus', 'togo', 'nauru', 'oman',
   'peru', 'fiji', 'laos', 'iran', 'iraq', 'israel', 'congo',
+  // City names that overlap with common words or other places
+  'phoenix', 'portland', 'lima', 'santiago', 'dublin', 'perth',
+  'wellington', 'austin', 'denver', 'boston', 'atlanta', 'miami',
+  'rome', 'milan', 'oslo', 'aden', 'accra',
 ]);
 
 // Words that commonly cause false-positive matches for country names.
@@ -367,6 +384,7 @@ function deriveHotspots(items) {
     ...marker,
     items: [],
     regex: marker.match ? buildMatchRegex(marker.match) : null,
+    altRegexes: marker.altMatch ? marker.altMatch.map(buildMatchRegex) : [],
   }));
 
   items.forEach(item => {
@@ -374,8 +392,9 @@ function deriveHotspots(items) {
     const textLower = text.toLowerCase();
     buckets.forEach(bucket => {
       if (!bucket.regex) return;
-      // Strict word-boundary match to avoid substring false positives
-      if (!bucket.regex.test(text)) return;
+      // Check primary match and alternate names
+      const matched = bucket.regex.test(text) || bucket.altRegexes.some(r => r.test(text));
+      if (!matched) return;
 
       // Check for known false-positive patterns (turkey recipes, Woman, etc.)
       const exclusion = FALSE_POSITIVE_EXCLUSIONS[bucket.match];
@@ -530,7 +549,7 @@ function HotspotPopover({ hotspot, position, onClose, onOpenInPanel, onPositionC
       <div className="hs-popover-inner">
         <div className="hs-popover-head" style={{ cursor: 'grab' }}>
           <div className="hs-popover-title-row">
-            <h3 className="hs-popover-title">{hotspot.name}</h3>
+            <h3 className="hs-popover-title">{hotspot.name}{hotspot.scope === 'city' && hotspot.country ? <span className="hs-popover-subtitle">, {hotspot.country}</span> : ''}</h3>
             <span className="hs-popover-count">{hotspot.count}</span>
           </div>
           <button className="hs-popover-close" onClick={onClose} aria-label="Close">
@@ -2499,9 +2518,10 @@ function App() {
       ];
     } else if (viewMode === 'hotspot') {
       const hotspot = hotspots.find(h => h.id === selectedHotspotId);
+      const label = hotspot ? (hotspot.scope === 'city' && hotspot.country ? `${hotspot.name}, ${hotspot.country}` : hotspot.name) : 'Hotspot';
       return [
         { label: 'World', active: false, onClick: handleBackToWorld },
-        { label: hotspot?.name || 'Hotspot', active: true },
+        { label, active: true },
       ];
     }
     return [];
@@ -4100,7 +4120,7 @@ function App() {
           touchPitch={false}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
-          maxZoom={8}
+          maxZoom={14}
           minZoom={useGlobe ? 0.8 : 1}
         >
           {/* Basemap raster + hillshade are baked into mapStyle for globe compatibility */}
@@ -4921,15 +4941,23 @@ function App() {
             </Marker>
           )}
 
-          {/* Hotspots — dot size scales with article count */}
-          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).map((hotspot) => {
+          {/* Hotspots — dot size scales with article count; city hotspots appear at zoom >= 4 */}
+          {hotspots.filter((h) => {
+            if (!isMarkerVisible(h.lon, h.lat)) return false;
+            // City-scope hotspots only visible when zoomed in enough
+            if (h.scope === 'city' && mapZoom < 4) return false;
+            return true;
+          }).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
+            const isCity = hotspot.scope === 'city';
             // Tier: high (10+), mid (5-9), low (2-4) items
             const tier = hotspot.count >= 10 ? 'high' : hotspot.count >= 5 ? 'mid' : 'low';
-            // Dynamic dot size: 10px at 2 items → 28px at 20+ items
-            const dotSize = Math.round(10 + Math.min(18, (hotspot.count / 20) * 18));
+            // Dynamic dot size: city dots start smaller (8px) than country dots (10px)
+            const baseSize = isCity ? 8 : 10;
+            const maxExtra = isCity ? 14 : 18;
+            const dotSize = Math.round(baseSize + Math.min(maxExtra, (hotspot.count / 20) * maxExtra));
 
             return (
               <Marker
@@ -4939,7 +4967,7 @@ function App() {
                 anchor="center"
               >
                 <div
-                  className={`hs-wrap ${isStale ? 'hs-stale' : ''} ${isActive ? 'hs-selected' : ''} hs-${tier}`}
+                  className={`hs-wrap ${isStale ? 'hs-stale' : ''} ${isActive ? 'hs-selected' : ''} hs-${tier} ${isCity ? 'hs-city' : ''}`}
                   onMouseEnter={(e) => handleHotspotMouseEnter(hotspot, e)}
                   onMouseLeave={handleHotspotMouseLeave}
                   onClick={(e) => handleHotspotClick(hotspot, e)}
