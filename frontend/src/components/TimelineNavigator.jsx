@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 
 const CATEGORY_COLORS = {
   conflict: '#ef4444',
-  politics: '#8b5cf6',
+  politics: '#0ea5e9',
   economy: '#22c55e',
   disaster: '#f59e0b',
   cyber: '#06b6d4',

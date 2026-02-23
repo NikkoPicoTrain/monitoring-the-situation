@@ -649,7 +649,7 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 
 const THEMES = [
   { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
-  { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#8080ff' },
+  { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#60a5fa' },
   { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
@@ -4792,7 +4792,7 @@ function App() {
           {showInfrastructurePanel && infrastructureData?.infrastructure?.map((infra) => {
             if (!infra.location?.lat || !infra.location?.lon) return null;
             if (!isMarkerVisible(infra.location.lon, infra.location.lat)) return null;
-            const catColors = { energy: '#f59e0b', digital: '#3b82f6', transport: '#06b6d4', financial: '#22c55e', food_water: '#8b5cf6' };
+            const catColors = { energy: '#f59e0b', digital: '#3b82f6', transport: '#06b6d4', financial: '#22c55e', food_water: '#0ea5e9' };
             const color = catColors[infra.category] || '#888';
             const vulnColor = infra.vulnerabilityScore >= 75 ? '#ef4444' : infra.vulnerabilityScore >= 50 ? '#f97316' : color;
             return (

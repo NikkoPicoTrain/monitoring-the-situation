@@ -378,11 +378,13 @@ function EconIndicator({ label, value, unit, date, color }) {
   );
 }
 
-function EconomicPopup({ data, onClose }) {
+function EconomicPopup({ data, onClose, toggleRef }) {
   const popupRef = useRef(null);
 
   useEffect(() => {
     const handleClick = (e) => {
+      // Don't fire outside-click when clicking the toggle button itself
+      if (toggleRef?.current && toggleRef.current.contains(e.target)) return;
       if (popupRef.current && !popupRef.current.contains(e.target)) onClose();
     };
     const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -636,6 +638,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const [showEconomic, setShowEconomic] = useState(false);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
+  const econBtnRef = useRef(null);
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
   const hasEconomic = !!(economicData && (economicData.policyRate != null || economicData.inflation != null));
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
@@ -824,6 +827,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         {!isScope && hasEconomic && (
           <div className="cp-section">
             <button
+              ref={econBtnRef}
               className="cp-econ-btn"
               onClick={() => setShowEconomic(!showEconomic)}
               onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowEconomic(false); }}
@@ -837,7 +841,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               {economicLoading && <span className="cp-econ-loading">Loading...</span>}
             </button>
             {showEconomic && economicData && (
-              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} />
+              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} toggleRef={econBtnRef} />
             )}
           </div>
         )}
