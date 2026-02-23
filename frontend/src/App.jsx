@@ -2521,6 +2521,10 @@ function App() {
     const map = mapRef.current;
     if (!map) return;
 
+    // Reset interaction flag — previous cleanup may have removed the mouseup
+    // listener before it could fire, leaving this stuck at true.
+    userInteractingRef.current = false;
+
     let animId;
     let resumeTimer = null;
 
