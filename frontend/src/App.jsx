@@ -1181,6 +1181,8 @@ function App() {
   const hoveredRUOblastIdRef = useRef(null);
   const hoveredUKNationIdRef = useRef(null);
   const hoveredEUIdRef = useRef(null);
+  // Tracks the feature whose hover state is "locked" by a click (persists until deselect)
+  const lockedHoverRef = useRef(null); // { source: string, id: number|string }
 
   // News panel state
   const [newsPanelHotspot, setNewsPanelHotspot] = useState(null);
@@ -1700,6 +1702,17 @@ function App() {
     })),
   }), [flightPaths]);
 
+  // City labels GeoJSON for symbol layer
+  const cityLabelsGeoJSON = useMemo(() => ({
+    type: 'FeatureCollection',
+    features: MAJOR_CITIES.map((city, i) => ({
+      type: 'Feature',
+      id: i,
+      properties: { name: city.name, population: city.population || 0 },
+      geometry: { type: 'Point', coordinates: [city.lon, city.lat] },
+    })),
+  }), []);
+
   // Aggregate events from all data sources for the TimelineNavigator
   const timelineEvents = useMemo(() => {
     const events = [];
@@ -1944,6 +1957,9 @@ function App() {
     const map = mapRef.current;
     if (!map) return;
 
+    // Helper: check if a source+id is the locked (clicked/selected) feature
+    const isLocked = (src, fid) => lockedHoverRef.current && lockedHoverRef.current.source === src && lockedHoverRef.current.id === fid;
+
     // In globe mode, ignore interactions on "space" outside the globe surface.
     // Unproject the screen point to a coordinate and project it back — if the
     // round-trip deviates significantly the cursor is off the visible globe.
@@ -1953,34 +1969,48 @@ function App() {
       const dx = reprojected.x - event.point.x;
       const dy = reprojected.y - event.point.y;
       if (dx * dx + dy * dy > 100) {
-        // Off globe — clear any hover state
+        // Off globe — clear any hover state (but preserve locked feature)
         if (hoveredCountryIdRef.current !== null) {
-          map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+          if (!isLocked('countries', hoveredCountryIdRef.current)) {
+            map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+          }
           hoveredCountryIdRef.current = null;
         }
         if (hoveredStateIdRef.current !== null && map.getSource('us-states')) {
-          map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+          if (!isLocked('us-states', hoveredStateIdRef.current)) {
+            map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+          }
           hoveredStateIdRef.current = null;
         }
         if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
-          map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+          if (!isLocked('ca-provinces', hoveredProvinceIdRef.current)) {
+            map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+          }
           hoveredProvinceIdRef.current = null;
         }
         if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
-          map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+          if (!isLocked('in-states', hoveredINStateIdRef.current)) {
+            map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+          }
           hoveredINStateIdRef.current = null;
         }
         if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
-          map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+          if (!isLocked('ru-oblasts', hoveredRUOblastIdRef.current)) {
+            map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+          }
           hoveredRUOblastIdRef.current = null;
         }
         if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
-          map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+          if (!isLocked('uk-nations', hoveredUKNationIdRef.current)) {
+            map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+          }
           hoveredUKNationIdRef.current = null;
         }
         if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-          for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-            map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+          if (!isLocked('eu-countries', hoveredEUIdRef.current)) {
+            for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+              map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+            }
           }
           hoveredEUIdRef.current = null;
         }
@@ -1992,52 +2022,48 @@ function App() {
 
     const features = event.features;
 
-    // Clear previous hover states
+    // Clear previous hover states (but preserve locked feature)
     if (hoveredCountryIdRef.current !== null) {
-      map.setFeatureState(
-        { source: 'countries', id: hoveredCountryIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('countries', hoveredCountryIdRef.current)) {
+        map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+      }
       hoveredCountryIdRef.current = null;
     }
     if (hoveredStateIdRef.current !== null && map.getSource('us-states')) {
-      map.setFeatureState(
-        { source: 'us-states', id: hoveredStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('us-states', hoveredStateIdRef.current)) {
+        map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+      }
       hoveredStateIdRef.current = null;
     }
     if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
-      map.setFeatureState(
-        { source: 'ca-provinces', id: hoveredProvinceIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ca-provinces', hoveredProvinceIdRef.current)) {
+        map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+      }
       hoveredProvinceIdRef.current = null;
     }
     if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
-      map.setFeatureState(
-        { source: 'in-states', id: hoveredINStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('in-states', hoveredINStateIdRef.current)) {
+        map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+      }
       hoveredINStateIdRef.current = null;
     }
     if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
-      map.setFeatureState(
-        { source: 'ru-oblasts', id: hoveredRUOblastIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ru-oblasts', hoveredRUOblastIdRef.current)) {
+        map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+      }
       hoveredRUOblastIdRef.current = null;
     }
     if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
-      map.setFeatureState(
-        { source: 'uk-nations', id: hoveredUKNationIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('uk-nations', hoveredUKNationIdRef.current)) {
+        map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+      }
       hoveredUKNationIdRef.current = null;
     }
     if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+      if (!isLocked('eu-countries', hoveredEUIdRef.current)) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
       }
       hoveredEUIdRef.current = null;
     }
@@ -2117,51 +2143,49 @@ function App() {
     const map = mapRef.current;
     if (!map) return;
 
+    const isLocked = (src, fid) => lockedHoverRef.current && lockedHoverRef.current.source === src && lockedHoverRef.current.id === fid;
+
     if (hoveredCountryIdRef.current !== null) {
-      map.setFeatureState(
-        { source: 'countries', id: hoveredCountryIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('countries', hoveredCountryIdRef.current)) {
+        map.setFeatureState({ source: 'countries', id: hoveredCountryIdRef.current }, { hover: false });
+      }
       hoveredCountryIdRef.current = null;
     }
     if (hoveredStateIdRef.current !== null && map.getSource('us-states')) {
-      map.setFeatureState(
-        { source: 'us-states', id: hoveredStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('us-states', hoveredStateIdRef.current)) {
+        map.setFeatureState({ source: 'us-states', id: hoveredStateIdRef.current }, { hover: false });
+      }
       hoveredStateIdRef.current = null;
     }
     if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
-      map.setFeatureState(
-        { source: 'ca-provinces', id: hoveredProvinceIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ca-provinces', hoveredProvinceIdRef.current)) {
+        map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
+      }
       hoveredProvinceIdRef.current = null;
     }
     if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
-      map.setFeatureState(
-        { source: 'in-states', id: hoveredINStateIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('in-states', hoveredINStateIdRef.current)) {
+        map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+      }
       hoveredINStateIdRef.current = null;
     }
     if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
-      map.setFeatureState(
-        { source: 'ru-oblasts', id: hoveredRUOblastIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('ru-oblasts', hoveredRUOblastIdRef.current)) {
+        map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+      }
       hoveredRUOblastIdRef.current = null;
     }
     if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
-      map.setFeatureState(
-        { source: 'uk-nations', id: hoveredUKNationIdRef.current },
-        { hover: false }
-      );
+      if (!isLocked('uk-nations', hoveredUKNationIdRef.current)) {
+        map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+      }
       hoveredUKNationIdRef.current = null;
     }
     if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+      if (!isLocked('eu-countries', hoveredEUIdRef.current)) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
       }
       hoveredEUIdRef.current = null;
     }
@@ -2201,6 +2225,34 @@ function App() {
       const sourceId = feat.source;
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
+
+      // Lock hover state on clicked feature (persist highlight)
+      const clickMap = mapRef.current;
+      if (clickMap) {
+        // Clear previous lock
+        if (lockedHoverRef.current) {
+          const prev = lockedHoverRef.current;
+          if (prev.source === 'eu-countries') {
+            for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+              clickMap.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+            }
+          } else {
+            clickMap.setFeatureState({ source: prev.source, id: prev.id }, { hover: false });
+          }
+        }
+        // Set new lock and hover state
+        if (feat.id !== undefined && sourceId) {
+          if (sourceId === 'eu-countries') {
+            for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+              clickMap.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+            }
+            lockedHoverRef.current = { source: 'eu-countries', id: -1 };
+          } else {
+            clickMap.setFeatureState({ source: sourceId, id: feat.id }, { hover: true });
+            lockedHoverRef.current = { source: sourceId, id: feat.id };
+          }
+        }
+      }
 
       // Auto-pause globe rotation when user clicks into a region
       if (sourceId && autoRotateRef.current) {
@@ -2441,6 +2493,19 @@ function App() {
   };
 
   const handleBackToWorld = () => {
+    // Clear locked hover state
+    const map = mapRef.current;
+    if (map && lockedHoverRef.current) {
+      const prev = lockedHoverRef.current;
+      if (prev.source === 'eu-countries') {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+      } else {
+        map.setFeatureState({ source: prev.source, id: prev.id }, { hover: false });
+      }
+      lockedHoverRef.current = null;
+    }
     setViewMode('world');
     setSelectedRegion(null);
     setSelectedHotspotId(null);
@@ -4799,6 +4864,32 @@ function App() {
               }}
             />
           )}
+
+          {/* City name labels — visible at higher zoom */}
+          <Source id="city-labels" type="geojson" data={cityLabelsGeoJSON}>
+            <Layer
+              id="city-labels-text"
+              type="symbol"
+              layout={{
+                'text-field': ['get', 'name'],
+                'text-font': ['Open Sans Regular'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 10, 13, 14, 15],
+                'text-offset': [0, 0.8],
+                'text-anchor': 'top',
+                'text-allow-overlap': false,
+                'text-ignore-placement': false,
+                'text-optional': true,
+                'text-max-width': 8,
+                'symbol-sort-key': ['*', -1, ['get', 'population']],
+              }}
+              paint={{
+                'text-color': isLightTheme ? '#2a3d5a' : isThemedDark ? themedColor('#dcc090', '#dca0b0', '#a0d8a8', '#c8e4ff') : '#c8e4ff',
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(12,10,6,0.8)', 'rgba(12,4,6,0.8)', 'rgba(4,12,6,0.8)', 'rgba(3,8,16,0.8)') : 'rgba(3,8,16,0.8)',
+                'text-halo-width': 1.5,
+                'text-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0, 6, 0.8, 10, 1],
+              }}
+            />
+          </Source>
 
           {/* Country risk markers on map */}
           {showCountryRiskMode && countryRiskData?.scores && (
