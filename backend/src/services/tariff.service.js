@@ -1,20 +1,18 @@
 /**
  * Tariff Service
- * Fetches live US tariff news and updates via GDELT Doc API and the
- * Federal Register API for executive orders / proclamations on tariffs.
+ * Fetches live US tariff news and updates via NewsData.io / Google News RSS / GDELT
+ * and the Federal Register API for executive orders / proclamations on tariffs.
  *
  * Sources:
- *   - GDELT Doc API (tariff/trade keywords)
+ *   - NewsData.io / Google News RSS / GDELT (3-tier) for tariff/trade news
  *   - Federal Register API (no API key required — free, public, government data)
- *     Tracks presidential documents, executive orders, and proclamations
- *     related to tariffs, duties, and trade policy in real-time.
  *
  * Provides a live feed of tariff-related articles and official government
  * documents that the frontend can merge with its static baseline tariff data.
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELT } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEYS = {
   tariffNews: 'tariff:news',
@@ -179,7 +177,7 @@ class TariffService {
 
     const results = await Promise.allSettled(
       TARIFF_QUERIES.map(query =>
-        fetchGDELT(query, { maxRecords: 25, timespan: '7d', caller: 'Tariff' })
+        fetchNews(query, { maxResults: 25, timespan: '7d', caller: 'Tariff' })
       )
     );
 
@@ -199,7 +197,7 @@ class TariffService {
       articles: unique,
       totalQueries: TARIFF_QUERIES.length,
       fetchedAt: new Date().toISOString(),
-      dataSource: 'GDELT Doc API',
+      dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
     };
 
     await cacheService.set(CACHE_KEYS.tariffNews, result, CACHE_TTL.tariffNews);

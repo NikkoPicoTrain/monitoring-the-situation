@@ -1,11 +1,11 @@
 /**
  * Trade Flows & Shipping Disruptions Service
- * Sources: GDELT Doc API for shipping/trade disruption articles
+ * Sources: NewsData.io / Google News RSS / GDELT (3-tier) for shipping/trade disruption articles
  *          Static chokepoint reference data (locations, trade percentages)
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELT } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'shipping:combined';
 const CACHE_TTL = 900; // 15 minutes
@@ -35,7 +35,7 @@ async function fetchShippingArticles() {
 
   const results = await Promise.allSettled(
     SHIPPING_QUERIES.map(query =>
-      fetchGDELT(query, { maxRecords: 25, timespan: '7d', caller: 'Shipping' })
+      fetchNews(query, { maxResults: 25, timespan: '7d', caller: 'Shipping' })
     )
   );
 
@@ -70,7 +70,7 @@ export const shippingService = {
       },
       dataSource: {
         chokepoints: 'Static reference data (maritime geography)',
-        articles: 'GDELT Doc API',
+        articles: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       },
       lastUpdated: new Date().toISOString(),
     };

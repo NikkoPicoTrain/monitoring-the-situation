@@ -1,11 +1,11 @@
 /**
  * Stability Service
  * Aggregates global protest/unrest, military movement, and political instability data
- * Sources: GDELT Project (free, no API key)
+ * Sources: NewsData.io / Google News RSS / GDELT (3-tier)
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELT as gdeltFetch } from './gdelt.client.js';
+import { fetchNews as gdeltFetch } from './news.client.js';
 
 const CACHE_TTL = 600; // 10 minutes
 
@@ -48,7 +48,7 @@ const COUNTRY_COORDS = {
 
 // ─── GDELT Doc API fetch (via shared rate-limited client) ───
 async function fetchGDELT(query, maxRecords = 75, timespan = '7d') {
-  return gdeltFetch(query, { maxRecords, timespan, caller: 'Stability' });
+  return gdeltFetch(query, { maxResults: maxRecords, timespan, caller: 'Stability' });
 }
 
 // ─── Resolve country code from GDELT sourcecountry field ───
@@ -111,7 +111,7 @@ async function fetchProtestData() {
   return {
     heatmapPoints,
     totalArticles: articles.length,
-    dataSource: 'GDELT Doc API',
+    dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
     lastUpdated: new Date().toISOString(),
   };
 }
@@ -153,7 +153,7 @@ async function fetchMilitaryData() {
   return {
     indicators,
     totalArticles: articles.length,
-    dataSource: 'GDELT Doc API',
+    dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
     lastUpdated: new Date().toISOString(),
   };
 }
@@ -198,7 +198,7 @@ async function fetchInstabilityData() {
   return {
     alerts,
     totalArticles: articles.length,
-    dataSource: 'GDELT Doc API',
+    dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
     lastUpdated: new Date().toISOString(),
   };
 }
@@ -311,7 +311,7 @@ async function fetchFleetPositions() {
 
   return {
     positions,
-    dataSource: 'GDELT Doc API',
+    dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
     lastUpdated: new Date().toISOString(),
   };
 }
@@ -376,7 +376,7 @@ export const stabilityService = {
       military: military.status === 'fulfilled' ? military.value : { indicators: [], totalArticles: 0 },
       instability: instability.status === 'fulfilled' ? instability.value : { alerts: [], totalArticles: 0 },
       fleet: fleet.status === 'fulfilled' ? fleet.value : { positions: {} },
-      dataSource: 'GDELT Doc API',
+      dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       lastUpdated: new Date().toISOString(),
     };
 

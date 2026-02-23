@@ -1,11 +1,11 @@
 /**
  * Court Rulings & Major Legal Cases Service
- * Sources: GDELT Doc API for court/judicial articles
+ * Sources: NewsData.io / Google News RSS / GDELT (3-tier) for court/judicial articles
  *          Static tracked cases reference data
  */
 
 import { cacheService } from './cache.service.js';
-import { fetchGDELT } from './gdelt.client.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'court:combined';
 const CACHE_TTL = 900; // 15 minutes
@@ -94,7 +94,7 @@ async function fetchCourtArticles() {
 
   const results = await Promise.allSettled(
     COURT_QUERIES.map(query =>
-      fetchGDELT(query, { maxRecords: 25, timespan: '7d', caller: 'Court' })
+      fetchNews(query, { maxResults: 25, timespan: '7d', caller: 'Court' })
     )
   );
 
@@ -129,7 +129,7 @@ export const courtService = {
       },
       dataSource: {
         trackedCases: 'Static reference data (manually curated)',
-        articles: 'GDELT Doc API',
+        articles: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       },
       lastUpdated: new Date().toISOString(),
     };
