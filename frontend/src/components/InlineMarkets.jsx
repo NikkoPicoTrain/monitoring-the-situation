@@ -115,7 +115,7 @@ function PopoutWindow({ title, children, onClose }) {
   const [size, setSize] = useState({ w: 380, h: 520 });
 
   const onMouseDown = useCallback((e) => {
-    if (e.target.closest('.im-popout-resize')) return;
+    if (e.target.closest('.im-popout-rh')) return;
     e.preventDefault();
     dragInfo.current = { startX: e.clientX, startY: e.clientY, startPosX: pos.x, startPosY: pos.y };
     const onMove = (ev) => {
@@ -136,16 +136,22 @@ function PopoutWindow({ title, children, onClose }) {
     document.addEventListener('mouseup', onUp);
   }, [pos]);
 
-  const onResizeDown = useCallback((e) => {
+  const onResizeDown = useCallback((direction) => (e) => {
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX, startY = e.clientY;
     const startW = size.w, startH = size.h;
+    const startPosX = pos.x, startPosY = pos.y;
     const onMove = (ev) => {
-      setSize({
-        w: Math.max(280, startW + (ev.clientX - startX)),
-        h: Math.max(200, startH + (ev.clientY - startY)),
-      });
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      let newW = startW, newH = startH, newX = startPosX, newY = startPosY;
+      if (direction.includes('e')) newW = Math.max(280, startW + dx);
+      else if (direction.includes('w')) { const dw = Math.min(dx, startW - 280); newW = startW - dw; newX = startPosX + dw; }
+      if (direction.includes('s')) newH = Math.max(200, startH + dy);
+      else if (direction.includes('n')) { const dh = Math.min(dy, startH - 200); newH = startH - dh; newY = startPosY + dh; }
+      setSize({ w: newW, h: newH });
+      if (newX !== startPosX || newY !== startPosY) setPos({ x: newX, y: Math.max(0, newY) });
     };
     const onUp = () => {
       document.removeEventListener('mousemove', onMove);
@@ -155,7 +161,7 @@ function PopoutWindow({ title, children, onClose }) {
     document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
-  }, [size]);
+  }, [size, pos]);
 
   return createPortal(
     <div
@@ -170,7 +176,14 @@ function PopoutWindow({ title, children, onClose }) {
       <div className="im-popout-body">
         {children}
       </div>
-      <div className="im-popout-resize" onMouseDown={onResizeDown} />
+      <div className="im-popout-rh im-popout-rh--n"  onMouseDown={onResizeDown('n')} />
+      <div className="im-popout-rh im-popout-rh--s"  onMouseDown={onResizeDown('s')} />
+      <div className="im-popout-rh im-popout-rh--e"  onMouseDown={onResizeDown('e')} />
+      <div className="im-popout-rh im-popout-rh--w"  onMouseDown={onResizeDown('w')} />
+      <div className="im-popout-rh im-popout-rh--ne" onMouseDown={onResizeDown('ne')} />
+      <div className="im-popout-rh im-popout-rh--nw" onMouseDown={onResizeDown('nw')} />
+      <div className="im-popout-rh im-popout-rh--se" onMouseDown={onResizeDown('se')} />
+      <div className="im-popout-rh im-popout-rh--sw" onMouseDown={onResizeDown('sw')} />
     </div>,
     document.body
   );
