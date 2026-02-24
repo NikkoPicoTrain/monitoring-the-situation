@@ -2242,3 +2242,592 @@
 [data-theme="light"] .el-gb-bar {
   background: rgba(0, 0, 0, 0.05);
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   WORLD ELECTION PANEL (.wel-*)
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wel-panel {
+  max-width: 440px;
+}
+
+/* ── Header ── */
+.wel-flag {
+  font-size: 28px;
+  line-height: 1;
+  margin-right: 10px;
+}
+
+.wel-header-right {
+  margin-left: auto;
+}
+
+.wel-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 8px;
+  font-size: 11px;
+  opacity: 0.85;
+  flex-wrap: wrap;
+}
+
+.wel-date {
+  font-weight: 600;
+}
+
+.wel-date-note {
+  font-size: 10px;
+  opacity: 0.65;
+  font-style: italic;
+}
+
+.wel-countdown {
+  font-size: 11px;
+  color: #4ade80;
+}
+
+.wel-countdown strong {
+  font-size: 13px;
+}
+
+.wel-countdown-done {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* ── Status Badges ── */
+.wel-status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.wel-status-done {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.wel-status-upcoming {
+  background: rgba(74, 222, 128, 0.1);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
+.wel-status-imminent {
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  animation: el-live-glow 2s ease-in-out infinite;
+}
+
+/* ── Tab count badge ── */
+.wel-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* ── Summary ── */
+.wel-summary {
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.85;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ── Section headers ── */
+.wel-section {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wel-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 8px;
+}
+
+/* ── Seats context ── */
+.wel-seats-context {
+  padding: 4px 14px 8px;
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+/* ── Candidate List ── */
+.wel-candidate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wel-candidate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.wel-candidate-rank {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.wel-candidate-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.wel-candidate-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wel-candidate-party {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.wel-candidate-role {
+  font-size: 9px;
+  opacity: 0.5;
+  margin-top: 1px;
+}
+
+.wel-candidate-pct {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 80px;
+  justify-content: flex-end;
+}
+
+.wel-candidate-bar-bg {
+  width: 50px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.wel-candidate-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.wel-no-data {
+  opacity: 0.3;
+  font-size: 11px;
+}
+
+/* ── Party Table (parliamentary) ── */
+.wel-party-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wel-party-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.wel-party-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wel-party-row-name {
+  font-weight: 600;
+  min-width: 60px;
+}
+
+.wel-party-row-leader {
+  flex: 1;
+  opacity: 0.6;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wel-party-row-value {
+  font-weight: 700;
+  font-size: 12px;
+  min-width: 70px;
+  text-align: right;
+}
+
+/* ── Runoff note ── */
+.wel-runoff-note {
+  padding: 8px 14px;
+  font-size: 11px;
+  opacity: 0.7;
+  background: rgba(251, 191, 36, 0.06);
+  border-top: 1px solid rgba(251, 191, 36, 0.1);
+}
+
+/* ── Markets Tab ── */
+.wel-markets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.wel-market-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.wel-market-question {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.wel-market-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wel-market-outcome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.wel-market-outcome-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wel-market-outcome-price {
+  font-weight: 700;
+  min-width: 35px;
+  text-align: right;
+  color: #4ade80;
+}
+
+.wel-market-outcome-bar {
+  width: 50px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.wel-market-outcome-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #4ade80, #22d3ee);
+}
+
+.wel-market-meta {
+  font-size: 9px;
+  opacity: 0.5;
+  margin-top: 6px;
+}
+
+.wel-market-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: #22d3ee;
+  text-decoration: none;
+}
+
+.wel-market-link:hover {
+  text-decoration: underline;
+}
+
+.wel-markets-note {
+  padding: 8px 14px;
+  font-size: 9px;
+  opacity: 0.4;
+  text-align: center;
+}
+
+.wel-no-markets {
+  padding: 30px 14px;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.wel-no-markets-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.wel-no-markets p {
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.wel-no-markets-sub {
+  font-size: 10px;
+  opacity: 0.5;
+}
+
+/* ── News Tab ── */
+.wel-news-section {
+  padding: 8px 14px;
+}
+
+.wel-tone-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.wel-tone-value {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.wel-tone-pos { color: #4ade80; }
+.wel-tone-neg { color: #f87171; }
+.wel-tone-neutral { color: #94a3b8; }
+
+/* ── Info Tab ── */
+.wel-info-text {
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.wel-issues-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wel-issue-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+.wel-dates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wel-date-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.wel-date-label {
+  opacity: 0.6;
+  font-weight: 600;
+}
+
+.wel-date-value {
+  font-weight: 600;
+}
+
+/* ── Party Profiles (Info tab) ── */
+.wel-party-profiles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wel-party-card {
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wel-party-color-stripe {
+  width: 4px;
+  flex-shrink: 0;
+}
+
+.wel-party-card-body {
+  padding: 6px 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.wel-party-card-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wel-party-card-abbr {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 9px;
+  opacity: 0.5;
+  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+}
+
+.wel-party-card-leader {
+  font-size: 10px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+
+.wel-party-card-ideology {
+  font-size: 9px;
+  opacity: 0.45;
+  font-style: italic;
+}
+
+.wel-party-card-seats,
+.wel-party-card-polling {
+  font-size: 10px;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+
+/* ── Sources ── */
+.wel-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wel-source-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+/* ── Loading ── */
+.wel-loading {
+  padding: 30px 14px;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+/* ── Elections drawer country list ── */
+.wel-drawer-section-title {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  opacity: 0.4;
+  padding: 6px 0 2px;
+}
+
+.wel-country-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wel-country-flag {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.wel-country-date {
+  font-size: 9px;
+  opacity: 0.45;
+  margin-left: auto;
+  padding-right: 6px;
+}
+
+/* ── Light theme overrides ── */
+[data-theme="light"] .wel-panel {
+  color: #1e293b;
+}
+
+[data-theme="light"] .wel-candidate-row {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .wel-market-card {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .wel-section-title {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] .wel-issue-tag,
+[data-theme="light"] .wel-source-tag {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .wel-party-card {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .wel-candidate-bar-bg,
+[data-theme="light"] .wel-market-outcome-bar {
+  background: rgba(0, 0, 0, 0.06);
+}

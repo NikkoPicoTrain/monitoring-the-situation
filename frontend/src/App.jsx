@@ -47,6 +47,8 @@ import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
 import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
 import { getElectionColor, hasElectionRaces, RATING_COLORS } from './features/elections/electionData';
+import WorldElectionPanel from './features/elections/WorldElectionPanel';
+import { WORLD_ELECTIONS } from './features/elections/worldElectionData';
 import ProtestHeatmap from './features/stability/ProtestHeatmap';
 import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
@@ -866,7 +868,7 @@ function App() {
     'disasters':    { top: 260, left: 360 },
     'env-tech':     { top: 260, right: 12 },
     'trade':        { bottom: 80, left: 12 },
-    'migration':    { bottom: 80, left: 360 },
+    'elections':    { bottom: 80, left: 360 },
     'geopolitical': { bottom: 80, right: 12 },
     'lifestyle':    { bottom: 300, right: 12 },
   };
@@ -1017,7 +1019,7 @@ function App() {
         setShowCommoditiesPanel(true); setShowShippingMode(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
-        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'migration', 'geopolitical', 'lifestyle']));
+        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
       },
     },
   ];
@@ -1220,6 +1222,8 @@ function App() {
   const [showClimatePanel, setShowClimatePanel] = useState(false);
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
+  const [worldElections, setWorldElections] = useState({});
+  const toggleWorldElection = (code) => setWorldElections(prev => ({ ...prev, [code]: !prev[code] }));
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState('');
   const [sidebarSearchFocused, setSidebarSearchFocused] = useState(false);
@@ -2871,7 +2875,7 @@ function App() {
                     { id: 'disasters', icon: '⚠', label: 'Security' },
                     { id: 'env-tech', icon: '❖', label: 'Env & Tech' },
                     { id: 'trade', icon: '⬙', label: 'Trade' },
-                    { id: 'migration', icon: '⬡', label: 'Migration' },
+                    { id: 'elections', icon: '⬡', label: 'Elections' },
                     { id: 'geopolitical', icon: '◆', label: 'Geopolitics' },
                     { id: 'lifestyle', icon: '✦', label: 'Lifestyle' },
                   ].map(f => (
@@ -3269,6 +3273,7 @@ function App() {
               <label className="switch switch-neutral"><span className="switch-label">Sanctions</span><input type="checkbox" checked={showSanctionsPanel} onChange={() => setShowSanctionsPanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Infrastructure</span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats</span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk</span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'env-tech', icon: '❖', label: 'Env & Tech', content: (
@@ -3286,10 +3291,38 @@ function App() {
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
             </>
           )},
-          { id: 'migration', icon: '⬡', label: 'Migration', content: (
-            <div className="source-group-items">
-              <label className="switch switch-neutral"><span className="switch-label">Watchlist <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk</span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
+          { id: 'elections', icon: '⬡', label: 'Elections', content: (
+            <div className="source-group-items" style={{ maxHeight: '260px', overflowY: 'auto' }}>
+              <div className="wel-drawer-section-title">Completed</div>
+              {[
+                { code: 'JP', flag: '\u{1F1EF}\u{1F1F5}', label: 'Japan', date: 'Feb 8' },
+              ].map(c => (
+                <label key={c.code} className="switch switch-neutral">
+                  <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
+                  <input type="checkbox" checked={!!worldElections[c.code]} onChange={() => toggleWorldElection(c.code)} />
+                  <span className="slider" />
+                </label>
+              ))}
+              <div className="wel-drawer-section-title" style={{ marginTop: '4px' }}>Upcoming</div>
+              {[
+                { code: 'NP', flag: '\u{1F1F3}\u{1F1F5}', label: 'Nepal', date: 'Mar 5' },
+                { code: 'HU', flag: '\u{1F1ED}\u{1F1FA}', label: 'Hungary', date: 'Apr 12' },
+                { code: 'LB', flag: '\u{1F1F1}\u{1F1E7}', label: 'Lebanon', date: 'May 10' },
+                { code: 'CO', flag: '\u{1F1E8}\u{1F1F4}', label: 'Colombia', date: 'May 31' },
+                { code: 'ET', flag: '\u{1F1EA}\u{1F1F9}', label: 'Ethiopia', date: 'Jun 1' },
+                { code: 'KR', flag: '\u{1F1F0}\u{1F1F7}', label: 'S. Korea', date: 'Jun 3' },
+                { code: 'SE', flag: '\u{1F1F8}\u{1F1EA}', label: 'Sweden', date: 'Sep 13' },
+                { code: 'RU', flag: '\u{1F1F7}\u{1F1FA}', label: 'Russia', date: 'Sep 18' },
+                { code: 'BR', flag: '\u{1F1E7}\u{1F1F7}', label: 'Brazil', date: 'Oct 4' },
+                { code: 'IL', flag: '\u{1F1EE}\u{1F1F1}', label: 'Israel', date: '~Oct' },
+                { code: 'DK', flag: '\u{1F1E9}\u{1F1F0}', label: 'Denmark', date: '~Oct' },
+              ].map(c => (
+                <label key={c.code} className="switch switch-neutral">
+                  <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
+                  <input type="checkbox" checked={!!worldElections[c.code]} onChange={() => toggleWorldElection(c.code)} />
+                  <span className="slider" />
+                </label>
+              ))}
             </div>
           )},
           { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
@@ -3302,6 +3335,7 @@ function App() {
           )},
           { id: 'lifestyle', icon: '✦', label: 'Lifestyle', content: (
             <div className="source-group-items">
+              <label className="switch switch-neutral"><span className="switch-label">Watchlist <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
               {[{ id: 'sports', label: 'Major Sports' }, { id: 'pizzaIndex', label: 'Pizza Index' }].map((l) => (
                 <label key={l.id} className="switch switch-neutral switch-disabled"><span className="switch-label">{l.label} (WIP)</span><input type="checkbox" checked={false} disabled /><span className="slider" /></label>
               ))}
@@ -3959,6 +3993,26 @@ function App() {
             />
           </PanelWindow>
         )}
+
+        {/* ══════════ World Election Panels ══════════ */}
+        {Object.entries(worldElections).filter(([, open]) => open).map(([code]) => {
+          const elData = WORLD_ELECTIONS[code];
+          if (!elData) return null;
+          return (
+            <PanelWindow
+              key={`wel-${code}`}
+              id={`world-election-${code}`}
+              title={`${elData.flag} ${elData.country} — ${elData.electionType}`}
+              onClose={() => toggleWorldElection(code)}
+              defaultWidth={420}
+              defaultHeight={560}
+              defaultMode="floating"
+              defaultPosition={{ x: 120 + (Object.keys(worldElections).indexOf(code) * 30), y: 80 + (Object.keys(worldElections).indexOf(code) * 20) }}
+            >
+              <WorldElectionPanel countryCode={code} onClose={() => toggleWorldElection(code)} />
+            </PanelWindow>
+          );
+        })}
 
         {/* Source Credibility Panel removed — lean indicators shown inline on news articles */}
 
