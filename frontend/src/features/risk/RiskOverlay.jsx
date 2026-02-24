@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { Marker } from '@vis.gl/react-maplibre';
 
 /* ── constants ── */
@@ -21,14 +22,19 @@ function markerSize(score) {
   return base;
 }
 
-/* ── RiskOverlay ── */
-export function RiskOverlay({ scores, onCountryClick, isMarkerVisible }) {
-  if (!scores || scores.length === 0) return null;
+/* shared style objects to avoid re-creating on every render */
+const containerStyle = { display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer' };
+const labelStyle = { fontSize: 11, fontWeight: 600, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.8)', whiteSpace: 'nowrap', marginBottom: 2 };
 
-  const visible = scores.filter(
-    (c) => c.lat != null && c.lon != null && (c.score ?? 0) >= SCORE_THRESHOLD
-      && (!isMarkerVisible || isMarkerVisible(c.lon, c.lat)),
-  );
+/* ── RiskOverlay ── */
+function RiskOverlayInner({ scores, onCountryClick, isMarkerVisible }) {
+  const visible = useMemo(() => {
+    if (!scores || scores.length === 0) return [];
+    return scores.filter(
+      (c) => c.lat != null && c.lon != null && (c.score ?? 0) >= SCORE_THRESHOLD
+        && (!isMarkerVisible || isMarkerVisible(c.lon, c.lat)),
+    );
+  }, [scores, isMarkerVisible]);
 
   if (visible.length === 0) return null;
 
@@ -47,8 +53,8 @@ export function RiskOverlay({ scores, onCountryClick, isMarkerVisible }) {
             anchor="center"
             onClick={() => onCountryClick?.(c)}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer' }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.8)', whiteSpace: 'nowrap', marginBottom: 2 }}>
+            <div style={containerStyle}>
+              <span style={labelStyle}>
                 {c.country}
               </span>
               <div
@@ -69,3 +75,5 @@ export function RiskOverlay({ scores, onCountryClick, isMarkerVisible }) {
     </>
   );
 }
+
+export const RiskOverlay = memo(RiskOverlayInner);

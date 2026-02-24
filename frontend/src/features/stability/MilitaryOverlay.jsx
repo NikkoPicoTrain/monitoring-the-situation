@@ -6,7 +6,7 @@
  * (carrier, air wing squadrons, escort ships, etc.) sourced from USNI Fleet Tracker.
  */
 
-import { useState } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Marker } from '@vis.gl/react-maplibre';
 import { SEVERITY_COLORS, SEVERITY_LABELS, US_INSTALLATIONS, US_FLEET_ASSETS } from './stabilityData';
 
@@ -494,42 +494,41 @@ function NatoMilSymbol({ item, showLabel, onClick, isBase, isCSG }) {
   );
 }
 
-export default function MilitaryOverlay({ visible, indicators = [], zoom = 2, showBases = true, showCSGs = false, isMarkerVisible, fleetPositions }) {
+function MilitaryOverlay({ visible, indicators = [], zoom = 2, showBases = true, showCSGs = false, isMarkerVisible, fleetPositions }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [selectedType, setSelectedType] = useState(null); // 'indicator' | 'base' | 'csg'
 
-  if (!visible) return null;
   const showMarkers = zoom >= ZOOM_SHOW;
   const showLabels = zoom >= ZOOM_LABELS;
-  if (!showMarkers) return null;
 
-  const handleClick = (item, type) => {
-    if (selectedItem?.id === item.id) {
-      setSelectedItem(null);
-    } else {
-      setSelectedItem(item);
-      setSelectedType(type);
-    }
-  };
+  const handleClick = useCallback((item, type) => {
+    setSelectedItem((prev) => prev?.id === item.id ? null : item);
+    setSelectedType(type);
+  }, []);
 
-  const bases = showBases ? US_INSTALLATIONS : [];
+  const clearSelection = useCallback(() => setSelectedItem(null), []);
 
   // Merge baseline fleet assets with live GDELT position overrides
-  const fleetMap = fleetPositions || {};
-  const allFleet = showCSGs
-    ? US_FLEET_ASSETS.map((asset) => {
-        const live = fleetMap[asset.id];
-        if (!live) return { ...asset, positionSource: 'Baseline' };
-        return {
-          ...asset,
-          lat: live.lat,
-          lon: live.lon,
-          positionSource: 'GDELT',
-          articles: live.articles || asset.articles,
-          label: live.region ? `${asset.label} (Reported: ${live.region})` : asset.label,
-        };
-      })
-    : [];
+  const allFleet = useMemo(() => {
+    if (!showCSGs) return [];
+    const fm = fleetPositions || {};
+    return US_FLEET_ASSETS.map((asset) => {
+      const live = fm[asset.id];
+      if (!live) return { ...asset, positionSource: 'Baseline' };
+      return {
+        ...asset,
+        lat: live.lat,
+        lon: live.lon,
+        positionSource: 'GDELT',
+        articles: live.articles || asset.articles,
+        label: live.region ? `${asset.label} (Reported: ${live.region})` : asset.label,
+      };
+    });
+  }, [showCSGs, fleetPositions]);
+
+  if (!visible || !showMarkers) return null;
+
+  const bases = showBases ? US_INSTALLATIONS : [];
 
   return (
     <>
@@ -545,7 +544,7 @@ export default function MilitaryOverlay({ visible, indicators = [], zoom = 2, sh
             />
             {selectedItem?.id === item.id && selectedType === 'indicator' && (
               <div className="mil-popup-anchor">
-                <MilPopup item={item} isBase={false} onClose={() => setSelectedItem(null)} />
+                <MilPopup item={item} isBase={false} onClose={clearSelection} />
               </div>
             )}
           </Marker>
@@ -564,7 +563,7 @@ export default function MilitaryOverlay({ visible, indicators = [], zoom = 2, sh
             />
             {selectedItem?.id === base.id && selectedType === 'base' && (
               <div className="mil-popup-anchor">
-                <MilPopup item={base} isBase={true} onClose={() => setSelectedItem(null)} />
+                <MilPopup item={base} isBase={true} onClose={clearSelection} />
               </div>
             )}
           </Marker>
@@ -584,7 +583,7 @@ export default function MilitaryOverlay({ visible, indicators = [], zoom = 2, sh
             />
             {selectedItem?.id === asset.id && selectedType === 'csg' && (
               <div className="mil-popup-anchor">
-                <CSGPopup item={asset} onClose={() => setSelectedItem(null)} />
+                <CSGPopup item={asset} onClose={clearSelection} />
               </div>
             )}
           </Marker>
@@ -592,3 +591,5 @@ export default function MilitaryOverlay({ visible, indicators = [], zoom = 2, sh
     </>
   );
 }
+
+export default memo(MilitaryOverlay);

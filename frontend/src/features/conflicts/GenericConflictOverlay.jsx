@@ -5,7 +5,7 @@
  *
  * Expects a `conflictData` prop with a standardized shape.
  */
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
@@ -407,7 +407,7 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
 
 /* ─── Main overlay ─── */
 
-export default function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle }) {
+function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle }) {
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
 
@@ -607,3 +607,5 @@ export default function GenericConflictOverlay({ visible, conflictData, showTroo
     </>
   );
 }
+
+export default memo(GenericConflictOverlay);

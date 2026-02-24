@@ -3,7 +3,7 @@
  * Renders frontlines, capitals, cities, military infrastructure,
  * naval positions, battle sites, fortifications, NPPs, roads, coat of arms, and troops.
  */
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import {
   FRONTLINE_SEGMENTS,
@@ -607,14 +607,14 @@ export { INFRA_SVG, NAVAL_SVG, BattleIcon, NppIcon };
    Main overlay
    ─────────────────────────────────────────── */
 
-export default function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, isMarkerVisible }) {
+function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, isMarkerVisible }) {
   const visibility = visible ? 'visible' : 'none';
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
 
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
-  const mv = (lon, lat) => !isMarkerVisible || isMarkerVisible(lon, lat);
+  const mv = useCallback((lon, lat) => !isMarkerVisible || isMarkerVisible(lon, lat), [isMarkerVisible]);
 
   const frontlineGeoJSON = useMemo(() => ({
     type: 'FeatureCollection',
@@ -796,3 +796,5 @@ export default function ConflictOverlay({ visible, onTroopClick, showTroops = tr
     </>
   );
 }
+
+export default memo(ConflictOverlay);

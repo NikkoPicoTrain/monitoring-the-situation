@@ -26,7 +26,7 @@ export function useFeed(limit = 80) {
 
   useEffect(() => {
     fetchFeed();
-    const interval = setInterval(fetchFeed, 60000); // refresh every 60s for dynamic hotspots
+    const interval = setInterval(fetchFeed, 180000); // refresh every 3 min for dynamic hotspots
     return () => clearInterval(interval);
   }, [fetchFeed]);
 

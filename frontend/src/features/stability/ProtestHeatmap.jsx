@@ -4,7 +4,7 @@
  * that show country details, intensity, and live GDELT news articles.
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 
 // Convert ISO alpha-2 → flag emoji
@@ -170,7 +170,7 @@ function ProtestMarker({ protest, showLabel, isSelected, onClick }) {
   );
 }
 
-export default function ProtestHeatmap({ visible, protests = [], zoom = 2, isMarkerVisible, mapCenter, useGlobe, transparentGlobe }) {
+function ProtestHeatmap({ visible, protests = [], zoom = 2, isMarkerVisible, mapCenter, useGlobe, transparentGlobe }) {
   const [selectedProtest, setSelectedProtest] = useState(null);
 
   // Build GeoJSON only when protest data changes — MapLibre handles globe culling
@@ -198,13 +198,9 @@ export default function ProtestHeatmap({ visible, protests = [], zoom = 2, isMar
 
   if (!visible) return null;
 
-  const handleClick = (protest) => {
-    if (selectedProtest?.id === protest.id) {
-      setSelectedProtest(null);
-    } else {
-      setSelectedProtest(protest);
-    }
-  };
+  const handleClick = useCallback((protest) => {
+    setSelectedProtest((prev) => prev?.id === protest.id ? null : protest);
+  }, []);
 
   return (
     <>
@@ -253,3 +249,5 @@ export default function ProtestHeatmap({ visible, protests = [], zoom = 2, isMar
     </>
   );
 }
+
+export default memo(ProtestHeatmap);

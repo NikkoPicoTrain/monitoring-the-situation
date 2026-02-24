@@ -1977,16 +1977,18 @@ function App() {
       );
       hoveredUKNationIdRef.current = null;
     }
-    if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
-      }
-      hoveredEUIdRef.current = null;
-    }
-
     if (features && features.length > 0) {
       const feat = features[0];
       const sourceId = feat.source;
+
+      // Skip EU clear/set entirely if still hovering EU (avoids 54 setFeatureState calls)
+      const stayingOnEU = sourceId === 'eu-countries' && hoveredEUIdRef.current !== null;
+      if (!stayingOnEU && hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+        hoveredEUIdRef.current = null;
+      }
 
       if (sourceId === 'countries' && feat.id !== undefined) {
         map.setFeatureState(
@@ -2025,9 +2027,11 @@ function App() {
         );
         hoveredUKNationIdRef.current = feat.id;
       } else if (sourceId === 'eu-countries' && feat.id !== undefined) {
-        // Highlight ALL EU country features for unified entity hover
-        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+        if (hoveredEUIdRef.current === null) {
+          // Only set all EU features when first entering — skip if already highlighted
+          for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+            map.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+          }
         }
         hoveredEUIdRef.current = -1; // sentinel: all highlighted
       }
@@ -2050,6 +2054,13 @@ function App() {
       });
       map.getCanvas().style.cursor = 'pointer';
     } else {
+      // No features hovered — clear EU if it was highlighted
+      if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+        hoveredEUIdRef.current = null;
+      }
       setTooltip({ show: false, text: '', x: 0, y: 0 });
       map.getCanvas().style.cursor = '';
     }
@@ -2546,6 +2557,22 @@ function App() {
       essential: true,
     });
   }, []);
+
+  // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
+  const handleConflictTroopClick = useCallback(() => {
+    setConflictPanelOpen(true);
+  }, []);
+
+  const flyToMarker = useCallback((item, zoomLevel = 5) => {
+    if (item.lat && item.lon && mapRef.current) {
+      mapRef.current.flyTo({ center: [item.lon, item.lat], zoom: zoomLevel, duration: 1400, essential: true });
+    }
+  }, []);
+
+  const handleDisasterEventClick = useCallback((event) => flyToMarker(event, 5), [flyToMarker]);
+  const handleShippingChokepointClick = useCallback((cp) => flyToMarker(cp, 5), [flyToMarker]);
+  const handleRefugeeSituationClick = useCallback((s) => flyToMarker(s, 4), [flyToMarker]);
+  const handleRiskCountryClick = useCallback((c) => flyToMarker(c, 5), [flyToMarker]);
 
   // Keep refs in sync with state
   useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
@@ -4665,11 +4692,7 @@ function App() {
             showTroops={conflictShowTroops}
             zoom={mapZoom}
             isMarkerVisible={isMarkerVisible}
-            onTroopClick={(unit) => {
-              if (!conflictPanelOpen) {
-                setConflictPanelOpen(true);
-              }
-            }}
+            onTroopClick={handleConflictTroopClick}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}
@@ -4718,11 +4741,7 @@ function App() {
             <DisasterOverlay
               events={disasterData.activeEvents}
               isMarkerVisible={isMarkerVisible}
-              onEventClick={(event) => {
-                if (event.lat && event.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              onEventClick={handleDisasterEventClick}
             />
           )}
 
@@ -4731,11 +4750,7 @@ function App() {
             <ShippingOverlay
               chokepoints={shippingData.chokepoints}
               isMarkerVisible={isMarkerVisible}
-              onChokepointClick={(cp) => {
-                if (cp.lat && cp.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [cp.lon, cp.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              onChokepointClick={handleShippingChokepointClick}
             />
           )}
 
@@ -4744,11 +4759,7 @@ function App() {
             <RefugeeOverlay
               situations={refugeeData.situations}
               isMarkerVisible={isMarkerVisible}
-              onSituationClick={(s) => {
-                if (s.lat && s.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [s.lon, s.lat], zoom: 4, duration: 1400, essential: true });
-                }
-              }}
+              onSituationClick={handleRefugeeSituationClick}
             />
           )}
 
@@ -4757,11 +4768,7 @@ function App() {
             <RiskOverlay
               scores={countryRiskData.scores}
               isMarkerVisible={isMarkerVisible}
-              onCountryClick={(c) => {
-                if (c.lat && c.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              onCountryClick={handleRiskCountryClick}
             />
           )}
 
