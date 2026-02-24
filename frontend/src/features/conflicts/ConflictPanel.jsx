@@ -418,7 +418,7 @@ function OverviewTab({ losses }) {
         boost={['ceasefire', 'war', 'crimea']}
         title="Related Markets"
         enabled={true}
-        maxItems={12}
+        maxItems={4}
       />
 
       <div className="conflict-sources">Sources: {CASUALTIES.russia.source}; {CASUALTIES.ukraine.source}; {tc.source}</div>

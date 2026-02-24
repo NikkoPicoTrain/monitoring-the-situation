@@ -96,7 +96,7 @@ export default function PanelWindow({
     document.addEventListener('pointerup', handleUp);
   };
 
-  // ── Resize handling (all edges and corners) ──
+  // ── Resize handling ──
   const resizeHandlersRef = useRef(null);
   if (!resizeHandlersRef.current) {
     const handleResizeMove = (e) => {
@@ -104,39 +104,9 @@ export default function PanelWindow({
       if (!rs) return;
       const dx = e.clientX - rs.startX;
       const dy = e.clientY - rs.startY;
-      const dir = rs.direction;
-      const MIN_W = 250;
-      const MIN_H = 200;
-
-      let newW = rs.origW;
-      let newH = rs.origH;
-      let newX = rs.origX;
-      let newY = rs.origY;
-
-      // Horizontal component
-      if (dir.includes('e')) {
-        newW = Math.max(MIN_W, rs.origW + dx);
-      } else if (dir.includes('w')) {
-        const dw = Math.min(dx, rs.origW - MIN_W);
-        newW = rs.origW - dw;
-        newX = rs.origX + dw;
-      }
-
-      // Vertical component
-      if (dir.includes('s')) {
-        newH = Math.max(MIN_H, rs.origH + dy);
-      } else if (dir.includes('n')) {
-        const dh = Math.min(dy, rs.origH - MIN_H);
-        newH = rs.origH - dh;
-        newY = rs.origY + dh;
-      }
-
-      const wm = wmRef.current;
-      const curId = idRef.current;
-      wm.updateSize(curId, { width: newW, height: newH });
-      if (rs.floating && (newX !== rs.origX || newY !== rs.origY)) {
-        wm.updatePosition(curId, { x: Math.max(0, newX), y: Math.max(0, newY) });
-      }
+      const newW = Math.max(250, rs.origW + dx);
+      const newH = Math.max(200, rs.origH + dy);
+      wmRef.current.updateSize(idRef.current, { width: newW, height: newH });
     };
     const handleResizeUp = () => {
       resizeState.current = null;
@@ -154,13 +124,8 @@ export default function PanelWindow({
     };
   }, []);
 
-  const onResizePointerDown = (direction) => (e) => {
-    if (!win) return;
-    const isFloating = win.mode === 'floating';
-    const isDocked = win.mode === 'docked';
-    // Docked panels only support resizing from the left edge
-    if (isDocked && direction !== 'w') return;
-    if (!isFloating && !isDocked) return;
+  const onResizePointerDown = (e) => {
+    if (!win || win.mode !== 'floating') return;
     e.preventDefault();
     e.stopPropagation();
     resizeState.current = {
@@ -168,10 +133,6 @@ export default function PanelWindow({
       startY: e.clientY,
       origW: win.size?.width || defaultWidth,
       origH: win.size?.height || defaultHeight,
-      origX: win.position?.x || 0,
-      origY: win.position?.y || 0,
-      direction,
-      floating: isFloating,
     };
     const { handleResizeMove, handleResizeUp } = resizeHandlersRef.current;
     document.addEventListener('pointermove', handleResizeMove);
@@ -193,7 +154,7 @@ export default function PanelWindow({
     style.height = win.size?.height || defaultHeight;
   }
   if (mode === 'docked') {
-    style.width = win.size?.width || defaultWidth;
+    style.width = defaultWidth;
   }
 
   const className = [
@@ -306,22 +267,16 @@ export default function PanelWindow({
         {children}
       </div>
 
-      {/* Resize handles — all edges and corners */}
+      {/* Resize handle (floating mode only) */}
       {mode === 'floating' && (
-        <>
-          <div className="pw-rh pw-rh--n"  onPointerDown={onResizePointerDown('n')} />
-          <div className="pw-rh pw-rh--s"  onPointerDown={onResizePointerDown('s')} />
-          <div className="pw-rh pw-rh--e"  onPointerDown={onResizePointerDown('e')} />
-          <div className="pw-rh pw-rh--w"  onPointerDown={onResizePointerDown('w')} />
-          <div className="pw-rh pw-rh--ne" onPointerDown={onResizePointerDown('ne')} />
-          <div className="pw-rh pw-rh--nw" onPointerDown={onResizePointerDown('nw')} />
-          <div className="pw-rh pw-rh--se" onPointerDown={onResizePointerDown('se')} />
-          <div className="pw-rh pw-rh--sw" onPointerDown={onResizePointerDown('sw')} />
-        </>
-      )}
-      {/* Docked panels: left-edge resize handle */}
-      {mode === 'docked' && (
-        <div className="pw-rh pw-rh--w pw-rh--docked-w" onPointerDown={onResizePointerDown('w')} />
+        <div
+          className="pw-resize-handle"
+          onPointerDown={onResizePointerDown}
+        >
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4">
+            <line x1="9" y1="1" x2="1" y2="9" /><line x1="9" y1="4" x2="4" y2="9" /><line x1="9" y1="7" x2="7" y2="9" />
+          </svg>
+        </div>
       )}
     </div>
   );

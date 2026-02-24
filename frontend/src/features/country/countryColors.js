@@ -47,12 +47,12 @@ const DARK = {
   caribbean:  ['#245464', '#275868', '#2a5a6c', '#225262', '#265666'],
   // Oceania — ocean blue-teal (brightened)
   oceania:    ['#244e6e', '#275272', '#2a5476', '#224c6c', '#265070'],
-  // Turkey — bridge of civilizations, muted teal (brightened)
-  turkey:     ['#3e5a6a'],
+  // Turkey — bridge of civilizations, muted purple (brightened)
+  turkey:     ['#4e3e6a'],
   // Israel — distinct blue-white tradition, muted (brightened)
   israel:     ['#2a4890'],
-  // Balkans (non-EU complex states) — muted steel-blue (brightened)
-  balkans:    ['#3e4e70', '#404e74', '#425078', '#3c4c6e', '#3f4e72'],
+  // Balkans (non-EU complex states) — muted indigo (brightened)
+  balkans:    ['#3e3e70', '#404274', '#424478', '#3c3c6e', '#3f4072'],
   // Fallback — neutral dark grey-blue (brightened)
   fallback:   ['#303848', '#32394a', '#343c4e', '#2e3646', '#313a4a'],
 };
@@ -78,9 +78,9 @@ const LIGHT = {
   brazil:     ['#3a9a58'],
   caribbean:  ['#4a8a9a', '#4c8d9d', '#4e90a0', '#488898', '#4b8b9b'],
   oceania:    ['#4a80a0', '#4c83a3', '#4e86a6', '#487e9e', '#4b81a1'],
-  turkey:     ['#6a8a98'],
+  turkey:     ['#7a6a98'],
   israel:     ['#5a78b0'],
-  balkans:    ['#6a7a9a', '#6c7c9d', '#6e7ea0', '#687898', '#6b7b9b'],
+  balkans:    ['#6a6a9a', '#6c6c9d', '#6e6ea0', '#686898', '#6b6b9b'],
   fallback:   ['#8898a8', '#8a9bab', '#8c9eae', '#8696a6', '#8999a9'],
 };
 

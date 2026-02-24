@@ -128,65 +128,65 @@
   --color-text-primary: #ededf5;
   --color-text-secondary: #c0c0d8;
   --color-text-muted: #8888a8;
-  --color-accent: #60a5fa;
-  --color-accent-2: #7cc0ff;
+  --color-accent: #8080ff;
+  --color-accent-2: #60a0ff;
   --color-news: #60e8a0;
-  --accent-rgb: 96, 165, 250;
-  --accent-alt-rgb: 124, 192, 255;
+  --accent-rgb: 128, 128, 255;
+  --accent-alt-rgb: 96, 160, 255;
   --success-rgb: 96, 232, 160;
-  --neon-cyan: #7cc0ff;
-  --neon-blue: #60a5fa;
+  --neon-cyan: #60a0ff;
+  --neon-blue: #8080ff;
   --neon-teal: #60e8a0;
-  --hs-color: #70b0ff;
+  --hs-color: #8090ff;
   --hs-color-high: #ff8080;
-  --hs-glow: rgba(96, 165, 250, 0.4);
+  --hs-glow: rgba(128, 144, 255, 0.4);
   --hs-glow-high: rgba(255, 128, 128, 0.5);
-  --neon-cyan-rgb: 124, 192, 255;
-  --neon-blue-rgb: 96, 165, 250;
+  --neon-cyan-rgb: 96, 160, 255;
+  --neon-blue-rgb: 128, 128, 255;
   --color-positive: #60e8a0;
   --color-negative: #ff5060;
   --snap-bg-rgb: 8, 8, 12;
   --body-bg: #000000;
   --map-bg: transparent;
-  --map-aura-1: radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.04), transparent 55%);
-  --map-aura-2: linear-gradient(120deg, rgba(124, 192, 255, 0.03), transparent 55%);
-  --map-aura-3: linear-gradient(0deg, rgba(124, 192, 255, 0.02), transparent 45%);
+  --map-aura-1: radial-gradient(circle at 50% 50%, rgba(128, 128, 255, 0.04), transparent 55%);
+  --map-aura-2: linear-gradient(120deg, rgba(96, 160, 255, 0.03), transparent 55%);
+  --map-aura-3: linear-gradient(0deg, rgba(96, 160, 255, 0.02), transparent 45%);
   --map-vignette: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.02) 30%, rgba(0, 0, 0, 0.02) 70%, rgba(0, 0, 0, 0.6) 100%);
   --sidebar-bg: linear-gradient(180deg, rgba(10, 10, 14, var(--panel-opacity, 0.96)), rgba(10, 10, 16, var(--panel-opacity, 0.92)));
   --sidebar-border: rgba(140, 140, 180, 0.1);
   --sidebar-shadow: 4px 0 30px rgba(0, 0, 0, 0.4);
   --sidebar-header-bg: rgba(16, 16, 22, var(--panel-opacity, 0.5));
-  --toggle-bg: rgba(96, 165, 250, 0.05);
-  --toggle-border: rgba(96, 165, 250, 0.15);
-  --toggle-bg-hover: rgba(124, 192, 255, 0.08);
-  --toggle-border-hover: rgba(124, 192, 255, 0.3);
-  --toggle-shadow-hover: 0 0 8px rgba(124, 192, 255, 0.12);
+  --toggle-bg: rgba(128, 128, 255, 0.05);
+  --toggle-border: rgba(128, 128, 255, 0.15);
+  --toggle-bg-hover: rgba(96, 160, 255, 0.08);
+  --toggle-border-hover: rgba(96, 160, 255, 0.3);
+  --toggle-shadow-hover: 0 0 8px rgba(96, 160, 255, 0.12);
   --switch-bg: rgba(12, 12, 18, 0.7);
   --switch-border: rgba(140, 140, 180, 0.12);
-  --switch-border-hover: rgba(124, 192, 255, 0.25);
-  --switch-bg-hover: rgba(124, 192, 255, 0.06);
+  --switch-border-hover: rgba(96, 160, 255, 0.25);
+  --switch-bg-hover: rgba(96, 160, 255, 0.06);
   --slider-bg: linear-gradient(180deg, rgba(20, 20, 28, 0.8) 0%, rgba(12, 12, 18, 0.9) 100%);
   --slider-knob: #e0e0e8;
-  --notice-bg: rgba(96, 165, 250, 0.06);
-  --notice-border: rgba(96, 165, 250, 0.15);
-  --notice-text: #88a8cc;
+  --notice-bg: rgba(128, 128, 255, 0.06);
+  --notice-border: rgba(128, 128, 255, 0.15);
+  --notice-text: #8888bb;
   --panel-row-bg: rgba(10, 10, 16, 0.6);
-  --panel-row-hover: rgba(96, 165, 250, 0.06);
+  --panel-row-hover: rgba(128, 128, 255, 0.06);
   --panel-card-bg: rgba(16, 16, 22, 0.5);
   --panel-card-border: rgba(140, 140, 180, 0.1);
   --overlay-backdrop: rgba(0, 0, 0, 0.5);
   --glass-bg: rgba(10, 10, 14, 0.85);
   --glass-bg-dense: rgba(10, 10, 14, 0.93);
   --glass-border: rgba(140, 140, 180, 0.1);
-  --glass-border-accent: rgba(124, 192, 255, 0.2);
+  --glass-border-accent: rgba(96, 160, 255, 0.2);
   --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(140, 140, 180, 0.05) inset;
-  --glass-shadow-glow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px rgba(96, 165, 250, 0.04);
+  --glass-shadow-glow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px rgba(96, 160, 255, 0.04);
   --panel-neon-color: rgba(140, 140, 180, 0.2);
-  --panel-neon-glow: 0 0 6px rgba(96, 165, 250, 0.08);
-  --panel-neon-glow-hover: 0 0 8px rgba(124, 192, 255, 0.12);
-  --panel-neon-glow-active: 0 0 10px rgba(124, 192, 255, 0.18);
+  --panel-neon-glow: 0 0 6px rgba(128, 128, 255, 0.08);
+  --panel-neon-glow-hover: 0 0 8px rgba(96, 160, 255, 0.12);
+  --panel-neon-glow-active: 0 0 10px rgba(96, 160, 255, 0.18);
   --panel-header-line: linear-gradient(90deg, transparent, rgba(140, 140, 180, 0.15), transparent);
-  --scan-line-color: rgba(96, 165, 250, 0.03);
+  --scan-line-color: rgba(96, 160, 255, 0.03);
   --timezone-border: rgba(140, 140, 180, 0.12);
   --timezone-name-color: rgba(160, 160, 180, 0.85);
   --timezone-time-color: var(--color-text-primary);
@@ -624,26 +624,12 @@ body {
   width: 400px;
   min-width: 280px;
   max-width: 560px;
+  resize: horizontal;
   overflow: auto;
 }
 
 .sidebar.collapsed {
   width: 64px;
-}
-
-/* Sidebar right-edge resize handle */
-.sidebar-resize-handle {
-  position: absolute;
-  top: 0;
-  right: -3px;
-  bottom: 0;
-  width: 6px;
-  cursor: ew-resize;
-  z-index: 20;
-}
-.sidebar-resize-handle:hover,
-.sidebar-resize-handle:active {
-  background: rgba(var(--accent-rgb), 0.25);
 }
 
 .sidebar-header {
@@ -1423,30 +1409,41 @@ body {
     0 0 160px 55px rgba(0, 100, 30, 0.05);
 }
 
-/* Wrapper for all bottom-left map controls — fixed in corner */
+/* Wrapper for all bottom-left map controls (draggable when collapsed) */
 .map-controls-group {
   position: absolute;
-  bottom: 20px;
+  bottom: 150px;
   left: 17px;
   z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
 }
 
 .map-controls-bl {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* Spacing between controls and the arrow toggle */
+.map-collapse-toggle-bl + .map-controls-bl {
+  margin-top: 8px;
+}
+.map-controls-bl + .map-collapse-toggle-bl {
+  margin-top: 8px;
 }
 
 .map-rotation-controls {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.map-collapse-toggle-bl {
+  position: relative;
 }
 
 .map-controls-collapse-btn {
@@ -1454,6 +1451,12 @@ body {
 }
 .map-controls-collapse-btn:hover {
   opacity: 1;
+}
+.map-controls-collapse-btn.map-controls-draggable {
+  cursor: grab;
+}
+.map-controls-collapse-btn.map-controls-draggable:active {
+  cursor: grabbing;
 }
 
 .map-recenter-btn,
@@ -1532,9 +1535,43 @@ body {
   cursor: pointer;
 }
 
-/* Hide any remaining MapLibre default controls */
 .map-container .maplibregl-ctrl-bottom-left {
+  bottom: 80px;
+  left: 6px;
+}
+
+.map-container.map-controls-hidden .maplibregl-ctrl-bottom-left {
   display: none;
+}
+
+.map-container .maplibregl-ctrl-group {
+  background: var(--glass-bg-dense);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.map-container .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--glass-border);
+  color: var(--color-text-secondary);
+}
+
+.map-container .maplibregl-ctrl-group button:last-child {
+  border-bottom: none;
+}
+
+.map-container .maplibregl-ctrl-group button:hover {
+  background: var(--toggle-bg-hover);
+}
+
+.map-container .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.7) sepia(0.2) hue-rotate(200deg);
 }
 
 .map-container .maplibregl-ctrl-attrib {
@@ -1933,13 +1970,6 @@ body {
 
 .hs-wrap:hover .hs-name { color: rgba(255,255,255,0.95); }
 .hs-wrap:hover .hs-count { color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.12); }
-
-/* Popover subtitle for city → country context */
-.hs-popover-subtitle {
-  font-weight: 400;
-  font-size: 0.75em;
-  opacity: 0.6;
-}
 
 .hotspot-card {
   display: flex;
@@ -2452,10 +2482,8 @@ body {
 }
 
 .hs-popover-inner {
-  background: var(--glass-bg-dense);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  border: 1px solid var(--glass-border);
+  background: rgba(12, 14, 28, 0.96);
+  border: 1px solid rgba(255,255,255,0.1);
   border-radius: 10px;
   padding: 14px;
   min-width: 260px;
@@ -2470,9 +2498,9 @@ body {
   transform: translateX(-50%) rotate(45deg);
   width: 12px;
   height: 12px;
-  background: var(--glass-bg-dense);
-  border-right: 1px solid var(--glass-border);
-  border-bottom: 1px solid var(--glass-border);
+  background: rgba(12, 14, 28, 0.96);
+  border-right: 1px solid rgba(255,255,255,0.1);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
 }
 
 .hs-popover-head {
@@ -2564,13 +2592,13 @@ body {
 .hs-popover-item {
   display: block;
   padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(12, 14, 28, 0.6);
   text-decoration: none;
   transition: background 0.12s;
 }
 
 .hs-popover-item:hover {
-  background: rgba(var(--accent-rgb), 0.08);
+  background: rgba(107,140,255,0.08);
 }
 
 .hs-popover-item-title {
@@ -2607,9 +2635,9 @@ body {
 }
 
 .hs-popover-more:hover {
-  border-color: rgba(var(--accent-rgb), 0.3);
-  color: var(--color-accent);
-  background: rgba(var(--accent-rgb), 0.06);
+  border-color: rgba(107,140,255,0.3);
+  color: #93b4ff;
+  background: rgba(107,140,255,0.06);
 }
 
 /* Disabled Switch */
@@ -2927,27 +2955,21 @@ body {
 /* ── Hotspot expanded panel ── */
 
 .hs-panel {
-  background: var(--glass-bg-dense);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  border: 1px solid var(--glass-border);
+  background: rgba(12, 14, 28, 0.97);
+  border: 1px solid var(--panel-neon-color);
   border-radius: var(--radius-lg);
-  box-shadow: var(--glass-shadow-glow);
-  min-width: 280px;
-  min-height: 200px;
-  max-width: calc(100vw - 40px);
+  box-shadow: var(--panel-neon-glow);
+  width: 420px;
+  max-width: calc(100vw - 440px);
+  height: 540px;
   max-height: calc(100vh - 80px);
+  transform: translate(-50%, -50%);
   pointer-events: all;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: hs-panel-in 0.15s ease-out;
+  animation: hs-pop-in 0.15s ease-out;
   transition: box-shadow 0.3s ease;
-}
-
-@keyframes hs-panel-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to   { opacity: 1; transform: scale(1); }
 }
 
 .hs-panel-head {
@@ -2981,17 +3003,6 @@ body {
   flex-direction: column;
   gap: 8px;
 }
-
-/* Resize handles for hs-panel (news panel) */
-.hs-panel-rh { position: absolute; z-index: 10; }
-.hs-panel-rh--n  { top: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
-.hs-panel-rh--s  { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
-.hs-panel-rh--e  { top: 8px; bottom: 8px; right: -3px; width: 6px; cursor: ew-resize; }
-.hs-panel-rh--w  { top: 8px; bottom: 8px; left: -3px; width: 6px; cursor: ew-resize; }
-.hs-panel-rh--nw { top: -4px; left: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
-.hs-panel-rh--ne { top: -4px; right: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
-.hs-panel-rh--sw { bottom: -4px; left: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
-.hs-panel-rh--se { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
 
 /* ===========================================
    SIDEBAR COLLAPSIBLE CHAT
@@ -3280,7 +3291,7 @@ body {
 .theme-preview-dark-minimal .theme-preview-bar {
   height: 12%;
   background: #1a1a24;
-  border-bottom: 1px solid rgba(96, 165, 250, 0.18);
+  border-bottom: 1px solid rgba(128, 128, 255, 0.18);
 }
 
 .theme-preview-light-analytic .theme-preview-bar {
@@ -3321,7 +3332,7 @@ body {
 .theme-preview-dark-minimal .theme-preview-sidebar {
   width: 30%;
   background: rgba(14, 14, 22, 0.95);
-  border-right: 1px solid rgba(96, 165, 250, 0.18);
+  border-right: 1px solid rgba(128, 128, 255, 0.18);
 }
 
 .theme-preview-light-analytic .theme-preview-sidebar {
@@ -3355,7 +3366,7 @@ body {
 
 .theme-preview-dark-minimal .theme-preview-map {
   flex: 1;
-  background: radial-gradient(circle at 60% 40%, rgba(96, 165, 250, 0.12), transparent 60%), #161620;
+  background: radial-gradient(circle at 60% 40%, rgba(128, 128, 255, 0.12), transparent 60%), #161620;
 }
 
 .theme-preview-light-analytic .theme-preview-map {
@@ -3878,73 +3889,6 @@ body {
   color: var(--color-text-muted);
   min-width: 32px;
   text-align: right;
-}
-
-/* ===========================================
-   LIGHT-ANALYTIC THEME OVERRIDES
-   =========================================== */
-
-/* -- Hotspot popover -- */
-[data-theme="light-analytic"] .hs-popover-title {
-  color: #1a2540;
-}
-[data-theme="light-analytic"] .hs-popover-count {
-  color: rgba(0, 0, 0, 0.45);
-  background: rgba(0, 0, 0, 0.07);
-}
-[data-theme="light-analytic"] .hs-popover-close {
-  color: rgba(0, 0, 0, 0.35);
-}
-[data-theme="light-analytic"] .hs-popover-close:hover {
-  color: rgba(0, 0, 0, 0.7);
-  background: rgba(0, 0, 0, 0.08);
-}
-[data-theme="light-analytic"] .hs-popover-tag {
-  color: rgba(0, 0, 0, 0.5);
-  background: rgba(0, 0, 0, 0.05);
-  border-color: rgba(0, 0, 0, 0.1);
-}
-[data-theme="light-analytic"] .hs-popover-items {
-  background: rgba(0, 0, 0, 0.04);
-}
-[data-theme="light-analytic"] .hs-popover-item {
-  background: rgba(0, 0, 0, 0.02);
-}
-[data-theme="light-analytic"] .hs-popover-item-title {
-  color: #1a2540;
-}
-[data-theme="light-analytic"] .hs-popover-item-meta {
-  color: rgba(0, 0, 0, 0.4);
-}
-[data-theme="light-analytic"] .hs-popover-more {
-  color: rgba(0, 0, 0, 0.5);
-  border-color: rgba(0, 0, 0, 0.12);
-}
-[data-theme="light-analytic"] .hs-popover {
-  filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.15));
-}
-
-/* -- News ticker bar -- */
-[data-theme="light-analytic"] .news-ticker-bar {
-  background: linear-gradient(90deg, rgba(240, 244, 248, 0.97) 0%, rgba(248, 250, 252, 0.97) 50%, rgba(240, 244, 248, 0.97) 100%);
-  border-bottom-color: rgba(32, 96, 192, 0.2);
-  border-top-color: rgba(32, 96, 192, 0.08);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-[data-theme="light-analytic"] .news-ticker-label {
-  background: linear-gradient(135deg, rgba(200, 40, 40, 0.9) 0%, rgba(180, 30, 30, 0.95) 100%);
-  border-right-color: rgba(32, 96, 192, 0.2);
-}
-
-/* -- Expanded hotspot panel -- */
-[data-theme="light-analytic"] .hs-panel-title {
-  color: #1a2540;
-}
-[data-theme="light-analytic"] .hs-panel-subtitle {
-  color: rgba(0, 0, 0, 0.4);
-}
-[data-theme="light-analytic"] .hs-panel-head {
-  border-bottom-color: rgba(0, 0, 0, 0.08);
 }
 
 @media (min-width: 2560px) {

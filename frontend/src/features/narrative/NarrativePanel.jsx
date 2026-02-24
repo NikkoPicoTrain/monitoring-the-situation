@@ -22,7 +22,7 @@ function sentimentColor(sentiment) {
 
 function momentumColor(momentum) {
   if (momentum === 'increasing') return '#f59e0b';
-  if (momentum === 'decreasing') return '#0891b2';
+  if (momentum === 'decreasing') return '#6366f1';
   return '#8899aa';
 }
 

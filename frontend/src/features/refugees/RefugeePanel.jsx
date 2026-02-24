@@ -12,9 +12,9 @@ function fmtNum(n) {
 const REGION_COLORS = {
   'Sub-Saharan Africa': '#f59e0b',
   'Middle East':        '#ef4444',
-  'South Asia':         '#0ea5e9',
+  'South Asia':         '#8b5cf6',
   'East Asia':          '#3b82f6',
-  'Europe':             '#0891b2',
+  'Europe':             '#6366f1',
   'Americas':           '#22c55e',
   'North Africa':       '#f97316',
 };
@@ -100,7 +100,7 @@ function HostCountryCard({ host, maxHosted, onClick }) {
           {fmtNum(host.refugees)}
         </span>
       </div>
-      <ComparisonBar value={host.refugees || 0} maxValue={maxHosted} color="#0891b2" label="Refugees hosted" />
+      <ComparisonBar value={host.refugees || 0} maxValue={maxHosted} color="#6366f1" label="Refugees hosted" />
       {host.perCapita != null && (
         <div style={{ fontSize: 10, color: '#8899aa', marginTop: 2 }}>
           {host.perCapita} per 1 000 inhabitants

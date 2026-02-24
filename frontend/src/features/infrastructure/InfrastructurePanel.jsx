@@ -18,7 +18,7 @@ const CATEGORY_COLORS = {
   digital: '#3b82f6',
   transport: '#06b6d4',
   financial: '#22c55e',
-  food_water: '#0ea5e9',
+  food_water: '#8b5cf6',
 };
 
 const CATEGORY_LABELS = {
@@ -438,7 +438,7 @@ export function InfrastructurePanel({ data, loading, onRefresh }) {
           <span className="ip-stat-label">Critical Alerts</span>
         </div>
         <div className="ip-stat">
-          <span className="ip-stat-value" style={{ color: '#0ea5e9' }}>
+          <span className="ip-stat-value" style={{ color: '#8b5cf6' }}>
             {summary.categories ? Object.keys(summary.categories).length : 0}
           </span>
           <span className="ip-stat-label">Categories</span>
