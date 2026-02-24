@@ -36,7 +36,7 @@ export function useMarketsByTopic(requiredKeywords = [], boostKeywords = [], ena
       params.set('q', requireKey);
       if (boostKey) params.set('boost', boostKey);
       if (matchAll) params.set('matchAll', 'true');
-      params.set('limit', '12');
+      params.set('limit', '8');
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 20000);

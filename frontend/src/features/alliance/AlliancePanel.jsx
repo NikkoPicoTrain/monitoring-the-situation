@@ -5,7 +5,7 @@ import { timeAgo } from '../../utils/time';
 const TYPE_COLORS = {
   military: '#ef4444',
   economic: '#22c55e',
-  political: '#0ea5e9',
+  political: '#8b5cf6',
   intelligence: '#06b6d4',
 };
 

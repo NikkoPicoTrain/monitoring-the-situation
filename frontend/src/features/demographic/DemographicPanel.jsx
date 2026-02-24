@@ -159,14 +159,14 @@ function AgeDistributionBar({ youthPct, elderlyPct }) {
         {elderlyPct != null && (
           <div
             title={`65+: ${elderlyPct.toFixed(1)}%`}
-            style={{ width: `${elderlyPct}%`, background: '#0ea5e9', transition: 'width 0.4s ease' }}
+            style={{ width: `${elderlyPct}%`, background: '#8b5cf6', transition: 'width 0.4s ease' }}
           />
         )}
       </div>
       <div style={{ display: 'flex', gap: 10, marginTop: 3, fontSize: 9, color: '#8899aa' }}>
         <span><span style={{ color: '#f59e0b' }}>&#9679;</span> 0-14: {fmtPct(youthPct)}</span>
         <span><span style={{ color: '#3b82f6' }}>&#9679;</span> 15-64: {workingPct != null ? fmtPct(workingPct) : '--'}</span>
-        <span><span style={{ color: '#0ea5e9' }}>&#9679;</span> 65+: {fmtPct(elderlyPct)}</span>
+        <span><span style={{ color: '#8b5cf6' }}>&#9679;</span> 65+: {fmtPct(elderlyPct)}</span>
       </div>
     </div>
   );
@@ -384,7 +384,7 @@ function DemographicCard({ profile, onClick }) {
           {/* Population bars */}
           <div style={{ marginTop: 8 }}>
             <PopulationBar value={profile.youthPct} max={50} label="Youth (0-14)" color="#f59e0b" />
-            <PopulationBar value={profile.elderlyPct} max={35} label="Elderly (65+)" color="#0ea5e9" />
+            <PopulationBar value={profile.elderlyPct} max={35} label="Elderly (65+)" color="#8b5cf6" />
             <PopulationBar value={profile.urbanPct} max={100} label="Urban" color="#3b82f6" />
           </div>
 
@@ -569,7 +569,7 @@ export function DemographicPanel({ data, loading, onRefresh, onCountryClick }) {
               background: 'rgba(139,92,246,0.06)',
               border: '1px solid rgba(139,92,246,0.12)',
             }}>
-              <span style={{ color: '#0ea5e9', fontWeight: 700 }}>Oldest:</span>{' '}
+              <span style={{ color: '#8b5cf6', fontWeight: 700 }}>Oldest:</span>{' '}
               {summary.oldestPopulation.country} ({fmtPct(summary.oldestPopulation.elderlyPct)} over 65)
             </div>
           )}
