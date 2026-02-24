@@ -1171,6 +1171,7 @@ function App() {
   const [showMilitaryOverlay, setShowMilitaryOverlay] = useState(false);
   const [showStabilityPanel, setShowStabilityPanel] = useState(false);
   const [showUSBases, setShowUSBases] = useState(false);
+  const [showCSGs, setShowCSGs] = useState(false);
 
   const { feed, loading: feedLoading, error: feedError } = useFeed(80);
   const { flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
@@ -3191,6 +3192,7 @@ function App() {
                 <label className="switch switch-elections"><span className="switch-label">2026 Midterms</span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Tariffs & Trade</span><input type="checkbox" checked={showTariffHeatmap} onChange={() => setShowTariffHeatmap(prev => !prev)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">US Installations</span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet</span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
               </div>
               {showTariffHeatmap && (
                 <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
@@ -4702,10 +4704,11 @@ function App() {
 
           {/* ══════════ Military Movement Indicators ══════════ */}
           <MilitaryOverlay
-            visible={(stabilityMode && showMilitaryOverlay) || showUSBases}
+            visible={(stabilityMode && showMilitaryOverlay) || showUSBases || showCSGs}
             indicators={stabilityMode && showMilitaryOverlay ? (stabilityData?.military || []) : []}
             zoom={mapZoom}
             showBases={showUSBases}
+            showCSGs={showCSGs}
             isMarkerVisible={isMarkerVisible}
             fleetPositions={stabilityData?.fleetPositions}
           />

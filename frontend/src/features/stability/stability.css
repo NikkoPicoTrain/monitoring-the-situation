@@ -1117,8 +1117,164 @@
   border-color: rgba(255, 100, 0, 0.35);
 }
 
+/* ═══════════════════════════════════════════
+   CSG / Fleet Popup Styles
+   ═══════════════════════════════════════════ */
+
+/* CSG marker style */
+.mil-nato--csg .mil-nato-box {
+  border-style: solid;
+  border-width: 2px;
+  border-radius: 4px;
+}
+
+.mil-nato-box--csg {
+  box-shadow: 0 0 8px rgba(91, 170, 255, 0.3);
+}
+
+/* CSG-specific popup width — wider to show composition */
+.mil-popup--csg {
+  width: 370px;
+  max-height: 520px;
+}
+
+/* Status + type badges row */
+.csg-popup-badges {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.csg-popup-status {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #fff;
+}
+
+/* Section headers within popup (Carrier, Escorts, Air Wing) */
+.csg-popup-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(91, 170, 255, 0.15);
+}
+
+.csg-popup-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: #5baaff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+/* Ship entry (carrier, escort, ARG ship) */
+.csg-popup-ship {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 6px;
+  margin-bottom: 3px;
+  border-radius: 4px;
+  background: rgba(91, 170, 255, 0.06);
+}
+
+.csg-popup-ship-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-primary, #e8e8f0);
+}
+
+.csg-popup-ship-hull {
+  font-size: 10px;
+  font-weight: 600;
+  color: #5baaff;
+  font-family: var(--font-mono, monospace);
+}
+
+.csg-popup-ship-detail {
+  font-size: 9px;
+  color: var(--color-text-muted, #777);
+  width: 100%;
+}
+
+/* Squadron grid */
+.csg-popup-squadrons {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.csg-popup-squadron {
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: rgba(91, 170, 255, 0.05);
+  border-left: 2px solid rgba(91, 170, 255, 0.25);
+}
+
+.csg-popup-sq-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.csg-popup-sq-desig {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-text-primary, #e8e8f0);
+  font-family: var(--font-mono, monospace);
+}
+
+.csg-popup-sq-nick {
+  font-size: 10px;
+  font-weight: 600;
+  color: #5baaff;
+  font-style: italic;
+}
+
+.csg-popup-sq-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 1px;
+}
+
+.csg-popup-sq-aircraft {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #aaa);
+}
+
+.csg-popup-sq-role {
+  font-size: 8px;
+  font-weight: 600;
+  color: var(--color-text-muted, #666);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Source link in footer */
+.mil-popup-source-link {
+  font-size: 9px;
+  color: #5baaff;
+  text-decoration: none;
+  font-style: italic;
+}
+
+.mil-popup-source-link:hover {
+  text-decoration: underline;
+  color: #80c0ff;
+}
+
 /* ── Responsive ── */
 
 @media (max-width: 600px) {
   .stab-protest-bar-track { width: 50px; }
+  .mil-popup--csg { width: 310px; }
 }
