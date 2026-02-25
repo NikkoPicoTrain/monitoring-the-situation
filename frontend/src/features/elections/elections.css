@@ -2566,13 +2566,12 @@
 /* Compact map hero in fullscreen */
 .pw--maximized .wel2-map-hero { height: 60px; }
 
-/* Header: spread flag/title left, countdown right */
+/* Header: compact but readable */
 .pw--maximized .wel2-header { padding: 5px 12px 3px; }
-.pw--maximized .wel2-header-main { justify-content: space-between; }
 .pw--maximized .wel2-flag { font-size: 24px; }
 .pw--maximized .wel2-title { font-size: 14px; }
-.pw--maximized .wel2-header-meta { margin-top: 3px; gap: 5px; }
-.pw--maximized .wel2-countdown-ring { width: 48px; height: 48px; }
+.pw--maximized .wel2-header-meta { margin-top: 2px; gap: 5px; }
+.pw--maximized .wel2-countdown-ring { width: 46px; height: 46px; }
 .pw--maximized .wel2-ring-num { font-size: 15px; }
 .pw--maximized .wel2-ring-label { font-size: 7.5px; }
 
@@ -2634,16 +2633,16 @@
 .pw--maximized .wel2-card-count { min-width: 13px; height: 13px; font-size: 7.5px; }
 .pw--maximized .wel2-card-icon svg { width: 11px; height: 11px; }
 
-/* Hemicycle — prominent */
-.pw--maximized .wel2-hemicycle-svg { max-width: 340px; }
+/* Hemicycle — fill available width */
+.pw--maximized .wel2-hemicycle-svg { max-width: 100%; }
 .pw--maximized .wel2-hemi-legend { gap: 2px 8px; margin-top: 5px; }
 .pw--maximized .wel2-hemi-legend-item { font-size: 9.5px; padding: 2px 4px; }
 .pw--maximized .wel2-hemi-val { font-size: 11px; }
 .pw--maximized .wel2-hemi-majority { margin-top: 4px; font-size: 9px; }
 .pw--maximized .wel2-hemi-center-num { font-size: 18px; }
 
-/* Trend chart — prominent */
-.pw--maximized .wel2-trend-svg { max-height: 150px; }
+/* Trend chart — fill available width */
+.pw--maximized .wel2-trend-svg { max-height: none; }
 
 /* Compact candidates */
 .pw--maximized .wel2-candidate-card { padding: 4px 7px; gap: 6px; }
