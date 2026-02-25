@@ -1223,7 +1223,10 @@ function App() {
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
   const [worldElections, setWorldElections] = useState({});
-  const toggleWorldElection = (code) => setWorldElections(prev => ({ ...prev, [code]: !prev[code] }));
+  const toggleWorldElection = (code) => setWorldElections(prev => {
+    const cur = prev[code];
+    return { ...prev, [code]: cur ? false : code };
+  });
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState('');
   const [sidebarSearchFocused, setSidebarSearchFocused] = useState(false);
@@ -3995,8 +3998,9 @@ function App() {
         )}
 
         {/* ══════════ World Election Panels ══════════ */}
-        {Object.entries(worldElections).filter(([, open]) => open).map(([code]) => {
-          const elData = WORLD_ELECTIONS[code];
+        {Object.entries(worldElections).filter(([, open]) => open).map(([code, displayedCode]) => {
+          const currentCode = typeof displayedCode === 'string' ? displayedCode : code;
+          const elData = WORLD_ELECTIONS[currentCode];
           if (!elData) return null;
           return (
             <PanelWindow
@@ -4009,7 +4013,11 @@ function App() {
               defaultMode="floating"
               defaultPosition={{ x: 120 + (Object.keys(worldElections).indexOf(code) * 30), y: 80 + (Object.keys(worldElections).indexOf(code) * 20) }}
             >
-              <WorldElectionPanel countryCode={code} onClose={() => toggleWorldElection(code)} />
+              <WorldElectionPanel
+                countryCode={code}
+                onClose={() => toggleWorldElection(code)}
+                onCountryChange={(newCode) => setWorldElections(prev => ({ ...prev, [code]: newCode }))}
+              />
             </PanelWindow>
           );
         })}

@@ -283,7 +283,7 @@ function CoalitionBlocBar({ election }) {
               key={i}
               className="wel-coalition-segment"
               style={{ width: `${Math.max(pct, 3)}%`, background: b.color }}
-              title={`${b.name}: ${b.total}${mode === 'seats' ? ' seats' : '%'}`}
+              title={`${b.name}: ${mode === 'seats' ? `${b.total} seats` : `${Math.round(b.total * 10) / 10}%`}`}
             />
           );
         })}
@@ -294,7 +294,7 @@ function CoalitionBlocBar({ election }) {
             <span className="el-poll-dot" style={{ background: b.color }} />
             <span className="wel-coalition-name">{b.name}</span>
             <span className="wel-coalition-total" style={{ color: b.color }}>
-              {b.total}{mode === 'seats' ? '' : '%'}
+              {mode === 'seats' ? b.total : `${Math.round(b.total * 10) / 10}%`}
             </span>
           </div>
         ))}
@@ -542,7 +542,7 @@ function LastUpdatedFooter({ lastFetchTime, onRefresh, loading }) {
 
 /* ─── Main Panel ──────────────────────────────────────────────────── */
 
-export default function WorldElectionPanel({ countryCode: initialCode, onClose }) {
+export default function WorldElectionPanel({ countryCode: initialCode, onClose, onCountryChange }) {
   const [currentCode, setCurrentCode] = useState(initialCode);
   const [activeTab, setActiveTab] = useState('overview');
   const [liveData, setLiveData] = useState(null);
@@ -599,6 +599,7 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose }
   const handleCountrySwitch = (code) => {
     setCurrentCode(code);
     setActiveTab('overview');
+    if (onCountryChange) onCountryChange(code);
   };
 
   /* ── Overview content (shared between normal and fullscreen layouts) ── */
@@ -654,21 +655,6 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose }
 
       {/* Previous Results */}
       <PreviousResults election={election} />
-    </>
-  );
-
-  const renderOverviewRight = () => (
-    <>
-      {/* Markets */}
-      <div className="wel-section">
-        <div className="wel-section-title">
-          Prediction Markets
-          {markets.length > 0 && (
-            <span className="wel-section-count">{filterRelevantMarkets(markets, election).length}</span>
-          )}
-        </div>
-        <MarketList markets={markets} election={election} />
-      </div>
 
       {/* Key Issues */}
       {election.keyIssues && (
@@ -709,6 +695,21 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose }
             </div>
           )}
         </div>
+      </div>
+    </>
+  );
+
+  const renderOverviewRight = () => (
+    <>
+      {/* Markets */}
+      <div className="wel-section">
+        <div className="wel-section-title">
+          Prediction Markets
+          {markets.length > 0 && (
+            <span className="wel-section-count">{filterRelevantMarkets(markets, election).length}</span>
+          )}
+        </div>
+        <MarketList markets={markets} election={election} />
       </div>
 
       {/* Party Profiles */}
