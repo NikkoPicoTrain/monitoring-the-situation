@@ -2245,805 +2245,1167 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   WORLD ELECTION PANEL (.wel-*)
+   WORLD ELECTION PANEL v2 (.wel2-*)
+   Full redesign: hemicycle, trend charts, map hero, expandable cards
    ═══════════════════════════════════════════════════════════════════ */
 
-.wel-panel {
-  max-width: 440px;
+.wel2-panel {
+  max-width: 480px;
 }
 
-/* Remove max-width when maximized so fullscreen works */
-.pw--maximized .wel-panel {
+/* ═══════════════════════════════════════════════════════════════════
+   WORLD ELECTION PANEL v2 (.wel2-*)
+   Full redesign: hemicycle, trend charts, map hero, expandable cards
+   ═══════════════════════════════════════════════════════════════════ */
+
+.wel2-panel {
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.pw--maximized .wel2-panel {
   max-width: none;
 }
 
+/* ── Map Hero ── */
+.wel2-map-hero {
+  position: relative;
+  height: 110px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, transparent 100%);
+}
+
+.wel2-map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.wel2-map-path {
+  transition: fill-opacity 0.4s ease, stroke-width 0.3s ease;
+  animation: wel2-map-fade-in 0.6s ease-out;
+}
+
+@keyframes wel2-map-fade-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
 /* ── Header ── */
-.wel-flag {
-  font-size: 28px;
-  line-height: 1;
-  margin-right: 10px;
+.wel2-header {
+  padding: 10px 14px 6px;
+  flex-shrink: 0;
 }
 
-.wel-header-right {
-  margin-left: auto;
-}
-
-.wel-header-meta {
+.wel2-header-main {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 14px 8px;
-  font-size: 11px;
-  opacity: 0.85;
+}
+
+.wel2-flag {
+  font-size: 32px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+.wel2-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.wel2-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-primary);
+}
+
+.wel2-subtitle {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.wel2-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
   flex-wrap: wrap;
 }
 
-.wel-date {
+.wel2-date-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  font-size: 11px;
   font-weight: 600;
 }
 
-.wel-date-note {
+.wel2-date-note {
   font-size: 10px;
-  opacity: 0.65;
+  opacity: 0.5;
   font-style: italic;
 }
 
-.wel-countdown {
-  font-size: 11px;
-  color: #4ade80;
-}
-
-.wel-countdown strong {
-  font-size: 13px;
-}
-
-.wel-countdown-done {
-  font-size: 11px;
-  color: #94a3b8;
-}
-
-/* ── Status Badges ── */
-.wel-status-badge {
+.wel2-status-pill {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-.wel-status-done {
-  background: rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-}
-
-.wel-status-upcoming {
+.wel2-status-upcoming {
   background: rgba(74, 222, 128, 0.1);
   color: #4ade80;
   border: 1px solid rgba(74, 222, 128, 0.2);
 }
 
-.wel-status-imminent {
+.wel2-status-imminent {
   background: rgba(251, 191, 36, 0.12);
   color: #fbbf24;
   border: 1px solid rgba(251, 191, 36, 0.25);
   animation: el-live-glow 2s ease-in-out infinite;
 }
 
-/* ── Tab count badge ── */
-.wel-tab-count {
+.wel2-status-done {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.wel2-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #4ade80;
+}
+
+.wel2-live-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: el-live-pulse 2s ease-in-out infinite;
+}
+
+/* ── Countdown Ring ── */
+.wel2-countdown-ring {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+}
+
+.wel2-ring-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wel2-ring-progress {
+  transition: stroke-dashoffset 0.8s ease;
+}
+
+.wel2-ring-pulse {
+  animation: el-live-glow 2s ease-in-out infinite;
+}
+
+.wel2-ring-num {
+  font-size: 16px;
+  font-weight: 800;
+  font-family: inherit;
+}
+
+.wel2-ring-check {
+  font-size: 18px;
+  font-weight: 700;
+  fill: #94a3b8;
+  font-family: inherit;
+}
+
+.wel2-ring-label {
+  font-size: 8px;
+  fill: rgba(255, 255, 255, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+/* ── Tabs ── */
+.wel2-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.wel2-tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.wel2-tab:hover {
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.wel2-tab-active {
+  color: var(--color-text-primary);
+  border-bottom-color: rgba(166, 123, 194, 0.7);
+}
+
+.wel2-tab-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  margin-left: 4px;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   font-size: 9px;
   font-weight: 700;
 }
 
-/* ── Summary ── */
-.wel-summary {
-  padding: 10px 14px;
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.85;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+/* ── Content Area ── */
+.wel2-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
 }
 
-/* ── Section headers ── */
-.wel-section {
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+.wel2-content::-webkit-scrollbar { width: 4px; }
+.wel2-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+/* ── Dashboard Grid ── */
+.wel2-dashboard {
+  padding: 8px;
 }
 
-.wel-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: rgba(255, 255, 255, 0.5);
-  margin-bottom: 8px;
-}
-
-/* ── Seats context ── */
-.wel-seats-context {
-  padding: 4px 14px 8px;
-  font-size: 10px;
-  opacity: 0.6;
-}
-
-/* ── Candidate List ── */
-.wel-candidate-list {
+.wel2-dashboard-grid {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.wel-candidate-row {
+.wel2-dash-col {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.wel-candidate-rank {
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 10px;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.wel-candidate-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.wel-candidate-name {
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wel-candidate-party {
-  font-size: 10px;
-  opacity: 0.7;
-}
-
-.wel-candidate-role {
-  font-size: 9px;
-  opacity: 0.5;
-  margin-top: 1px;
-}
-
-.wel-candidate-pct {
-  display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
-  flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 700;
-  min-width: 80px;
-  justify-content: flex-end;
 }
 
-.wel-candidate-bar-bg {
-  width: 50px;
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.wel-candidate-bar-fill {
+/* Fullscreen: 2 columns */
+.pw--maximized .wel2-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   height: 100%;
-  border-radius: 3px;
-  transition: width 0.5s ease;
+  align-items: start;
 }
 
-.wel-no-data {
-  opacity: 0.3;
-  font-size: 11px;
+.pw--maximized .wel2-dash-col {
+  overflow-y: auto;
+  min-height: 0;
+  max-height: 100%;
 }
 
-/* ── Party Table (parliamentary) ── */
-.wel-party-table {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.wel-party-row {
-  display: flex;
-  align-items: center;
+.pw--maximized .wel2-news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 8px;
-  padding: 5px 6px;
-  border-radius: 4px;
-  font-size: 11px;
 }
 
-.wel-party-row:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.wel-party-row-name {
-  font-weight: 600;
-  min-width: 60px;
-}
-
-.wel-party-row-leader {
-  flex: 1;
-  opacity: 0.6;
-  font-size: 10px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wel-party-row-value {
-  font-weight: 700;
+/* ── Summary Card ── */
+.wel2-summary-card {
+  padding: 10px 12px;
   font-size: 12px;
-  min-width: 70px;
-  text-align: right;
-}
-
-/* ── Runoff note ── */
-.wel-runoff-note {
-  padding: 8px 14px;
-  font-size: 11px;
-  opacity: 0.7;
-  background: rgba(251, 191, 36, 0.06);
-  border-top: 1px solid rgba(251, 191, 36, 0.1);
-}
-
-/* ── Markets Tab ── */
-.wel-markets-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px 14px;
-}
-
-.wel-market-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 10px;
-}
-
-.wel-market-question {
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  line-height: 1.4;
-}
-
-.wel-market-outcomes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.wel-market-outcome {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-}
-
-.wel-market-outcome-name {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wel-market-outcome-price {
-  font-weight: 700;
-  min-width: 35px;
-  text-align: right;
-  color: #4ade80;
-}
-
-.wel-market-outcome-bar {
-  width: 50px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.wel-market-outcome-fill {
-  height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #4ade80, #22d3ee);
-}
-
-.wel-market-meta {
-  font-size: 9px;
-  opacity: 0.5;
-  margin-top: 6px;
-}
-
-.wel-market-link {
-  display: inline-block;
-  margin-top: 6px;
-  font-size: 10px;
-  color: #22d3ee;
-  text-decoration: none;
-}
-
-.wel-market-link:hover {
-  text-decoration: underline;
-}
-
-.wel-markets-note {
-  padding: 8px 14px;
-  font-size: 9px;
-  opacity: 0.4;
-  text-align: center;
-}
-
-.wel-no-markets {
-  padding: 30px 14px;
-  text-align: center;
-  opacity: 0.6;
-}
-
-.wel-no-markets-icon {
-  font-size: 32px;
-  margin-bottom: 8px;
-}
-
-.wel-no-markets p {
-  margin: 4px 0;
-  font-size: 12px;
-}
-
-.wel-no-markets-sub {
-  font-size: 10px;
-  opacity: 0.5;
-}
-
-/* ── News Tab ── */
-.wel-news-section {
-  padding: 8px 14px;
-}
-
-.wel-tone-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  margin-bottom: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 6px;
-  font-size: 11px;
-}
-
-.wel-tone-value {
-  font-weight: 700;
-  text-transform: capitalize;
-}
-
-.wel-tone-pos { color: #4ade80; }
-.wel-tone-neg { color: #f87171; }
-.wel-tone-neutral { color: #94a3b8; }
-
-/* ── Info Tab ── */
-.wel-info-text {
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.85;
-}
-
-.wel-issues-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.wel-issue-tag {
-  display: inline-block;
-  padding: 3px 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  font-size: 11px;
-}
-
-.wel-dates-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.wel-date-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-.wel-date-label {
-  opacity: 0.6;
-  font-weight: 600;
-}
-
-.wel-date-value {
-  font-weight: 600;
-}
-
-/* ── Party Profiles (Info tab) ── */
-.wel-party-profiles {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.wel-party-card {
-  display: flex;
-  border-radius: 6px;
-  overflow: hidden;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  border-left: 3px solid rgba(166, 123, 194, 0.4);
 }
 
-.wel-party-color-stripe {
-  width: 4px;
+.wel2-summary-card p { margin: 0; }
+
+/* ── Expandable Card ── */
+.wel2-card {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.wel2-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.wel2-card-open {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+}
+
+.wel2-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  color: var(--color-text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.15s;
+  text-align: left;
+}
+
+.wel2-card-header:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.wel2-card-icon {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 
-.wel-party-card-body {
-  padding: 6px 10px;
+.wel2-card-title {
   flex: 1;
-  min-width: 0;
 }
 
-.wel-party-card-name {
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.wel-party-card-abbr {
-  display: inline-block;
-  margin-left: 4px;
-  font-size: 9px;
-  opacity: 0.5;
-  padding: 0 4px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 3px;
-}
-
-.wel-party-card-leader {
-  font-size: 10px;
-  opacity: 0.6;
-  margin-top: 2px;
-}
-
-.wel-party-card-ideology {
-  font-size: 9px;
-  opacity: 0.45;
-  font-style: italic;
-}
-
-.wel-party-card-seats,
-.wel-party-card-polling {
-  font-size: 10px;
-  margin-top: 2px;
-  opacity: 0.8;
-}
-
-/* ── Sources ── */
-.wel-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.wel-source-tag {
-  display: inline-block;
-  padding: 2px 8px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  font-size: 10px;
-  opacity: 0.7;
-}
-
-/* ── Loading ── */
-.wel-loading {
-  padding: 30px 14px;
-  text-align: center;
-  font-size: 12px;
-  opacity: 0.5;
-}
-
-/* ── Elections drawer country list ── */
-.wel-drawer-section-title {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  opacity: 0.4;
-  padding: 6px 0 2px;
-}
-
-.wel-country-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.wel-country-flag {
-  font-size: 14px;
-  line-height: 1;
-}
-
-.wel-country-date {
-  font-size: 9px;
-  opacity: 0.45;
-  margin-left: auto;
-  padding-right: 6px;
-}
-
-/* ── Light theme overrides ── */
-[data-theme="light"] .wel-panel {
-  color: #1e293b;
-}
-
-[data-theme="light"] .wel-candidate-row {
-  background: rgba(0, 0, 0, 0.03);
-}
-
-[data-theme="light"] .wel-market-card {
-  background: rgba(0, 0, 0, 0.03);
-  border-color: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .wel-section-title {
-  color: rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="light"] .wel-issue-tag,
-[data-theme="light"] .wel-source-tag {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .wel-party-card {
-  background: rgba(0, 0, 0, 0.02);
-  border-color: rgba(0, 0, 0, 0.06);
-}
-
-[data-theme="light"] .wel-candidate-bar-bg,
-[data-theme="light"] .wel-market-outcome-bar {
-  background: rgba(0, 0, 0, 0.06);
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   NEW: World Election Panel Additions
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* ── Trend Arrows ── */
-.wel-trend-arrow {
-  display: inline-block;
-  font-size: 8px;
-  margin-left: 2px;
-  font-weight: 700;
-  vertical-align: middle;
-}
-
-/* ── Coalition Bloc Bar ── */
-.wel-coalition-section {
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.wel-coalition-bar {
-  display: flex;
-  height: 14px;
-  border-radius: 7px;
-  overflow: hidden;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.04);
-  margin-bottom: 8px;
-}
-
-.wel-coalition-segment {
-  height: 100%;
-  transition: width 0.4s ease;
-  min-width: 3%;
-  opacity: 0.8;
-}
-
-.wel-coalition-segment:first-child {
-  border-radius: 7px 0 0 7px;
-}
-
-.wel-coalition-segment:last-child {
-  border-radius: 0 7px 7px 0;
-}
-
-.wel-coalition-labels {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.wel-coalition-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-}
-
-.wel-coalition-name {
-  flex: 1;
-  color: var(--color-text-secondary);
-}
-
-.wel-coalition-total {
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.wel-coalition-majority-line {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.1);
-  font-size: 10px;
-  opacity: 0.5;
-  text-align: center;
-}
-
-/* ── Seats Context (redesigned) ── */
-.wel-seats-context {
-  padding: 6px 14px 8px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.wel-seats-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.wel-seats-majority {
-  background: rgba(74, 222, 128, 0.08);
-  border-color: rgba(74, 222, 128, 0.15);
-  color: #4ade80;
-}
-
-/* ── Inline Markets (in overview) ── */
-.wel-markets-list-inline {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* ── Section count badge ── */
-.wel-section-count {
+.wel2-card-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  margin-left: 6px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
   font-size: 9px;
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
 }
 
-/* ── Party Profile Links ── */
-.wel-party-card-anchor {
-  text-decoration: none;
-  color: inherit;
+.wel2-card-chevron {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  transition: transform 0.2s ease;
+}
+
+.wel2-card-chevron-open {
+  transform: rotate(180deg);
+}
+
+.wel2-card-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.wel2-card-body-open {
+  max-height: 2000px;
+}
+
+.wel2-card-content {
+  padding: 0 12px 12px;
+}
+
+/* ── Hemicycle Chart ── */
+.wel2-hemicycle-wrap {
+  text-align: center;
+}
+
+.wel2-hemicycle-svg {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 auto;
   display: block;
 }
 
-.wel-party-card-link {
+.wel2-hemi-segment {
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: opacity 0.15s, filter 0.2s;
 }
 
-.wel-party-card-link:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.15);
+.wel2-hemi-segment:hover,
+.wel2-hemi-segment-active {
+  opacity: 1 !important;
 }
 
-.wel-party-card-ext {
-  font-size: 10px;
-  opacity: 0.4;
-  margin-left: 4px;
+.wel2-hemi-center-num {
+  font-size: 22px;
+  font-weight: 800;
+  fill: var(--color-text-primary);
+  font-family: inherit;
 }
 
-.wel-party-card-link:hover .wel-party-card-ext {
-  opacity: 0.8;
-  color: #22d3ee;
+.wel2-hemi-center-label {
+  font-size: 8px;
+  fill: rgba(255, 255, 255, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  font-family: inherit;
 }
 
-.wel-party-card-polling {
+.wel2-hemi-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.wel2-hemi-legend-item {
   display: flex;
   align-items: center;
   gap: 4px;
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
 }
 
-/* ── News Redesigned ── */
-.wel-news-redesigned {
-  padding: 8px 14px;
+.wel2-hemi-legend-item:hover,
+.wel2-hemi-legend-active {
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.wel-news-grid {
+.wel2-hemi-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: box-shadow 0.2s;
+}
+
+.wel2-hemi-name {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.wel2-hemi-val {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.wel2-trend {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.wel2-hemi-majority {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+.wel2-hemi-majority-line {
+  width: 20px;
+  height: 0;
+  border-top: 2px dashed rgba(255, 255, 255, 0.3);
+}
+
+/* ── Polling Trend Chart ── */
+.wel2-trend-chart {
+  position: relative;
+}
+
+.wel2-trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+}
+
+.wel2-trend-line {
+  transition: stroke-width 0.15s;
+}
+
+.wel2-trend-axis {
+  font-size: 8px;
+  fill: rgba(255, 255, 255, 0.3);
+  font-family: inherit;
+}
+
+.wel2-trend-end-label {
+  font-size: 9px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.wel2-trend-tooltip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+  animation: wel2-tooltip-in 0.1s ease-out;
+}
+
+@keyframes wel2-tooltip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.wel2-trend-tooltip-title {
+  font-weight: 700;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.wel2-trend-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 11px;
+}
+
+/* ── Candidate Cards ── */
+.wel2-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wel2-candidate-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  transition: all 0.15s;
+}
+
+.wel2-candidate-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.wel2-candidate-leading {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.wel2-candidate-rank-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.wel2-candidate-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.wel2-candidate-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wel2-candidate-party {
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.wel2-candidate-role {
+  font-size: 9px;
+  opacity: 0.4;
+  margin-top: 1px;
+}
+
+.wel2-candidate-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-width: 90px;
+}
+
+.wel2-candidate-bar-track {
+  flex: 1;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.wel2-candidate-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.wel2-candidate-pct {
+  font-size: 14px;
+  font-weight: 800;
+  min-width: 35px;
+  text-align: right;
+}
+
+/* ── Coalition Blocs ── */
+.wel2-coalitions {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.wel-news-card {
+.wel2-coalition-card {
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  border-left: 3px solid var(--coalition-color, #888);
+}
+
+.wel2-coalition-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.wel2-coalition-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.wel2-coalition-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wel2-coalition-val {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.wel2-coalition-bar-track {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.wel2-coalition-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.wel2-coalition-parties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.wel2-coalition-party-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.wel2-coalition-majority-note {
+  text-align: center;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+/* ── Previous Results Comparison ── */
+.wel2-prev-results { }
+
+.wel2-prev-note {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-bottom: 8px;
+}
+
+.wel2-prev-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wel2-prev-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  transition: background 0.12s;
+}
+
+.wel2-prev-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wel2-prev-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.wel2-prev-name {
+  font-weight: 600;
+  min-width: 50px;
+}
+
+.wel2-prev-bar-area {
+  flex: 1;
+  position: relative;
+  height: 12px;
+}
+
+.wel2-prev-bar-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.wel2-prev-bar-old {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.wel2-prev-bar-new {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 6px;
+  opacity: 0.8;
+}
+
+.wel2-prev-seats {
+  font-weight: 600;
+  min-width: 25px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.wel2-prev-change {
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 30px;
+  text-align: right;
+}
+
+.wel2-prev-up { color: #4ade80; }
+.wel2-prev-down { color: #f87171; }
+
+/* ── Key Issues ── */
+.wel2-issues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wel2-issue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  font-size: 11px;
+  transition: all 0.15s;
+  cursor: default;
+}
+
+.wel2-issue-pill:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+
+.wel2-issue-icon {
+  font-size: 13px;
+}
+
+/* ── Market Cards ── */
+.wel2-markets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wel2-market-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  padding: 10px;
+  transition: all 0.15s;
+}
+
+.wel2-market-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.wel2-market-q {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.wel2-market-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wel2-market-outcome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.wel2-market-outcome-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wel2-market-outcome-bar-track {
+  width: 60px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.wel2-market-outcome-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #4ade80, #22d3ee);
+  transition: width 0.4s ease;
+}
+
+.wel2-market-outcome-pct {
+  font-weight: 700;
+  min-width: 32px;
+  text-align: right;
+  color: #4ade80;
+  font-size: 12px;
+}
+
+.wel2-market-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 9px;
+  opacity: 0.5;
+}
+
+.wel2-market-vol { }
+.wel2-market-source { }
+
+.wel2-market-link {
+  margin-left: auto;
+  color: #22d3ee;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.wel2-market-link:hover { text-decoration: underline; }
+
+/* ── Party Profiles ── */
+.wel2-party-profiles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wel2-party-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.wel2-party-card {
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.15s;
+  cursor: pointer;
+}
+
+.wel2-party-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
+}
+
+.wel2-party-stripe {
+  width: 4px;
+  flex-shrink: 0;
+}
+
+.wel2-party-body {
+  padding: 8px 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.wel2-party-top-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wel2-party-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wel2-party-ext {
+  font-size: 10px;
+  opacity: 0.3;
+  transition: opacity 0.15s, color 0.15s;
+}
+
+.wel2-party-card:hover .wel2-party-ext {
+  opacity: 0.8;
+  color: #22d3ee;
+}
+
+.wel2-party-abbr {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 9px;
+  opacity: 0.45;
+  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+}
+
+.wel2-party-meta {
+  font-size: 10px;
+  opacity: 0.5;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.wel2-party-stats {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.wel2-party-stat {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* ── Electoral System ── */
+.wel2-system-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.wel2-system-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.wel2-sys-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.wel2-sys-majority {
+  background: rgba(74, 222, 128, 0.08);
+  border-color: rgba(74, 222, 128, 0.15);
+  color: #4ade80;
+}
+
+.wel2-system-dates {
+  margin-top: 8px;
+}
+
+.wel2-sys-date-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.wel2-sys-date-row:last-child { border-bottom: none; }
+
+.wel2-sys-date-row span:first-child { opacity: 0.5; font-weight: 600; }
+.wel2-sys-date-row span:last-child { font-weight: 600; }
+
+/* ── News ── */
+.wel2-news-wrap {
+  padding: 8px;
+}
+
+.wel2-tone-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.wel2-tone-label { opacity: 0.5; font-weight: 600; }
+.wel2-tone-value { font-weight: 700; text-transform: capitalize; }
+.wel2-tone-pos { color: #4ade80; }
+.wel2-tone-neg { color: #f87171; }
+.wel2-tone-neutral { color: #94a3b8; }
+
+.wel2-news-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wel2-news-card {
   display: flex;
   gap: 10px;
   padding: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   text-decoration: none;
   color: inherit;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  transition: all 0.15s;
   cursor: pointer;
 }
 
-.wel-news-card:hover {
-  background: rgba(255, 255, 255, 0.07);
+.wel2-news-card:hover {
+  background: rgba(255, 255, 255, 0.06);
   border-color: rgba(73, 198, 255, 0.25);
   transform: translateY(-1px);
 }
 
-.wel-news-thumb {
-  width: 64px;
-  height: 48px;
-  border-radius: 5px;
+.wel2-news-thumb {
+  width: 72px;
+  height: 52px;
+  border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.04);
 }
 
-.wel-news-thumb img {
+.wel2-news-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.wel-news-card-body {
+.wel2-news-body {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -3051,7 +3413,7 @@
   justify-content: center;
 }
 
-.wel-news-card-title {
+.wel2-news-title {
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
@@ -3062,47 +3424,97 @@
   overflow: hidden;
 }
 
-.wel-news-card-meta {
+.wel2-news-meta {
   display: flex;
   gap: 8px;
   margin-top: 4px;
   font-size: 10px;
 }
 
-.wel-news-card-source {
+.wel2-news-source {
   font-weight: 600;
   color: rgba(73, 198, 255, 0.7);
 }
 
-.wel-news-card-date {
+.wel2-news-date {
   color: var(--color-text-muted);
   opacity: 0.7;
 }
 
-/* ── Last Updated Footer ── */
-.wel-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  flex-shrink: 0;
-  font-size: 10px;
-  color: var(--color-text-muted);
-  opacity: 0.7;
+/* ── Empty State ── */
+.wel2-empty-state {
+  padding: 24px 14px;
+  text-align: center;
 }
 
-.wel-footer-time {
-  font-style: italic;
+.wel2-empty-icon {
+  margin-bottom: 8px;
 }
 
-.wel-footer-refresh {
+.wel2-empty-state p {
+  margin: 4px 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.wel2-empty-sub {
+  font-size: 10px !important;
+  opacity: 0.4 !important;
+}
+
+/* ── Loading ── */
+.wel2-loading {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: rgba(255, 255, 255, 0.06);
+  gap: 10px;
+  padding: 40px 14px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+.wel2-loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-top-color: rgba(166, 123, 194, 0.7);
+  border-radius: 50%;
+  animation: wel2-spin 0.6s linear infinite;
+}
+
+/* ── Footer ── */
+.wel2-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+  font-size: 9px;
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+.wel2-footer-time { font-style: italic; }
+
+.wel2-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wel2-footer-sources {
+  opacity: 0.5;
+  font-size: 8px;
+}
+
+.wel2-footer-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 5px;
   color: var(--color-text-muted);
@@ -3111,251 +3523,28 @@
   padding: 0;
 }
 
-.wel-footer-refresh:hover:not(:disabled) {
+.wel2-footer-refresh:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
   color: var(--color-text-primary);
 }
 
-.wel-footer-refresh:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
+.wel2-footer-refresh:disabled { opacity: 0.4; cursor: default; }
 
-@keyframes wel-spin {
+@keyframes wel2-spin {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
 }
 
-.wel-spin {
-  animation: wel-spin 1s linear infinite;
-}
+.wel2-spin { animation: wel2-spin 1s linear infinite; }
 
-/* ── Light theme overrides for new elements ── */
-[data-theme="light"] .wel-news-card {
-  background: rgba(0, 0, 0, 0.02);
-  border-color: rgba(0, 0, 0, 0.06);
-}
-
-[data-theme="light"] .wel-news-card:hover {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(30, 110, 180, 0.2);
-}
-
-[data-theme="light"] .wel-footer {
-  border-top-color: rgba(0, 0, 0, 0.06);
-}
-
-[data-theme="light"] .wel-coalition-bar {
-  background: rgba(0, 0, 0, 0.04);
-}
-
-[data-theme="light"] .wel-seats-badge {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.08);
-  color: #334155;
-}
-
-[data-theme="light"] .wel-news-thumb {
-  background: rgba(0, 0, 0, 0.04);
-}
-
-[data-theme="light"] .wel-footer-refresh {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .wel-party-card-link:hover {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.12);
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   PHASE 2: Sparklines, Seat Projections, Previous Results,
-            Country Switcher, Fullscreen Grid
-   ═══════════════════════════════════════════════════════════════════ */
-
-/* ── Header layout (restructured for flag + titles + switcher) ── */
-.el-header-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.el-header-titles {
-  flex: 1;
-  min-width: 0;
-}
-
-.el-header-titles .el-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.el-header-titles .el-subtitle {
-  margin-top: 1px;
-}
-
-/* ── Sparkline ── */
-.wel-sparkline {
-  display: inline-block;
-  vertical-align: middle;
-  margin-left: 3px;
-  opacity: 0.85;
-  flex-shrink: 0;
-}
-
-/* ── Seat Projection ── */
-.wel-seat-projection {
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.wel-projection-note {
-  font-size: 9px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  opacity: 0.5;
-  margin-left: 6px;
-}
-
-.wel-projection-bar {
-  display: flex;
-  height: 18px;
-  border-radius: 9px;
-  overflow: hidden;
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.04);
-  margin-bottom: 6px;
-  position: relative;
-}
-
-.wel-projection-segment {
-  height: 100%;
-  transition: width 0.4s ease;
-  opacity: 0.85;
-}
-
-.wel-projection-segment:first-child {
-  border-radius: 9px 0 0 9px;
-}
-
-.wel-projection-segment:last-child {
-  border-radius: 0 9px 9px 0;
-}
-
-.wel-projection-majority-marker {
-  position: relative;
-  height: 0;
-  margin-top: -2px;
-}
-
-.wel-projection-majority-line {
-  position: absolute;
-  top: -20px;
-  left: 0;
-  width: 1px;
-  height: 24px;
-  border-left: 2px dashed rgba(255, 255, 255, 0.35);
-}
-
-.wel-projection-majority-label {
-  position: absolute;
-  top: 6px;
-  left: 4px;
-  font-size: 9px;
-  font-weight: 600;
-  opacity: 0.5;
-  white-space: nowrap;
-}
-
-.wel-projection-labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 8px;
-}
-
-.wel-projection-label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-}
-
-.wel-projection-name {
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.wel-projection-seats {
-  font-weight: 700;
-  font-size: 12px;
-}
-
-/* ── Previous Results ── */
-.wel-prev-results {
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.wel-prev-note {
-  font-size: 11px;
-  opacity: 0.6;
-  font-style: italic;
-  margin-bottom: 6px;
-  line-height: 1.4;
-}
-
-.wel-prev-table {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.wel-prev-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-}
-
-.wel-prev-row:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.wel-prev-name {
-  font-weight: 600;
-  min-width: 45px;
-}
-
-.wel-prev-val {
-  flex: 1;
-  text-align: right;
-  font-weight: 500;
-  opacity: 0.8;
-}
-
-.wel-prev-pct {
-  min-width: 40px;
-  text-align: right;
-  font-weight: 700;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-/* ── Country Switcher ── */
-.wel-switcher {
+/* ── Country Switcher v2 ── */
+.wel2-switcher {
   position: relative;
   display: inline-flex;
   align-items: center;
 }
 
-.wel-switcher-btn {
+.wel2-switcher-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3370,37 +3559,36 @@
   transition: all 0.15s;
 }
 
-.wel-switcher-btn:hover {
+.wel2-switcher-btn:hover {
   background: rgba(255, 255, 255, 0.12);
   color: var(--color-text-primary);
-  border-color: rgba(255, 255, 255, 0.2);
 }
 
-.wel-switcher-dropdown {
+.wel2-switcher-dropdown {
   position: absolute;
   top: 100%;
   left: 0;
   margin-top: 4px;
-  min-width: 240px;
-  max-height: 360px;
+  min-width: 220px;
+  max-height: 320px;
   overflow-y: auto;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--glass-shadow-glow);
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
   padding: 4px;
   z-index: 1000;
-  animation: wel-dropdown-in 0.15s ease-out;
+  animation: wel2-dropdown-in 0.15s ease-out;
 }
 
-@keyframes wel-dropdown-in {
+@keyframes wel2-dropdown-in {
   from { opacity: 0; transform: translateY(-4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.wel-switcher-option {
+.wel2-switcher-option {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3408,7 +3596,7 @@
   padding: 7px 10px;
   background: none;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--color-text-secondary);
   font-size: 12px;
   cursor: pointer;
@@ -3416,116 +3604,58 @@
   text-align: left;
 }
 
-.wel-switcher-option:hover {
+.wel2-switcher-option:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--color-text-primary);
 }
 
-.wel-switcher-active {
+.wel2-switcher-active {
   background: rgba(166, 123, 194, 0.12);
   color: var(--color-text-primary);
-  border: 1px solid rgba(166, 123, 194, 0.2);
 }
 
-.wel-switcher-active:hover {
-  background: rgba(166, 123, 194, 0.18);
-}
-
-.wel-switcher-flag {
+.wel2-switcher-flag {
   font-size: 16px;
   line-height: 1;
   flex-shrink: 0;
 }
 
-.wel-switcher-country {
+.wel2-switcher-country {
   flex: 1;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.wel-switcher-date {
-  font-size: 10px;
-  opacity: 0.5;
-  flex-shrink: 0;
-  white-space: nowrap;
+.wel2-switcher-status {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 8px;
+  text-transform: uppercase;
 }
 
-/* ── Fullscreen 2-Column Grid ── */
-.wel-overview-grid {
-  display: flex;
-  flex-direction: column;
-}
+.wel2-sw-done { background: rgba(148,163,184,0.12); color: #94a3b8; }
+.wel2-sw-imminent { background: rgba(251,191,36,0.12); color: #fbbf24; }
+.wel2-sw-upcoming { background: rgba(74,222,128,0.1); color: #4ade80; }
 
-.wel-overview-left,
-.wel-overview-right {
-  display: flex;
-  flex-direction: column;
-}
-
-/* When maximized: side-by-side columns */
-.pw--maximized .wel-overview-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  height: 100%;
-}
-
-.pw--maximized .wel-overview-left,
-.pw--maximized .wel-overview-right {
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.pw--maximized .wel-overview-right {
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-/* In maximized mode, news grid becomes a real grid for wider display */
-.pw--maximized .wel-news-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
-}
-
-/* ── Light theme overrides for Phase 2 ── */
-[data-theme="light"] .wel-switcher-btn {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.1);
-}
-
-[data-theme="light"] .wel-switcher-btn:hover {
-  background: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .wel-switcher-dropdown {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(0, 0, 0, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-}
-
-[data-theme="light"] .wel-switcher-option:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-[data-theme="light"] .wel-switcher-active {
-  background: rgba(166, 123, 194, 0.08);
-  border-color: rgba(166, 123, 194, 0.15);
-}
-
-[data-theme="light"] .wel-projection-bar {
-  background: rgba(0, 0, 0, 0.04);
-}
-
-[data-theme="light"] .wel-projection-majority-line {
-  border-left-color: rgba(0, 0, 0, 0.3);
-}
-
-[data-theme="light"] .wel-prev-row:hover {
-  background: rgba(0, 0, 0, 0.03);
-}
-
-[data-theme="light"] .pw--maximized .wel-overview-right {
-  border-left-color: rgba(0, 0, 0, 0.06);
-}
+/* ── Light Theme Overrides ── */
+[data-theme="light"] .wel2-panel { color: #1e293b; }
+[data-theme="light"] .wel2-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-card:hover { border-color: rgba(0,0,0,0.12); }
+[data-theme="light"] .wel2-card-header:hover { background: rgba(0,0,0,0.02); }
+[data-theme="light"] .wel2-summary-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-candidate-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-market-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-party-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-news-card { background: rgba(0,0,0,0.015); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-news-card:hover { background: rgba(0,0,0,0.03); border-color: rgba(30,110,180,0.2); }
+[data-theme="light"] .wel2-coalition-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-issue-pill { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.08); }
+[data-theme="light"] .wel2-date-badge { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); }
+[data-theme="light"] .wel2-footer { border-top-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .wel2-hemi-center-num { fill: #1e293b; }
+[data-theme="light"] .wel2-hemi-center-label { fill: rgba(0,0,0,0.35); }
+[data-theme="light"] .wel2-ring-label { fill: rgba(0,0,0,0.35); }
+[data-theme="light"] .wel2-trend-axis { fill: rgba(0,0,0,0.25); }
+[data-theme="light"] .wel2-trend-tooltip { background: rgba(255,255,255,0.95); border-color: rgba(0,0,0,0.12); }
+[data-theme="light"] .wel2-switcher-dropdown { background: rgba(255,255,255,0.95); border-color: rgba(0,0,0,0.1); }
+[data-theme="light"] .wel2-map-hero { background: linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 100%); }

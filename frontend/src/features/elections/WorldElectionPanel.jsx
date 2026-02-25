@@ -1,169 +1,486 @@
 /**
- * WorldElectionPanel Component
- * Displays election data for international elections (2026)
- * Consolidated view: Overview tab + News tab
- * Features: sparklines, seat projections, country switcher, prev results, responsive fullscreen
+ * WorldElectionPanel — Redesigned
+ * Rich data-viz dashboard with SVG hemicycle, interactive polling charts,
+ * country map hero, expandable cards, and smooth animations.
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { feature } from 'topojson-client';
+import { geoPath, geoMercator, geoCentroid } from 'd3-geo';
+import worldTopo from 'world-atlas/countries-50m.json';
+import countries from 'world-countries';
 import { getWorldElection, daysUntilElection, formatElectionDate, relativeTime, estimateSeats, WORLD_ELECTION_LIST, WORLD_ELECTIONS } from './worldElectionData';
 import { API_URL } from '../../services/api';
 import './elections.css';
 
-/* ─── Helpers ─────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════
+   HELPERS
+   ═══════════════════════════════════════════════════════════════════ */
 
 const TREND_ICONS = { up: '\u25B2', down: '\u25BC', stable: '\u2014' };
 const TREND_COLORS = { up: '#4ade80', down: '#f87171', stable: '#94a3b8' };
 
-function StatusBadge({ status, date }) {
-  const days = daysUntilElection(date);
-  const isCompleted = status === 'completed';
-  const isPast = days <= 0;
-  const label = isCompleted || isPast ? 'Completed' : days <= 30 ? 'Imminent' : 'Upcoming';
-  const cls = isCompleted || isPast ? 'wel-status-done' : days <= 30 ? 'wel-status-imminent' : 'wel-status-upcoming';
-  return <span className={`wel-status-badge ${cls}`}>{label}</span>;
+const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
+
+function getNumericCode(alpha2) {
+  const c = countries.find(x => x.cca2 === alpha2);
+  return c ? c.ccn3 : null;
 }
 
-function CountdownBadge({ date, status }) {
-  if (status === 'completed') return <span className="wel-countdown-done">Results Final</span>;
-  const days = daysUntilElection(date);
-  if (days <= 0) return <span className="wel-countdown-done">Election Day</span>;
+/* ═══════════════════════════════════════════════════════════════════
+   COUNTRY MAP HERO
+   ═══════════════════════════════════════════════════════════════════ */
+
+function CountryMapHero({ countryCode, partyColor }) {
+  const svgRef = useRef(null);
+  const numCode = getNumericCode(countryCode);
+  const countryFeature = useMemo(
+    () => worldFeatures.find(f => f.id === numCode),
+    [numCode]
+  );
+
+  if (!countryFeature) return null;
+
+  const width = 400;
+  const height = 140;
+  const centroid = geoCentroid(countryFeature);
+
+  // Auto-fit: project and compute bounds
+  const projectionFit = geoMercator().fitExtent(
+    [[20, 10], [width - 20, height - 10]],
+    countryFeature
+  );
+  const pathGen = geoPath(projectionFit);
+  const pathD = pathGen(countryFeature);
+  const accentColor = partyColor || '#4ade80';
+
   return (
-    <span className="wel-countdown">
-      <strong>{days}</strong> day{days !== 1 ? 's' : ''} until vote
-    </span>
+    <div className="wel2-map-hero">
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${width} ${height}`}
+        className="wel2-map-svg"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <radialGradient id={`map-glow-${countryCode}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.25" />
+            <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
+          </radialGradient>
+          <filter id="map-shadow">
+            <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor={accentColor} floodOpacity="0.3" />
+          </filter>
+        </defs>
+        {/* Glow behind country */}
+        <ellipse
+          cx={projectionFit(centroid)[0]}
+          cy={projectionFit(centroid)[1]}
+          rx="120" ry="60"
+          fill={`url(#map-glow-${countryCode})`}
+        />
+        {/* Country shape */}
+        <path
+          d={pathD}
+          fill={accentColor}
+          fillOpacity="0.15"
+          stroke={accentColor}
+          strokeWidth="1.5"
+          filter="url(#map-shadow)"
+          className="wel2-map-path"
+        />
+        {/* Border highlight */}
+        <path
+          d={pathD}
+          fill="none"
+          stroke={accentColor}
+          strokeWidth="0.5"
+          strokeOpacity="0.6"
+        />
+      </svg>
+    </div>
   );
 }
 
-function TrendArrow({ trend }) {
-  if (!trend) return null;
-  return (
-    <span
-      className="wel-trend-arrow"
-      style={{ color: TREND_COLORS[trend] || TREND_COLORS.stable }}
-      title={trend === 'up' ? 'Trending up' : trend === 'down' ? 'Trending down' : 'Stable'}
-    >
-      {TREND_ICONS[trend] || TREND_ICONS.stable}
-    </span>
-  );
-}
+/* ═══════════════════════════════════════════════════════════════════
+   HEMICYCLE (PARLIAMENT) CHART
+   ═══════════════════════════════════════════════════════════════════ */
 
-/* ─── Sparkline ─────────────────────────────────────────────────── */
+function HemicycleChart({ parties, totalSeats, majority, mode = 'seats' }) {
+  const [hoveredParty, setHoveredParty] = useState(null);
 
-function Sparkline({ data, color, width = 48, height = 16 }) {
-  if (!data || data.length < 2) return null;
-  const min = Math.min(...data) * 0.9;
-  const max = Math.max(...data) * 1.1;
-  const range = max - min || 1;
-  const step = width / (data.length - 1);
+  const items = parties
+    .filter(p => (mode === 'seats' ? p.seats > 0 : p.polling > 0))
+    .sort((a, b) => (mode === 'seats' ? b.seats - a.seats : b.polling - a.polling));
 
-  const points = data.map((v, i) => {
-    const x = i * step;
-    const y = height - ((v - min) / range) * height;
-    return `${x},${y}`;
-  }).join(' ');
+  if (items.length === 0) return null;
 
-  return (
-    <svg width={width} height={height} className="wel-sparkline" viewBox={`0 0 ${width} ${height}`}>
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color || '#4ade80'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* End dot */}
-      {data.length > 0 && (() => {
-        const lastX = (data.length - 1) * step;
-        const lastY = height - ((data[data.length - 1] - min) / range) * height;
-        return <circle cx={lastX} cy={lastY} r="2" fill={color || '#4ade80'} />;
-      })()}
-    </svg>
-  );
-}
+  const total = mode === 'seats'
+    ? items.reduce((s, p) => s + (p.seats || 0), 0)
+    : items.reduce((s, p) => s + (p.polling || 0), 0);
 
-/* ─── Seat Projection ─────────────────────────────────────────── */
+  // SVG hemicycle parameters
+  const cx = 160, cy = 145;
+  const outerR = 130, innerR = 60;
+  const startAngle = Math.PI; // left
+  const endAngle = 0; // right (top semicircle)
 
-function SeatProjection({ election }) {
-  if (!election.totalSeats || election.status === 'completed') return null;
-  const hasPolling = election.parties.some(p => p.polling > 0);
-  if (!hasPolling) return null;
+  let currentAngle = startAngle;
+  const arcs = items.map(p => {
+    const val = mode === 'seats' ? p.seats : p.polling;
+    const sweep = (val / total) * Math.PI;
+    const arc = {
+      ...p,
+      val,
+      startAngle: currentAngle,
+      endAngle: currentAngle - sweep,
+    };
+    currentAngle -= sweep;
+    return arc;
+  });
 
-  const projected = estimateSeats(election.parties, election.totalSeats);
-  if (projected.length === 0) return null;
+  function arcPath(startA, endA, outerRadius, innerRadius) {
+    const x1 = cx + outerRadius * Math.cos(startA);
+    const y1 = cy - outerRadius * Math.sin(startA);
+    const x2 = cx + outerRadius * Math.cos(endA);
+    const y2 = cy - outerRadius * Math.sin(endA);
+    const x3 = cx + innerRadius * Math.cos(endA);
+    const y3 = cy - innerRadius * Math.sin(endA);
+    const x4 = cx + innerRadius * Math.cos(startA);
+    const y4 = cy - innerRadius * Math.sin(startA);
+    const largeArc = Math.abs(startA - endA) > Math.PI ? 1 : 0;
+    return `M ${x1} ${y1} A ${outerRadius} ${outerRadius} 0 ${largeArc} 1 ${x2} ${y2} L ${x3} ${y3} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${x4} ${y4} Z`;
+  }
 
-  const total = projected.reduce((s, p) => s + p.seats, 0);
+  // Majority marker
+  const majorityAngle = majority
+    ? startAngle - (majority / total) * Math.PI
+    : null;
 
   return (
-    <div className="wel-seat-projection">
-      <div className="wel-section-title">
-        Projected Seats
-        <span className="wel-projection-note">(based on current polling)</span>
-      </div>
-      <div className="wel-projection-bar">
-        {projected.filter(p => p.seats > 0).map((p, i) => {
-          const pct = (p.seats / total) * 100;
-          return (
-            <div
-              key={i}
-              className="wel-projection-segment"
-              style={{ width: `${Math.max(pct, 2)}%`, background: p.color }}
-              title={`${p.abbr}: ${p.seats} seats`}
-            />
-          );
-        })}
-      </div>
-      {election.majority && (
-        <div className="wel-projection-majority-marker" style={{ left: `${(election.majority / total) * 100}%` }}>
-          <div className="wel-projection-majority-line" />
-          <span className="wel-projection-majority-label">{election.majority}</span>
-        </div>
-      )}
-      <div className="wel-projection-labels">
-        {projected.filter(p => p.seats > 0).map((p, i) => (
-          <div key={i} className="wel-projection-label">
-            <span className="el-poll-dot" style={{ background: p.color }} />
-            <span className="wel-projection-name">{p.abbr}</span>
-            <span className="wel-projection-seats" style={{ color: p.color }}>{p.seats}</span>
+    <div className="wel2-hemicycle-wrap">
+      <svg viewBox="0 0 320 160" className="wel2-hemicycle-svg">
+        <defs>
+          {arcs.map((a, i) => (
+            <linearGradient key={i} id={`hemi-grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={a.color} stopOpacity="0.9" />
+              <stop offset="100%" stopColor={a.color} stopOpacity="0.6" />
+            </linearGradient>
+          ))}
+        </defs>
+
+        {/* Arc segments */}
+        {arcs.map((a, i) => (
+          <path
+            key={i}
+            d={arcPath(a.startAngle, a.endAngle, outerR, innerR)}
+            fill={`url(#hemi-grad-${i})`}
+            stroke="rgba(0,0,0,0.3)"
+            strokeWidth="0.5"
+            className={`wel2-hemi-segment ${hoveredParty === a.abbr ? 'wel2-hemi-segment-active' : ''}`}
+            onMouseEnter={() => setHoveredParty(a.abbr)}
+            onMouseLeave={() => setHoveredParty(null)}
+            style={{ filter: hoveredParty === a.abbr ? `drop-shadow(0 0 8px ${a.color})` : 'none' }}
+          />
+        ))}
+
+        {/* Majority line */}
+        {majorityAngle != null && (
+          <line
+            x1={cx + innerR * Math.cos(majorityAngle)}
+            y1={cy - innerR * Math.sin(majorityAngle)}
+            x2={cx + (outerR + 6) * Math.cos(majorityAngle)}
+            y2={cy - (outerR + 6) * Math.sin(majorityAngle)}
+            stroke="rgba(255,255,255,0.5)"
+            strokeWidth="1.5"
+            strokeDasharray="3 2"
+          />
+        )}
+
+        {/* Center text */}
+        <text x={cx} y={cy - 12} textAnchor="middle" className="wel2-hemi-center-num">
+          {totalSeats || total}
+        </text>
+        <text x={cx} y={cy + 2} textAnchor="middle" className="wel2-hemi-center-label">
+          {mode === 'seats' ? 'seats' : 'total %'}
+        </text>
+      </svg>
+
+      {/* Legend */}
+      <div className="wel2-hemi-legend">
+        {arcs.map((a, i) => (
+          <div
+            key={i}
+            className={`wel2-hemi-legend-item ${hoveredParty === a.abbr ? 'wel2-hemi-legend-active' : ''}`}
+            onMouseEnter={() => setHoveredParty(a.abbr)}
+            onMouseLeave={() => setHoveredParty(null)}
+          >
+            <span className="wel2-hemi-dot" style={{ background: a.color, boxShadow: hoveredParty === a.abbr ? `0 0 8px ${a.color}` : 'none' }} />
+            <span className="wel2-hemi-name">{a.abbr || a.name}</span>
+            <span className="wel2-hemi-val" style={{ color: a.color }}>
+              {a.val}{mode === 'seats' ? '' : '%'}
+            </span>
+            {a.trend && (
+              <span className="wel2-trend" style={{ color: TREND_COLORS[a.trend] }}>
+                {TREND_ICONS[a.trend]}
+              </span>
+            )}
           </div>
         ))}
       </div>
-    </div>
-  );
-}
 
-/* ─── Previous Results ─────────────────────────────────────────── */
-
-function PreviousResults({ election }) {
-  const prev = election.previousResults;
-  if (!prev) return null;
-
-  return (
-    <div className="wel-prev-results">
-      <div className="wel-section-title">Previous Election ({prev.year})</div>
-      {prev.note && <div className="wel-prev-note">{prev.note}</div>}
-      {prev.parties && prev.parties.length > 0 && (
-        <div className="wel-prev-table">
-          {prev.parties.map((p, i) => {
-            // Find matching current party for color
-            const current = election.parties.find(cp => cp.abbr === p.abbr);
-            return (
-              <div key={i} className="wel-prev-row">
-                <span className="el-poll-dot" style={{ background: current?.color || '#666' }} />
-                <span className="wel-prev-name">{p.abbr}</span>
-                {p.seats != null && <span className="wel-prev-val">{p.seats} seats</span>}
-                {p.pct != null && <span className="wel-prev-pct">{p.pct}%</span>}
-              </div>
-            );
-          })}
+      {majority && (
+        <div className="wel2-hemi-majority">
+          <span className="wel2-hemi-majority-line" />
+          {majority} for majority
         </div>
       )}
     </div>
   );
 }
 
-/* ─── Country Switcher ────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════
+   INTERACTIVE POLLING TREND CHART
+   ═══════════════════════════════════════════════════════════════════ */
+
+function PollingTrendChart({ pollingHistory, parties }) {
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const svgRef = useRef(null);
+
+  if (!pollingHistory || Object.keys(pollingHistory).length === 0) return null;
+
+  const labels = ['T-3', 'T-2', 'T-1', 'Now'];
+  const W = 320, H = 140, pad = { top: 15, right: 40, bottom: 25, left: 10 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  // Find global min/max
+  const allVals = Object.values(pollingHistory).flat();
+  const minV = Math.max(0, Math.min(...allVals) - 3);
+  const maxV = Math.max(...allVals) + 3;
+  const rangeV = maxV - minV || 1;
+
+  const series = Object.entries(pollingHistory).map(([key, vals]) => {
+    const party = parties.find(p => p.abbr === key);
+    const color = party?.color || '#888';
+    const points = vals.map((v, i) => ({
+      x: pad.left + (i / (vals.length - 1)) * plotW,
+      y: pad.top + (1 - (v - minV) / rangeV) * plotH,
+      v,
+    }));
+    return { key, color, points, lastVal: vals[vals.length - 1] };
+  });
+
+  const handleMouseMove = (e) => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = e.clientX - rect.left;
+    const relX = (x / rect.width) * W;
+    const dataLen = Object.values(pollingHistory)[0]?.length || 4;
+    const idx = Math.round(((relX - pad.left) / plotW) * (dataLen - 1));
+    setHoverIdx(Math.max(0, Math.min(idx, dataLen - 1)));
+  };
+
+  return (
+    <div className="wel2-trend-chart">
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${W} ${H}`}
+        className="wel2-trend-svg"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setHoverIdx(null)}
+      >
+        {/* Grid lines */}
+        {[0, 0.25, 0.5, 0.75, 1].map((f, i) => {
+          const y = pad.top + f * plotH;
+          const val = Math.round(maxV - f * rangeV);
+          return (
+            <g key={i}>
+              <line x1={pad.left} y1={y} x2={W - pad.right} y2={y}
+                stroke="rgba(255,255,255,0.06)" strokeWidth="0.5" />
+              <text x={W - pad.right + 4} y={y + 3} className="wel2-trend-axis">{val}%</text>
+            </g>
+          );
+        })}
+
+        {/* X-axis labels */}
+        {labels.map((l, i) => (
+          <text
+            key={i}
+            x={pad.left + (i / (labels.length - 1)) * plotW}
+            y={H - 4}
+            textAnchor="middle"
+            className="wel2-trend-axis"
+          >{l}</text>
+        ))}
+
+        {/* Lines */}
+        {series.map(s => (
+          <g key={s.key}>
+            {/* Glow line */}
+            <polyline
+              points={s.points.map(p => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke={s.color}
+              strokeWidth="3"
+              strokeOpacity="0.15"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Main line */}
+            <polyline
+              points={s.points.map(p => `${p.x},${p.y}`).join(' ')}
+              fill="none"
+              stroke={s.color}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="wel2-trend-line"
+            />
+            {/* End dot */}
+            <circle
+              cx={s.points[s.points.length - 1].x}
+              cy={s.points[s.points.length - 1].y}
+              r="3.5"
+              fill={s.color}
+              stroke="rgba(0,0,0,0.4)"
+              strokeWidth="1"
+            />
+            {/* End label */}
+            <text
+              x={s.points[s.points.length - 1].x + 6}
+              y={s.points[s.points.length - 1].y + 3}
+              className="wel2-trend-end-label"
+              fill={s.color}
+            >{s.lastVal}%</text>
+          </g>
+        ))}
+
+        {/* Hover column */}
+        {hoverIdx != null && (() => {
+          const dataLen = Object.values(pollingHistory)[0]?.length || 4;
+          const x = pad.left + (hoverIdx / (dataLen - 1)) * plotW;
+          return (
+            <g>
+              <line x1={x} y1={pad.top} x2={x} y2={pad.top + plotH}
+                stroke="rgba(255,255,255,0.2)" strokeWidth="1" strokeDasharray="3 2" />
+              {series.map(s => s.points[hoverIdx] && (
+                <g key={s.key}>
+                  <circle cx={s.points[hoverIdx].x} cy={s.points[hoverIdx].y} r="4"
+                    fill={s.color} stroke="#000" strokeWidth="1.5" />
+                </g>
+              ))}
+            </g>
+          );
+        })()}
+      </svg>
+
+      {/* Hover tooltip */}
+      {hoverIdx != null && (
+        <div className="wel2-trend-tooltip">
+          <div className="wel2-trend-tooltip-title">{labels[hoverIdx] || `Period ${hoverIdx}`}</div>
+          {series.map(s => s.points[hoverIdx] && (
+            <div key={s.key} className="wel2-trend-tooltip-row">
+              <span className="wel2-hemi-dot" style={{ background: s.color }} />
+              <span>{s.key}</span>
+              <span style={{ color: s.color, fontWeight: 700 }}>{s.points[hoverIdx].v}%</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   COUNTDOWN RING
+   ═══════════════════════════════════════════════════════════════════ */
+
+function CountdownRing({ date, status }) {
+  if (status === 'completed') {
+    return (
+      <div className="wel2-countdown-ring wel2-countdown-done">
+        <svg viewBox="0 0 60 60" className="wel2-ring-svg">
+          <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(148,163,184,0.15)" strokeWidth="3" />
+          <circle cx="30" cy="30" r="26" fill="none" stroke="#94a3b8" strokeWidth="3"
+            strokeDasharray={`${2 * Math.PI * 26}`} strokeDashoffset="0"
+            strokeLinecap="round" transform="rotate(-90 30 30)" />
+          <text x="30" y="28" textAnchor="middle" className="wel2-ring-check">&#x2713;</text>
+          <text x="30" y="40" textAnchor="middle" className="wel2-ring-label">Done</text>
+        </svg>
+      </div>
+    );
+  }
+
+  const days = daysUntilElection(date);
+  if (days <= 0) {
+    return (
+      <div className="wel2-countdown-ring wel2-countdown-today">
+        <svg viewBox="0 0 60 60" className="wel2-ring-svg">
+          <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(251,191,36,0.2)" strokeWidth="3" />
+          <circle cx="30" cy="30" r="26" fill="none" stroke="#fbbf24" strokeWidth="3"
+            strokeDasharray={`${2 * Math.PI * 26}`} strokeDashoffset="0"
+            strokeLinecap="round" transform="rotate(-90 30 30)" className="wel2-ring-pulse" />
+          <text x="30" y="28" textAnchor="middle" className="wel2-ring-num" style={{ fill: '#fbbf24' }}>!</text>
+          <text x="30" y="40" textAnchor="middle" className="wel2-ring-label">Today</text>
+        </svg>
+      </div>
+    );
+  }
+
+  // Progress: 0 = far away (365+ days), 1 = election day
+  const maxDays = 365;
+  const progress = Math.min(1, Math.max(0, 1 - days / maxDays));
+  const circ = 2 * Math.PI * 26;
+  const offset = circ * (1 - progress);
+  const color = days <= 7 ? '#f87171' : days <= 30 ? '#fbbf24' : '#4ade80';
+
+  return (
+    <div className="wel2-countdown-ring">
+      <svg viewBox="0 0 60 60" className="wel2-ring-svg">
+        <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="3" />
+        <circle cx="30" cy="30" r="26" fill="none" stroke={color} strokeWidth="3"
+          strokeDasharray={circ} strokeDashoffset={offset}
+          strokeLinecap="round" transform="rotate(-90 30 30)"
+          className="wel2-ring-progress" />
+        <text x="30" y="27" textAnchor="middle" className="wel2-ring-num" style={{ fill: color }}>{days}</text>
+        <text x="30" y="40" textAnchor="middle" className="wel2-ring-label">days</text>
+      </svg>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   EXPANDABLE CARD
+   ═══════════════════════════════════════════════════════════════════ */
+
+function ExpandableCard({ title, icon, defaultOpen = true, count, accentColor, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const contentRef = useRef(null);
+
+  return (
+    <div className={`wel2-card ${open ? 'wel2-card-open' : ''}`}>
+      <button className="wel2-card-header" onClick={() => setOpen(!open)}>
+        {icon && <span className="wel2-card-icon">{icon}</span>}
+        <span className="wel2-card-title">{title}</span>
+        {count != null && <span className="wel2-card-count" style={accentColor ? { background: `${accentColor}20`, color: accentColor } : {}}>{count}</span>}
+        <span className={`wel2-card-chevron ${open ? 'wel2-card-chevron-open' : ''}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </span>
+      </button>
+      <div className={`wel2-card-body ${open ? 'wel2-card-body-open' : ''}`} ref={contentRef}>
+        <div className="wel2-card-content">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   COUNTRY SWITCHER (redesigned)
+   ═══════════════════════════════════════════════════════════════════ */
 
 function CountrySwitcher({ currentCode, onSwitch }) {
   const [open, setOpen] = useState(false);
@@ -182,159 +499,263 @@ function CountrySwitcher({ currentCode, onSwitch }) {
   );
 
   return (
-    <div className="wel-switcher" ref={ref}>
-      <button className="wel-switcher-btn" onClick={() => setOpen(!open)} title="Switch election">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <div className="wel2-switcher" ref={ref}>
+      <button className="wel2-switcher-btn" onClick={() => setOpen(!open)} title="Switch election">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </button>
       {open && (
-        <div className="wel-switcher-dropdown">
-          {elections.map(el => (
-            <button
-              key={el.code}
-              className={`wel-switcher-option ${el.code === currentCode ? 'wel-switcher-active' : ''}`}
-              onClick={() => { onSwitch(el.code); setOpen(false); }}
-            >
-              <span className="wel-switcher-flag">{el.flag}</span>
-              <span className="wel-switcher-country">{el.country}</span>
-              <span className="wel-switcher-date">{formatElectionDate(el.date)}</span>
-            </button>
-          ))}
+        <div className="wel2-switcher-dropdown">
+          {elections.map(el => {
+            const days = daysUntilElection(el.date);
+            const isDone = el.status === 'completed' || days <= 0;
+            return (
+              <button
+                key={el.code}
+                className={`wel2-switcher-option ${el.code === currentCode ? 'wel2-switcher-active' : ''}`}
+                onClick={() => { onSwitch(el.code); setOpen(false); }}
+              >
+                <span className="wel2-switcher-flag">{el.flag}</span>
+                <span className="wel2-switcher-country">{el.country}</span>
+                <span className={`wel2-switcher-status ${isDone ? 'wel2-sw-done' : days <= 30 ? 'wel2-sw-imminent' : 'wel2-sw-upcoming'}`}>
+                  {isDone ? 'Done' : `${days}d`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-/* ─── Existing Components ──────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════
+   CANDIDATE CARDS (presidential)
+   ═══════════════════════════════════════════════════════════════════ */
 
-function PartyBar({ parties, mode, pollingHistory }) {
-  const items = parties.filter(p => (mode === 'seats' ? p.seats : p.polling));
-  if (items.length === 0) return <div className="el-poll-empty">No polling data available</div>;
-
-  const total = mode === 'seats'
-    ? items.reduce((s, p) => s + (p.seats || 0), 0)
-    : items.reduce((s, p) => s + (p.polling || 0), 0);
+function CandidateCards({ candidates }) {
+  if (!candidates || candidates.length === 0) return null;
+  const maxPolling = Math.max(...candidates.map(c => c.polling || 0));
 
   return (
-    <div className="el-poll-bar-wrap">
-      <div className="el-poll-bar" style={{ borderRadius: '6px', overflow: 'hidden' }}>
-        {items.map((p, i) => {
-          const val = mode === 'seats' ? p.seats : p.polling;
-          const pct = total > 0 ? (val / total) * 100 : 0;
-          return (
-            <div
-              key={i}
-              className="el-poll-bar-segment"
-              style={{ width: `${Math.max(pct, 2)}%`, background: p.color }}
-              title={`${p.abbr || p.name}: ${val}${mode === 'seats' ? ' seats' : '%'}`}
-            />
-          );
-        })}
-      </div>
-      <div className="el-poll-labels" style={{ flexWrap: 'wrap' }}>
-        {items.map((p, i) => {
-          const val = mode === 'seats' ? p.seats : p.polling;
-          const key = p.abbr || p.name;
-          const history = pollingHistory && pollingHistory[key];
-          return (
-            <div key={i} className="el-poll-label">
-              <span className="el-poll-dot" style={{ background: p.color }} />
-              <span className="el-poll-name">{key}</span>
-              {history && <Sparkline data={history} color={p.color} />}
-              <TrendArrow trend={p.trend} />
-              <span className="el-poll-pct" style={{ color: p.color }}>
-                {val != null ? (mode === 'seats' ? `${val}` : `${val}%`) : '--'}
-              </span>
+    <div className="wel2-candidates">
+      {candidates.map((c, i) => {
+        const pct = c.polling || 0;
+        const isLeading = pct === maxPolling && pct > 0;
+        return (
+          <div key={i} className={`wel2-candidate-card ${isLeading ? 'wel2-candidate-leading' : ''}`}
+            style={{ '--accent': c.color || '#888' }}>
+            <div className="wel2-candidate-rank-badge" style={{ background: c.color || '#888' }}>{i + 1}</div>
+            <div className="wel2-candidate-details">
+              <div className="wel2-candidate-name">{c.name}</div>
+              <div className="wel2-candidate-party">{c.party}</div>
+              {c.role && <div className="wel2-candidate-role">{c.role}</div>}
             </div>
-          );
-        })}
-      </div>
+            <div className="wel2-candidate-meter">
+              <div className="wel2-candidate-bar-track">
+                <div className="wel2-candidate-bar-fill" style={{ width: `${pct}%`, background: c.color || '#888' }} />
+              </div>
+              <span className="wel2-candidate-pct" style={{ color: c.color }}>{pct}%</span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function CoalitionBlocBar({ election }) {
+/* ═══════════════════════════════════════════════════════════════════
+   COALITION BLOCS (redesigned)
+   ═══════════════════════════════════════════════════════════════════ */
+
+function CoalitionBlocs({ election }) {
   const { coalitions, parties } = election;
   if (!coalitions || coalitions.length === 0) return null;
 
   const mode = election.status === 'completed' && parties.some(p => p.seats) ? 'seats' : 'polling';
-
   const blocs = coalitions.map(c => {
     const blocParties = parties.filter(p => c.parties.includes(p.abbr));
     const total = mode === 'seats'
       ? blocParties.reduce((s, p) => s + (p.seats || 0), 0)
       : blocParties.reduce((s, p) => s + (p.polling || 0), 0);
-    return { ...c, total, partyCount: blocParties.length };
+    return { ...c, total, blocParties };
   });
 
   const grandTotal = blocs.reduce((s, b) => s + b.total, 0);
   if (grandTotal === 0) return null;
 
   return (
-    <div className="wel-coalition-section">
-      <div className="wel-section-title">Coalition Blocs</div>
-      <div className="wel-coalition-bar">
-        {blocs.map((b, i) => {
-          const pct = (b.total / grandTotal) * 100;
-          return (
-            <div
-              key={i}
-              className="wel-coalition-segment"
-              style={{ width: `${Math.max(pct, 3)}%`, background: b.color }}
-              title={`${b.name}: ${mode === 'seats' ? `${b.total} seats` : `${Math.round(b.total * 10) / 10}%`}`}
-            />
-          );
-        })}
-      </div>
-      <div className="wel-coalition-labels">
-        {blocs.map((b, i) => (
-          <div key={i} className="wel-coalition-label">
-            <span className="el-poll-dot" style={{ background: b.color }} />
-            <span className="wel-coalition-name">{b.name}</span>
-            <span className="wel-coalition-total" style={{ color: b.color }}>
-              {mode === 'seats' ? b.total : `${Math.round(b.total * 10) / 10}%`}
-            </span>
+    <div className="wel2-coalitions">
+      {blocs.map((b, i) => {
+        const pct = (b.total / grandTotal) * 100;
+        return (
+          <div key={i} className="wel2-coalition-card" style={{ '--coalition-color': b.color }}>
+            <div className="wel2-coalition-header">
+              <span className="wel2-coalition-indicator" style={{ background: b.color }} />
+              <span className="wel2-coalition-name">{b.name}</span>
+              <span className="wel2-coalition-val" style={{ color: b.color }}>
+                {mode === 'seats' ? b.total : `${Math.round(b.total * 10) / 10}%`}
+              </span>
+            </div>
+            <div className="wel2-coalition-bar-track">
+              <div className="wel2-coalition-bar-fill" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${b.color}, ${b.color}88)` }} />
+            </div>
+            <div className="wel2-coalition-parties">
+              {b.blocParties.map((p, j) => (
+                <span key={j} className="wel2-coalition-party-tag" style={{ borderColor: p.color + '44', color: p.color }}>
+                  {p.abbr}
+                </span>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
+        );
+      })}
       {election.majority && (
-        <div className="wel-coalition-majority-line">
-          Majority: {election.majority} {mode === 'seats' ? 'seats' : '%'}
+        <div className="wel2-coalition-majority-note">
+          Majority threshold: {election.majority} {mode === 'seats' ? 'seats' : '%'}
         </div>
       )}
     </div>
   );
 }
 
-function CandidateList({ candidates }) {
-  if (!candidates || candidates.length === 0) return null;
+/* ═══════════════════════════════════════════════════════════════════
+   PREVIOUS RESULTS COMPARISON
+   ═══════════════════════════════════════════════════════════════════ */
+
+function PreviousResultsComparison({ election }) {
+  const prev = election.previousResults;
+  if (!prev) return null;
+
   return (
-    <div className="wel-candidate-list">
-      {candidates.map((c, i) => (
-        <div key={i} className="wel-candidate-row">
-          <div className="wel-candidate-rank">{i + 1}</div>
-          <div className="wel-candidate-info">
-            <div className="wel-candidate-name">{c.name}</div>
-            <div className="wel-candidate-party" style={{ color: c.color || '#999' }}>
-              {c.party} {c.ideology ? `\u2022 ${c.ideology}` : ''}
-            </div>
-            {c.role && <div className="wel-candidate-role">{c.role}</div>}
-          </div>
-          <div className="wel-candidate-pct">
-            {c.polling != null ? (
-              <>
-                <div className="wel-candidate-bar-bg">
-                  <div
-                    className="wel-candidate-bar-fill"
-                    style={{ width: `${Math.min(c.polling, 100)}%`, background: c.color || '#888' }}
-                  />
+    <div className="wel2-prev-results">
+      <div className="wel2-prev-note">{prev.year} election{prev.note ? ` — ${prev.note}` : ''}</div>
+      <div className="wel2-prev-bars">
+        {prev.parties.map((p, i) => {
+          const current = election.parties.find(cp => cp.abbr === p.abbr);
+          const color = current?.color || '#666';
+          const currentVal = current?.seats || current?.polling || 0;
+          const change = p.seats
+            ? (currentVal - p.seats)
+            : null;
+          return (
+            <div key={i} className="wel2-prev-row">
+              <span className="wel2-prev-dot" style={{ background: color }} />
+              <span className="wel2-prev-name">{p.abbr}</span>
+              <div className="wel2-prev-bar-area">
+                <div className="wel2-prev-bar-track">
+                  <div className="wel2-prev-bar-old" style={{ width: `${p.pct || 0}%`, background: `${color}44` }} />
+                  <div className="wel2-prev-bar-new" style={{ width: `${current?.polling || current?.pct || 0}%`, background: color }} />
                 </div>
-                <span style={{ color: c.color || '#fff' }}>{c.polling}%</span>
-              </>
-            ) : (
-              <span className="wel-no-data">--</span>
+              </div>
+              {p.seats != null && <span className="wel2-prev-seats">{p.seats}</span>}
+              {change != null && change !== 0 && (
+                <span className={`wel2-prev-change ${change > 0 ? 'wel2-prev-up' : 'wel2-prev-down'}`}>
+                  {change > 0 ? '+' : ''}{change}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   KEY ISSUES PILLS
+   ═══════════════════════════════════════════════════════════════════ */
+
+function KeyIssuesPills({ issues }) {
+  if (!issues || issues.length === 0) return null;
+  const icons = {
+    economy: '\u{1F4B0}', defense: '\u{1F6E1}', corruption: '\u{1F50D}', climate: '\u{1F30D}',
+    health: '\u{1F3E5}', education: '\u{1F393}', immigration: '\u{1F30F}', housing: '\u{1F3E0}',
+    inflation: '\u{1F4C8}', unemployment: '\u{1F4BC}', energy: '\u26A1', security: '\u{1F512}',
+  };
+
+  function getIcon(issue) {
+    const lower = issue.toLowerCase();
+    for (const [key, icon] of Object.entries(icons)) {
+      if (lower.includes(key)) return icon;
+    }
+    return '\u{1F4CC}';
+  }
+
+  return (
+    <div className="wel2-issues">
+      {issues.map((issue, i) => (
+        <span key={i} className="wel2-issue-pill">
+          <span className="wel2-issue-icon">{getIcon(issue)}</span>
+          {issue}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MARKET CARDS (redesigned)
+   ═══════════════════════════════════════════════════════════════════ */
+
+function filterRelevantMarkets(markets, election) {
+  if (!markets || markets.length === 0) return [];
+  const countryName = election.country.toLowerCase();
+  const keywords = [countryName, ...(election.marketQueries || []).map(q => q.toLowerCase())];
+  const irrelevant = ['state of the union', 'super bowl', 'oscar', 'grammy', 'nfl', 'nba', 'world cup'];
+  return markets.filter(m => {
+    const text = ((m.question || m.title || '') + ' ' + (m.description || '')).toLowerCase();
+    return keywords.some(kw => text.includes(kw)) && !irrelevant.some(term => text.includes(term));
+  });
+}
+
+function MarketCards({ markets, election }) {
+  const filtered = filterRelevantMarkets(markets, election);
+
+  if (!filtered || filtered.length === 0) {
+    return (
+      <div className="wel2-empty-state">
+        <div className="wel2-empty-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.4">
+            <path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />
+          </svg>
+        </div>
+        <p>No prediction markets found</p>
+        <p className="wel2-empty-sub">Markets may appear closer to the election</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="wel2-markets">
+      {filtered.slice(0, 5).map((m, i) => (
+        <div key={i} className="wel2-market-card">
+          <div className="wel2-market-q">{m.question || m.title}</div>
+          {m.outcomes && m.outcomes.length > 0 && (
+            <div className="wel2-market-outcomes">
+              {m.outcomes.slice(0, 6).map((o, j) => {
+                const pricePct = Math.round(o.price * 100);
+                return (
+                  <div key={j} className="wel2-market-outcome">
+                    <span className="wel2-market-outcome-name">{o.name || o.title}</span>
+                    <div className="wel2-market-outcome-bar-track">
+                      <div className="wel2-market-outcome-bar-fill"
+                        style={{ width: `${Math.min(pricePct, 100)}%` }} />
+                    </div>
+                    <span className="wel2-market-outcome-pct">{pricePct}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className="wel2-market-footer">
+            {m.volume && <span className="wel2-market-vol">Vol: ${(m.volume / 1000).toFixed(0)}k</span>}
+            {m.source && <span className="wel2-market-source">{m.source}</span>}
+            {m.url && (
+              <a href={m.url} target="_blank" rel="noopener noreferrer" className="wel2-market-link">
+                View &#x2197;
+              </a>
             )}
           </div>
         </div>
@@ -343,204 +764,130 @@ function CandidateList({ candidates }) {
   );
 }
 
-function PartyProfiles({ parties }) {
+/* ═══════════════════════════════════════════════════════════════════
+   PARTY PROFILES (redesigned)
+   ═══════════════════════════════════════════════════════════════════ */
+
+function PartyProfileCards({ parties }) {
   if (!parties || parties.length === 0) return null;
   return (
-    <div className="wel-party-profiles">
+    <div className="wel2-party-profiles">
       {parties.map((p, i) => {
-        const card = (
-          <div className={`wel-party-card ${p.wiki ? 'wel-party-card-link' : ''}`}>
-            <div className="wel-party-color-stripe" style={{ background: p.color }} />
-            <div className="wel-party-card-body">
-              <div className="wel-party-card-name">
-                {p.name}
-                {p.wiki && <span className="wel-party-card-ext">{'\u2197'}</span>}
+        const inner = (
+          <div className="wel2-party-card" style={{ '--party-color': p.color }}>
+            <div className="wel2-party-stripe" style={{ background: `linear-gradient(180deg, ${p.color}, ${p.color}44)` }} />
+            <div className="wel2-party-body">
+              <div className="wel2-party-top-row">
+                <span className="wel2-party-name">{p.name}</span>
+                {p.wiki && <span className="wel2-party-ext">&#x2197;</span>}
               </div>
-              {p.abbr && <span className="wel-party-card-abbr">{p.abbr}</span>}
-              <div className="wel-party-card-leader">Leader: {p.leader || 'Various'}</div>
-              <div className="wel-party-card-ideology">{p.ideology}</div>
-              {p.seats != null && <div className="wel-party-card-seats">Seats: <strong>{p.seats}</strong></div>}
-              {p.polling != null && (
-                <div className="wel-party-card-polling">
-                  Polling: <strong>{p.polling}%</strong>
-                  <TrendArrow trend={p.trend} />
-                </div>
-              )}
+              {p.abbr && <span className="wel2-party-abbr">{p.abbr}</span>}
+              <div className="wel2-party-meta">{p.leader || 'Various'} &middot; {p.ideology}</div>
+              <div className="wel2-party-stats">
+                {p.seats != null && <span className="wel2-party-stat"><strong>{p.seats}</strong> seats</span>}
+                {p.polling != null && (
+                  <span className="wel2-party-stat">
+                    <strong style={{ color: p.color }}>{p.polling}%</strong> polling
+                    {p.trend && <span style={{ color: TREND_COLORS[p.trend], marginLeft: 3, fontSize: '8px' }}>{TREND_ICONS[p.trend]}</span>}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         );
 
         if (p.wiki) {
-          return (
-            <a key={i} href={p.wiki} target="_blank" rel="noopener noreferrer" className="wel-party-card-anchor">
-              {card}
-            </a>
-          );
+          return <a key={i} href={p.wiki} target="_blank" rel="noopener noreferrer" className="wel2-party-link">{inner}</a>;
         }
-        return <div key={i}>{card}</div>;
+        return <div key={i}>{inner}</div>;
       })}
     </div>
   );
 }
 
-function filterRelevantMarkets(markets, election) {
-  if (!markets || markets.length === 0) return [];
-  const countryName = election.country.toLowerCase();
-  const electionKeywords = [
-    countryName,
-    ...(election.marketQueries || []).map(q => q.toLowerCase()),
-  ];
+/* ═══════════════════════════════════════════════════════════════════
+   NEWS (redesigned)
+   ═══════════════════════════════════════════════════════════════════ */
 
-  return markets.filter(m => {
-    const text = ((m.question || m.title || '') + ' ' + (m.description || '')).toLowerCase();
-    const matchesElection = electionKeywords.some(kw => text.includes(kw));
-    if (!matchesElection) return false;
-    const irrelevant = ['state of the union', 'super bowl', 'oscar', 'grammy', 'nfl', 'nba', 'world cup'];
-    if (irrelevant.some(term => text.includes(term))) return false;
-    return true;
-  });
-}
-
-function MarketList({ markets, election }) {
-  const filtered = filterRelevantMarkets(markets, election);
-
-  if (!filtered || filtered.length === 0) {
-    return (
-      <div className="wel-no-markets">
-        <div className="wel-no-markets-icon">&#x1F4C9;</div>
-        <p>No prediction markets found for this election.</p>
-        <p className="wel-no-markets-sub">Markets may appear closer to the election date.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="wel-markets-list-inline">
-      {filtered.slice(0, 5).map((m, i) => (
-        <div key={i} className="wel-market-card">
-          <div className="wel-market-question">{m.question || m.title}</div>
-          {m.outcomes && m.outcomes.length > 0 && (
-            <div className="wel-market-outcomes">
-              {m.outcomes.slice(0, 6).map((o, j) => (
-                <div key={j} className="wel-market-outcome">
-                  <span className="wel-market-outcome-name">{o.name || o.title}</span>
-                  <span className="wel-market-outcome-price">
-                    {(o.price * 100).toFixed(0)}%
-                  </span>
-                  <div className="wel-market-outcome-bar">
-                    <div
-                      className="wel-market-outcome-fill"
-                      style={{ width: `${Math.min(o.price * 100, 100)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {m.volume && (
-            <div className="wel-market-meta">
-              Vol: ${(m.volume / 1000).toFixed(0)}k
-              {m.source && <span> &middot; {m.source}</span>}
-            </div>
-          )}
-          {m.url && (
-            <a href={m.url} target="_blank" rel="noopener noreferrer" className="wel-market-link">
-              View on {m.source || 'market'} {'\u2197'}
-            </a>
-          )}
-        </div>
-      ))}
-      <div className="wel-markets-note">
-        Data from Polymarket & Kalshi prediction markets. Prices represent crowd-sourced probabilities.
-      </div>
-    </div>
-  );
-}
-
-function NewsArticle({ article }) {
-  const hasImage = article.image && !article.image.includes('undefined');
-
-  return (
-    <a href={article.url} target="_blank" rel="noopener noreferrer" className="wel-news-card">
-      {hasImage && (
-        <div className="wel-news-thumb">
-          <img
-            src={article.image}
-            alt=""
-            loading="lazy"
-            onError={(e) => { e.target.style.display = 'none'; }}
-          />
-        </div>
-      )}
-      <div className="wel-news-card-body">
-        <div className="wel-news-card-title">{article.title}</div>
-        <div className="wel-news-card-meta">
-          <span className="wel-news-card-source">{article.source || 'News'}</span>
-          {article.date && (
-            <span className="wel-news-card-date">{relativeTime(article.date)}</span>
-          )}
-        </div>
-      </div>
-    </a>
-  );
-}
-
-function NewsList({ articles, tone }) {
+function NewsGrid({ articles, tone }) {
   if (!articles || articles.length === 0) {
     return (
-      <div className="wel-no-markets">
-        <div className="wel-no-markets-icon">&#x1F4F0;</div>
-        <p>No election news found.</p>
-        <p className="wel-no-markets-sub">News will appear closer to the election.</p>
+      <div className="wel2-empty-state">
+        <div className="wel2-empty-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.4">
+            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+            <path d="M18 14h-8" /><path d="M15 18h-5" /><path d="M10 6h8v4h-8V6Z" />
+          </svg>
+        </div>
+        <p>No election news found</p>
+        <p className="wel2-empty-sub">News will appear closer to the election</p>
       </div>
     );
   }
 
   return (
-    <div className="wel-news-redesigned">
+    <div className="wel2-news-wrap">
       {tone && (
-        <div className="wel-tone-bar">
-          <span>Media Tone:</span>
-          <span className={`wel-tone-value ${tone.trend === 'improving' ? 'wel-tone-pos' : tone.trend === 'declining' ? 'wel-tone-neg' : 'wel-tone-neutral'}`}>
+        <div className="wel2-tone-bar">
+          <span className="wel2-tone-label">Media Tone</span>
+          <span className={`wel2-tone-value ${tone.trend === 'improving' ? 'wel2-tone-pos' : tone.trend === 'declining' ? 'wel2-tone-neg' : 'wel2-tone-neutral'}`}>
             {tone.trend || 'neutral'}
           </span>
         </div>
       )}
-      <div className="wel-news-grid">
-        {articles.slice(0, 12).map((a, i) => (
-          <NewsArticle key={i} article={a} />
-        ))}
+      <div className="wel2-news-grid">
+        {articles.slice(0, 12).map((a, i) => {
+          const hasImage = a.image && !a.image.includes('undefined');
+          return (
+            <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="wel2-news-card">
+              {hasImage && (
+                <div className="wel2-news-thumb">
+                  <img src={a.image} alt="" loading="lazy" onError={(e) => { e.target.style.display = 'none'; }} />
+                </div>
+              )}
+              <div className="wel2-news-body">
+                <div className="wel2-news-title">{a.title}</div>
+                <div className="wel2-news-meta">
+                  <span className="wel2-news-source">{a.source || 'News'}</span>
+                  {a.date && <span className="wel2-news-date">{relativeTime(a.date)}</span>}
+                </div>
+              </div>
+            </a>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-function LastUpdatedFooter({ lastFetchTime, onRefresh, loading }) {
+/* ═══════════════════════════════════════════════════════════════════
+   LAST UPDATED FOOTER
+   ═══════════════════════════════════════════════════════════════════ */
+
+function Footer({ lastFetchTime, onRefresh, loading }) {
   return (
-    <div className="wel-footer">
-      <span className="wel-footer-time">
+    <div className="wel2-footer">
+      <span className="wel2-footer-time">
         {lastFetchTime ? `Updated ${relativeTime(lastFetchTime)}` : 'Loading...'}
       </span>
-      <button
-        className="wel-footer-refresh"
-        onClick={onRefresh}
-        disabled={loading}
-        title="Refresh data"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-          className={loading ? 'wel-spin' : ''}>
-          <path d="M21 2v6h-6" />
-          <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-          <path d="M3 22v-6h6" />
-          <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-        </svg>
-      </button>
+      <div className="wel2-footer-right">
+        <span className="wel2-footer-sources">Polymarket &middot; Kalshi &middot; GDELT &middot; Google News</span>
+        <button className="wel2-footer-refresh" onClick={onRefresh} disabled={loading} title="Refresh data">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+            className={loading ? 'wel2-spin' : ''}>
+            <path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+            <path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+          </svg>
+        </button>
+      </div>
     </div>
   );
 }
 
-/* ─── Main Panel ──────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════
+   MAIN PANEL
+   ═══════════════════════════════════════════════════════════════════ */
 
 export default function WorldElectionPanel({ countryCode: initialCode, onClose, onCountryChange }) {
   const [currentCode, setCurrentCode] = useState(initialCode);
@@ -556,8 +903,9 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
 
   const isPresidential = election.electionType.toLowerCase().includes('presidential');
   const isCompleted = election.status === 'completed' || daysUntilElection(election.date) <= 0;
+  const leadingParty = [...election.parties].sort((a, b) => (b.seats || b.polling || 0) - (a.seats || a.polling || 0))[0];
 
-  // Fetch live data (markets + news)
+  // Fetch live data
   const fetchLive = useCallback(async () => {
     try {
       setLoading(true);
@@ -591,209 +939,226 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
   const articles = liveData?.news?.articles || [];
   const tone = liveData?.news?.tone || null;
 
-  const tabs = [
-    { id: 'overview', label: isCompleted ? 'Results' : 'Overview' },
-    { id: 'news', label: 'News' },
-  ];
-
   const handleCountrySwitch = (code) => {
     setCurrentCode(code);
     setActiveTab('overview');
     if (onCountryChange) onCountryChange(code);
   };
 
-  /* ── Overview content (shared between normal and fullscreen layouts) ── */
-  const renderOverviewLeft = () => (
-    <>
-      {/* Summary */}
-      <div className="wel-summary">{election.summary}</div>
+  const mode = isCompleted && election.parties.some(p => p.seats) ? 'seats' : 'polling';
 
-      {/* Main visualization */}
-      <div className="wel-section">
-        <div className="wel-section-title">
-          {isCompleted ? 'Final Results' : isPresidential ? 'Candidate Standings' : 'Party Standings'}
-        </div>
-        <PartyBar
-          parties={isPresidential && election.candidates ? election.candidates : election.parties}
-          mode={isCompleted && election.parties.some(p => p.seats) ? 'seats' : 'polling'}
-          pollingHistory={election.pollingHistory}
-        />
-      </div>
-
-      {/* Seat context */}
-      {election.totalSeats && (
-        <div className="wel-seats-context">
-          <span className="wel-seats-badge">{election.totalSeats} total seats</span>
-          {election.majority && (
-            <span className="wel-seats-badge wel-seats-majority">
-              {election.majority} needed for majority
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Seat Projection */}
-      <SeatProjection election={election} />
-
-      {/* Coalition Bloc Bars */}
-      <CoalitionBlocBar election={election} />
-
-      {/* Candidates (presidential) */}
-      {isPresidential && election.candidates && (
-        <div className="wel-section">
-          <div className="wel-section-title">Candidates</div>
-          <CandidateList candidates={election.candidates} />
-        </div>
-      )}
-
-      {/* Runoff */}
-      {election.runoff && (
-        <div className="wel-runoff-note">
-          Runoff date: <strong>{formatElectionDate(election.runoff)}</strong>
-        </div>
-      )}
-
-      {/* Previous Results */}
-      <PreviousResults election={election} />
-
-      {/* Key Issues */}
-      {election.keyIssues && (
-        <div className="wel-section">
-          <div className="wel-section-title">Key Issues</div>
-          <div className="wel-issues-list">
-            {election.keyIssues.map((issue, i) => (
-              <span key={i} className="wel-issue-tag">{issue}</span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Electoral System */}
-      <div className="wel-section">
-        <div className="wel-section-title">Electoral System</div>
-        <div className="wel-info-text">{election.system}</div>
-      </div>
-
-      {/* Key Dates */}
-      <div className="wel-section">
-        <div className="wel-section-title">Key Dates</div>
-        <div className="wel-dates-list">
-          {election.primaryDate && (
-            <div className="wel-date-row">
-              <span className="wel-date-label">Primary</span>
-              <span className="wel-date-value">{formatElectionDate(election.primaryDate)}</span>
-            </div>
-          )}
-          <div className="wel-date-row">
-            <span className="wel-date-label">Election Day</span>
-            <span className="wel-date-value">{formatElectionDate(election.date)}</span>
-          </div>
-          {election.runoff && (
-            <div className="wel-date-row">
-              <span className="wel-date-label">Runoff</span>
-              <span className="wel-date-value">{formatElectionDate(election.runoff)}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </>
-  );
-
-  const renderOverviewRight = () => (
-    <>
-      {/* Markets */}
-      <div className="wel-section">
-        <div className="wel-section-title">
-          Prediction Markets
-          {markets.length > 0 && (
-            <span className="wel-section-count">{filterRelevantMarkets(markets, election).length}</span>
-          )}
-        </div>
-        <MarketList markets={markets} election={election} />
-      </div>
-
-      {/* Party Profiles */}
-      <div className="wel-section">
-        <div className="wel-section-title">Party Profiles</div>
-        <PartyProfiles parties={election.parties} />
-      </div>
-
-      {/* Data Sources */}
-      <div className="wel-section">
-        <div className="wel-section-title">Data Sources</div>
-        <div className="wel-sources">
-          <span className="wel-source-tag">Polymarket</span>
-          <span className="wel-source-tag">Kalshi</span>
-          <span className="wel-source-tag">Google News</span>
-          <span className="wel-source-tag">GDELT</span>
-          <span className="wel-source-tag">Wikipedia</span>
-          <span className="wel-source-tag">IFES Election Guide</span>
-        </div>
-      </div>
-    </>
-  );
+  const tabs = [
+    { id: 'overview', label: isCompleted ? 'Results' : 'Dashboard', icon: (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" />
+      </svg>
+    )},
+    { id: 'news', label: 'News', count: articles.length, icon: (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+      </svg>
+    )},
+  ];
 
   return (
-    <div className="el-panel wel-panel">
+    <div className="wel2-panel">
+      {/* ── Country Map Hero ── */}
+      <CountryMapHero countryCode={currentCode} partyColor={leadingParty?.color} />
+
       {/* ── Header ── */}
-      <div className="el-header">
-        <div className="el-header-top">
-          <span className="wel-flag">{election.flag}</span>
-          <div className="el-header-titles">
-            <h2 className="el-title">
+      <div className="wel2-header">
+        <div className="wel2-header-main">
+          <span className="wel2-flag">{election.flag}</span>
+          <div className="wel2-header-text">
+            <h2 className="wel2-title">
               {election.country}
               <CountrySwitcher currentCode={currentCode} onSwitch={handleCountrySwitch} />
             </h2>
-            <div className="el-subtitle">{election.electionType}</div>
+            <div className="wel2-subtitle">{election.electionType}</div>
           </div>
-          <div className="wel-header-right">
-            <StatusBadge status={election.status} date={election.date} />
-          </div>
+          <CountdownRing date={election.date} status={election.status} />
         </div>
-        <div className="wel-header-meta">
-          <span className="wel-date">{formatElectionDate(election.date)}</span>
-          {election.dateNote && <span className="wel-date-note">{election.dateNote}</span>}
-          <CountdownBadge date={election.date} status={election.status} />
+        <div className="wel2-header-meta">
+          <span className="wel2-date-badge">{formatElectionDate(election.date)}</span>
+          {election.dateNote && <span className="wel2-date-note">{election.dateNote}</span>}
+          {!isCompleted && (
+            <span className={`wel2-status-pill ${daysUntilElection(election.date) <= 30 ? 'wel2-status-imminent' : 'wel2-status-upcoming'}`}>
+              {daysUntilElection(election.date) <= 30 ? 'Imminent' : 'Upcoming'}
+            </span>
+          )}
+          {isCompleted && <span className="wel2-status-pill wel2-status-done">Completed</span>}
           {liveData && !error && (
-            <span className="el-live-dot" title="Live market data connected">
-              <span className="el-live-pulse" /> Live
+            <span className="wel2-live-dot">
+              <span className="wel2-live-pulse" /> Live
             </span>
           )}
         </div>
       </div>
 
       {/* ── Tabs ── */}
-      <div className="el-tabs">
+      <div className="wel2-tabs">
         {tabs.map(t => (
           <button
             key={t.id}
-            className={`el-tab ${activeTab === t.id ? 'el-tab-active' : ''}`}
+            className={`wel2-tab ${activeTab === t.id ? 'wel2-tab-active' : ''}`}
             onClick={() => setActiveTab(t.id)}
           >
+            {t.icon}
             {t.label}
-            {t.id === 'news' && articles.length > 0 && (
-              <span className="wel-tab-count">{articles.length}</span>
-            )}
+            {t.count > 0 && <span className="wel2-tab-count">{t.count}</span>}
           </button>
         ))}
       </div>
 
       {/* ── Content ── */}
-      <div className="el-content">
+      <div className="wel2-content">
         {loading && !liveData && (
-          <div className="wel-loading">Loading election data...</div>
+          <div className="wel2-loading">
+            <div className="wel2-loading-spinner" />
+            Loading election data...
+          </div>
         )}
 
-        {/* OVERVIEW TAB */}
+        {/* OVERVIEW / DASHBOARD */}
         {activeTab === 'overview' && (
-          <div className="wel-overview-tab">
-            {/* Fullscreen: 2-column layout via CSS grid */}
-            <div className="wel-overview-grid">
-              <div className="wel-overview-left">
-                {renderOverviewLeft()}
+          <div className="wel2-dashboard">
+            <div className="wel2-dashboard-grid">
+              {/* Left Column */}
+              <div className="wel2-dash-col wel2-dash-left">
+                {/* Summary */}
+                <div className="wel2-summary-card">
+                  <p>{election.summary}</p>
+                </div>
+
+                {/* Hemicycle Chart */}
+                <ExpandableCard
+                  title={isCompleted ? 'Final Results' : isPresidential ? 'Candidate Standings' : 'Seat Projection'}
+                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 0 1 10 10H12V2Z" /><path d="M12 12 2.1 14.5A10 10 0 0 0 12 22a10 10 0 0 0 9.9-8.5" /></svg>}
+                  accentColor={leadingParty?.color}
+                >
+                  <HemicycleChart
+                    parties={election.parties}
+                    totalSeats={election.totalSeats}
+                    majority={election.majority}
+                    mode={mode}
+                  />
+                </ExpandableCard>
+
+                {/* Polling Trends */}
+                {election.pollingHistory && (
+                  <ExpandableCard
+                    title="Polling Trends"
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>}
+                    accentColor="#22d3ee"
+                  >
+                    <PollingTrendChart pollingHistory={election.pollingHistory} parties={election.parties} />
+                  </ExpandableCard>
+                )}
+
+                {/* Candidates (presidential) */}
+                {isPresidential && election.candidates && (
+                  <ExpandableCard
+                    title="Candidates"
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>}
+                    count={election.candidates.length}
+                    accentColor="#a78bfa"
+                  >
+                    <CandidateCards candidates={election.candidates} />
+                  </ExpandableCard>
+                )}
+
+                {/* Coalitions */}
+                {election.coalitions && election.coalitions.length > 0 && (
+                  <ExpandableCard
+                    title="Coalition Blocs"
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="18" r="3" /><circle cx="6" cy="6" r="3" /><path d="M13 6h3a2 2 0 0 1 2 2v7" /><path d="M11 18H8a2 2 0 0 1-2-2V9" /></svg>}
+                    accentColor="#f59e0b"
+                  >
+                    <CoalitionBlocs election={election} />
+                  </ExpandableCard>
+                )}
+
+                {/* Previous Results */}
+                {election.previousResults && (
+                  <ExpandableCard
+                    title={`Previous (${election.previousResults.year})`}
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
+                    defaultOpen={false}
+                    accentColor="#94a3b8"
+                  >
+                    <PreviousResultsComparison election={election} />
+                  </ExpandableCard>
+                )}
               </div>
-              <div className="wel-overview-right">
-                {renderOverviewRight()}
+
+              {/* Right Column */}
+              <div className="wel2-dash-col wel2-dash-right">
+                {/* Key Issues */}
+                {election.keyIssues && (
+                  <ExpandableCard
+                    title="Key Issues"
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5Z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>}
+                    count={election.keyIssues.length}
+                    accentColor="#f97316"
+                  >
+                    <KeyIssuesPills issues={election.keyIssues} />
+                  </ExpandableCard>
+                )}
+
+                {/* Prediction Markets */}
+                <ExpandableCard
+                  title="Prediction Markets"
+                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>}
+                  count={filterRelevantMarkets(markets, election).length || undefined}
+                  accentColor="#4ade80"
+                >
+                  <MarketCards markets={markets} election={election} />
+                </ExpandableCard>
+
+                {/* Electoral System */}
+                <ExpandableCard
+                  title="Electoral System"
+                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>}
+                  defaultOpen={false}
+                  accentColor="#64748b"
+                >
+                  <div className="wel2-system-text">{election.system}</div>
+                  {election.totalSeats && (
+                    <div className="wel2-system-badges">
+                      <span className="wel2-sys-badge">{election.totalSeats} total seats</span>
+                      {election.majority && <span className="wel2-sys-badge wel2-sys-majority">{election.majority} for majority</span>}
+                    </div>
+                  )}
+                  {(election.runoff || election.primaryDate) && (
+                    <div className="wel2-system-dates">
+                      {election.primaryDate && (
+                        <div className="wel2-sys-date-row">
+                          <span>Primary</span><span>{formatElectionDate(election.primaryDate)}</span>
+                        </div>
+                      )}
+                      <div className="wel2-sys-date-row">
+                        <span>Election Day</span><span>{formatElectionDate(election.date)}</span>
+                      </div>
+                      {election.runoff && (
+                        <div className="wel2-sys-date-row">
+                          <span>Runoff</span><span>{formatElectionDate(election.runoff)}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </ExpandableCard>
+
+                {/* Party Profiles */}
+                <ExpandableCard
+                  title="Party Profiles"
+                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>}
+                  count={election.parties.length}
+                  defaultOpen={false}
+                  accentColor="#818cf8"
+                >
+                  <PartyProfileCards parties={election.parties} />
+                </ExpandableCard>
               </div>
             </div>
           </div>
@@ -801,18 +1166,12 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
 
         {/* NEWS TAB */}
         {activeTab === 'news' && (
-          <div className="wel-news-tab">
-            <NewsList articles={articles} tone={tone} />
-          </div>
+          <NewsGrid articles={articles} tone={tone} />
         )}
       </div>
 
-      {/* ── Last Updated Footer ── */}
-      <LastUpdatedFooter
-        lastFetchTime={lastFetchTime}
-        onRefresh={fetchLive}
-        loading={loading}
-      />
+      {/* ── Footer ── */}
+      <Footer lastFetchTime={lastFetchTime} onRefresh={fetchLive} loading={loading} />
     </div>
   );
 }
