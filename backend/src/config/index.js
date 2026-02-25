@@ -62,6 +62,8 @@ if (!process.env.FEC_API_KEY || !process.env.GOOGLE_CIVIC_API_KEY) {
 console.log(`[Config] Loaded env from: ${loaded.join(', ') || 'none'}`);
 console.log(`[Config] FEC_API_KEY: ${process.env.FEC_API_KEY ? 'set (' + process.env.FEC_API_KEY.slice(0, 4) + '...)' : 'MISSING'}`);
 console.log(`[Config] GOOGLE_CIVIC_API_KEY: ${process.env.GOOGLE_CIVIC_API_KEY ? 'set (' + process.env.GOOGLE_CIVIC_API_KEY.slice(0, 4) + '...)' : 'MISSING'}`);
+console.log(`[Config] COURTLISTENER_API_TOKEN: ${process.env.COURTLISTENER_API_TOKEN ? 'set (' + process.env.COURTLISTENER_API_TOKEN.slice(0, 4) + '...)' : 'MISSING'}`);
+console.log(`[Config] GOVINFO_API_KEY: ${process.env.GOVINFO_API_KEY ? 'set (' + process.env.GOVINFO_API_KEY.slice(0, 4) + '...)' : 'MISSING'}`);
 
 export const config = {
   // Server
