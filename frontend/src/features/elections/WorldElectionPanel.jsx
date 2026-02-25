@@ -249,7 +249,7 @@ function PollingTrendChart({ pollingHistory, parties }) {
   if (!pollingHistory || Object.keys(pollingHistory).length === 0) return null;
 
   const labels = ['T-3', 'T-2', 'T-1', 'Now'];
-  const W = 320, H = 140, pad = { top: 15, right: 50, bottom: 25, left: 10 };
+  const W = 320, H = 120, pad = { top: 12, right: 50, bottom: 20, left: 10 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 

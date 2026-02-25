@@ -2527,83 +2527,150 @@
 }
 
 /* Fullscreen: 2 columns */
-/* Fullscreen: panel fills viewport, content stretches */
+/* ═══════════════════════════════════════════════════════════════════
+   FULLSCREEN — fit everything on one page, no scrolling
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Hide map hero in fullscreen */
+.pw--maximized .wel2-map-hero { display: none; }
+
+/* Compact header */
+.pw--maximized .wel2-header { padding: 6px 12px 4px; }
+.pw--maximized .wel2-flag { font-size: 24px; }
+.pw--maximized .wel2-title { font-size: 14px; }
+.pw--maximized .wel2-header-meta { margin-top: 4px; gap: 6px; }
+.pw--maximized .wel2-countdown-ring { width: 40px; height: 40px; }
+.pw--maximized .wel2-ring-num { font-size: 13px; }
+.pw--maximized .wel2-ring-label { font-size: 7px; }
+
+/* Compact tabs */
+.pw--maximized .wel2-tabs { padding: 0 12px; }
+.pw--maximized .wel2-tab { padding: 5px 10px; font-size: 10px; }
+
+/* Content fills remaining space */
 .pw--maximized .wel2-content {
   flex: 1;
   overflow: hidden;
+  min-height: 0;
 }
 
+/* Dashboard fills content */
 .pw--maximized .wel2-dashboard {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 6px;
+  padding: 4px;
 }
 
+/* 2-col grid fills dashboard */
 .pw--maximized .wel2-dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
   min-height: 0;
 }
 
+/* Each column scrolls independently */
 .pw--maximized .wel2-dash-col {
   overflow-y: auto;
   min-height: 0;
+  gap: 3px;
   padding-right: 2px;
 }
-
 .pw--maximized .wel2-dash-col::-webkit-scrollbar { width: 3px; }
-.pw--maximized .wel2-dash-col::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+.pw--maximized .wel2-dash-col::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 2px; }
 
-/* In fullscreen, make cards more compact to fit without scrolling */
-.pw--maximized .wel2-card-content {
-  padding: 0 10px 8px;
-}
+/* Compact cards */
+.pw--maximized .wel2-card { border-radius: 8px; }
+.pw--maximized .wel2-card-header { padding: 5px 8px; font-size: 10px; }
+.pw--maximized .wel2-card-content { padding: 0 8px 6px; }
+.pw--maximized .wel2-card-count { min-width: 14px; height: 14px; font-size: 8px; }
+.pw--maximized .wel2-card-icon svg { width: 12px; height: 12px; }
 
-.pw--maximized .wel2-card-header {
-  padding: 7px 10px;
-}
-
+/* Compact summary */
 .pw--maximized .wel2-summary-card {
-  padding: 8px 10px;
+  padding: 6px 8px;
   font-size: 11px;
+  line-height: 1.4;
 }
 
-.pw--maximized .wel2-hemicycle-svg {
-  max-width: 280px;
-}
+/* Smaller hemicycle */
+.pw--maximized .wel2-hemicycle-svg { max-width: 240px; }
+.pw--maximized .wel2-hemi-legend { gap: 1px 6px; margin-top: 4px; }
+.pw--maximized .wel2-hemi-legend-item { font-size: 10px; padding: 1px 3px; }
+.pw--maximized .wel2-hemi-val { font-size: 11px; }
+.pw--maximized .wel2-hemi-majority { margin-top: 4px; font-size: 9px; }
+.pw--maximized .wel2-hemi-center-num { font-size: 18px; }
 
-.pw--maximized .wel2-hemi-legend {
-  gap: 2px 8px;
-  margin-top: 6px;
-}
+/* Shorter trend chart */
+.pw--maximized .wel2-trend-svg { max-height: 100px; }
 
-.pw--maximized .wel2-hemi-legend-item {
-  font-size: 10px;
-  padding: 2px 4px;
-}
+/* Compact candidates */
+.pw--maximized .wel2-candidate-card { padding: 5px 8px; gap: 8px; }
+.pw--maximized .wel2-candidate-rank-badge { width: 18px; height: 18px; font-size: 9px; }
+.pw--maximized .wel2-candidate-name { font-size: 11px; }
+.pw--maximized .wel2-candidate-pct { font-size: 12px; }
 
-/* Hide the map hero in fullscreen to save vertical space */
-.pw--maximized .wel2-map-hero {
-  height: 70px;
-}
+/* Compact coalitions */
+.pw--maximized .wel2-coalition-card { padding: 5px 8px; }
+.pw--maximized .wel2-coalition-header { margin-bottom: 4px; }
+.pw--maximized .wel2-coalition-name { font-size: 11px; }
+.pw--maximized .wel2-coalition-val { font-size: 12px; }
+.pw--maximized .wel2-coalition-bar-track { height: 4px; margin-bottom: 4px; }
 
+/* Compact markets */
+.pw--maximized .wel2-market-card { padding: 7px 8px; }
+.pw--maximized .wel2-market-q { font-size: 11px; margin-bottom: 5px; }
+.pw--maximized .wel2-market-outcomes { gap: 3px; }
+.pw--maximized .wel2-market-outcome { font-size: 10px; }
+
+/* Compact key issues */
+.pw--maximized .wel2-issue-pill { padding: 3px 8px; font-size: 10px; }
+
+/* Compact party profiles */
+.pw--maximized .wel2-party-body { padding: 5px 8px; }
+.pw--maximized .wel2-party-name { font-size: 10px; }
+.pw--maximized .wel2-party-meta { font-size: 9px; }
+.pw--maximized .wel2-party-stats { gap: 8px; margin-top: 2px; }
+.pw--maximized .wel2-party-stat { font-size: 9px; }
+
+/* Compact system info */
+.pw--maximized .wel2-system-text { font-size: 11px; }
+.pw--maximized .wel2-sys-badge { font-size: 9px; padding: 2px 8px; }
+.pw--maximized .wel2-sys-date-row { font-size: 10px; padding: 3px 0; }
+
+/* Compact previous results */
+.pw--maximized .wel2-prev-row { padding: 2px 4px; font-size: 10px; }
+.pw--maximized .wel2-prev-bar-area { height: 10px; }
+
+/* Compact footer */
+.pw--maximized .wel2-footer { padding: 4px 12px; font-size: 8px; }
+.pw--maximized .wel2-footer-refresh { width: 18px; height: 18px; }
+.pw--maximized .wel2-footer-refresh svg { width: 10px; height: 10px; }
+.pw--maximized .wel2-footer-sources { font-size: 7px; }
+
+/* News fullscreen */
 .pw--maximized .wel2-news-wrap {
   height: 100%;
   display: flex;
   flex-direction: column;
+  padding: 4px;
 }
 
 .pw--maximized .wel2-news-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px;
   flex: 1;
   overflow-y: auto;
   align-content: start;
 }
+
+.pw--maximized .wel2-news-card { padding: 7px 8px; gap: 8px; }
+.pw--maximized .wel2-news-thumb { width: 56px; height: 40px; }
+.pw--maximized .wel2-news-title { font-size: 11px; }
+.pw--maximized .wel2-news-meta { font-size: 9px; }
 
 /* ── Summary Card ── */
 .wel2-summary-card {
