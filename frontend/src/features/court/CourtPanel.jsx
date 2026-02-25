@@ -1,19 +1,8 @@
 /**
- * CourtPanel — Interactive legal monitoring dashboard
+ * CourtPanel — Data-dense legal monitoring dashboard
  *
- * Tabs:
- *   1. Tracked Cases — major cases with timeline, vote charts, expandable opinions
- *   2. Recent Rulings — live court opinions from CourtListener API
- *   3. Legal News — headlines from 3-tier news pipeline
- *
- * Features:
- *   - Interactive SVG case timeline with hover tooltips
- *   - Vote split visualization (6-3 dot chart) for decided cases
- *   - Impact severity gauge
- *   - Glow animation on active cases
- *   - Two-phase loading with partial data indicator
- *   - Court filter chips
- *   - Smooth expand/collapse animations
+ * No internal header (PanelWindow provides the titlebar).
+ * Compact status strip + inline stats + tabs with integrated filters.
  */
 
 import { useState, useMemo } from 'react';
@@ -49,15 +38,15 @@ const COURT_BADGES = {
 };
 
 const TABS = [
-  { id: 'cases',   label: 'Tracked Cases' },
-  { id: 'rulings', label: 'Recent Rulings' },
-  { id: 'news',    label: 'Legal News' },
+  { id: 'cases',   label: 'Cases' },
+  { id: 'rulings', label: 'Rulings' },
+  { id: 'news',    label: 'News' },
 ];
 
 const COURT_FILTERS = ['All', 'SCOTUS', 'ICC', 'ICJ', 'Federal', 'ECHR', 'WTO'];
 
-const SENTIMENT_ICONS = { positive: '▲', negative: '▼', neutral: '●' };
 const SENTIMENT_COLORS = { positive: '#8bc34a', negative: '#ff4444', neutral: '#666' };
+const SENTIMENT_ICONS = { positive: '▲', negative: '▼', neutral: '●' };
 
 const CATEGORY_COLORS = {
   trade: '#ff8c00', tech: '#6495ed', international: '#5ee0ef',
@@ -101,7 +90,7 @@ function CategoryChip({ category }) {
   );
 }
 
-/* ── Impact Severity Gauge ── */
+/* ── Impact Gauge (thin, no labels — tooltip only) ── */
 
 function ImpactGauge({ cases }) {
   const counts = { critical: 0, high: 0, moderate: 0, low: 0 };
@@ -124,15 +113,6 @@ function ImpactGauge({ cases }) {
           );
         })}
       </div>
-      <div className="ct-impact-gauge-labels">
-        {['critical', 'high', 'moderate', 'low'].map(level => (
-          counts[level] > 0 && (
-            <span key={level} style={{ color: IMPACT_COLORS[level] }}>
-              {counts[level]} {level}
-            </span>
-          )
-        ))}
-      </div>
     </div>
   );
 }
@@ -148,15 +128,15 @@ function VoteChart({ vote }) {
 
   return (
     <div className="ct-vote-chart" title={`Vote: ${vote}`}>
-      <svg width="100%" height="18" viewBox={`0 0 ${total * 20 + (total - 1) * 4} 18`}>
+      <svg width="100%" height="16" viewBox={`0 0 ${total * 18 + (total - 1) * 2} 16`}>
         {Array.from({ length: total }, (_, i) => {
           const isMajority = i < majority;
           return (
             <circle
               key={i}
-              cx={i * 24 + 9}
-              cy="9"
-              r="7"
+              cx={i * 20 + 8}
+              cy="8"
+              r="6"
               fill={isMajority ? '#8bc34a' : '#ff4444'}
               opacity={0.85}
               stroke={isMajority ? '#6d9b2f' : '#cc3333'}
@@ -170,7 +150,7 @@ function VoteChart({ vote }) {
   );
 }
 
-/* ── Mini Case Timeline (SVG) ── */
+/* ── Mini Case Timeline ── */
 
 function CaseTimeline({ cases, onHover }) {
   const dated = cases.filter(c => c.dateDecided || c.dateFiled);
@@ -180,14 +160,13 @@ function CaseTimeline({ cases, onHover }) {
   const minDate = Math.min(...dates);
   const maxDate = Math.max(...dates);
   const range = maxDate - minDate || 1;
-  const w = 100; // percent-based
 
   return (
     <div className="ct-timeline">
       <div className="ct-timeline-track">
-        {dated.map((c, i) => {
+        {dated.map(c => {
           const t = new Date(c.dateDecided || c.dateFiled).getTime();
-          const pct = ((t - minDate) / range) * 90 + 5; // 5-95% range
+          const pct = ((t - minDate) / range) * 88 + 6;
           const color = IMPACT_COLORS[c.impact] || '#888';
           return (
             <div
@@ -206,13 +185,13 @@ function CaseTimeline({ cases, onHover }) {
           const d = c.dateDecided || c.dateFiled;
           return !e || d < e ? d : e;
         }, null)?.slice(0, 7)}</span>
-        <span>Today</span>
+        <span>Now</span>
       </div>
     </div>
   );
 }
 
-/* ── Opinion Detail (expanded landmark cases) ── */
+/* ── Opinion Detail ── */
 
 function OpinionSection({ label, color, author, joinedBy, pages, summary }) {
   return (
@@ -295,6 +274,7 @@ function CaseCard({ caseItem, highlighted }) {
         <CourtBadge court={caseItem.court} />
         <StatusBadge status={caseItem.status} />
         <ImpactBadge impact={caseItem.impact} />
+        {caseItem.category && <CategoryChip category={caseItem.category} />}
       </div>
       <div className="ct-case-title">
         {caseItem.link ? (
@@ -311,7 +291,7 @@ function CaseCard({ caseItem, highlighted }) {
 
       {hasDetails && (
         <button onClick={() => setExpanded(!expanded)} className="ct-expand-btn">
-          {expanded ? '▾ Collapse Details' : '▸ View Full Ruling — Opinions, Dissents & Impact'}
+          {expanded ? '▾ Collapse' : '▸ Full Ruling & Opinions'}
         </button>
       )}
 
@@ -320,9 +300,8 @@ function CaseCard({ caseItem, highlighted }) {
       </div>
 
       <div className="ct-case-meta">
-        {caseItem.category && <CategoryChip category={caseItem.category} />}
-        {caseItem.dateDecided && <span className="ct-case-date">{caseItem.dateDecided}</span>}
-        {!caseItem.dateDecided && caseItem.date && <span className="ct-case-date">{timeAgoShort(caseItem.date)}</span>}
+        {caseItem.dateDecided && <span>{caseItem.dateDecided}</span>}
+        {!caseItem.dateDecided && caseItem.dateFiled && <span>Filed {caseItem.dateFiled}</span>}
         {caseItem.link && (
           <a className="ct-case-link" href={caseItem.link} target="_blank" rel="noopener noreferrer">
             Source ↗
@@ -333,7 +312,7 @@ function CaseCard({ caseItem, highlighted }) {
   );
 }
 
-/* ── Ruling Card (CourtListener data) ── */
+/* ── Ruling Card ── */
 
 function RulingCard({ ruling }) {
   return (
@@ -355,7 +334,7 @@ function RulingCard({ ruling }) {
   );
 }
 
-/* ── CTA Box (when no CourtListener token) ── */
+/* ── CTA Box ── */
 
 function CourtListenerCTA() {
   return (
@@ -413,32 +392,6 @@ function LoadingSkeleton() {
   );
 }
 
-/* ── Partial Loading Progress Bar ── */
-
-function PartialBar() {
-  return (
-    <div className="ct-progress-bar">
-      <div className="ct-progress-bar-fill" />
-    </div>
-  );
-}
-
-/* ── Court Filter Chips ── */
-
-function CourtFilters({ active, onChange }) {
-  return (
-    <div className="ct-court-filters">
-      {COURT_FILTERS.map(f => (
-        <button key={f}
-          className={`ct-court-chip${active === f ? ' active' : ''}`}
-          onClick={() => onChange(f)}>
-          {f}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /* ══════════════════════════════════════════════════
    MAIN PANEL
    ══════════════════════════════════════════════════ */
@@ -473,78 +426,79 @@ export function CourtPanel({ data, loading, onRefresh }) {
   const tracked  = summary.totalTracked   || trackedCases.length;
   const active   = summary.active         || trackedCases.filter(c => c.status === 'active').length;
   const critical = summary.criticalImpact || trackedCases.filter(c => c.impact === 'critical').length;
-  const rulingsN = summary.totalRulings   || recentRulings.length;
+  const rulingsN = summary.totalRulings   ?? recentRulings.length;
 
   return (
     <div className="ct-panel">
-      {/* Partial loading progress bar */}
-      {partial && <PartialBar />}
-
-      {/* ── Header ── */}
-      <div className="ct-panel-header">
-        <div className="ct-panel-title-row">
-          <span className="ct-panel-title">Court Rulings & Legal Monitor</span>
-          <span className={`ct-live-badge${partial ? ' ct-live-badge--partial' : ''}`}>
-            <span className="ct-live-dot" />
-            {partial ? 'LOADING' : 'LIVE'}
-          </span>
+      {/* ── Partial loading progress bar ── */}
+      {partial && (
+        <div className="ct-progress-bar">
+          <div className="ct-progress-bar-fill" />
         </div>
-        <button className="ct-btn-refresh" onClick={onRefresh} disabled={loading} title="Refresh court data">
+      )}
+
+      {/* ── Status strip (replaces header) ── */}
+      <div className="ct-status-strip">
+        <span className={`ct-live-badge${partial ? ' ct-live-badge--partial' : ''}`}>
+          <span className="ct-live-dot" />
+          {partial ? 'SYNC' : 'LIVE'}
+        </span>
+        <div className="ct-stats-bar">
+          <span className="ct-stat-inline"><strong>{tracked}</strong> tracked</span>
+          <span className="ct-stat-divider" />
+          <span className="ct-stat-inline"><strong style={{ color: '#5ee0ef' }}>{active}</strong> active</span>
+          <span className="ct-stat-divider" />
+          <span className="ct-stat-inline"><strong style={{ color: '#ff4444' }}>{critical}</strong> critical</span>
+          <span className="ct-stat-divider" />
+          <span className="ct-stat-inline"><strong style={{ color: '#6495ed' }}>{rulingsN}</strong> rulings</span>
+        </div>
+        <span className="ct-updated">
+          {data?.lastUpdated ? timeAgoShort(data.lastUpdated) : ''}
+        </span>
+        <button className="ct-btn-refresh" onClick={onRefresh} disabled={loading} title="Refresh">
           <span className={loading ? 'ct-spin' : ''}>↻</span>
         </button>
       </div>
 
-      {/* ── Summary stats ── */}
-      <div className="ct-summary-row">
-        <div className="ct-stat">
-          <span className="ct-stat-value">{tracked}</span>
-          <span className="ct-stat-label">Tracked</span>
-        </div>
-        <div className="ct-stat">
-          <span className="ct-stat-value" style={{ color: '#5ee0ef' }}>{active}</span>
-          <span className="ct-stat-label">Active</span>
-        </div>
-        <div className="ct-stat">
-          <span className="ct-stat-value" style={{ color: '#ff4444' }}>{critical}</span>
-          <span className="ct-stat-label">Critical</span>
-        </div>
-        <div className="ct-stat">
-          <span className="ct-stat-value" style={{ color: '#6495ed' }}>
-            {partial ? <span className="ct-partial-shimmer">—</span> : rulingsN}
-          </span>
-          <span className="ct-stat-label">Rulings</span>
-        </div>
-      </div>
-
-      {/* ── Impact Gauge ── */}
+      {/* ── Impact gauge ── */}
       {trackedCases.length > 0 && <ImpactGauge cases={trackedCases} />}
 
-      {/* ── Tabs ── */}
-      <div className="ct-tabs">
-        {TABS.map((tab) => (
-          <button key={tab.id}
-            className={`ct-tab${activeTab === tab.id ? ' active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}>
-            {tab.label}
-            {counts[tab.id] > 0 && <span className="tab-count">{counts[tab.id]}</span>}
-          </button>
-        ))}
+      {/* ── Navigation: tabs + court filters ── */}
+      <div className="ct-nav">
+        <div className="ct-tabs">
+          {TABS.map((tab) => (
+            <button key={tab.id}
+              className={`ct-tab${activeTab === tab.id ? ' active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}>
+              {tab.label}
+              {counts[tab.id] > 0 && <span className="ct-tab-count">{counts[tab.id]}</span>}
+            </button>
+          ))}
+        </div>
+        {activeTab === 'cases' && (
+          <div className="ct-court-filters">
+            {COURT_FILTERS.map(f => (
+              <button key={f}
+                className={`ct-court-chip${courtFilter === f ? ' active' : ''}`}
+                onClick={() => setCourtFilter(f)}>
+                {f}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-
-      {/* ── Court filter chips (cases tab only) ── */}
-      {activeTab === 'cases' && <CourtFilters active={courtFilter} onChange={setCourtFilter} />}
 
       {/* ── Content ── */}
       <div className="ct-panel-content">
         {loading && !data && <LoadingSkeleton />}
 
-        {/* ── Tracked Cases Tab ── */}
+        {/* ── Cases Tab ── */}
         {activeTab === 'cases' && (
           <div className="ct-tab-body">
             <CaseTimeline cases={sortedCases} onHover={setHoveredCase} />
             {filteredCases.length === 0 && !loading && (
               <div className="ct-empty">
-                {courtFilter !== 'All' ? `No ${courtFilter} cases tracked` : 'No tracked court cases'}
+                {courtFilter !== 'All' ? `No ${courtFilter} cases tracked` : 'No tracked cases'}
               </div>
             )}
             <div className="ct-card-list">
@@ -555,7 +509,7 @@ export function CourtPanel({ data, loading, onRefresh }) {
           </div>
         )}
 
-        {/* ── Recent Rulings Tab ── */}
+        {/* ── Rulings Tab ── */}
         {activeTab === 'rulings' && (
           <div className="ct-tab-body">
             {!hasToken && <CourtListenerCTA />}
@@ -574,7 +528,7 @@ export function CourtPanel({ data, loading, onRefresh }) {
           </div>
         )}
 
-        {/* ── Legal News Tab ── */}
+        {/* ── News Tab ── */}
         {activeTab === 'news' && (
           <div className="ct-tab-body">
             {recentNews.length === 0 && !loading && !partial && (
@@ -587,14 +541,6 @@ export function CourtPanel({ data, loading, onRefresh }) {
               ))}
             </div>
           </div>
-        )}
-      </div>
-
-      {/* ── Footer ── */}
-      <div className="ct-panel-footer">
-        <span className="ct-panel-sources">CourtListener · ICJ · ICC · SCOTUS · ECHR · WTO · Google News</span>
-        {data?.lastUpdated && (
-          <span className="ct-panel-updated">Updated {timeAgoShort(data.lastUpdated)}</span>
         )}
       </div>
     </div>
