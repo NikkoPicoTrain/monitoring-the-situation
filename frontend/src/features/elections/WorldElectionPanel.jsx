@@ -249,7 +249,7 @@ function PollingTrendChart({ pollingHistory, parties }) {
   if (!pollingHistory || Object.keys(pollingHistory).length === 0) return null;
 
   const labels = ['T-3', 'T-2', 'T-1', 'Now'];
-  const W = 320, H = 140, pad = { top: 15, right: 40, bottom: 25, left: 10 };
+  const W = 320, H = 140, pad = { top: 15, right: 50, bottom: 25, left: 10 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -313,47 +313,53 @@ function PollingTrendChart({ pollingHistory, parties }) {
           >{l}</text>
         ))}
 
-        {/* Lines */}
+        {/* Lines + dots */}
         {series.map(s => (
           <g key={s.key}>
-            {/* Glow line */}
             <polyline
               points={s.points.map(p => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke={s.color}
-              strokeWidth="3"
-              strokeOpacity="0.15"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              fill="none" stroke={s.color} strokeWidth="3" strokeOpacity="0.15"
+              strokeLinecap="round" strokeLinejoin="round"
             />
-            {/* Main line */}
             <polyline
               points={s.points.map(p => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke={s.color}
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="wel2-trend-line"
+              fill="none" stroke={s.color} strokeWidth="2"
+              strokeLinecap="round" strokeLinejoin="round" className="wel2-trend-line"
             />
-            {/* End dot */}
             <circle
               cx={s.points[s.points.length - 1].x}
               cy={s.points[s.points.length - 1].y}
-              r="3.5"
-              fill={s.color}
-              stroke="rgba(0,0,0,0.4)"
-              strokeWidth="1"
+              r="3.5" fill={s.color} stroke="rgba(0,0,0,0.4)" strokeWidth="1"
             />
-            {/* End label */}
-            <text
-              x={s.points[s.points.length - 1].x + 6}
-              y={s.points[s.points.length - 1].y + 3}
-              className="wel2-trend-end-label"
-              fill={s.color}
-            >{s.lastVal}%</text>
           </g>
         ))}
+
+        {/* End labels with collision avoidance */}
+        {(() => {
+          const MIN_GAP = 11;
+          const endLabels = series
+            .map(s => ({
+              key: s.key,
+              color: s.color,
+              x: s.points[s.points.length - 1].x + 6,
+              rawY: s.points[s.points.length - 1].y + 3,
+              y: s.points[s.points.length - 1].y + 3,
+              label: `${s.lastVal}%`,
+            }))
+            .sort((a, b) => a.rawY - b.rawY);
+
+          for (let i = 1; i < endLabels.length; i++) {
+            if (endLabels[i].y - endLabels[i - 1].y < MIN_GAP) {
+              endLabels[i].y = endLabels[i - 1].y + MIN_GAP;
+            }
+          }
+
+          return endLabels.map(l => (
+            <text key={l.key} x={l.x} y={l.y} className="wel2-trend-end-label" fill={l.color}>
+              {l.label}
+            </text>
+          ));
+        })()}
 
         {/* Hover column */}
         {hoverIdx != null && (() => {

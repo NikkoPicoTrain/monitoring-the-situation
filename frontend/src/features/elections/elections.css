@@ -2527,24 +2527,82 @@
 }
 
 /* Fullscreen: 2 columns */
+/* Fullscreen: panel fills viewport, content stretches */
+.pw--maximized .wel2-content {
+  flex: 1;
+  overflow: hidden;
+}
+
+.pw--maximized .wel2-dashboard {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+
 .pw--maximized .wel2-dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  height: 100%;
-  align-items: start;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
 }
 
 .pw--maximized .wel2-dash-col {
   overflow-y: auto;
   min-height: 0;
-  max-height: 100%;
+  padding-right: 2px;
+}
+
+.pw--maximized .wel2-dash-col::-webkit-scrollbar { width: 3px; }
+.pw--maximized .wel2-dash-col::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+
+/* In fullscreen, make cards more compact to fit without scrolling */
+.pw--maximized .wel2-card-content {
+  padding: 0 10px 8px;
+}
+
+.pw--maximized .wel2-card-header {
+  padding: 7px 10px;
+}
+
+.pw--maximized .wel2-summary-card {
+  padding: 8px 10px;
+  font-size: 11px;
+}
+
+.pw--maximized .wel2-hemicycle-svg {
+  max-width: 280px;
+}
+
+.pw--maximized .wel2-hemi-legend {
+  gap: 2px 8px;
+  margin-top: 6px;
+}
+
+.pw--maximized .wel2-hemi-legend-item {
+  font-size: 10px;
+  padding: 2px 4px;
+}
+
+/* Hide the map hero in fullscreen to save vertical space */
+.pw--maximized .wel2-map-hero {
+  height: 70px;
+}
+
+.pw--maximized .wel2-news-wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .pw--maximized .wel2-news-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 8px;
+  flex: 1;
+  overflow-y: auto;
+  align-content: start;
 }
 
 /* ── Summary Card ── */
