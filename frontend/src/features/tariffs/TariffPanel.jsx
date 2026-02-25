@@ -13,7 +13,6 @@ import { getTariffByName, TARIFF_STATUTES } from './tariffData';
 import useTariffData from '../../hooks/useTariffData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { timeAgo } from '../../utils/time';
-import InlineMarkets from '../../components/InlineMarkets';
 import './tariffs.css';
 
 /* Fixed scale max for bars — 200% gives meaningful visual range */

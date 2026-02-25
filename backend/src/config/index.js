@@ -74,11 +74,6 @@ export const config = {
     url: process.env.REDIS_URL || 'redis://localhost:6379',
   },
 
-  // PostgreSQL
-  database: {
-    url: process.env.DATABASE_URL || 'postgres://newsuser:newspass@localhost:5432/newsdb',
-  },
-
   // News APIs
   newsApi: {
     key: process.env.NEWS_API_KEY || '',

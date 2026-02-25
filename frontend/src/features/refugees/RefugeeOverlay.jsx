@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Marker } from '@vis.gl/react-maplibre';
 
 /* ── helpers ── */
@@ -27,7 +28,7 @@ function formatCount(n) {
 }
 
 /* ── RefugeeOverlay ── */
-export function RefugeeOverlay({ situations, onSituationClick, isMarkerVisible }) {
+function RefugeeOverlayInner({ situations, onSituationClick, isMarkerVisible }) {
   if (!situations || situations.length === 0) return null;
 
   return (
@@ -136,3 +137,5 @@ export function RefugeeOverlay({ situations, onSituationClick, isMarkerVisible }
     </>
   );
 }
+
+export const RefugeeOverlay = memo(RefugeeOverlayInner);

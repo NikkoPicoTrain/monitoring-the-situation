@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Marker } from '@vis.gl/react-maplibre';
 
 const SEVERITY_COLORS = {
@@ -14,7 +15,7 @@ const PULSE_SIZES = {
   low: 8,
 };
 
-export default function DisasterOverlay({ events, onEventClick, isMarkerVisible }) {
+function DisasterOverlay({ events, onEventClick, isMarkerVisible }) {
   if (!events || events.length === 0) return null;
 
   return (
@@ -59,3 +60,5 @@ export default function DisasterOverlay({ events, onEventClick, isMarkerVisible 
     </>
   );
 }
+
+export default memo(DisasterOverlay);

@@ -1003,6 +1003,27 @@ router.get('/elections/battleground', async (req, res) => {
 });
 
 // ===========================================
+// WORLD ELECTIONS (International)
+// ===========================================
+
+/**
+ * GET /api/elections/world/:country
+ * Combined market odds + news for an international election
+ */
+router.get('/elections/world/:country', async (req, res) => {
+  try {
+    const { country } = req.params;
+    const countryCode = country.toUpperCase();
+    const { default: worldElectionLiveService } = await import('../services/worldElectionLive.service.js');
+    const data = await worldElectionLiveService.getCountryData(countryCode);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] World election error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch world election data' });
+  }
+});
+
+// ===========================================
 // CONGRESS.GOV LEGISLATIVE DATA
 // ===========================================
 

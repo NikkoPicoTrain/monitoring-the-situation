@@ -47,6 +47,8 @@ import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
 import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
 import { getElectionColor, hasElectionRaces, RATING_COLORS } from './features/elections/electionData';
+import WorldElectionPanel from './features/elections/WorldElectionPanel';
+import { WORLD_ELECTIONS } from './features/elections/worldElectionData';
 import ProtestHeatmap from './features/stability/ProtestHeatmap';
 import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
@@ -866,7 +868,7 @@ function App() {
     'disasters':    { top: 260, left: 360 },
     'env-tech':     { top: 260, right: 12 },
     'trade':        { bottom: 80, left: 12 },
-    'migration':    { bottom: 80, left: 360 },
+    'elections':    { bottom: 80, left: 360 },
     'geopolitical': { bottom: 80, right: 12 },
     'lifestyle':    { bottom: 300, right: 12 },
   };
@@ -1017,7 +1019,7 @@ function App() {
         setShowCommoditiesPanel(true); setShowShippingMode(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
-        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'migration', 'geopolitical', 'lifestyle']));
+        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
       },
     },
   ];
@@ -1171,6 +1173,7 @@ function App() {
   const [showMilitaryOverlay, setShowMilitaryOverlay] = useState(false);
   const [showStabilityPanel, setShowStabilityPanel] = useState(false);
   const [showUSBases, setShowUSBases] = useState(false);
+  const [showCSGs, setShowCSGs] = useState(false);
 
   const { feed, loading: feedLoading, error: feedError } = useFeed(80);
   const { flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
@@ -1219,6 +1222,11 @@ function App() {
   const [showClimatePanel, setShowClimatePanel] = useState(false);
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
+  const [worldElections, setWorldElections] = useState({});
+  const toggleWorldElection = (code) => setWorldElections(prev => {
+    const cur = prev[code];
+    return { ...prev, [code]: cur ? false : code };
+  });
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState('');
   const [sidebarSearchFocused, setSidebarSearchFocused] = useState(false);
@@ -1976,16 +1984,18 @@ function App() {
       );
       hoveredUKNationIdRef.current = null;
     }
-    if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
-      }
-      hoveredEUIdRef.current = null;
-    }
-
     if (features && features.length > 0) {
       const feat = features[0];
       const sourceId = feat.source;
+
+      // Skip EU clear/set entirely if still hovering EU (avoids 54 setFeatureState calls)
+      const stayingOnEU = sourceId === 'eu-countries' && hoveredEUIdRef.current !== null;
+      if (!stayingOnEU && hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+        hoveredEUIdRef.current = null;
+      }
 
       if (sourceId === 'countries' && feat.id !== undefined) {
         map.setFeatureState(
@@ -2024,9 +2034,11 @@ function App() {
         );
         hoveredUKNationIdRef.current = feat.id;
       } else if (sourceId === 'eu-countries' && feat.id !== undefined) {
-        // Highlight ALL EU country features for unified entity hover
-        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+        if (hoveredEUIdRef.current === null) {
+          // Only set all EU features when first entering — skip if already highlighted
+          for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+            map.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+          }
         }
         hoveredEUIdRef.current = -1; // sentinel: all highlighted
       }
@@ -2049,6 +2061,13 @@ function App() {
       });
       map.getCanvas().style.cursor = 'pointer';
     } else {
+      // No features hovered — clear EU if it was highlighted
+      if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+        hoveredEUIdRef.current = null;
+      }
       setTooltip({ show: false, text: '', x: 0, y: 0 });
       map.getCanvas().style.cursor = '';
     }
@@ -2546,6 +2565,22 @@ function App() {
     });
   }, []);
 
+  // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
+  const handleConflictTroopClick = useCallback(() => {
+    setConflictPanelOpen(true);
+  }, []);
+
+  const flyToMarker = useCallback((item, zoomLevel = 5) => {
+    if (item.lat && item.lon && mapRef.current) {
+      mapRef.current.flyTo({ center: [item.lon, item.lat], zoom: zoomLevel, duration: 1400, essential: true });
+    }
+  }, []);
+
+  const handleDisasterEventClick = useCallback((event) => flyToMarker(event, 5), [flyToMarker]);
+  const handleShippingChokepointClick = useCallback((cp) => flyToMarker(cp, 5), [flyToMarker]);
+  const handleRefugeeSituationClick = useCallback((s) => flyToMarker(s, 4), [flyToMarker]);
+  const handleRiskCountryClick = useCallback((c) => flyToMarker(c, 5), [flyToMarker]);
+
   // Keep refs in sync with state
   useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
   useEffect(() => { rotateSpeedRef.current = rotateSpeed; }, [rotateSpeed]);
@@ -2843,7 +2878,7 @@ function App() {
                     { id: 'disasters', icon: '⚠', label: 'Security' },
                     { id: 'env-tech', icon: '❖', label: 'Env & Tech' },
                     { id: 'trade', icon: '⬙', label: 'Trade' },
-                    { id: 'migration', icon: '⬡', label: 'Migration' },
+                    { id: 'elections', icon: '⬡', label: 'Elections' },
                     { id: 'geopolitical', icon: '◆', label: 'Geopolitics' },
                     { id: 'lifestyle', icon: '✦', label: 'Lifestyle' },
                   ].map(f => (
@@ -3191,6 +3226,7 @@ function App() {
                 <label className="switch switch-elections"><span className="switch-label">2026 Midterms</span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Tariffs & Trade</span><input type="checkbox" checked={showTariffHeatmap} onChange={() => setShowTariffHeatmap(prev => !prev)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">US Installations</span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet</span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
               </div>
               {showTariffHeatmap && (
                 <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
@@ -3240,6 +3276,7 @@ function App() {
               <label className="switch switch-neutral"><span className="switch-label">Sanctions</span><input type="checkbox" checked={showSanctionsPanel} onChange={() => setShowSanctionsPanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Infrastructure</span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats</span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk</span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'env-tech', icon: '❖', label: 'Env & Tech', content: (
@@ -3257,10 +3294,38 @@ function App() {
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
             </>
           )},
-          { id: 'migration', icon: '⬡', label: 'Migration', content: (
-            <div className="source-group-items">
-              <label className="switch switch-neutral"><span className="switch-label">Watchlist <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk</span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
+          { id: 'elections', icon: '⬡', label: 'Elections', content: (
+            <div className="source-group-items" style={{ maxHeight: '260px', overflowY: 'auto' }}>
+              <div className="wel-drawer-section-title">Completed</div>
+              {[
+                { code: 'JP', flag: '\u{1F1EF}\u{1F1F5}', label: 'Japan', date: 'Feb 8' },
+              ].map(c => (
+                <label key={c.code} className="switch switch-neutral">
+                  <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
+                  <input type="checkbox" checked={!!worldElections[c.code]} onChange={() => toggleWorldElection(c.code)} />
+                  <span className="slider" />
+                </label>
+              ))}
+              <div className="wel-drawer-section-title" style={{ marginTop: '4px' }}>Upcoming</div>
+              {[
+                { code: 'NP', flag: '\u{1F1F3}\u{1F1F5}', label: 'Nepal', date: 'Mar 5' },
+                { code: 'HU', flag: '\u{1F1ED}\u{1F1FA}', label: 'Hungary', date: 'Apr 12' },
+                { code: 'LB', flag: '\u{1F1F1}\u{1F1E7}', label: 'Lebanon', date: 'May 10' },
+                { code: 'CO', flag: '\u{1F1E8}\u{1F1F4}', label: 'Colombia', date: 'May 31' },
+                { code: 'ET', flag: '\u{1F1EA}\u{1F1F9}', label: 'Ethiopia', date: 'Jun 1' },
+                { code: 'KR', flag: '\u{1F1F0}\u{1F1F7}', label: 'S. Korea', date: 'Jun 3' },
+                { code: 'SE', flag: '\u{1F1F8}\u{1F1EA}', label: 'Sweden', date: 'Sep 13' },
+                { code: 'RU', flag: '\u{1F1F7}\u{1F1FA}', label: 'Russia', date: 'Sep 18' },
+                { code: 'BR', flag: '\u{1F1E7}\u{1F1F7}', label: 'Brazil', date: 'Oct 4' },
+                { code: 'IL', flag: '\u{1F1EE}\u{1F1F1}', label: 'Israel', date: '~Oct' },
+                { code: 'DK', flag: '\u{1F1E9}\u{1F1F0}', label: 'Denmark', date: '~Oct' },
+              ].map(c => (
+                <label key={c.code} className="switch switch-neutral">
+                  <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
+                  <input type="checkbox" checked={!!worldElections[c.code]} onChange={() => toggleWorldElection(c.code)} />
+                  <span className="slider" />
+                </label>
+              ))}
             </div>
           )},
           { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
@@ -3273,6 +3338,7 @@ function App() {
           )},
           { id: 'lifestyle', icon: '✦', label: 'Lifestyle', content: (
             <div className="source-group-items">
+              <label className="switch switch-neutral"><span className="switch-label">Watchlist <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
               {[{ id: 'sports', label: 'Major Sports' }, { id: 'pizzaIndex', label: 'Pizza Index' }].map((l) => (
                 <label key={l.id} className="switch switch-neutral switch-disabled"><span className="switch-label">{l.label} (WIP)</span><input type="checkbox" checked={false} disabled /><span className="slider" /></label>
               ))}
@@ -3930,6 +3996,31 @@ function App() {
             />
           </PanelWindow>
         )}
+
+        {/* ══════════ World Election Panels ══════════ */}
+        {Object.entries(worldElections).filter(([, open]) => open).map(([code, displayedCode]) => {
+          const currentCode = typeof displayedCode === 'string' ? displayedCode : code;
+          const elData = WORLD_ELECTIONS[currentCode];
+          if (!elData) return null;
+          return (
+            <PanelWindow
+              key={`wel-${code}`}
+              id={`world-election-${code}`}
+              title={`${elData.flag} ${elData.country} — ${elData.electionType}`}
+              onClose={() => toggleWorldElection(code)}
+              defaultWidth={420}
+              defaultHeight={560}
+              defaultMode="floating"
+              defaultPosition={{ x: 120 + (Object.keys(worldElections).indexOf(code) * 30), y: 80 + (Object.keys(worldElections).indexOf(code) * 20) }}
+            >
+              <WorldElectionPanel
+                countryCode={code}
+                onClose={() => toggleWorldElection(code)}
+                onCountryChange={(newCode) => setWorldElections(prev => ({ ...prev, [code]: newCode }))}
+              />
+            </PanelWindow>
+          );
+        })}
 
         {/* Source Credibility Panel removed — lean indicators shown inline on news articles */}
 
@@ -4663,11 +4754,7 @@ function App() {
             showTroops={conflictShowTroops}
             zoom={mapZoom}
             isMarkerVisible={isMarkerVisible}
-            onTroopClick={(unit) => {
-              if (!conflictPanelOpen) {
-                setConflictPanelOpen(true);
-              }
-            }}
+            onTroopClick={handleConflictTroopClick}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}
@@ -4702,10 +4789,11 @@ function App() {
 
           {/* ══════════ Military Movement Indicators ══════════ */}
           <MilitaryOverlay
-            visible={(stabilityMode && showMilitaryOverlay) || showUSBases}
+            visible={(stabilityMode && showMilitaryOverlay) || showUSBases || showCSGs}
             indicators={stabilityMode && showMilitaryOverlay ? (stabilityData?.military || []) : []}
             zoom={mapZoom}
             showBases={showUSBases}
+            showCSGs={showCSGs}
             isMarkerVisible={isMarkerVisible}
             fleetPositions={stabilityData?.fleetPositions}
           />
@@ -4715,11 +4803,7 @@ function App() {
             <DisasterOverlay
               events={disasterData.activeEvents}
               isMarkerVisible={isMarkerVisible}
-              onEventClick={(event) => {
-                if (event.lat && event.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              onEventClick={handleDisasterEventClick}
             />
           )}
 
@@ -4728,11 +4812,7 @@ function App() {
             <ShippingOverlay
               chokepoints={shippingData.chokepoints}
               isMarkerVisible={isMarkerVisible}
-              onChokepointClick={(cp) => {
-                if (cp.lat && cp.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [cp.lon, cp.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              onChokepointClick={handleShippingChokepointClick}
             />
           )}
 
@@ -4741,11 +4821,7 @@ function App() {
             <RefugeeOverlay
               situations={refugeeData.situations}
               isMarkerVisible={isMarkerVisible}
-              onSituationClick={(s) => {
-                if (s.lat && s.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [s.lon, s.lat], zoom: 4, duration: 1400, essential: true });
-                }
-              }}
+              onSituationClick={handleRefugeeSituationClick}
             />
           )}
 
@@ -4754,11 +4830,7 @@ function App() {
             <RiskOverlay
               scores={countryRiskData.scores}
               isMarkerVisible={isMarkerVisible}
-              onCountryClick={(c) => {
-                if (c.lat && c.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              onCountryClick={handleRiskCountryClick}
             />
           )}
 

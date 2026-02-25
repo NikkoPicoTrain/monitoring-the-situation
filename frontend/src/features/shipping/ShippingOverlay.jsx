@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Marker } from '@vis.gl/react-maplibre';
 
 const RISK_COLORS = {
@@ -8,7 +9,7 @@ const RISK_COLORS = {
   low: '#4a9eff',
 };
 
-export default function ShippingOverlay({ chokepoints, onChokepointClick, isMarkerVisible }) {
+function ShippingOverlay({ chokepoints, onChokepointClick, isMarkerVisible }) {
   if (!chokepoints || chokepoints.length === 0) return null;
 
   return (
@@ -49,3 +50,5 @@ export default function ShippingOverlay({ chokepoints, onChokepointClick, isMark
     </>
   );
 }
+
+export default memo(ShippingOverlay);
