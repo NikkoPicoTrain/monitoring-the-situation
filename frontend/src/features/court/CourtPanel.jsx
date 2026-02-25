@@ -360,16 +360,18 @@ function RulingCard({ ruling }) {
 function CourtListenerCTA() {
   return (
     <div className="ct-cta-box">
-      <div className="ct-cta-icon">⚖</div>
+      <div className="ct-cta-icon">&#9878;</div>
       <div className="ct-cta-title">Unlock Live Court Opinions</div>
       <div className="ct-cta-text">
         Add a free CourtListener API token to get live federal court opinions,
         SCOTUS decisions, and docket updates streamed directly into this panel.
       </div>
       <div className="ct-cta-steps">
-        <span>1. Sign up free at <strong>courtlistener.com/register</strong></span>
-        <span>2. Copy your API token from account settings</span>
-        <span>3. Add <code>COURTLISTENER_API_TOKEN=your_token</code> to .env</span>
+        <span>1. <a href="https://www.courtlistener.com/register/" target="_blank" rel="noopener noreferrer" style={{ color: '#6495ed' }}>Sign up free at courtlistener.com</a></span>
+        <span>2. Go to <a href="https://www.courtlistener.com/profile/api/" target="_blank" rel="noopener noreferrer" style={{ color: '#6495ed' }}>Account &gt; API Settings</a> and copy your token</span>
+        <span>3. Open your <code>.env</code> file in the project root</span>
+        <span>4. Find <code>COURTLISTENER_API_TOKEN=</code> and paste your token after the <code>=</code></span>
+        <span>5. Restart the backend server to apply the change</span>
       </div>
     </div>
   );
@@ -590,7 +592,7 @@ export function CourtPanel({ data, loading, onRefresh }) {
 
       {/* ── Footer ── */}
       <div className="ct-panel-footer">
-        <span className="ct-panel-sources">CourtListener · ICJ · ICC · SCOTUS · Google News</span>
+        <span className="ct-panel-sources">CourtListener · ICJ · ICC · SCOTUS · ECHR · WTO · Google News</span>
         {data?.lastUpdated && (
           <span className="ct-panel-updated">Updated {timeAgoShort(data.lastUpdated)}</span>
         )}

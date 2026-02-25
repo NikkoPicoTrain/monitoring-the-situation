@@ -103,10 +103,12 @@ const TRACKED_CASES = [
   { id: 'tiktok-ban', court: 'SCOTUS', title: 'TikTok Inc. v. Garland - Challenge to Protecting Americans from Foreign Adversary Controlled Applications Act', status: 'decided', category: 'tech', impact: 'moderate', link: 'https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/24-656.html', description: 'Constitutional challenge to the federal law requiring TikTok divestiture or ban.' },
   { id: 'google-antitrust', court: 'Federal', title: 'United States v. Google LLC - Search & Advertising Antitrust Case', status: 'active', category: 'tech', impact: 'high', link: 'https://www.courtlistener.com/docket/16913808/united-states-v-google-llc/', description: 'DOJ antitrust action alleging Google monopolized search and search advertising markets.' },
   { id: 'meta-ftc', court: 'Federal', title: 'Federal Trade Commission v. Meta Platforms Inc. - Social Networking Monopoly Trial', status: 'active', category: 'tech', impact: 'high', link: 'https://www.ftc.gov/legal-library/browse/cases-proceedings/191-0134-facebook-inc-ftc-v', description: 'FTC seeks to unwind Meta acquisitions of Instagram and WhatsApp for illegal monopoly maintenance.' },
+  { id: 'wto-ds598', court: 'WTO', title: 'DS598: China — Anti-Dumping and Countervailing Duty Measures on Barley from Australia', status: 'active', category: 'trade', impact: 'high', link: 'https://www.wto.org/english/tratop_e/dispu_e/cases_e/ds598_e.htm', description: 'Australia challenges China\'s anti-dumping and countervailing duties on barley imports, a dispute tied to broader geopolitical tensions between the two nations.' },
+  { id: 'echr-klimaseniorinnen', court: 'ECHR', title: 'Verein KlimaSeniorinnen Schweiz v. Switzerland — Climate Change & Human Rights', status: 'decided', category: 'international', impact: 'high', dateFiled: '2020-11-26', dateDecided: '2024-04-09', link: 'https://hudoc.echr.coe.int/eng?i=001-233206', description: 'Landmark Grand Chamber ruling holding that states have a positive obligation under Article 8 (right to private life) to implement adequate measures to combat climate change. First ECHR climate ruling establishing binding obligations.' },
 ];
 
 // Single combined query instead of 3 separate queries (cuts worst-case latency by ~2/3)
-const COURT_QUERY = '"Supreme Court" OR "court ruling" OR "ICC ruling" OR "ICJ" OR "antitrust ruling"';
+const COURT_QUERY = '"Supreme Court" OR "court ruling" OR "ICC ruling" OR "ICJ" OR "antitrust ruling" OR "WTO dispute" OR "ECHR ruling"';
 
 // ── Helpers ──
 
@@ -137,11 +139,12 @@ function buildStaticSummary() {
 async function fetchCourtListenerOpinions() {
   const token = process.env.COURTLISTENER_API_TOKEN;
   if (!token) {
-    console.warn('[Court] No COURTLISTENER_API_TOKEN set — skipping CourtListener fetch');
+    console.warn('[Court] COURTLISTENER_API_TOKEN is empty — set it in .env to enable live court opinions (free at courtlistener.com/register)');
     return [];
   }
 
   try {
+    console.log(`[Court] Fetching CourtListener opinions (token: ${token.slice(0, 4)}...)`);
     const filedAfter = getDateNDaysAgo(30);
     const url = `${COURTLISTENER_BASE}/search/?type=o&order_by=dateFiled+desc&filed_after=${filedAfter}&page_size=20`;
 
@@ -154,12 +157,18 @@ async function fetchCourtListenerOpinions() {
     });
 
     if (!res.ok) {
-      console.warn(`[Court] CourtListener returned ${res.status}`);
+      const body = await res.text().catch(() => '');
+      console.warn(`[Court] CourtListener returned ${res.status}: ${body.slice(0, 200)}`);
+      if (res.status === 401 || res.status === 403) {
+        console.warn('[Court] Token may be invalid or expired — check COURTLISTENER_API_TOKEN in .env');
+      }
       return [];
     }
 
     const data = await res.json();
-    return (data.results || []).slice(0, 15).map(op => ({
+    const results = (data.results || []).slice(0, 15);
+    console.log(`[Court] CourtListener returned ${results.length} opinions`);
+    return results.map(op => ({
       id: `cl-${op.id || op.cluster_id || ''}`,
       court: CL_COURT_MAP[op.court] || CL_COURT_MAP[op.court_id] || 'Federal',
       title: op.caseName || op.case_name || 'Unnamed Case',
