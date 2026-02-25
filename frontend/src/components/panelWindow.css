@@ -303,6 +303,23 @@
   -webkit-backdrop-filter: none;
 }
 
+.pw-content .ct-panel {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  z-index: auto;
+  border-radius: 0;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* ═══════════════════════════════════════════════════════════
    Minimized Tray — bar at bottom showing minimized windows
    ═══════════════════════════════════════════════════════════ */
