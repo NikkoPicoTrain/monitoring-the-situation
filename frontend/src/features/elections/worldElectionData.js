@@ -34,6 +34,14 @@ export const WORLD_ELECTIONS = {
       { name: 'Japanese Communist Party (JCP)', abbr: 'JCP', leader: 'Tomoko Tamura', color: '#BF0000', ideology: 'Left-wing / Communist', seats: 8, pct: 3.8, trend: 'down', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/Japanese_Communist_Party' },
       { name: 'Democratic Party for the People (DPP)', abbr: 'DPP', leader: 'Yuichiro Tamaki', color: '#FF7F00', ideology: 'Centre / Social liberal', seats: 7, pct: 3.2, trend: 'stable', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/Democratic_Party_for_the_People_(Japan,_2020)' },
     ],
+    previousResults: { year: 2024, parties: [
+      { abbr: 'LDP', seats: 191, pct: 26.7 },
+      { abbr: 'CDP', seats: 148, pct: 22.8 },
+      { abbr: 'DPP', seats: 28, pct: 11.3 },
+      { abbr: 'Ishin', seats: 38, pct: 13.5 },
+      { abbr: 'Komeito', seats: 24, pct: 10.9 },
+      { abbr: 'JCP', seats: 8, pct: 6.2 },
+    ]},
     marketQueries: ['Japan election 2026', 'Japan LDP', 'Takaichi'],
     newsQueries: ['Japan 2026 election', 'Takaichi', 'LDP Japan'],
   },
@@ -64,6 +72,19 @@ export const WORLD_ELECTIONS = {
       { name: 'Balendra Shah (Balen)', party: 'RSP-backed Independent', role: 'Former Kathmandu mayor, PM candidate', polling: 20 },
       { name: 'Pushpa Kamal Dahal', party: 'CPN-MC', role: 'Former PM', polling: 12 },
     ],
+    previousResults: { year: 2022, parties: [
+      { abbr: 'CPN-UML', seats: 78, pct: 27.1 },
+      { abbr: 'NC', seats: 89, pct: 26.2 },
+      { abbr: 'CPN-MC', seats: 32, pct: 11.1 },
+      { abbr: 'RSP', seats: 20, pct: 10.5 },
+      { abbr: 'RPP', seats: 14, pct: 5.4 },
+    ]},
+    pollingHistory: {
+      'CPN-UML': [32, 30, 29, 28],
+      'NC': [26, 25, 24, 24],
+      'RSP': [12, 14, 16, 18],
+      'CPN-MC': [15, 14, 13, 12],
+    },
     marketQueries: ['Nepal election 2026', 'Nepal parliament'],
     newsQueries: ['Nepal 2026 election', 'Balen Shah', 'Nepal parliament vote'],
   },
@@ -92,6 +113,18 @@ export const WORLD_ELECTIONS = {
       { name: 'Viktor Orb\u00e1n', party: 'Fidesz\u2013KDNP', role: 'Incumbent PM since 2010', polling: 38 },
       { name: 'P\u00e9ter Magyar', party: 'Tisza', role: 'Former Fidesz insider, opposition leader', polling: 48 },
     ],
+    previousResults: { year: 2022, parties: [
+      { abbr: 'Fidesz', seats: 135, pct: 54.1 },
+      { abbr: 'United Opposition', seats: 56, pct: 34.4 },
+      { abbr: 'Mi Haz\u00e1nk', seats: 6, pct: 5.9 },
+    ]},
+    pollingHistory: {
+      'Tisza': [35, 40, 44, 48],
+      'Fidesz': [44, 42, 40, 38],
+      'Mi Haz\u00e1nk': [6, 5, 5, 5],
+      'DK': [6, 5, 4, 3],
+      'Momentum': [4, 3, 3, 2],
+    },
     marketQueries: ['Hungary election 2026', 'Orban', 'Hungary parliament', 'Peter Magyar'],
     newsQueries: ['Hungary 2026 election', 'Orban Magyar', 'Fidesz Tisza'],
   },
@@ -118,6 +151,14 @@ export const WORLD_ELECTIONS = {
       { name: 'Progressive Socialist Party', abbr: 'PSP', leader: 'Taymour Jumblatt', color: '#FF0000', ideology: 'Druze / Social democratic', polling: null, trend: 'stable', bloc: 'other', wiki: 'https://en.wikipedia.org/wiki/Progressive_Socialist_Party' },
       { name: 'Change Forces (Oct 17 bloc)', abbr: 'Change', leader: 'Various', color: '#9B59B6', ideology: 'Reform / Anti-establishment', polling: null, trend: 'up', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/17_October_Revolution' },
     ],
+    previousResults: { year: 2022, parties: [
+      { abbr: 'LF', seats: 19 },
+      { abbr: 'FPM', seats: 18 },
+      { abbr: 'Hezb', seats: 13 },
+      { abbr: 'Amal', seats: 15 },
+      { abbr: 'FM', seats: 9 },
+      { abbr: 'Change', seats: 13 },
+    ]},
     marketQueries: ['Lebanon election 2026', 'Lebanon parliament'],
     newsQueries: ['Lebanon 2026 election', 'Hezbollah election', 'Lebanon parliament vote'],
   },
@@ -149,6 +190,12 @@ export const WORLD_ELECTIONS = {
       { name: 'Partido Conservador', abbr: 'PC', leader: 'Efra\u00edn Cepeda', color: '#1565C0', ideology: 'Centre-right', trend: 'stable', bloc: 'other', wiki: 'https://en.wikipedia.org/wiki/Colombian_Conservative_Party' },
       { name: 'Partido Verde', abbr: 'PV', leader: 'Various', color: '#2E7D32', ideology: 'Centre-left / Green', trend: 'stable', bloc: 'other', wiki: 'https://en.wikipedia.org/wiki/Green_Alliance_(Colombia)' },
     ],
+    previousResults: { year: 2022, note: 'Gustavo Petro (Pacto Hist\u00f3rico) won with 50.4% in runoff vs Rodolfo Hern\u00e1ndez (47.3%)' },
+    pollingHistory: {
+      'Cepeda': [22, 24, 26, 27],
+      'Espriella': [20, 23, 26, 28],
+      'Fajardo': [12, 11, 10, 9],
+    },
     marketQueries: ['Colombia president 2026', 'Colombia election', 'Cepeda Colombia', 'Espriella Colombia'],
     newsQueries: ['Colombia 2026 election', 'Cepeda Espriella', 'Colombia presidential race'],
   },
@@ -176,6 +223,7 @@ export const WORLD_ELECTIONS = {
     candidates: [
       { name: 'Abiy Ahmed', party: 'Prosperity Party', role: 'Incumbent PM, Nobel Peace Prize laureate', polling: null },
     ],
+    previousResults: { year: 2021, note: 'Prosperity Party won 410 of 436 contested seats. Election boycotted or delayed in several regions.' },
     marketQueries: ['Ethiopia election 2026', 'Abiy Ahmed'],
     newsQueries: ['Ethiopia 2026 election', 'Abiy Ahmed election', 'Ethiopia parliament vote'],
   },
@@ -197,6 +245,12 @@ export const WORLD_ELECTIONS = {
       { name: 'Rebuilding Korea Party', abbr: 'RKP', leader: 'Cho Kuk', color: '#00B0F0', ideology: 'Progressive / Reform', polling: 8, trend: 'stable', bloc: 'government', wiki: 'https://en.wikipedia.org/wiki/Rebuilding_Korea_Party' },
       { name: 'Reform Party', abbr: 'RP', leader: 'Lee Jun-seok', color: '#F7941D', ideology: 'Conservative / Youth-oriented', polling: 5, trend: 'stable', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/Reform_Party_(South_Korea)' },
     ],
+    previousResults: { year: 2022, note: 'PPP won 12 of 17 metropolitan/provincial governor races. DP won 5.' },
+    pollingHistory: {
+      'DP': [38, 40, 42, 44],
+      'PPP': [30, 28, 24, 22],
+      'RKP': [6, 7, 8, 8],
+    },
     marketQueries: ['South Korea local election 2026', 'Seoul mayor 2026', 'Korea election'],
     newsQueries: ['South Korea 2026 local election', 'Seoul mayor race', 'Korea election DP PPP'],
   },
@@ -228,6 +282,26 @@ export const WORLD_ELECTIONS = {
       { name: 'Christian Democrats', abbr: 'KD', leader: 'Ebba Busch', color: '#005FAD', ideology: 'Centre-right / Christian democratic', polling: 4.5, trend: 'stable', bloc: 'government', wiki: 'https://en.wikipedia.org/wiki/Christian_Democrats_(Sweden)' },
       { name: 'Liberals', abbr: 'L', leader: 'Johan Pehrson', color: '#006AB3', ideology: 'Centre / Liberal', polling: 2.0, trend: 'down', bloc: 'government', wiki: 'https://en.wikipedia.org/wiki/Liberals_(Sweden)' },
     ],
+    previousResults: { year: 2022, parties: [
+      { abbr: 'S', seats: 107, pct: 30.3 },
+      { abbr: 'SD', seats: 73, pct: 20.5 },
+      { abbr: 'M', seats: 68, pct: 19.1 },
+      { abbr: 'V', seats: 24, pct: 6.7 },
+      { abbr: 'C', seats: 24, pct: 6.7 },
+      { abbr: 'KD', seats: 19, pct: 5.3 },
+      { abbr: 'MP', seats: 18, pct: 5.1 },
+      { abbr: 'L', seats: 16, pct: 4.6 },
+    ]},
+    pollingHistory: {
+      'S': [30, 31, 33, 34.4],
+      'SD': [22, 22, 21, 21.6],
+      'M': [20, 19, 18, 17.9],
+      'V': [7, 7, 7, 7.4],
+      'MP': [4, 4, 5, 5.5],
+      'C': [5, 5, 5, 4.9],
+      'KD': [5, 5, 5, 4.5],
+      'L': [4, 3, 2, 2.0],
+    },
     marketQueries: ['Sweden election 2026', 'Sweden Riksdag', 'Sweden parliament'],
     newsQueries: ['Sweden 2026 election', 'Sweden Social Democrats', 'Sweden Riksdag vote'],
   },
@@ -254,6 +328,19 @@ export const WORLD_ELECTIONS = {
       { name: 'New People', abbr: 'NL', leader: 'Alexey Nechayev', color: '#00BFA5', ideology: 'Centre / Liberal', polling: 7, trend: 'up', bloc: 'government', wiki: 'https://en.wikipedia.org/wiki/New_People_(party)' },
       { name: 'Yabloko', abbr: 'YAB', leader: 'Nikolai Rybakov', color: '#00C853', ideology: 'Liberal / Pro-peace', polling: 2, trend: 'stable', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/Yabloko' },
     ],
+    previousResults: { year: 2021, parties: [
+      { abbr: 'UR', seats: 324, pct: 49.8 },
+      { abbr: 'CPRF', seats: 57, pct: 18.9 },
+      { abbr: 'LDPR', seats: 21, pct: 7.5 },
+      { abbr: 'SRZP', seats: 27, pct: 7.5 },
+      { abbr: 'NL', seats: 13, pct: 5.3 },
+    ]},
+    pollingHistory: {
+      'UR': [50, 49, 48, 48],
+      'CPRF': [10, 9, 9, 8],
+      'LDPR': [9, 10, 10, 10],
+      'NL': [5, 6, 6, 7],
+    },
     marketQueries: ['Russia Duma 2026', 'Russia election', 'United Russia'],
     newsQueries: ['Russia 2026 Duma election', 'United Russia election', 'Russia parliament vote'],
   },
@@ -285,6 +372,12 @@ export const WORLD_ELECTIONS = {
       { name: 'MDB', abbr: 'MDB', leader: 'Baleia Rossi', color: '#00A650', ideology: 'Centre', trend: 'stable', bloc: 'other', wiki: 'https://en.wikipedia.org/wiki/Brazilian_Democratic_Movement' },
       { name: 'NOVO', abbr: 'NOVO', leader: 'Various', color: '#FF6600', ideology: 'Libertarian / Fiscal conservative', trend: 'up', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/New_Party_(Brazil)' },
     ],
+    previousResults: { year: 2022, note: 'Lula (PT) won with 50.9% in runoff vs Bolsonaro (PL) 49.1%. Tightest margin since re-democratization.' },
+    pollingHistory: {
+      'Lula': [42, 40, 38, 37],
+      'Bolsonaro': [18, 20, 23, 25],
+      'Zema': [5, 6, 7, 7],
+    },
     marketQueries: ['Brazil president 2026', 'Brazil election', 'Lula 2026', 'Bolsonaro Brazil'],
     newsQueries: ['Brazil 2026 presidential election', 'Lula Bolsonaro 2026', 'Brazil election polls'],
   },
@@ -323,6 +416,24 @@ export const WORLD_ELECTIONS = {
       { name: 'Naftali Bennett', party: 'Bennett 2026', role: 'Former PM', polling: 40 },
       { name: 'Gadi Eisenkot', party: 'National Unity', role: 'Former IDF Chief of Staff', polling: 38 },
     ],
+    previousResults: { year: 2022, parties: [
+      { abbr: 'Likud', seats: 32 },
+      { abbr: 'YA', seats: 24 },
+      { abbr: 'Shas', seats: 11 },
+      { abbr: 'NU', seats: 12 },
+      { abbr: 'UTJ', seats: 7 },
+      { abbr: 'OY', seats: 7 },
+      { abbr: 'HT', seats: 5 },
+      { abbr: "Ra'am", seats: 5 },
+    ]},
+    pollingHistory: {
+      'Likud': [28, 29, 30, 31],
+      'B26': [12, 14, 16, 18],
+      'YA': [16, 14, 13, 12],
+      'Shas': [8, 9, 9, 9],
+      'NU': [10, 8, 7, 6],
+      'OY': [8, 7, 6, 5],
+    },
     marketQueries: ['Israel election 2026', 'Netanyahu', 'Israel Knesset', 'Bennett Israel'],
     newsQueries: ['Israel 2026 election', 'Netanyahu election', 'Knesset election polls'],
   },
@@ -356,6 +467,24 @@ export const WORLD_ELECTIONS = {
       { name: 'Conservative People\'s Party', abbr: 'C', leader: 'Mona Juul', color: '#00583C', ideology: 'Centre-right / Conservative', polling: 6, trend: 'stable', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/Conservative_People%27s_Party_(Denmark)' },
       { name: 'Red\u2013Green Alliance', abbr: '\u00d8', leader: 'Collective', color: '#D0021B', ideology: 'Far-left / Ecosocialist', polling: 6, trend: 'stable', bloc: 'opposition', wiki: 'https://en.wikipedia.org/wiki/Red%E2%80%93Green_Alliance_(Denmark)' },
     ],
+    previousResults: { year: 2022, parties: [
+      { abbr: 'A', seats: 50, pct: 27.5 },
+      { abbr: 'V', seats: 23, pct: 13.3 },
+      { abbr: 'M', seats: 16, pct: 9.3 },
+      { abbr: 'F', seats: 15, pct: 8.3 },
+      { abbr: 'I', seats: 14, pct: 7.9 },
+      { abbr: 'O', seats: 5, pct: 2.6 },
+      { abbr: 'C', seats: 10, pct: 5.5 },
+      { abbr: '\u00d8', seats: 9, pct: 5.1 },
+    ]},
+    pollingHistory: {
+      'A': [24, 23, 22, 22],
+      'I': [10, 12, 14, 15],
+      'V': [13, 12, 11, 11],
+      'O': [5, 7, 8, 9],
+      'M': [10, 9, 8, 8],
+      'F': [8, 8, 8, 8],
+    },
     marketQueries: ['Denmark election 2026', 'Denmark parliament', 'Frederiksen'],
     newsQueries: ['Denmark 2026 election', 'Frederiksen election', 'Denmark Folketing'],
   },
@@ -395,6 +524,40 @@ export function daysUntilElection(dateStr) {
 export function formatElectionDate(dateStr) {
   const d = new Date(dateStr);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/**
+ * Estimate seat distribution from polling (simple proportional)
+ * Uses Sainte-Laguë / Webster method for proportional allocation
+ */
+export function estimateSeats(parties, totalSeats) {
+  if (!totalSeats || totalSeats <= 0) return [];
+  const withPolling = parties.filter(p => p.polling > 0);
+  if (withPolling.length === 0) return [];
+
+  const totalPolling = withPolling.reduce((s, p) => s + p.polling, 0);
+  if (totalPolling <= 0) return [];
+
+  // Sainte-Laguë method
+  const quotients = [];
+  for (const p of withPolling) {
+    for (let d = 1; d <= totalSeats; d += 2) {
+      quotients.push({ abbr: p.abbr || p.name, color: p.color, value: p.polling / d });
+    }
+  }
+  quotients.sort((a, b) => b.value - a.value);
+
+  const seatMap = {};
+  for (let i = 0; i < totalSeats && i < quotients.length; i++) {
+    const k = quotients[i].abbr;
+    seatMap[k] = (seatMap[k] || 0) + 1;
+  }
+
+  return withPolling.map(p => ({
+    abbr: p.abbr || p.name,
+    color: p.color,
+    seats: seatMap[p.abbr || p.name] || 0,
+  }));
 }
 
 /**

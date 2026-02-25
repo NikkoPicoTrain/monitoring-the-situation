@@ -3168,3 +3168,364 @@
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.12);
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   PHASE 2: Sparklines, Seat Projections, Previous Results,
+            Country Switcher, Fullscreen Grid
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Header layout (restructured for flag + titles + switcher) ── */
+.el-header-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.el-header-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.el-header-titles .el-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.el-header-titles .el-subtitle {
+  margin-top: 1px;
+}
+
+/* ── Sparkline ── */
+.wel-sparkline {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 3px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+/* ── Seat Projection ── */
+.wel-seat-projection {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wel-projection-note {
+  font-size: 9px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.5;
+  margin-left: 6px;
+}
+
+.wel-projection-bar {
+  display: flex;
+  height: 18px;
+  border-radius: 9px;
+  overflow: hidden;
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.wel-projection-segment {
+  height: 100%;
+  transition: width 0.4s ease;
+  opacity: 0.85;
+}
+
+.wel-projection-segment:first-child {
+  border-radius: 9px 0 0 9px;
+}
+
+.wel-projection-segment:last-child {
+  border-radius: 0 9px 9px 0;
+}
+
+.wel-projection-majority-marker {
+  position: relative;
+  height: 0;
+  margin-top: -2px;
+}
+
+.wel-projection-majority-line {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  width: 1px;
+  height: 24px;
+  border-left: 2px dashed rgba(255, 255, 255, 0.35);
+}
+
+.wel-projection-majority-label {
+  position: absolute;
+  top: 6px;
+  left: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.5;
+  white-space: nowrap;
+}
+
+.wel-projection-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+}
+
+.wel-projection-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.wel-projection-name {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.wel-projection-seats {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+/* ── Previous Results ── */
+.wel-prev-results {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.wel-prev-note {
+  font-size: 11px;
+  opacity: 0.6;
+  font-style: italic;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.wel-prev-table {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wel-prev-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.wel-prev-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wel-prev-name {
+  font-weight: 600;
+  min-width: 45px;
+}
+
+.wel-prev-val {
+  flex: 1;
+  text-align: right;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.wel-prev-pct {
+  min-width: 40px;
+  text-align: right;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* ── Country Switcher ── */
+.wel-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.wel-switcher-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.wel-switcher-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-text-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.wel-switcher-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  min-width: 240px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--glass-shadow-glow);
+  padding: 4px;
+  z-index: 1000;
+  animation: wel-dropdown-in 0.15s ease-out;
+}
+
+@keyframes wel-dropdown-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.wel-switcher-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.12s;
+  text-align: left;
+}
+
+.wel-switcher-option:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-primary);
+}
+
+.wel-switcher-active {
+  background: rgba(166, 123, 194, 0.12);
+  color: var(--color-text-primary);
+  border: 1px solid rgba(166, 123, 194, 0.2);
+}
+
+.wel-switcher-active:hover {
+  background: rgba(166, 123, 194, 0.18);
+}
+
+.wel-switcher-flag {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wel-switcher-country {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wel-switcher-date {
+  font-size: 10px;
+  opacity: 0.5;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* ── Fullscreen 2-Column Grid ── */
+.wel-overview-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.wel-overview-left,
+.wel-overview-right {
+  display: flex;
+  flex-direction: column;
+}
+
+/* When maximized: side-by-side columns */
+.pw--maximized .wel-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  height: 100%;
+}
+
+.pw--maximized .wel-overview-left,
+.pw--maximized .wel-overview-right {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.pw--maximized .wel-overview-right {
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* In maximized mode, news grid becomes a real grid for wider display */
+.pw--maximized .wel-news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+/* ── Light theme overrides for Phase 2 ── */
+[data-theme="light"] .wel-switcher-btn {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .wel-switcher-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .wel-switcher-dropdown {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .wel-switcher-option:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .wel-switcher-active {
+  background: rgba(166, 123, 194, 0.08);
+  border-color: rgba(166, 123, 194, 0.15);
+}
+
+[data-theme="light"] .wel-projection-bar {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .wel-projection-majority-line {
+  border-left-color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] .wel-prev-row:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .pw--maximized .wel-overview-right {
+  border-left-color: rgba(0, 0, 0, 0.06);
+}
