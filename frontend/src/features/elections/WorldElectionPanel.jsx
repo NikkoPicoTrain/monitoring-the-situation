@@ -249,7 +249,7 @@ function PollingTrendChart({ pollingHistory, parties }) {
   if (!pollingHistory || Object.keys(pollingHistory).length === 0) return null;
 
   const labels = ['T-3', 'T-2', 'T-1', 'Now'];
-  const W = 320, H = 120, pad = { top: 12, right: 50, bottom: 20, left: 10 };
+  const W = 340, H = 120, pad = { top: 12, right: 55, bottom: 20, left: 10 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -1029,14 +1029,14 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
         {/* OVERVIEW / DASHBOARD */}
         {activeTab === 'overview' && (
           <div className="wel2-dashboard">
-            <div className="wel2-dashboard-grid">
-              {/* Left Column */}
-              <div className="wel2-dash-col wel2-dash-left">
-                {/* Summary */}
-                <div className="wel2-summary-card">
-                  <p>{election.summary}</p>
-                </div>
+            {/* Summary banner (spans full width) */}
+            <div className="wel2-summary-card">
+              <p>{election.summary}</p>
+            </div>
 
+            <div className="wel2-dashboard-grid">
+              {/* Left Column — primary visualizations */}
+              <div className="wel2-dash-col wel2-dash-left">
                 {/* Hemicycle Chart */}
                 <ExpandableCard
                   title={isCompleted ? 'Final Results' : isPresidential ? 'Candidate Standings' : 'Seat Projection'}
@@ -1051,17 +1051,6 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                   />
                 </ExpandableCard>
 
-                {/* Polling Trends */}
-                {election.pollingHistory && (
-                  <ExpandableCard
-                    title="Polling Trends"
-                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>}
-                    accentColor="#22d3ee"
-                  >
-                    <PollingTrendChart pollingHistory={election.pollingHistory} parties={election.parties} />
-                  </ExpandableCard>
-                )}
-
                 {/* Candidates (presidential) */}
                 {isPresidential && election.candidates && (
                   <ExpandableCard
@@ -1074,32 +1063,6 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                   </ExpandableCard>
                 )}
 
-                {/* Coalitions */}
-                {election.coalitions && election.coalitions.length > 0 && (
-                  <ExpandableCard
-                    title="Coalition Blocs"
-                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="18" r="3" /><circle cx="6" cy="6" r="3" /><path d="M13 6h3a2 2 0 0 1 2 2v7" /><path d="M11 18H8a2 2 0 0 1-2-2V9" /></svg>}
-                    accentColor="#f59e0b"
-                  >
-                    <CoalitionBlocs election={election} />
-                  </ExpandableCard>
-                )}
-
-                {/* Previous Results */}
-                {election.previousResults && (
-                  <ExpandableCard
-                    title={`Previous (${election.previousResults.year})`}
-                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
-                    defaultOpen={false}
-                    accentColor="#94a3b8"
-                  >
-                    <PreviousResultsComparison election={election} />
-                  </ExpandableCard>
-                )}
-              </div>
-
-              {/* Right Column */}
-              <div className="wel2-dash-col wel2-dash-right">
                 {/* Key Issues */}
                 {election.keyIssues && (
                   <ExpandableCard
@@ -1112,17 +1075,19 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                   </ExpandableCard>
                 )}
 
-                {/* Prediction Markets */}
-                <ExpandableCard
-                  title="Prediction Markets"
-                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>}
-                  count={filterRelevantMarkets(markets, election).length || undefined}
-                  accentColor="#4ade80"
-                >
-                  <MarketCards markets={markets} election={election} />
-                </ExpandableCard>
+                {/* Coalitions */}
+                {election.coalitions && election.coalitions.length > 0 && (
+                  <ExpandableCard
+                    title="Coalition Blocs"
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="18" r="3" /><circle cx="6" cy="6" r="3" /><path d="M13 6h3a2 2 0 0 1 2 2v7" /><path d="M11 18H8a2 2 0 0 1-2-2V9" /></svg>}
+                    accentColor="#f59e0b"
+                    defaultOpen={false}
+                  >
+                    <CoalitionBlocs election={election} />
+                  </ExpandableCard>
+                )}
 
-                {/* Electoral System */}
+                {/* Electoral System + Previous Results collapsed */}
                 <ExpandableCard
                   title="Electoral System"
                   icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>}
@@ -1136,23 +1101,41 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                       {election.majority && <span className="wel2-sys-badge wel2-sys-majority">{election.majority} for majority</span>}
                     </div>
                   )}
-                  {(election.runoff || election.primaryDate) && (
-                    <div className="wel2-system-dates">
-                      {election.primaryDate && (
-                        <div className="wel2-sys-date-row">
-                          <span>Primary</span><span>{formatElectionDate(election.primaryDate)}</span>
-                        </div>
-                      )}
-                      <div className="wel2-sys-date-row">
-                        <span>Election Day</span><span>{formatElectionDate(election.date)}</span>
-                      </div>
-                      {election.runoff && (
-                        <div className="wel2-sys-date-row">
-                          <span>Runoff</span><span>{formatElectionDate(election.runoff)}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                </ExpandableCard>
+
+                {election.previousResults && (
+                  <ExpandableCard
+                    title={`Previous (${election.previousResults.year})`}
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
+                    defaultOpen={false}
+                    accentColor="#94a3b8"
+                  >
+                    <PreviousResultsComparison election={election} />
+                  </ExpandableCard>
+                )}
+              </div>
+
+              {/* Right Column — trends, markets, profiles */}
+              <div className="wel2-dash-col wel2-dash-right">
+                {/* Polling Trends */}
+                {election.pollingHistory && (
+                  <ExpandableCard
+                    title="Polling Trends"
+                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>}
+                    accentColor="#22d3ee"
+                  >
+                    <PollingTrendChart pollingHistory={election.pollingHistory} parties={election.parties} />
+                  </ExpandableCard>
+                )}
+
+                {/* Prediction Markets */}
+                <ExpandableCard
+                  title="Prediction Markets"
+                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>}
+                  count={filterRelevantMarkets(markets, election).length || undefined}
+                  accentColor="#4ade80"
+                >
+                  <MarketCards markets={markets} election={election} />
                 </ExpandableCard>
 
                 {/* Party Profiles */}

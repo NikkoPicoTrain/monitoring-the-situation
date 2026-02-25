@@ -2554,57 +2554,60 @@
   min-height: 0;
 }
 
-/* Dashboard fills content */
+/* Dashboard: summary banner + 2-col grid */
 .pw--maximized .wel2-dashboard {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 4px;
+  padding: 4px 6px;
+  gap: 4px;
 }
 
-/* 2-col grid fills dashboard */
+/* Summary banner: compact single-line strip */
+.pw--maximized .wel2-summary-card {
+  padding: 5px 10px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
+/* 2-col grid fills remaining height */
 .pw--maximized .wel2-dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 5px;
   flex: 1;
   min-height: 0;
 }
 
-/* Each column scrolls independently */
+/* Columns scroll independently */
 .pw--maximized .wel2-dash-col {
   overflow-y: auto;
   min-height: 0;
-  gap: 3px;
-  padding-right: 2px;
+  gap: 4px;
+  padding-right: 3px;
 }
 .pw--maximized .wel2-dash-col::-webkit-scrollbar { width: 3px; }
 .pw--maximized .wel2-dash-col::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 2px; }
 
 /* Compact cards */
 .pw--maximized .wel2-card { border-radius: 8px; }
-.pw--maximized .wel2-card-header { padding: 5px 8px; font-size: 10px; }
-.pw--maximized .wel2-card-content { padding: 0 8px 6px; }
+.pw--maximized .wel2-card-header { padding: 6px 10px; font-size: 10px; }
+.pw--maximized .wel2-card-content { padding: 0 10px 8px; }
 .pw--maximized .wel2-card-count { min-width: 14px; height: 14px; font-size: 8px; }
 .pw--maximized .wel2-card-icon svg { width: 12px; height: 12px; }
 
-/* Compact summary */
-.pw--maximized .wel2-summary-card {
-  padding: 6px 8px;
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-/* Smaller hemicycle */
-.pw--maximized .wel2-hemicycle-svg { max-width: 240px; }
-.pw--maximized .wel2-hemi-legend { gap: 1px 6px; margin-top: 4px; }
-.pw--maximized .wel2-hemi-legend-item { font-size: 10px; padding: 1px 3px; }
+/* Hemicycle — give it breathing room */
+.pw--maximized .wel2-hemicycle-svg { max-width: 300px; }
+.pw--maximized .wel2-hemi-legend { gap: 2px 8px; margin-top: 6px; }
+.pw--maximized .wel2-hemi-legend-item { font-size: 10px; padding: 2px 4px; }
 .pw--maximized .wel2-hemi-val { font-size: 11px; }
 .pw--maximized .wel2-hemi-majority { margin-top: 4px; font-size: 9px; }
 .pw--maximized .wel2-hemi-center-num { font-size: 18px; }
 
-/* Shorter trend chart */
-.pw--maximized .wel2-trend-svg { max-height: 100px; }
+/* Trend chart — reasonable height */
+.pw--maximized .wel2-trend-svg { max-height: 110px; }
 
 /* Compact candidates */
 .pw--maximized .wel2-candidate-card { padding: 5px 8px; gap: 8px; }
