@@ -1242,7 +1242,7 @@ function App() {
   const { data: briefingData, loading: briefingLoading, refresh: refreshBriefing } = useBriefing(showBriefingPanel);
   const { data: countryRiskData, loading: countryRiskLoading, refresh: refreshCountryRisk } = useCountryRisk(showCountryRiskMode);
   const { data: refugeeData, loading: refugeeLoading, refresh: refreshRefugees } = useRefugees(showRefugeePanel);
-  const { data: courtData, loading: courtLoading, refresh: refreshCourt } = useCourt(showCourtPanel);
+  const { data: courtData, loading: courtLoading, error: courtError, refresh: refreshCourt } = useCourt(showCourtPanel);
   const { data: sanctionsData, loading: sanctionsLoading, refresh: refreshSanctions } = useSanctions(showSanctionsPanel);
   const { data: narrativeData, loading: narrativeLoading, refresh: refreshNarrative } = useNarrative(showNarrativePanel);
   const { data: regimeData, loading: regimeLoading, refresh: refreshRegime } = useRegime(showRegimePanel);
@@ -3795,10 +3795,10 @@ function App() {
         {showCourtPanel && (
           <PanelWindow
             id="court"
-            title="Court Rulings & Cases"
+            title="Court Rulings & Legal Monitor"
             onClose={() => setShowCourtPanel(false)}
-            defaultWidth={400}
-            defaultHeight={520}
+            defaultWidth={420}
+            defaultHeight={580}
             defaultMode="floating"
             defaultPosition={{ x: 150, y: 90 }}
           >

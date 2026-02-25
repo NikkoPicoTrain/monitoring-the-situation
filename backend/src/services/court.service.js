@@ -1,7 +1,9 @@
 /**
  * Court Rulings & Major Legal Cases Service
- * Sources: NewsData.io / Google News RSS / GDELT (3-tier) for court/judicial articles
- *          Static tracked cases reference data
+ * Sources:
+ *   - CourtListener REST API v4 (Free Law Project) — live US federal court opinions
+ *   - NewsData.io / Google News RSS / GDELT (3-tier) — legal news articles
+ *   - Static tracked cases reference data (manually curated)
  */
 
 import { cacheService } from './cache.service.js';
@@ -10,7 +12,22 @@ import { fetchNews } from './news.client.js';
 const CACHE_KEY = 'court:combined';
 const CACHE_TTL = 900; // 15 minutes
 
-// Major pending/recent cases to track (static reference data)
+const COURTLISTENER_BASE = 'https://www.courtlistener.com/api/rest/v4';
+const CL_TIMEOUT = 10_000;
+
+// ── CourtListener court ID → display name mapping ──
+
+const CL_COURT_MAP = {
+  scotus: 'SCOTUS',
+  cafc: 'Federal',
+  cadc: 'Federal',
+  ca1: 'Federal', ca2: 'Federal', ca3: 'Federal', ca4: 'Federal',
+  ca5: 'Federal', ca6: 'Federal', ca7: 'Federal', ca8: 'Federal',
+  ca9: 'Federal', ca10: 'Federal', ca11: 'Federal',
+};
+
+// ── Major pending/recent cases to track (static reference data) ──
+
 const TRACKED_CASES = [
   {
     id: 'scotus-ieepa-tariffs',
@@ -89,6 +106,60 @@ const COURT_QUERIES = [
   '"antitrust" ruling OR "trade court" OR "sanctions ruling"',
 ];
 
+// ── Helpers ──
+
+function getDateNDaysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().split('T')[0];
+}
+
+// ── CourtListener API: fetch recent federal court opinions ──
+
+async function fetchCourtListenerOpinions() {
+  try {
+    const filedAfter = getDateNDaysAgo(30);
+    const courts = 'scotus cafc cadc ca1 ca2 ca3 ca4 ca5 ca6 ca7 ca8 ca9 ca10 ca11';
+    const url = `${COURTLISTENER_BASE}/search/?type=o&order_by=dateFiled+desc&court=${encodeURIComponent(courts)}&filed_after=${filedAfter}&page_size=20`;
+
+    const headers = { Accept: 'application/json' };
+    const token = process.env.COURTLISTENER_API_TOKEN;
+    if (token) headers.Authorization = `Token ${token}`;
+
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(CL_TIMEOUT) });
+    if (!res.ok) {
+      console.warn(`[Court] CourtListener returned ${res.status}`);
+      return [];
+    }
+
+    const data = await res.json();
+    return (data.results || []).slice(0, 15).map(op => ({
+      id: `cl-${op.id || op.cluster_id || ''}`,
+      court: CL_COURT_MAP[op.court] || CL_COURT_MAP[op.court_id] || 'Federal',
+      title: op.caseName || op.case_name || 'Unnamed Case',
+      status: 'decided',
+      category: op.court === 'scotus' || op.court_id === 'scotus' ? 'scotus' : 'federal',
+      impact: (op.court === 'scotus' || op.court_id === 'scotus') ? 'high' : 'moderate',
+      link: op.absolute_url
+        ? `https://www.courtlistener.com${op.absolute_url}`
+        : '',
+      description: stripTags(op.snippet || ''),
+      dateDecided: op.dateFiled || op.date_filed || '',
+      docket: op.docketNumber || op.docket_number || '',
+      source: 'CourtListener',
+    }));
+  } catch (err) {
+    console.error('[Court] CourtListener fetch failed:', err.message);
+    return [];
+  }
+}
+
+function stripTags(html) {
+  return html.replace(/<[^>]*>/g, '').replace(/&[a-z]+;/gi, ' ').trim();
+}
+
+// ── News articles from 3-tier client ──
+
 async function fetchCourtArticles() {
   const allArticles = [];
 
@@ -113,23 +184,47 @@ async function fetchCourtArticles() {
     .slice(0, 50);
 }
 
+// ── Service ──
+
 export const courtService = {
   async getCombinedData() {
     const cached = await cacheService.get(CACHE_KEY);
     if (cached) return cached;
 
-    const articles = await fetchCourtArticles();
+    // Fetch all sources in parallel
+    const [newsResult, opinionsResult] = await Promise.allSettled([
+      fetchCourtArticles(),
+      fetchCourtListenerOpinions(),
+    ]);
+
+    const articles = newsResult.status === 'fulfilled' ? newsResult.value : [];
+    const clOpinions = opinionsResult.status === 'fulfilled' ? opinionsResult.value : [];
 
     const result = {
       trackedCases: TRACKED_CASES,
-      articles,
+      recentRulings: clOpinions,
+      recentNews: articles.map(a => ({
+        id: a.id,
+        title: a.title,
+        link: a.url,
+        source: a.source,
+        date: a.date,
+        summary: a.summary || '',
+        sentiment: a.sentiment || null,
+      })),
       summary: {
         totalTracked: TRACKED_CASES.length,
-        totalArticles: articles.length,
+        totalRulings: clOpinions.length,
+        totalNews: articles.length,
+        active: TRACKED_CASES.filter(c => c.status === 'active').length,
+        pending: TRACKED_CASES.filter(c => c.status === 'pending').length,
+        decided: TRACKED_CASES.filter(c => c.status === 'decided').length,
+        criticalImpact: TRACKED_CASES.filter(c => c.impact === 'critical').length,
       },
       dataSource: {
-        trackedCases: 'Static reference data (manually curated)',
-        articles: 'NewsData.io / Google News RSS / GDELT (3-tier)',
+        trackedCases: 'Curated reference data (manually maintained)',
+        recentRulings: 'CourtListener API (Free Law Project)',
+        recentNews: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       },
       lastUpdated: new Date().toISOString(),
     };
