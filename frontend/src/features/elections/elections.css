@@ -2563,17 +2563,18 @@
    FULLSCREEN — fit everything on one page, no scrolling
    ═══════════════════════════════════════════════════════════════════ */
 
-/* Hide map hero in fullscreen */
-.pw--maximized .wel2-map-hero { display: none; }
+/* Compact map hero in fullscreen */
+.pw--maximized .wel2-map-hero { height: 60px; }
 
-/* Compact header */
+/* Header: spread flag/title left, countdown right */
 .pw--maximized .wel2-header { padding: 5px 12px 3px; }
-.pw--maximized .wel2-flag { font-size: 22px; }
-.pw--maximized .wel2-title { font-size: 13px; }
+.pw--maximized .wel2-header-main { justify-content: space-between; }
+.pw--maximized .wel2-flag { font-size: 24px; }
+.pw--maximized .wel2-title { font-size: 14px; }
 .pw--maximized .wel2-header-meta { margin-top: 3px; gap: 5px; }
-.pw--maximized .wel2-countdown-ring { width: 36px; height: 36px; }
-.pw--maximized .wel2-ring-num { font-size: 12px; }
-.pw--maximized .wel2-ring-label { font-size: 6.5px; }
+.pw--maximized .wel2-countdown-ring { width: 48px; height: 48px; }
+.pw--maximized .wel2-ring-num { font-size: 15px; }
+.pw--maximized .wel2-ring-label { font-size: 7.5px; }
 
 /* Compact system text */
 .pw--maximized .wel2-header-system { padding: 0 12px 2px; font-size: 8.5px; }
@@ -2668,11 +2669,16 @@
 .pw--maximized .wel2-issue-pill { padding: 2px 6px; font-size: 9px; gap: 3px; }
 .pw--maximized .wel2-issue-icon { font-size: 10px; }
 
-/* Compact party profiles */
-.pw--maximized .wel2-party-body { padding: 4px 7px; }
+/* Compact party profiles — single-line rows */
+.pw--maximized .wel2-party-profiles { gap: 2px; }
+.pw--maximized .wel2-party-card { border-radius: 4px; }
+.pw--maximized .wel2-party-stripe { width: 3px; }
+.pw--maximized .wel2-party-body { padding: 3px 7px; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.pw--maximized .wel2-party-top-row { flex-shrink: 0; }
 .pw--maximized .wel2-party-name { font-size: 9.5px; }
-.pw--maximized .wel2-party-meta { font-size: 8.5px; }
-.pw--maximized .wel2-party-stats { gap: 6px; margin-top: 1px; }
+.pw--maximized .wel2-party-abbr { display: none; }
+.pw--maximized .wel2-party-meta { font-size: 8.5px; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw--maximized .wel2-party-stats { gap: 6px; margin-top: 0; margin-left: auto; flex-shrink: 0; }
 .pw--maximized .wel2-party-stat { font-size: 8.5px; }
 
 /* Compact system info */
