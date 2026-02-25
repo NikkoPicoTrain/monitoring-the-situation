@@ -2633,16 +2633,16 @@
 .pw--maximized .wel2-card-count { min-width: 13px; height: 13px; font-size: 7.5px; }
 .pw--maximized .wel2-card-icon svg { width: 11px; height: 11px; }
 
-/* Hemicycle — compact but readable */
-.pw--maximized .wel2-hemicycle-svg { max-width: 260px; }
-.pw--maximized .wel2-hemi-legend { gap: 1px 6px; margin-top: 4px; }
-.pw--maximized .wel2-hemi-legend-item { font-size: 9px; padding: 1px 3px; }
-.pw--maximized .wel2-hemi-val { font-size: 10px; }
-.pw--maximized .wel2-hemi-majority { margin-top: 3px; font-size: 8.5px; }
-.pw--maximized .wel2-hemi-center-num { font-size: 16px; }
+/* Hemicycle — prominent */
+.pw--maximized .wel2-hemicycle-svg { max-width: 340px; }
+.pw--maximized .wel2-hemi-legend { gap: 2px 8px; margin-top: 5px; }
+.pw--maximized .wel2-hemi-legend-item { font-size: 9.5px; padding: 2px 4px; }
+.pw--maximized .wel2-hemi-val { font-size: 11px; }
+.pw--maximized .wel2-hemi-majority { margin-top: 4px; font-size: 9px; }
+.pw--maximized .wel2-hemi-center-num { font-size: 18px; }
 
-/* Trend chart — compact */
-.pw--maximized .wel2-trend-svg { max-height: 100px; }
+/* Trend chart — prominent */
+.pw--maximized .wel2-trend-svg { max-height: 150px; }
 
 /* Compact candidates */
 .pw--maximized .wel2-candidate-card { padding: 4px 7px; gap: 6px; }

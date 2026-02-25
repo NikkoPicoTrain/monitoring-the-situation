@@ -249,7 +249,7 @@ function PollingTrendChart({ pollingHistory, parties }) {
   if (!pollingHistory || Object.keys(pollingHistory).length === 0) return null;
 
   const labels = ['T-3', 'T-2', 'T-1', 'Now'];
-  const W = 340, H = 120, pad = { top: 12, right: 55, bottom: 20, left: 10 };
+  const W = 380, H = 150, pad = { top: 14, right: 55, bottom: 22, left: 12 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -1052,9 +1052,19 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                     <CoalitionBlocs election={election} />
                   </ExpandableCard>
                 )}
+
+                {/* Prediction Markets */}
+                <ExpandableCard
+                  title="Prediction Markets"
+                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>}
+                  count={filterRelevantMarkets(markets, election).length || undefined}
+                  accentColor="#4ade80"
+                >
+                  <MarketCards markets={markets} election={election} />
+                </ExpandableCard>
               </div>
 
-              {/* Right Column — trends, markets, profiles */}
+              {/* Right Column — trends, profiles */}
               <div className="wel2-dash-col wel2-dash-right">
                 {/* Polling Trends */}
                 {election.pollingHistory && (
@@ -1066,16 +1076,6 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                     <PollingTrendChart pollingHistory={election.pollingHistory} parties={election.parties} />
                   </ExpandableCard>
                 )}
-
-                {/* Prediction Markets */}
-                <ExpandableCard
-                  title="Prediction Markets"
-                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>}
-                  count={filterRelevantMarkets(markets, election).length || undefined}
-                  accentColor="#4ade80"
-                >
-                  <MarketCards markets={markets} election={election} />
-                </ExpandableCard>
 
                 {/* Party Profiles */}
                 <ExpandableCard
