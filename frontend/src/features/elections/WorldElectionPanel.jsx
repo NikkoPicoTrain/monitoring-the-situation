@@ -626,48 +626,6 @@ function CoalitionBlocs({ election }) {
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   PREVIOUS RESULTS COMPARISON
-   ═══════════════════════════════════════════════════════════════════ */
-
-function PreviousResultsComparison({ election }) {
-  const prev = election.previousResults;
-  if (!prev) return null;
-
-  return (
-    <div className="wel2-prev-results">
-      <div className="wel2-prev-note">{prev.year} election{prev.note ? ` — ${prev.note}` : ''}</div>
-      <div className="wel2-prev-bars">
-        {prev.parties.map((p, i) => {
-          const current = election.parties.find(cp => cp.abbr === p.abbr);
-          const color = current?.color || '#666';
-          const currentVal = current?.seats || current?.polling || 0;
-          const change = p.seats
-            ? (currentVal - p.seats)
-            : null;
-          return (
-            <div key={i} className="wel2-prev-row">
-              <span className="wel2-prev-dot" style={{ background: color }} />
-              <span className="wel2-prev-name">{p.abbr}</span>
-              <div className="wel2-prev-bar-area">
-                <div className="wel2-prev-bar-track">
-                  <div className="wel2-prev-bar-old" style={{ width: `${p.pct || 0}%`, background: `${color}44` }} />
-                  <div className="wel2-prev-bar-new" style={{ width: `${current?.polling || current?.pct || 0}%`, background: color }} />
-                </div>
-              </div>
-              {p.seats != null && <span className="wel2-prev-seats">{p.seats}</span>}
-              {change != null && change !== 0 && (
-                <span className={`wel2-prev-change ${change > 0 ? 'wel2-prev-up' : 'wel2-prev-down'}`}>
-                  {change > 0 ? '+' : ''}{change}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    KEY ISSUES PILLS
@@ -994,12 +952,21 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
             </span>
           )}
           {isCompleted && <span className="wel2-status-pill wel2-status-done">Completed</span>}
+          {election.totalSeats && (
+            <span className="wel2-header-seats">{election.totalSeats} seats</span>
+          )}
+          {election.majority && (
+            <span className="wel2-header-majority">{election.majority} majority</span>
+          )}
           {liveData && !error && (
             <span className="wel2-live-dot">
               <span className="wel2-live-pulse" /> Live
             </span>
           )}
         </div>
+        {election.system && (
+          <div className="wel2-header-system">{election.system}</div>
+        )}
       </div>
 
       {/* ── Tabs ── */}
@@ -1084,33 +1051,6 @@ export default function WorldElectionPanel({ countryCode: initialCode, onClose, 
                     defaultOpen={false}
                   >
                     <CoalitionBlocs election={election} />
-                  </ExpandableCard>
-                )}
-
-                {/* Electoral System + Previous Results collapsed */}
-                <ExpandableCard
-                  title="Electoral System"
-                  icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>}
-                  defaultOpen={false}
-                  accentColor="#64748b"
-                >
-                  <div className="wel2-system-text">{election.system}</div>
-                  {election.totalSeats && (
-                    <div className="wel2-system-badges">
-                      <span className="wel2-sys-badge">{election.totalSeats} total seats</span>
-                      {election.majority && <span className="wel2-sys-badge wel2-sys-majority">{election.majority} for majority</span>}
-                    </div>
-                  )}
-                </ExpandableCard>
-
-                {election.previousResults && (
-                  <ExpandableCard
-                    title={`Previous (${election.previousResults.year})`}
-                    icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}
-                    defaultOpen={false}
-                    accentColor="#94a3b8"
-                  >
-                    <PreviousResultsComparison election={election} />
                   </ExpandableCard>
                 )}
               </div>

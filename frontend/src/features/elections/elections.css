@@ -2390,6 +2390,38 @@
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
 
+/* Header seats & majority badges */
+.wel2-header-seats,
+.wel2-header-majority {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.wel2-header-seats {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-text-secondary);
+}
+
+.wel2-header-majority {
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.15);
+  color: #4ade80;
+}
+
+/* Electoral system description in header */
+.wel2-header-system {
+  padding: 0 14px 6px;
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: 0.45;
+  font-style: italic;
+}
+
 .wel2-live-dot {
   display: inline-flex;
   align-items: center;
@@ -2542,6 +2574,9 @@
 .pw--maximized .wel2-countdown-ring { width: 40px; height: 40px; }
 .pw--maximized .wel2-ring-num { font-size: 13px; }
 .pw--maximized .wel2-ring-label { font-size: 7px; }
+
+/* Compact system text */
+.pw--maximized .wel2-header-system { padding: 0 12px 3px; font-size: 9px; }
 
 /* Compact tabs */
 .pw--maximized .wel2-tabs { padding: 0 12px; }
@@ -3779,6 +3814,8 @@
 [data-theme="light"] .wel2-coalition-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.06); }
 [data-theme="light"] .wel2-issue-pill { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.08); }
 [data-theme="light"] .wel2-date-badge { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); }
+[data-theme="light"] .wel2-header-seats { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: #334155; }
+[data-theme="light"] .wel2-header-majority { background: rgba(22,163,74,0.08); border-color: rgba(22,163,74,0.15); }
 [data-theme="light"] .wel2-footer { border-top-color: rgba(0,0,0,0.06); }
 [data-theme="light"] .wel2-hemi-center-num { fill: #1e293b; }
 [data-theme="light"] .wel2-hemi-center-label { fill: rgba(0,0,0,0.35); }
