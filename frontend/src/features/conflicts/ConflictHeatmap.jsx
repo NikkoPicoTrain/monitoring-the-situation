@@ -70,19 +70,18 @@ function ConflictHeatmap({ visible, frontline }) {
         type="heatmap"
         paint={{
           'heatmap-weight': ['interpolate', ['linear'], ['get', 'intensity'], 0, 0, 10, 1],
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 4, 1, 8, 1.8],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 0.3, 4, 0.6, 8, 1.2],
           'heatmap-color': [
             'interpolate', ['linear'], ['heatmap-density'],
             0, 'rgba(255,60,40,0)',
-            0.15, 'rgba(255,40,20,0.2)',
-            0.3, 'rgba(255,60,0,0.4)',
-            0.5, 'rgba(255,100,0,0.55)',
-            0.7, 'rgba(255,160,40,0.7)',
-            0.85, 'rgba(255,220,100,0.85)',
-            1, 'rgba(255,255,200,1)',
+            0.2, 'rgba(255,40,20,0.15)',
+            0.4, 'rgba(255,60,0,0.3)',
+            0.6, 'rgba(255,100,0,0.45)',
+            0.8, 'rgba(255,160,40,0.55)',
+            1, 'rgba(255,220,100,0.65)',
           ],
-          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 20, 4, 40, 8, 70],
-          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 8, 0.4],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 12, 4, 25, 8, 45],
+          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 8, 0.3],
         }}
       />
     </Source>

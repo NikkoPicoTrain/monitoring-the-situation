@@ -109,6 +109,15 @@ class DeepStateService {
       const units = [];
       const attackDirections = [];
 
+      // Geographic bounds for Ukraine conflict area (lon 22-42, lat 44-53)
+      // Filters out stray polygons (e.g. Transnistria, Kaliningrad) that appear far from the frontline
+      function isInUkraineArea(geom) {
+        const coords = geom.type === 'Polygon' ? geom.coordinates[0] : geom.type === 'Point' ? [geom.coordinates] : [];
+        if (coords.length === 0) return true; // Don't filter unknown types
+        // Check if any coordinate falls within the Ukraine conflict bounding box
+        return coords.some(c => c[0] >= 22 && c[0] <= 42 && c[1] >= 44 && c[1] <= 53);
+      }
+
       for (const feature of features) {
         const props = feature.properties || {};
         const geom = feature.geometry;
@@ -117,25 +126,25 @@ class DeepStateService {
         const type = classifyFeature(props);
         const { en, category } = parseName(props.name);
 
-        if (type === 'occupied' && geom.type === 'Polygon') {
+        if (type === 'occupied' && geom.type === 'Polygon' && isInUkraineArea(geom)) {
           occupied.push({
             type: 'Feature',
             geometry: geom,
             properties: { category: 'occupied', name: en, fill: props.fill || '#a52714' },
           });
-        } else if (type === 'liberated' && geom.type === 'Polygon') {
+        } else if (type === 'liberated' && geom.type === 'Polygon' && isInUkraineArea(geom)) {
           liberated.push({
             type: 'Feature',
             geometry: geom,
             properties: { category: 'liberated', name: en, fill: props.fill || '#0f9d58' },
           });
-        } else if (type === 'gray_zone' && geom.type === 'Polygon') {
+        } else if (type === 'gray_zone' && geom.type === 'Polygon' && isInUkraineArea(geom)) {
           grayZone.push({
             type: 'Feature',
             geometry: geom,
             properties: { category: 'gray_zone', name: en, fill: props.fill || '#bcaaa4' },
           });
-        } else if ((type === 'territory_crimea' || type === 'territory_ordlo' || type === 'territory_other') && geom.type === 'Polygon') {
+        } else if ((type === 'territory_crimea' || type === 'territory_ordlo' || type === 'territory_other') && geom.type === 'Polygon' && isInUkraineArea(geom)) {
           territories.push({
             type: 'Feature',
             geometry: geom,

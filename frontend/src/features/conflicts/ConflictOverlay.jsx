@@ -21,14 +21,6 @@ import {
   RU_RED,
 } from './conflictData';
 import { getFrontlineColor } from './utils';
-import { IconLayer, TextLayer } from 'deck.gl';
-import DeckGLOverlay from '../../components/DeckGLOverlay';
-import {
-  getIconDescriptor,
-  getTroopIconName,
-  getBattleIconName,
-  getInfraIconName,
-} from '../../utils/conflictSpriteAtlas';
 
 /* ───────────────────────────────────────────
    Zoom thresholds — markers hidden when zoomed out
@@ -829,157 +821,11 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       return { id: seg.id, label: seg.label, status: seg.status, lon: mid[0], lat: mid[1] };
     }), []);
 
-  /* ─── Build Deck.gl layers for GPU-rendered markers ─── */
-  /* Uses auto-packing: getIcon returns { url, width, height } and deck.gl builds atlas internally */
-  const deckLayers = useMemo(() => {
-    if (!visible || !showDetail) return [];
-    const layers = [];
-
-    // NATO troop symbols (~100+ markers → single GPU draw call)
-    if (showTroops) {
-      const troops = mergedUnits || TROOP_POSITIONS;
-      layers.push(new IconLayer({
-        id: 'conflict-troops-icon',
-        data: troops,
-        getPosition: d => [d.lon, d.lat],
-        getIcon: d => getIconDescriptor(getTroopIconName(d)),
-        getSize: 32,
-        sizeScale: 1,
-        pickable: true,
-        onClick: ({ object }) => { setSelectedTroop(object); onTroopClick?.(object); },
-        updateTriggers: { getIcon: [mergedUnits] },
-      }));
-    }
-
-    // Battle sites
-    layers.push(new IconLayer({
-      id: 'conflict-battles-icon',
-      data: BATTLE_SITES,
-      getPosition: d => [d.lon, d.lat],
-      getIcon: d => getIconDescriptor(getBattleIconName(d)),
-      getSize: 28,
-      pickable: true,
-      onClick: ({ object }) => setSelectedBattle(object),
-    }));
-    layers.push(new TextLayer({
-      id: 'conflict-battles-label',
-      data: BATTLE_SITES,
-      getPosition: d => [d.lon, d.lat],
-      getText: d => d.name.replace(/^(Battle of |Siege of )/, ''),
-      getSize: 11,
-      getColor: [255, 255, 255, 200],
-      getPixelOffset: [0, 18],
-      fontFamily: 'Inter, system-ui, sans-serif',
-      fontWeight: 600,
-      fontSettings: { sdf: true },
-      outlineWidth: 2,
-      outlineColor: [0, 0, 0, 180],
-    }));
-
-    // Major cities
-    layers.push(new IconLayer({
-      id: 'conflict-cities-icon',
-      data: MAJOR_CITIES,
-      getPosition: d => [d.lon, d.lat],
-      getIcon: () => getIconDescriptor('city-major'),
-      getSize: 12,
-    }));
-    layers.push(new TextLayer({
-      id: 'conflict-cities-label',
-      data: MAJOR_CITIES.filter(c => !INFRA_CITY_IDS.has(c.id)),
-      getPosition: d => [d.lon, d.lat],
-      getText: d => d.name,
-      getSize: 10,
-      getColor: d => d.country === 'ukraine' ? [150, 200, 255, 180] : d.country === 'russia' ? [255, 150, 140, 180] : [200, 180, 140, 180],
-      getPixelOffset: [12, 0],
-      getTextAnchor: 'start',
-      fontFamily: 'Inter, system-ui, sans-serif',
-      fontSettings: { sdf: true },
-      outlineWidth: 2,
-      outlineColor: [0, 0, 0, 160],
-    }));
-
-    // Military infrastructure
-    layers.push(new IconLayer({
-      id: 'conflict-infra-icon',
-      data: MILITARY_INFRASTRUCTURE,
-      getPosition: d => [d.lon, d.lat],
-      getIcon: d => getIconDescriptor(getInfraIconName(d)),
-      getSize: 24,
-    }));
-    if (showLabels) {
-      layers.push(new TextLayer({
-        id: 'conflict-infra-label',
-        data: MILITARY_INFRASTRUCTURE.filter(i => !CAPITAL_NAMES.has(i.name.split(' ')[0].toLowerCase())),
-        getPosition: d => [d.lon, d.lat],
-        getText: d => d.name.split(' ')[0],
-        getSize: 9,
-        getColor: [180, 200, 220, 160],
-        getPixelOffset: [0, 16],
-        fontFamily: 'Inter, system-ui, sans-serif',
-        fontSettings: { sdf: true },
-        outlineWidth: 2,
-        outlineColor: [0, 0, 0, 140],
-      }));
-    }
-
-    // Naval positions
-    layers.push(new IconLayer({
-      id: 'conflict-naval-icon',
-      data: NAVAL_POSITIONS,
-      getPosition: d => [d.lon, d.lat],
-      getIcon: () => getIconDescriptor('naval'),
-      getSize: 20,
-    }));
-    layers.push(new TextLayer({
-      id: 'conflict-naval-label',
-      data: NAVAL_POSITIONS,
-      getPosition: d => [d.lon, d.lat],
-      getText: d => d.name.replace(/^(BSF |UA )/, ''),
-      getSize: 9,
-      getColor: d => d.side === 'ukraine' ? [158, 200, 255, 180] : [255, 157, 145, 180],
-      getPixelOffset: [0, 14],
-      fontFamily: 'Inter, system-ui, sans-serif',
-      fontSettings: { sdf: true },
-      outlineWidth: 2,
-      outlineColor: [0, 0, 0, 140],
-    }));
-
-    // Nuclear power plants
-    layers.push(new IconLayer({
-      id: 'conflict-npps-icon',
-      data: NUCLEAR_PLANTS,
-      getPosition: d => [d.lon, d.lat],
-      getIcon: d => getIconDescriptor(`npp-${d.status}`),
-      getSize: 26,
-    }));
-    layers.push(new TextLayer({
-      id: 'conflict-npp-label',
-      data: NUCLEAR_PLANTS,
-      getPosition: d => [d.lon, d.lat],
-      getText: d => d.name.replace(/ NPP$/, ''),
-      getSize: 10,
-      getColor: d => {
-        if (d.status === 'operational') return [240, 192, 64, 200];
-        if (d.status === 'occupied') return [255, 107, 107, 200];
-        return [136, 136, 136, 200];
-      },
-      getPixelOffset: [0, 18],
-      fontFamily: 'Inter, system-ui, sans-serif',
-      fontWeight: 600,
-      fontSettings: { sdf: true },
-      outlineWidth: 2,
-      outlineColor: [0, 0, 0, 180],
-    }));
-
-    return layers;
-  }, [visible, showDetail, showTroops, showLabels, mergedUnits, onTroopClick]);
+  // Troops to render (live merged or static fallback)
+  const troops = mergedUnits || TROOP_POSITIONS;
 
   return (
     <>
-      {/* ══════════ Deck.gl GPU-rendered icon & text layers ══════════ */}
-      {deckLayers.length > 0 && <DeckGLOverlay layers={deckLayers} />}
-
       {/* ══════════ Live territory polygons from DeepStateMap ══════════ */}
       {hasLiveFrontline && (
         <>
@@ -1123,7 +969,12 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         </Marker>
       ))}
 
-      {/* ══════════ Battle sites — rendered via Deck.gl IconLayer ══════════ */}
+      {/* ══════════ Battle sites ══════════ */}
+      {visible && showDetail && BATTLE_SITES.filter(s => mv(s.lon, s.lat)).map((site) => (
+        <Marker key={site.id} longitude={site.lon} latitude={site.lat} anchor="center">
+          <BattleSiteMarker site={site} onClick={setSelectedBattle} />
+        </Marker>
+      ))}
 
       {/* ══════════ Battle popup ══════════ */}
       {visible && selectedBattle && (
@@ -1132,7 +983,12 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         </Marker>
       )}
 
-      {/* ══════════ Nuclear power plants — rendered via Deck.gl IconLayer ══════════ */}
+      {/* ══════════ Nuclear power plants ══════════ */}
+      {visible && showDetail && NUCLEAR_PLANTS.filter(p => mv(p.lon, p.lat)).map((plant) => (
+        <Marker key={plant.id} longitude={plant.lon} latitude={plant.lat} anchor="center">
+          <NppMarker plant={plant} />
+        </Marker>
+      ))}
 
       {/* ══════════ Capitals (always visible when conflict mode on) ══════════ */}
       {visible && CAPITALS.filter(c => mv(c.lon, c.lat)).map((c) => (
@@ -1141,11 +997,26 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         </Marker>
       ))}
 
-      {/* ══════════ Major cities — rendered via Deck.gl IconLayer ══════════ */}
+      {/* ══════════ Major cities ══════════ */}
+      {visible && showDetail && MAJOR_CITIES.filter(c => mv(c.lon, c.lat)).map((city) => (
+        <Marker key={city.id} longitude={city.lon} latitude={city.lat} anchor="center">
+          <CityMarker city={city} hideLabel={INFRA_CITY_IDS.has(city.id)} />
+        </Marker>
+      ))}
 
-      {/* ══════════ Military infrastructure — rendered via Deck.gl IconLayer ══════════ */}
+      {/* ══════════ Military infrastructure ══════════ */}
+      {visible && showDetail && MILITARY_INFRASTRUCTURE.filter(i => mv(i.lon, i.lat)).map((item) => (
+        <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
+          <InfraMarker item={item} showLabel={showLabels && !CAPITAL_NAMES.has(item.name.split(' ')[0].toLowerCase())} />
+        </Marker>
+      ))}
 
-      {/* ══════════ Black Sea naval — rendered via Deck.gl IconLayer ══════════ */}
+      {/* ══════════ Black Sea naval ══════════ */}
+      {visible && showDetail && NAVAL_POSITIONS.filter(p => mv(p.lon, p.lat)).map((pos) => (
+        <Marker key={pos.id} longitude={pos.lon} latitude={pos.lat} anchor="center">
+          <NavalMarker pos={pos} />
+        </Marker>
+      ))}
 
       {/* ══════════ Coat of Arms (zoom-gated) ══════════ */}
       {visible && showDetail && mv(COAT_OF_ARMS.ukraine.lon, COAT_OF_ARMS.ukraine.lat) && (
@@ -1160,7 +1031,12 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         </>
       )}
 
-      {/* ══════════ NATO troop symbols — rendered via Deck.gl IconLayer ══════════ */}
+      {/* ══════════ NATO troop symbols ══════════ */}
+      {visible && showDetail && showTroops && troops.filter(u => mv(u.lon, u.lat)).map((unit) => (
+        <Marker key={unit.id} longitude={unit.lon} latitude={unit.lat} anchor="center">
+          <NatoSymbol unit={unit} onClick={(u) => { setSelectedTroop(u); onTroopClick?.(u); }} />
+        </Marker>
+      ))}
 
       {/* ══════════ Troop popup ══════════ */}
       {visible && selectedTroop && (
