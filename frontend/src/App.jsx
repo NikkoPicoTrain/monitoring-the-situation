@@ -1311,7 +1311,7 @@ function App() {
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
   const [conflictShowTroops, setConflictShowTroops] = useState(false);
-  const { frontline: conflictFrontline } = useConflictData(conflictMode);
+  const { frontline: conflictFrontline, hotspots: conflictHotspots } = useConflictData(conflictMode);
   // ─── Additional conflict modes ───
   const [activeConflicts, setActiveConflicts] = useState({});
   const [conflictPanels, setConflictPanels] = useState({});
@@ -5233,7 +5233,7 @@ function App() {
           )}
 
           {/* Battle intensity heatmap — rendered before conflict overlay so markers sit on top */}
-          <ConflictHeatmap visible={conflictMode} frontline={conflictFrontline} />
+          <ConflictHeatmap visible={conflictMode} frontline={conflictFrontline} hotspots={conflictHotspots} />
 
           {/* Conflict Overlay — frontlines, occupied territory, coat of arms, NATO symbols */}
           <ConflictOverlay

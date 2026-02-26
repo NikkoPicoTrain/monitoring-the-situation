@@ -5,6 +5,7 @@
  *   - losses: latest Russian equipment/personnel losses (daily UA MOD report)
  *   - news: latest war-related news articles
  *   - frontline: live frontline polygons, unit positions, attack directions from DeepStateMap
+ *   - hotspots: live satellite thermal anomaly data from NASA FIRMS (fires, explosions)
  *   - loading / error states
  *   - lastUpdated timestamp
  *
@@ -21,6 +22,7 @@ export default function useConflictData(enabled = true) {
   const [losses, setLosses] = useState(null);
   const [news, setNews] = useState([]);
   const [frontline, setFrontline] = useState(null);
+  const [hotspots, setHotspots] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -32,10 +34,11 @@ export default function useConflictData(enabled = true) {
     setError(null);
 
     try {
-      // Fetch losses/news and frontline data in parallel
-      const [liveRes, frontlineRes] = await Promise.allSettled([
+      // Fetch losses/news, frontline, and satellite hotspots in parallel
+      const [liveRes, frontlineRes, hotspotsRes] = await Promise.allSettled([
         api.getConflictLive(),
         api.getConflictFrontline(),
+        api.getConflictHotspots(),
       ]);
 
       if (liveRes.status === 'fulfilled' && liveRes.value?.success) {
@@ -46,6 +49,10 @@ export default function useConflictData(enabled = true) {
 
       if (frontlineRes.status === 'fulfilled' && frontlineRes.value?.success) {
         setFrontline(frontlineRes.value.data);
+      }
+
+      if (hotspotsRes.status === 'fulfilled' && hotspotsRes.value?.success) {
+        setHotspots(hotspotsRes.value.data);
       }
     } catch (err) {
       console.warn('[useConflictData] Failed to fetch live data:', err.message);
@@ -73,6 +80,7 @@ export default function useConflictData(enabled = true) {
     losses,
     news,
     frontline,
+    hotspots,
     loading,
     error,
     lastUpdated,

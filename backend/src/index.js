@@ -45,6 +45,7 @@ import { climateService } from './services/climate.service.js';
 import { nuclearService } from './services/nuclear.service.js';
 import { aitechService } from './services/aitech.service.js';
 import { emergingNewsService } from './services/emergingNews.service.js';
+import { firmsService } from './services/firms.service.js';
 import apiRoutes from './api/routes.js';
 
 const app = express();
@@ -87,6 +88,7 @@ const WORKERS = [
   // ── Tier 0: Core content (immediate startup) ──
   { name: 'content',          fn: () => aggregationService.getCombinedFeed({ refresh: true }), intervalMs: config.polling.news,    delayMs: 0 },
   { name: 'conflict',         fn: () => conflictService.getLiveData(),                         intervalMs: 30 * 60_000,            delayMs: 0 },
+  { name: 'firms-hotspots',   fn: () => firmsService.getHotspots(),                           intervalMs: 60 * 60_000,            delayMs: 5_000 },
   { name: 'tariff',           fn: () => tariffService.getLiveData(),                           intervalMs: 15 * 60_000,            delayMs: 0 },
   { name: 'world-leaders',    fn: () => wikidataService.getWorldLeaders(),                     intervalMs: 24 * 60 * 60_000,       delayMs: 0 },
   { name: 'ucdp',             fn: () => ucdpService.getActiveConflicts(),                      intervalMs: 24 * 60 * 60_000,       delayMs: 0 },
