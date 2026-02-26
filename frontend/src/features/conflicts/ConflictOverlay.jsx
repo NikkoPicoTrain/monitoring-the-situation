@@ -47,6 +47,9 @@ const INFRA_CITY_IDS = (() => {
   return ids;
 })();
 
+/* Skip infra labels whose first word matches a capital name (avoids duplicate "Kyiv" etc.) */
+const CAPITAL_NAMES = new Set(CAPITALS.map((c) => c.name.toLowerCase()));
+
 /* ───────────────────────────────────────────
    Marker sub-components
    ─────────────────────────────────────────── */
@@ -57,17 +60,21 @@ function NatoSymbol({ unit, onClick }) {
   const isUA = isLive ? false : unit.side === 'ukraine';
   const isParamilitary = unit.isParamilitary;
 
-  let bgColor, borderColor, flag;
+  let bgColor, borderColor, flagGradient;
+  // Flag stripe gradients (CSS linear-gradient) — more reliable than emoji
+  const RU_FLAG = 'linear-gradient(180deg, #fff 33%, #0039a6 33%, #0039a6 66%, #d52b1e 66%)';
+  const UA_FLAG = 'linear-gradient(180deg, #005bbb 50%, #ffd500 50%)';
+  const BY_FLAG = 'linear-gradient(180deg, #c8313e 60%, #4aa02c 60%)';
+
   if (isLive) {
-    // DeepStateMap units are almost all Russian/separatist forces
     bgColor = isParamilitary ? '#4a1a1a' : RU_RED;
     borderColor = isParamilitary ? '#ff6b6b' : '#fff';
-    flag = '🇷🇺';
-    if (unit.isBelarus) { bgColor = '#2a4a2a'; borderColor = '#88cc88'; flag = '🇧🇾'; }
+    flagGradient = RU_FLAG;
+    if (unit.isBelarus) { bgColor = '#2a4a2a'; borderColor = '#88cc88'; flagGradient = BY_FLAG; }
   } else {
     bgColor = isUA ? UA_BLUE : RU_RED;
     borderColor = isUA ? UA_YELLOW : '#fff';
-    flag = isUA ? '🇺🇦' : '🇷🇺';
+    flagGradient = isUA ? UA_FLAG : RU_FLAG;
   }
 
   // Determine icon from unit type or name
@@ -93,7 +100,7 @@ function NatoSymbol({ unit, onClick }) {
       title={tooltip} style={{ '--nato-bg': bgColor, '--nato-border': borderColor }}>
       <div className="conflict-nato-size">{sizePips}</div>
       <div className="conflict-nato-box">
-        {flag && <span className="conflict-nato-flag">{flag}</span>}
+        <span className="conflict-nato-flag" style={{ background: flagGradient }} />
         <span className="conflict-nato-icon">{typeIcon}</span>
       </div>
     </div>
@@ -717,13 +724,17 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
   const grayZoneGeoJSON = useMemo(() => frontline?.grayZone || { type: 'FeatureCollection', features: [] }, [frontline?.grayZone]);
   const territoriesGeoJSON = useMemo(() => frontline?.territories || { type: 'FeatureCollection', features: [] }, [frontline?.territories]);
 
-  // Live unit positions from DeepStateMap (277+ units vs our 20 static)
-  const liveUnits = useMemo(() => {
+  // Live unit positions from DeepStateMap (277+ Russian units)
+  // Merge with static Ukrainian units since DeepStateMap only tracks Russian forces
+  const mergedUnits = useMemo(() => {
     if (!frontline?.units?.length) return null;
-    return frontline.units.filter((u) => {
-      // Filter to units near Ukraine frontline (lon 30-42, lat 44-53)
+    const liveRU = frontline.units.filter((u) => {
+      // Filter to units near Ukraine frontline (lon 28-42, lat 44-55)
       return u.lon > 28 && u.lon < 42 && u.lat > 44 && u.lat < 55;
     });
+    // Keep static Ukrainian units and merge with live Russian/separatist
+    const staticUA = TROOP_POSITIONS.filter((u) => u.side === 'ukraine');
+    return [...staticUA, ...liveRU];
   }, [frontline?.units]);
 
   const sectorLabels = useMemo(() =>
@@ -843,28 +854,30 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         />
       </Source>
 
-      {/* ══════════ Frontline — sleek minimal design ══════════ */}
-      <Source id="conflict-frontline" type="geojson" data={frontlineGeoJSON}>
-        {/* Soft outer glow */}
-        <Layer id="conflict-fl-glow" type="line"
-          layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': 'rgba(255,80,60,0.12)', 'line-width': 10, 'line-blur': 6 }} />
-        {/* UA side — thin blue accent */}
-        <Layer id="conflict-fl-ua" type="line"
-          layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': UA_BLUE, 'line-width': 1.5, 'line-offset': -2, 'line-opacity': 0.7 }} />
-        {/* Center line — crisp white-hot core */}
-        <Layer id="conflict-fl-center" type="line"
-          layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': 'rgba(255,255,255,0.7)', 'line-width': 1 }} />
-        {/* RU side — thin red accent */}
-        <Layer id="conflict-fl-ru" type="line"
-          layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': RU_RED, 'line-width': 1.5, 'line-offset': 2, 'line-opacity': 0.7 }} />
-      </Source>
+      {/* ══════════ Frontline — only show static lines when live territory data is unavailable ══════════ */}
+      {!hasLiveFrontline && (
+        <Source id="conflict-frontline" type="geojson" data={frontlineGeoJSON}>
+          {/* Soft outer glow */}
+          <Layer id="conflict-fl-glow" type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': 'rgba(255,80,60,0.12)', 'line-width': 10, 'line-blur': 6 }} />
+          {/* UA side — thin blue accent */}
+          <Layer id="conflict-fl-ua" type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': UA_BLUE, 'line-width': 1.5, 'line-offset': -2, 'line-opacity': 0.7 }} />
+          {/* Center line — crisp white-hot core */}
+          <Layer id="conflict-fl-center" type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': 'rgba(255,255,255,0.7)', 'line-width': 1 }} />
+          {/* RU side — thin red accent */}
+          <Layer id="conflict-fl-ru" type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': RU_RED, 'line-width': 1.5, 'line-offset': 2, 'line-opacity': 0.7 }} />
+        </Source>
+      )}
 
-      {/* ══════════ Sector labels (zoom-gated) ══════════ */}
-      {visible && showDetail && sectorLabels.filter(s => mv(s.lon, s.lat)).map((s) => (
+      {/* ══════════ Sector labels (zoom-gated, only when no live frontline) ══════════ */}
+      {visible && showDetail && !hasLiveFrontline && sectorLabels.filter(s => mv(s.lon, s.lat)).map((s) => (
         <Marker key={`cfl-${s.id}`} longitude={s.lon} latitude={s.lat} anchor="right">
           <div className="conflict-sector-label" style={{ marginRight: 18 }}>
             <span className="conflict-sector-name">{s.label}</span>
@@ -913,7 +926,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       {/* ══════════ Military infrastructure (zoom-gated) ══════════ */}
       {visible && showDetail && MILITARY_INFRASTRUCTURE.filter(i => mv(i.lon, i.lat)).map((item) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
-          <InfraMarker item={item} showLabel={showLabels} />
+          <InfraMarker item={item} showLabel={showLabels && !CAPITAL_NAMES.has(item.name.split(' ')[0].toLowerCase())} />
         </Marker>
       ))}
 
@@ -938,8 +951,8 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       )}
 
       {/* ══════════ NATO troop symbols (zoom-gated) ══════════ */}
-      {/* Use live DeepStateMap units (277+) if available, fall back to static (20) */}
-      {visible && showDetail && showTroops && (liveUnits || TROOP_POSITIONS).filter(u => mv(u.lon, u.lat)).map((unit) => (
+      {/* Merge live DeepStateMap Russian units with static Ukrainian units, or fall back to all static */}
+      {visible && showDetail && showTroops && (mergedUnits || TROOP_POSITIONS).filter(u => mv(u.lon, u.lat)).map((unit) => (
         <Marker key={unit.id} longitude={unit.lon} latitude={unit.lat} anchor="center">
           <NatoSymbol unit={unit} onClick={(u) => { setSelectedTroop(u); onTroopClick?.(u); }} />
         </Marker>
