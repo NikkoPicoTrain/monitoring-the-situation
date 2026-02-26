@@ -9,9 +9,9 @@
  * Messages are loaded via Firestore real-time listeners with
  * cursor-based pagination for performance at scale.
  *
- * The subscription is gated on userId to avoid a race condition
- * where Firestore denies the listener before Firebase Auth has
- * resolved (permission-denied kills the listener permanently).
+ * Chat reads are public (no auth required) so the subscription
+ * starts immediately when chatId is available. Writes still
+ * require authentication via Cloud Functions.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -21,21 +21,17 @@ import { subscribeToChatMessages, sendMessage, reportMessage } from '../firebase
  * @param {string} chatId - Firestore chat document ID
  * @param {object} options - Hook options
  * @param {number} options.pageSize - Messages per page (default 50)
- * @param {string|null} options.userId - Authenticated user's UID. Subscription
- *   only starts once this is non-null, preventing the listener from firing
- *   before Firebase Auth resolves. When it changes (sign-in/out), the
- *   listener re-subscribes automatically.
  */
-export function useChat(chatId, { pageSize = 50, userId = null } = {}) {
+export function useChat(chatId, { pageSize = 50 } = {}) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
   const lastSnapshotRef = useRef(null);
 
-  // Subscribe to real-time chat messages — only when authenticated
+  // Subscribe to real-time chat messages (public read, no auth needed)
   useEffect(() => {
-    if (!chatId || !userId) {
+    if (!chatId) {
       setMessages([]);
       setLoading(false);
       return;
@@ -60,7 +56,7 @@ export function useChat(chatId, { pageSize = 50, userId = null } = {}) {
     );
 
     return () => unsubscribe();
-  }, [chatId, pageSize, userId]);
+  }, [chatId, pageSize]);
 
   // Send a message via Cloud Function
   const send = useCallback(

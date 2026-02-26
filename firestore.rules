@@ -80,14 +80,13 @@ service cloud.firestore {
     // Messages are write-protected — only Cloud Functions can create
     // messages after passing rate limit and toxicity checks.
     match /chats/{chatId} {
-      allow read: if isAuthenticated();
+      // Public read — anyone can view chat, even without signing in.
+      // Writes still go through Cloud Functions exclusively.
+      allow read: if true;
       allow write: if false;
 
-      // SECURITY: Messages subcollection — read-only from client.
-      // All message creation goes through Cloud Functions which
-      // enforce rate limits, profanity filters, and shadowban logic.
       match /messages/{messageId} {
-        allow read: if isAuthenticated();
+        allow read: if true;
         allow write: if false;
       }
     }
