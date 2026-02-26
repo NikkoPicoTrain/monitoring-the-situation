@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       include: [
         'react', 'react-dom', '@vis.gl/react-maplibre', 'maplibre-gl',
-        'deck.gl', '@deck.gl/core', '@deck.gl/layers', '@deck.gl/mapbox',
+        'deck.gl', '@deck.gl/mapbox',
       ],
     },
     server: {

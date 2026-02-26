@@ -21,7 +21,7 @@ import {
   RU_RED,
 } from './conflictData';
 import { getFrontlineColor } from './utils';
-import { IconLayer, TextLayer } from '@deck.gl/layers';
+import { IconLayer, TextLayer } from 'deck.gl';
 import {
   buildConflictAtlas,
   getTroopIconName,
