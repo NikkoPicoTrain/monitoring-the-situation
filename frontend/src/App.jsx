@@ -2555,13 +2555,16 @@ function App() {
             setTariffPanel({ open: true, country: name, pos: { x, y } });
           }
 
-          // If a country panel is already open, open this as an extra panel
-          if (countryPanel.open && countryPanel.data?.name !== name) {
-            openExtraPanel('country', { name, loading: true }, { position: { x, y } });
-            // Also fetch full data for the extra panel
-            openCountryPanel(name);
-          } else {
-            openCountryPanel(name);
+          // Skip country info panel when tariff heatmap is active
+          if (!showTariffHeatmap) {
+            // If a country panel is already open, open this as an extra panel
+            if (countryPanel.open && countryPanel.data?.name !== name) {
+              openExtraPanel('country', { name, loading: true }, { position: { x, y } });
+              // Also fetch full data for the extra panel
+              openCountryPanel(name);
+            } else {
+              openCountryPanel(name);
+            }
           }
         }
       } else if (sourceId === 'us-states') {

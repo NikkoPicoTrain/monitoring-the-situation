@@ -107,7 +107,10 @@ class TariffService {
       const results = await Promise.allSettled(
         searches.map(async ({ url, label }) => {
           const response = await fetch(url, {
-            headers: { 'Accept': 'application/json' },
+            headers: {
+              'Accept': 'application/json',
+              'User-Agent': 'MonitoringSituation/1.0',
+            },
             signal: AbortSignal.timeout(15000),
           });
           if (!response.ok) {
@@ -131,7 +134,11 @@ class TariffService {
       );
 
       results.forEach(r => {
-        if (r.status === 'fulfilled') documents.push(...r.value);
+        if (r.status === 'fulfilled') {
+          documents.push(...r.value);
+        } else {
+          console.warn('[Tariff] Federal Register search rejected:', r.reason?.message || r.reason);
+        }
       });
     } catch (err) {
       console.error('[Tariff] Federal Register API error:', err.message);
@@ -156,7 +163,10 @@ class TariffService {
       note: 'Official US government data — no API key required',
     };
 
-    await cacheService.set(CACHE_KEYS.federalRegister, result, CACHE_TTL.federalRegister);
+    // Only cache non-empty results so transient failures are retried on next request
+    if (unique.length > 0) {
+      await cacheService.set(CACHE_KEYS.federalRegister, result, CACHE_TTL.federalRegister);
+    }
     console.log(`[Tariff] Federal Register documents fetched: ${unique.length} documents`);
 
     return result;
