@@ -38,7 +38,7 @@ const FEDERAL_REGISTER_BASE = 'https://www.federalregister.gov/api/v1';
 
 const FR_FIELDS = [
   'title', 'publication_date', 'html_url', 'abstract',
-  'executive_order_number', 'presidential_document_type',
+  'executive_order_number', 'subtype',
   'signing_date', 'document_number', 'type',
 ];
 
@@ -47,9 +47,9 @@ const FR_FIELDS = [
  * The FR API expects `fields[]=title&fields[]=date` — not URLSearchParams encoding.
  */
 function buildFRUrl(term, perPage = 25) {
-  const fieldsStr = FR_FIELDS.map(f => `fields%5B%5D=${f}`).join('&');
+  const fieldsStr = FR_FIELDS.map(f => `fields[]=${f}`).join('&');
   const termEncoded = encodeURIComponent(term);
-  return `${FEDERAL_REGISTER_BASE}/articles.json?conditions%5Bterm%5D=${termEncoded}&conditions%5Btype%5D%5B%5D=PRESDOCU&conditions%5Bpublication_date%5D%5Bgte%5D=2025-01-01&${fieldsStr}&per_page=${perPage}&order=newest`;
+  return `${FEDERAL_REGISTER_BASE}/articles.json?conditions[term]=${termEncoded}&conditions[type][]=PRESDOCU&conditions[publication_date][gte]=2025-01-01&${fieldsStr}&per_page=${perPage}&order=newest`;
 }
 
 /**
@@ -125,7 +125,7 @@ class TariffService {
             publicationDate: doc.publication_date,
             url: doc.html_url,
             abstract: doc.abstract,
-            type: doc.presidential_document_type || doc.type,
+            type: doc.subtype || doc.type,
             executiveOrderNumber: doc.executive_order_number,
             source: 'Federal Register',
             category: label,
