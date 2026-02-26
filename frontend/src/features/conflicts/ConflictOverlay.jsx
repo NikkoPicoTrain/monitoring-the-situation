@@ -3,7 +3,7 @@
  * Renders frontlines, capitals, cities, military infrastructure,
  * naval positions, battle sites, fortifications, NPPs, roads, coat of arms, and troops.
  */
-import { useState, useMemo, useCallback, useEffect, memo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import {
   FRONTLINE_SEGMENTS,
@@ -22,6 +22,7 @@ import {
 } from './conflictData';
 import { getFrontlineColor } from './utils';
 import { IconLayer, TextLayer } from 'deck.gl';
+import DeckGLOverlay from '../../components/DeckGLOverlay';
 import {
   getIconDescriptor,
   getTroopIconName,
@@ -770,7 +771,7 @@ export { INFRA_SVG, NAVAL_SVG, BattleIcon, NppIcon };
    Main overlay
    ─────────────────────────────────────────── */
 
-function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, isMarkerVisible, frontline, deckOverlay }) {
+function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, isMarkerVisible, frontline }) {
   const visibility = visible ? 'visible' : 'none';
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
@@ -974,24 +975,11 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
     return layers;
   }, [visible, showDetail, showTroops, showLabels, mergedUnits, onTroopClick]);
 
-  /* ─── Push Deck.gl layers to the overlay ─── */
-  useEffect(() => {
-    if (deckOverlay?.current) {
-      deckOverlay.current.setProps({ layers: deckLayers });
-    }
-  }, [deckLayers, deckOverlay]);
-
-  // Clean up deck layers on unmount
-  useEffect(() => {
-    return () => {
-      if (deckOverlay?.current) {
-        deckOverlay.current.setProps({ layers: [] });
-      }
-    };
-  }, [deckOverlay]);
-
   return (
     <>
+      {/* ══════════ Deck.gl GPU-rendered icon & text layers ══════════ */}
+      {deckLayers.length > 0 && <DeckGLOverlay layers={deckLayers} />}
+
       {/* ══════════ Live territory polygons from DeepStateMap ══════════ */}
       {hasLiveFrontline && (
         <>

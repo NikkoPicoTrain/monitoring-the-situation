@@ -191,25 +191,8 @@ export const TROOP_POSITIONS = [
   // Each brigade split into 2–4 battalions spread along its sector
   // ──────────────────────────────────────────────────────────────────────
 
-  // ── Kursk Incursion ──
-  { id: 'ua-kursk-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 80th Air Assault Bde', lat: 51.45, lon: 35.17, sector: 'Kursk' },
-  { id: 'ua-kursk-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 80th Air Assault Bde', lat: 51.40, lon: 35.24, sector: 'Kursk' },
-  { id: 'ua-kursk-1-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 80th Air Assault Bde', lat: 51.42, lon: 35.14, sector: 'Kursk' },
-  { id: 'ua-kursk-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 22nd Mech. Bde', lat: 51.38, lon: 35.52, sector: 'Kursk' },
-  { id: 'ua-kursk-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 22nd Mech. Bde', lat: 51.33, lon: 35.58, sector: 'Kursk' },
-  { id: 'ua-kursk-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 22nd Mech. Bde', lat: 51.36, lon: 35.48, sector: 'Kursk' },
-  { id: 'ua-kursk-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 82nd Air Assault Bde', lat: 51.31, lon: 35.35, sector: 'Kursk' },
-  { id: 'ua-kursk-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 82nd Air Assault Bde', lat: 51.25, lon: 35.41, sector: 'Kursk' },
-  { id: 'ua-kursk-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 82nd Air Assault Bde', lat: 51.28, lon: 35.32, sector: 'Kursk' },
-  { id: 'ua-kursk-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, International Legion', lat: 51.23, lon: 35.07, sector: 'Kursk' },
-  { id: 'ua-kursk-4-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, International Legion', lat: 51.17, lon: 35.13, sector: 'Kursk' },
-  { id: 'ua-kursk-4-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, International Legion', lat: 51.20, lon: 35.04, sector: 'Kursk' },
-  { id: 'ua-kursk-5-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 95th Air Assault Bde', lat: 51.41, lon: 34.92, sector: 'Kursk' },
-  { id: 'ua-kursk-5-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 95th Air Assault Bde', lat: 51.35, lon: 34.98, sector: 'Kursk' },
-  { id: 'ua-kursk-5-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 95th Air Assault Bde', lat: 51.38, lon: 34.89, sector: 'Kursk' },
-  { id: 'ua-kursk-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 44th Arty Bde', lat: 51.18, lon: 35.27, sector: 'Kursk' },
-  { id: 'ua-kursk-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 44th Arty Bde', lat: 51.12, lon: 35.33, sector: 'Kursk' },
-  { id: 'ua-kursk-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 44th Arty Bde', lat: 51.15, lon: 35.24, sector: 'Kursk' },
+  // ── Kursk Incursion (Aug 2024 – Mar 2025, RU recaptured; UA forces withdrawn) ──
+  // Troops removed: incursion territory recaptured by Russia by Mar 2025
 
   // ── Kharkiv / Vovchansk Sector ──
   { id: 'ua-kh-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 92nd Mech. Bde', lat: 50.18, lon: 36.47, sector: 'Kharkiv' },
@@ -724,16 +707,7 @@ export const FORTIFICATION_LINES = [
       [35.40, 47.08], [35.10, 47.00], [34.80, 46.92], [34.50, 46.85],
     ],
   },
-  {
-    id: 'kursk-incursion',
-    name: 'Kursk Incursion Zone (former UA-held)',
-    note: 'RU recaptured most territory by Mar 2025; UA holds minimal foothold',
-    points: [
-      [34.90, 51.55], [35.10, 51.60], [35.30, 51.55], [35.50, 51.45],
-      [35.40, 51.30], [35.20, 51.25], [35.00, 51.30], [34.90, 51.40],
-      [34.90, 51.55],
-    ],
-  },
+  // Kursk incursion zone removed: RU recaptured all territory by Mar 2025
 ];
 
 // ─── Nuclear power plants ───

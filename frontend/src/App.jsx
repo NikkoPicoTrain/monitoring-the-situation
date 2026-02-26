@@ -56,7 +56,7 @@ import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
 import useConflictData from './hooks/useConflictData';
-import useDeckOverlay from './hooks/useDeckOverlay';
+
 import { getCountryFillColor } from './features/country/countryColors';
 import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
@@ -1359,7 +1359,7 @@ function App() {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const deckOverlay = useDeckOverlay(mapRef, mapLoaded);
+
   const autoRotateRef = useRef(autoRotate);
   const rotateSpeedRef = useRef(rotateSpeed);
   const rotateCCWRef = useRef(rotateCCW);
@@ -5243,7 +5243,6 @@ function App() {
             isMarkerVisible={isMarkerVisible}
             onTroopClick={handleConflictTroopClick}
             frontline={conflictFrontline}
-            deckOverlay={deckOverlay}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}

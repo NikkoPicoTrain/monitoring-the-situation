@@ -14,12 +14,14 @@ function ConflictHeatmap({ visible, frontline }) {
   const geoJSON = useMemo(() => {
     const features = [];
 
-    // Battle sites — weight by current activity level
+    // Battle sites — weight by current activity level (skip concluded battles)
     BATTLE_SITES.forEach((site) => {
-      let weight = 2;
+      let weight = 0;
       if (site.result === 'RU advancing') weight = 10;
       else if (site.result === 'Contested') weight = 7;
       else if (site.result === 'Stalled') weight = 4;
+      else if (site.result.startsWith('RU') || site.result.startsWith('UA')) weight = 2;
+      if (weight === 0) return; // Skip concluded/historical battles
       features.push({
         type: 'Feature',
         properties: { intensity: weight },
