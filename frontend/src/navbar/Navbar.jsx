@@ -154,9 +154,6 @@ function Navbar({
         <div className="navbar-clock">
           <span className="navbar-clock-label">{clock.tz}</span>
           <span className="navbar-clock-value">{clock.local}</span>
-          <span className="navbar-clock-sep">|</span>
-          <span className="navbar-clock-label">UTC</span>
-          <span className="navbar-clock-value">{clock.utc}</span>
         </div>
 
         <div className="navbar-actions">

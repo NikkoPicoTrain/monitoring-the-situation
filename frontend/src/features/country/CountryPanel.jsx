@@ -695,7 +695,14 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             <img className="cp-flag-img" src={data.flagUrl} alt="" />
           )}
           <div>
-            <h3 className="cp-title">{data.name}</h3>
+            <div className="cp-title-row">
+              <h3 className="cp-title">{data.name}</h3>
+              {localTimeDisplay.time !== '--' && (
+                <span className="cp-header-time">
+                  {localTimeDisplay.time}{localTimeDisplay.abbr ? ` ${localTimeDisplay.abbr}` : ''}
+                </span>
+              )}
+            </div>
             {data.officialName && data.officialName !== data.name && (
               <div className="cp-official-name">{data.officialName}</div>
             )}
