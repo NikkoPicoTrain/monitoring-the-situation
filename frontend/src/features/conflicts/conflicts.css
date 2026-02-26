@@ -2,25 +2,27 @@
    Conflicts — Map overlay & panel styles
    ═══════════════════════════════════════════ */
 
-/* ── NATO unit symbols ── */
+/* ── NATO unit symbols (APP-6 style) ── */
 
 .conflict-nato-symbol {
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.15s;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  transition: transform 0.15s, filter 0.15s;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  transform: scale(var(--nato-scale, 1));
 }
 
 .conflict-nato-symbol:hover {
-  transform: scale(1.25);
+  transform: scale(calc(var(--nato-scale, 1) * 1.3));
   z-index: 10;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8)) brightness(1.15);
 }
 
 .conflict-nato-box {
-  width: 20px;
-  height: 14px;
+  width: 22px;
+  height: 15px;
   background: var(--nato-bg);
   border: 1.5px solid var(--nato-border);
   border-radius: 1px;
@@ -31,31 +33,64 @@
   overflow: hidden;
 }
 
+/* Size-based box scaling */
+.conflict-nato-symbol--division .conflict-nato-box,
+.conflict-nato-symbol--corps .conflict-nato-box,
+.conflict-nato-symbol--army .conflict-nato-box {
+  width: 26px;
+  height: 18px;
+  border-width: 2px;
+}
+
+.conflict-nato-symbol--brigade .conflict-nato-box {
+  width: 24px;
+  height: 16px;
+  border-width: 1.8px;
+}
+
 .conflict-nato-flag {
   position: absolute;
   inset: 0;
-  opacity: 0.5;
+  opacity: 0.45;
   pointer-events: none;
   border-radius: 1px;
 }
 
-.conflict-nato-icon {
-  font-size: 8px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1;
+.conflict-nato-svg {
+  width: 100%;
+  height: 100%;
   position: relative;
   z-index: 1;
-  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8), 0 0 1px rgba(0, 0, 0, 0.9);
+  color: var(--nato-border);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
 }
 
-.conflict-nato-size {
+.conflict-nato-pips {
   font-size: 6px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--nato-border);
   line-height: 1;
-  margin-bottom: 0px;
-  text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  letter-spacing: -0.5px;
+  margin-bottom: 0;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  font-family: var(--font-mono, 'Courier New', monospace);
+}
+
+/* Larger pips for larger units */
+.conflict-nato-symbol--brigade .conflict-nato-pips,
+.conflict-nato-symbol--division .conflict-nato-pips,
+.conflict-nato-symbol--corps .conflict-nato-pips {
+  font-size: 7px;
+  letter-spacing: -0.3px;
+}
+
+/* Battalion opacity slightly reduced for visual hierarchy */
+.conflict-nato-symbol--battalion {
+  opacity: 0.88;
+}
+
+.conflict-nato-symbol--battalion:hover {
+  opacity: 1;
 }
 
 /* ── Capital city markers ── */
@@ -151,21 +186,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   pointer-events: auto;
   cursor: default;
   opacity: 0.85;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s, transform 0.15s;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 
 .conflict-infra:hover {
   opacity: 1;
+  transform: scale(1.15);
 }
 
 .conflict-infra-icon {
   font-size: 17px;
   line-height: 1;
-  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8));
 }
 
 .conflict-infra-icon--svg {
@@ -176,7 +212,7 @@
 
 .conflict-infra-icon--svg svg {
   display: block;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
 }
 
 .conflict-infra--ua .conflict-infra-icon {
@@ -187,19 +223,16 @@
   color: #ff9d91;
 }
 
-.conflict-infra--airbase .conflict-infra-icon {
-  font-size: 19px;
-}
-
 .conflict-infra-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   color: var(--color-text-secondary, #aaa);
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
-  max-width: 60px;
+  max-width: 70px;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.3px;
 }
 
 /* ── Naval position markers ── */
@@ -1270,10 +1303,10 @@
 }
 
 .conflict-map-legend-nato {
-  width: 20px;
-  height: 14px;
-  border: 2px solid;
-  border-radius: 2px;
+  width: 22px;
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1281,6 +1314,7 @@
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 /* ── Donate section ── */

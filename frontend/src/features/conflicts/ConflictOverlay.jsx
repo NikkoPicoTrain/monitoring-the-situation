@@ -54,54 +54,120 @@ const CAPITAL_NAMES = new Set(CAPITALS.map((c) => c.name.toLowerCase()));
    Marker sub-components
    ─────────────────────────────────────────── */
 
+/* ── NATO APP-6 style SVG symbol paths ── */
+const NATO_SVG = {
+  infantry: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <line x1="2" y1="2" x2="18" y2="12" strokeWidth="2"/>
+      <line x1="18" y1="2" x2="2" y2="12" strokeWidth="2"/>
+    </g>
+  ),
+  mechanized: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <line x1="2" y1="2" x2="14" y2="12" strokeWidth="1.8"/>
+      <line x1="14" y1="2" x2="2" y2="12" strokeWidth="1.8"/>
+      <ellipse cx="16" cy="10" rx="3" ry="3" strokeWidth="1.5" fill="none"/>
+    </g>
+  ),
+  armor: (
+    <g><ellipse cx="10" cy="7" rx="6" ry="5" strokeWidth="1.8" fill="none"/></g>
+  ),
+  artillery: (
+    <g><circle cx="10" cy="7" r="3.5" fill="currentColor"/></g>
+  ),
+  marines: (
+    <g strokeLinecap="round">
+      <line x1="2" y1="2" x2="18" y2="12" strokeWidth="1.8"/>
+      <line x1="18" y1="2" x2="2" y2="12" strokeWidth="1.8"/>
+      <path d="M6 12.5 Q10 8.5 14 12.5" strokeWidth="1.5" fill="none"/>
+    </g>
+  ),
+  airborne: (
+    <g strokeLinecap="round">
+      <line x1="2" y1="2" x2="18" y2="12" strokeWidth="1.8"/>
+      <line x1="18" y1="2" x2="2" y2="12" strokeWidth="1.8"/>
+      <path d="M4 1 Q10 -3 16 1" strokeWidth="1.5" fill="none"/>
+    </g>
+  ),
+  rocket: (
+    <g strokeLinecap="round">
+      <circle cx="10" cy="7" r="3" fill="currentColor"/>
+      <line x1="10" y1="4" x2="10" y2="-1" strokeWidth="1.8"/>
+    </g>
+  ),
+  special: (
+    <g strokeLinecap="round">
+      <path d="M4 12 L10 2 L16 12" strokeWidth="1.8" fill="none"/>
+    </g>
+  ),
+};
+
+/* Resolve unit type from static unitType or live name-based detection */
+function resolveNatoType(unit) {
+  if (unit.unitType) return unit.unitType;
+  if (!unit.name) return 'infantry';
+  const n = unit.name.toLowerCase();
+  if (n.includes('tank') || n.includes('armor') || n.includes('танк')) return 'armor';
+  if (n.includes('artiller') || n.includes('артил')) return 'artillery';
+  if (n.includes('air') || n.includes('airborne') || n.includes('десант')) return 'airborne';
+  if (n.includes('marine') || n.includes('naval') || n.includes('морськ')) return 'marines';
+  if (n.includes('motor') || n.includes('mech') || n.includes('механіз')) return 'mechanized';
+  if (n.includes('rocket') || n.includes('missile') || n.includes('ракет')) return 'rocket';
+  if (n.includes('special') || n.includes('спец')) return 'special';
+  return 'infantry';
+}
+
+/* Size scale factors & pip text */
+const UNIT_SIZE_CFG = {
+  battalion: { scale: 0.85, pips: 'II' },
+  regiment:  { scale: 0.95, pips: 'III' },
+  brigade:   { scale: 1.05, pips: 'X' },
+  division:  { scale: 1.2,  pips: 'XX' },
+  corps:     { scale: 1.35, pips: 'XXX' },
+  army:      { scale: 1.5,  pips: 'XXXX' },
+};
+
+/* Flag stripe gradients — CSS linear-gradient, reliable across platforms */
+const FLAG_GRADIENTS = {
+  ru: 'linear-gradient(180deg, #fff 33%, #0039a6 33%, #0039a6 66%, #d52b1e 66%)',
+  ua: 'linear-gradient(180deg, #005bbb 50%, #ffd500 50%)',
+  by: 'linear-gradient(180deg, #c8313e 60%, #4aa02c 60%)',
+};
+
 function NatoSymbol({ unit, onClick }) {
-  // Support both static (side/unitType) and live DeepStateMap (category/unitSize) formats
   const isLive = !unit.side && unit.category;
   const isUA = isLive ? false : unit.side === 'ukraine';
   const isParamilitary = unit.isParamilitary;
 
   let bgColor, borderColor, flagGradient;
-  // Flag stripe gradients (CSS linear-gradient) — more reliable than emoji
-  const RU_FLAG = 'linear-gradient(180deg, #fff 33%, #0039a6 33%, #0039a6 66%, #d52b1e 66%)';
-  const UA_FLAG = 'linear-gradient(180deg, #005bbb 50%, #ffd500 50%)';
-  const BY_FLAG = 'linear-gradient(180deg, #c8313e 60%, #4aa02c 60%)';
-
   if (isLive) {
     bgColor = isParamilitary ? '#4a1a1a' : RU_RED;
     borderColor = isParamilitary ? '#ff6b6b' : '#fff';
-    flagGradient = RU_FLAG;
-    if (unit.isBelarus) { bgColor = '#2a4a2a'; borderColor = '#88cc88'; flagGradient = BY_FLAG; }
+    flagGradient = FLAG_GRADIENTS.ru;
+    if (unit.isBelarus) { bgColor = '#2a4a2a'; borderColor = '#88cc88'; flagGradient = FLAG_GRADIENTS.by; }
   } else {
     bgColor = isUA ? UA_BLUE : RU_RED;
     borderColor = isUA ? UA_YELLOW : '#fff';
-    flagGradient = isUA ? UA_FLAG : RU_FLAG;
+    flagGradient = isUA ? FLAG_GRADIENTS.ua : FLAG_GRADIENTS.ru;
   }
 
-  // Determine icon from unit type or name
-  let typeIcon = '╳';
-  if (unit.unitType) {
-    typeIcon = { infantry: '╳', mechanized: '╳⊙', armor: '⊙', artillery: '●', marines: '⚓' }[unit.unitType] || '╳';
-  } else if (unit.name) {
-    const n = unit.name.toLowerCase();
-    if (n.includes('tank') || n.includes('armor') || n.includes('танк')) typeIcon = '⊙';
-    else if (n.includes('artiller') || n.includes('артил')) typeIcon = '●';
-    else if (n.includes('air') || n.includes('airborne') || n.includes('десант')) typeIcon = '✈';
-    else if (n.includes('marine') || n.includes('naval') || n.includes('морськ')) typeIcon = '⚓';
-    else if (n.includes('motor') || n.includes('mech') || n.includes('механіз')) typeIcon = '╳⊙';
-    else if (n.includes('rocket') || n.includes('missile') || n.includes('ракет')) typeIcon = '⬆';
-    else if (n.includes('special') || n.includes('спец')) typeIcon = '↯';
-  }
-
-  const sizePips = { battalion: 'II', regiment: 'III', brigade: '╳', division: '╳╳', corps: '╳╳╳', army: '╳╳╳╳' }[unit.unitSize] || '╳';
+  const natoType = resolveNatoType(unit);
+  const svgIcon = NATO_SVG[natoType] || NATO_SVG.infantry;
+  const sizeCfg = UNIT_SIZE_CFG[unit.unitSize] || UNIT_SIZE_CFG.battalion;
   const tooltip = unit.sector ? `${unit.name} (${unit.sector})` : unit.name;
 
   return (
-    <div className="conflict-nato-symbol" onClick={(e) => { e.stopPropagation(); onClick?.(unit); }}
-      title={tooltip} style={{ '--nato-bg': bgColor, '--nato-border': borderColor }}>
-      <div className="conflict-nato-size">{sizePips}</div>
+    <div className={`conflict-nato-symbol conflict-nato-symbol--${unit.unitSize || 'battalion'}`}
+      onClick={(e) => { e.stopPropagation(); onClick?.(unit); }}
+      title={tooltip}
+      style={{ '--nato-bg': bgColor, '--nato-border': borderColor, '--nato-scale': sizeCfg.scale }}>
+      <div className="conflict-nato-pips">{sizeCfg.pips}</div>
       <div className="conflict-nato-box">
         <span className="conflict-nato-flag" style={{ background: flagGradient }} />
-        <span className="conflict-nato-icon">{typeIcon}</span>
+        <svg className="conflict-nato-svg" viewBox="0 0 20 14" fill="none"
+          stroke={borderColor} strokeOpacity="0.9">
+          {svgIcon}
+        </svg>
       </div>
     </div>
   );
@@ -215,37 +281,49 @@ function CityMarker({ city, hideLabel }) {
 
 const INFRA_SVG = {
   airbase: (color) => (
-    <svg viewBox="0 0 20 20" width="22" height="22" fill="none">
-      <path d="M10 2L3 11h4v6h6v-6h4L10 2z" fill={color} stroke="rgba(0,0,0,0.5)" strokeWidth="0.8"/>
+    <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+      {/* Runway circle + aircraft silhouette */}
+      <circle cx="14" cy="14" r="11" stroke={color} strokeWidth="1.2" strokeDasharray="3 1.5" opacity="0.5"/>
+      {/* Simplified top-down aircraft */}
+      <path d="M14 5 L14 23" stroke={color} strokeWidth="1.4"/>
+      <path d="M6 13 L14 10 L22 13" stroke={color} strokeWidth="1.6" fill={color} fillOpacity="0.25" strokeLinejoin="round"/>
+      <path d="M10 20 L14 18 L18 20" stroke={color} strokeWidth="1.2" fill={color} fillOpacity="0.2" strokeLinejoin="round"/>
+      <circle cx="14" cy="10" r="1.5" fill={color}/>
     </svg>
   ),
   port: (color) => (
-    <svg viewBox="0 0 20 20" width="22" height="22" fill="none">
-      <path d="M10 2v8M6 10c0 3 1.8 5 4 5s4-2 4-5" stroke={color} strokeWidth="2" strokeLinecap="round"/>
-      <line x1="4" y1="17" x2="16" y2="17" stroke={color} strokeWidth="1.5"/>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+      <circle cx="12" cy="12" r="3" fill={color} opacity="0.3"/>
+      <path d="M12 4v5M12 15v5" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+      <path d="M7 9c0 4 2.2 6 5 6s5-2 5-6" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="5" y1="20" x2="19" y2="20" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
     </svg>
   ),
   depot: (color) => (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none">
-      <rect x="3" y="6" width="14" height="10" rx="1.5" fill={color} stroke="rgba(0,0,0,0.5)" strokeWidth="0.8"/>
-      <path d="M3 6l7-4 7 4" stroke={color} strokeWidth="1.5" fill="none"/>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+      <rect x="4" y="10" width="16" height="10" rx="1" fill={color} fillOpacity="0.15" stroke={color} strokeWidth="1.2"/>
+      <path d="M4 10 L12 4 L20 10" stroke={color} strokeWidth="1.5" strokeLinejoin="round"/>
+      <rect x="9" y="14" width="6" height="6" rx="0.5" stroke={color} strokeWidth="0.8" opacity="0.6"/>
     </svg>
   ),
   bridge: (color) => (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none">
-      <path d="M2 14c3-6 5-6 8-6s5 0 8 6" stroke={color} strokeWidth="1.8" fill="none"/>
-      <line x1="6" y1="8" x2="6" y2="14" stroke={color} strokeWidth="1.5"/>
-      <line x1="14" y1="8" x2="14" y2="14" stroke={color} strokeWidth="1.5"/>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+      <path d="M3 16 Q7 8 12 8 Q17 8 21 16" stroke={color} strokeWidth="1.8" strokeLinecap="round"/>
+      <line x1="7" y1="11" x2="7" y2="16" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="12" y1="8" x2="12" y2="16" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="17" y1="11" x2="17" y2="16" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="2" y1="16" x2="22" y2="16" stroke={color} strokeWidth="1.2" opacity="0.5"/>
     </svg>
   ),
   airdefense: (color) => (
-    <svg viewBox="0 0 20 20" width="22" height="22" fill="none">
-      <circle cx="10" cy="10" r="7" stroke={color} strokeWidth="1.5"/>
-      <circle cx="10" cy="10" r="2" fill={color}/>
-      <line x1="10" y1="3" x2="10" y2="7" stroke={color} strokeWidth="1.2"/>
-      <line x1="10" y1="13" x2="10" y2="17" stroke={color} strokeWidth="1.2"/>
-      <line x1="3" y1="10" x2="7" y2="10" stroke={color} strokeWidth="1.2"/>
-      <line x1="13" y1="10" x2="17" y2="10" stroke={color} strokeWidth="1.2"/>
+    <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+      {/* Radar dome / umbrella shape */}
+      <path d="M6 18 Q14 2 22 18" stroke={color} strokeWidth="1.5" strokeLinecap="round" fill={color} fillOpacity="0.1"/>
+      <line x1="14" y1="8" x2="14" y2="22" stroke={color} strokeWidth="1.4" strokeLinecap="round"/>
+      {/* Radar arcs */}
+      <path d="M8 16 Q14 6 20 16" stroke={color} strokeWidth="0.8" fill="none" opacity="0.5"/>
+      <line x1="10" y1="22" x2="18" y2="22" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
+      <circle cx="14" cy="12" r="2" fill={color} opacity="0.6"/>
     </svg>
   ),
 };
@@ -398,7 +476,7 @@ function BattlePopup({ site, onClose }) {
   );
 }
 
-const UNIT_TYPE_LABELS = { infantry: 'Infantry', mechanized: 'Mechanized Infantry', armor: 'Armor / Tanks', artillery: 'Artillery', marines: 'Marines' };
+const UNIT_TYPE_LABELS = { infantry: 'Infantry', mechanized: 'Mechanized Infantry', armor: 'Armor / Tanks', artillery: 'Artillery', marines: 'Marines', airborne: 'Airborne / Air Assault', rocket: 'Rocket Artillery / Missiles', special: 'Special Operations' };
 const UNIT_SIZE_LABELS = { battalion: 'Battalion (~300–1,000)', regiment: 'Regiment (~1,000–3,000)', brigade: 'Brigade (~3,000–5,000)', division: 'Division (~10,000–20,000)', corps: 'Corps (~20,000–40,000)' };
 
 function TroopPopup({ unit, onClose }) {
@@ -421,9 +499,7 @@ function TroopPopup({ unit, onClose }) {
         {sideName}{isParamilitary ? ' (Paramilitary)' : ''}
       </div>
       <div className="conflict-troop-popup-body">
-        {unit.unitType && (
-          <div className="conflict-troop-popup-row"><span>Unit Type</span><span>{UNIT_TYPE_LABELS[unit.unitType] || unit.unitType}</span></div>
-        )}
+        <div className="conflict-troop-popup-row"><span>Unit Type</span><span>{UNIT_TYPE_LABELS[unit.unitType || resolveNatoType(unit)] || unit.unitType || 'Infantry'}</span></div>
         <div className="conflict-troop-popup-row"><span>Unit Size</span><span>{UNIT_SIZE_LABELS[unit.unitSize] || (unit.unitSize ? unit.unitSize.charAt(0).toUpperCase() + unit.unitSize.slice(1) : 'Unknown')}</span></div>
         {unit.sector && (
           <div className="conflict-troop-popup-row"><span>Sector</span><span>{unit.sector}</span></div>
@@ -584,36 +660,38 @@ export function MapLegend({ open, onToggle, hasLiveData }) {
           <div className="conflict-map-legend-section">
             <div className="conflict-map-legend-heading">NATO Unit Symbols — Affiliation</div>
             <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: UA_BLUE, borderColor: UA_YELLOW }}>╳</span>
+              <span className="conflict-map-legend-nato" style={{ background: UA_BLUE, borderColor: UA_YELLOW }}>
+                <svg viewBox="0 0 20 14" width="16" height="11" fill="none" stroke={UA_YELLOW}>{NATO_SVG.infantry}</svg>
+              </span>
               <span>Ukrainian unit</span>
             </div>
             <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: RU_RED, borderColor: '#fff' }}>╳</span>
+              <span className="conflict-map-legend-nato" style={{ background: RU_RED, borderColor: '#fff' }}>
+                <svg viewBox="0 0 20 14" width="16" height="11" fill="none" stroke="#fff">{NATO_SVG.infantry}</svg>
+              </span>
               <span>Russian unit</span>
             </div>
           </div>
           <div className="conflict-map-legend-section">
             <div className="conflict-map-legend-heading">Unit Type (symbol inside box)</div>
-            <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: '#555', borderColor: '#888' }}>╳</span>
-              <span>Infantry</span>
-            </div>
-            <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: '#555', borderColor: '#888' }}>⊙</span>
-              <span>Armor / Tanks</span>
-            </div>
-            <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: '#555', borderColor: '#888' }}>╳⊙</span>
-              <span>Mechanized Infantry</span>
-            </div>
-            <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: '#555', borderColor: '#888' }}>●</span>
-              <span>Artillery</span>
-            </div>
-            <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-nato" style={{ background: '#555', borderColor: '#888' }}>⚓</span>
-              <span>Marines</span>
-            </div>
+            {[
+              ['infantry', 'Infantry'],
+              ['armor', 'Armor / Tanks'],
+              ['mechanized', 'Mechanized'],
+              ['artillery', 'Artillery'],
+              ['marines', 'Marines'],
+              ['airborne', 'Airborne / Air Assault'],
+              ['rocket', 'Rocket Artillery'],
+            ].map(([type, label]) => (
+              <div key={type} className="conflict-map-legend-row">
+                <span className="conflict-map-legend-nato" style={{ background: '#444', borderColor: '#999' }}>
+                  <svg viewBox="0 0 20 14" width="16" height="11" fill="none" stroke="#fff" strokeOpacity="0.9">
+                    <g>{NATO_SVG[type]}</g>
+                  </svg>
+                </span>
+                <span>{label}</span>
+              </div>
+            ))}
           </div>
           <div className="conflict-map-legend-section">
             <div className="conflict-map-legend-heading">Unit Size (pips above box)</div>
@@ -626,15 +704,15 @@ export function MapLegend({ open, onToggle, hasLiveData }) {
               <span>Regiment (~1,000–3,000)</span>
             </div>
             <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-pips">╳</span>
+              <span className="conflict-map-legend-pips">X</span>
               <span>Brigade (~3,000–5,000)</span>
             </div>
             <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-pips">╳╳</span>
+              <span className="conflict-map-legend-pips">XX</span>
               <span>Division (~10,000–20,000)</span>
             </div>
             <div className="conflict-map-legend-row">
-              <span className="conflict-map-legend-pips">╳╳╳</span>
+              <span className="conflict-map-legend-pips">XXX</span>
               <span>Corps (~20,000–40,000)</span>
             </div>
           </div>

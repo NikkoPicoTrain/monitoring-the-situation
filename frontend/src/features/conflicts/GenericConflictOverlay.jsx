@@ -15,17 +15,34 @@ const ZOOM_SHOW_LABELS = 5;
 
 /* ─── Marker sub-components ─── */
 
+const GENERIC_NATO_SVG = {
+  infantry: <g strokeLinecap="round" strokeLinejoin="round"><line x1="2" y1="2" x2="18" y2="12" strokeWidth="2"/><line x1="18" y1="2" x2="2" y2="12" strokeWidth="2"/></g>,
+  mechanized: <g strokeLinecap="round" strokeLinejoin="round"><line x1="2" y1="2" x2="14" y2="12" strokeWidth="1.8"/><line x1="14" y1="2" x2="2" y2="12" strokeWidth="1.8"/><ellipse cx="16" cy="10" rx="3" ry="3" strokeWidth="1.5" fill="none"/></g>,
+  armor: <g><ellipse cx="10" cy="7" rx="6" ry="5" strokeWidth="1.8" fill="none"/></g>,
+  artillery: <g><circle cx="10" cy="7" r="3.5" fill="currentColor"/></g>,
+  marines: <g strokeLinecap="round"><line x1="2" y1="2" x2="18" y2="12" strokeWidth="1.8"/><line x1="18" y1="2" x2="2" y2="12" strokeWidth="1.8"/><path d="M6 12.5 Q10 8.5 14 12.5" strokeWidth="1.5" fill="none"/></g>,
+};
+const GENERIC_SIZE_PIPS = { battalion: 'II', regiment: 'III', brigade: 'X', division: 'XX', corps: 'XXX' };
+const GENERIC_SIZE_SCALE = { battalion: 0.85, regiment: 0.95, brigade: 1.05, division: 1.2, corps: 1.35 };
+
 function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
   const isA = unit.side === 'sideA';
   const bgColor = isA ? sideAColor : sideBColor;
-  const borderColor = isA ? '#fff' : '#fff';
-  const typeIcon = { infantry: '\u2573', mechanized: '\u2573\u2299', armor: '\u2299', artillery: '\u25CF', marines: '\u2693' }[unit.unitType] || '\u2573';
-  const sizePips = { battalion: 'II', regiment: 'III', brigade: '\u2573', division: '\u2573\u2573', corps: '\u2573\u2573\u2573' }[unit.unitSize] || '\u2573';
+  const borderColor = '#fff';
+  const svgIcon = GENERIC_NATO_SVG[unit.unitType] || GENERIC_NATO_SVG.infantry;
+  const pips = GENERIC_SIZE_PIPS[unit.unitSize] || 'II';
+  const scale = GENERIC_SIZE_SCALE[unit.unitSize] || 1;
   return (
-    <div className="conflict-nato-symbol" onClick={(e) => { e.stopPropagation(); onClick?.(unit); }}
-      title={`${unit.name} (${unit.sector})`} style={{ '--nato-bg': bgColor, '--nato-border': borderColor }}>
-      <div className="conflict-nato-size">{sizePips}</div>
-      <div className="conflict-nato-box"><span className="conflict-nato-icon">{typeIcon}</span></div>
+    <div className={`conflict-nato-symbol conflict-nato-symbol--${unit.unitSize || 'battalion'}`}
+      onClick={(e) => { e.stopPropagation(); onClick?.(unit); }}
+      title={`${unit.name} (${unit.sector})`}
+      style={{ '--nato-bg': bgColor, '--nato-border': borderColor, '--nato-scale': scale }}>
+      <div className="conflict-nato-pips">{pips}</div>
+      <div className="conflict-nato-box">
+        <svg className="conflict-nato-svg" viewBox="0 0 20 14" fill="none" stroke={borderColor} strokeOpacity="0.9">
+          {svgIcon}
+        </svg>
+      </div>
     </div>
   );
 }
