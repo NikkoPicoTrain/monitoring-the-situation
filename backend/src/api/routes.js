@@ -1321,9 +1321,11 @@ router.get('/risk', async (req, res) => {
 router.get('/tension', async (req, res) => {
   try {
     const data = await tensionIndexService.getGlobalTension();
+    if (res.headersSent) return;
     res.json({ success: true, data, timestamp: new Date().toISOString() });
   } catch (error) {
     console.error('[API] Tension error:', error);
+    if (res.headersSent) return;
     res.status(500).json({ success: false, error: 'Failed to fetch tension index' });
   }
 });
