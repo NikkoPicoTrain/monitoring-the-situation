@@ -789,6 +789,11 @@
   border-width: 3px;
 }
 
+.mil-nato--baseline .mil-nato-box {
+  border-style: dashed;
+  opacity: 0.65;
+}
+
 .mil-nato-icon {
   font-size: 12px;
   font-weight: 700;
@@ -1270,6 +1275,57 @@
 .mil-popup-source-link:hover {
   text-decoration: underline;
   color: #80c0ff;
+}
+
+/* ── UCDP conflict event items in popup ── */
+.mil-popup-ucdp-event {
+  padding: 5px 6px;
+  margin-bottom: 3px;
+  border-radius: 4px;
+  background: rgba(255, 80, 80, 0.06);
+  border-left: 2px solid rgba(255, 80, 80, 0.3);
+}
+
+.mil-popup-ucdp-date {
+  font-size: 9px;
+  font-weight: 600;
+  color: #999;
+  font-family: var(--font-mono, monospace);
+}
+
+.mil-popup-ucdp-detail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.mil-popup-ucdp-type {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-secondary, #aaa);
+}
+
+.mil-popup-ucdp-deaths {
+  font-size: 9px;
+  font-weight: 700;
+  color: #ff6b6b;
+}
+
+.mil-popup-ucdp-actors {
+  font-size: 9px;
+  color: var(--color-text-muted, #777);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mil-popup-ucdp-loc {
+  font-size: 8px;
+  color: var(--color-text-muted, #666);
+  margin-top: 1px;
+  font-style: italic;
 }
 
 /* ── Responsive ── */

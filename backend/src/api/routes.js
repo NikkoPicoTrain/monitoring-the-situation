@@ -46,6 +46,8 @@ import { climateService } from '../services/climate.service.js';
 import { nuclearService } from '../services/nuclear.service.js';
 import { aitechService } from '../services/aitech.service.js';
 import { emergingNewsService } from '../services/emergingNews.service.js';
+import { deepStateService } from '../services/deepstate.service.js';
+import { firmsService } from '../services/firms.service.js';
 
 const router = Router();
 
@@ -411,6 +413,41 @@ router.get('/conflict/news', async (req, res) => {
   } catch (error) {
     console.error('[API] Conflict news error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch war news' });
+  }
+});
+
+/**
+ * GET /api/conflict/frontline
+ * Get live frontline data from DeepStateMap (occupied/liberated/gray zones, units, attack dirs)
+ */
+router.get('/conflict/frontline', async (req, res) => {
+  try {
+    const data = await deepStateService.getFrontlineData();
+    if (!data) {
+      return res.status(503).json({ success: false, error: 'Frontline data temporarily unavailable' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Frontline error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch frontline data' });
+  }
+});
+
+/**
+ * GET /api/conflict/hotspots
+ * Get live satellite thermal anomaly data from NASA FIRMS
+ * Shows fires, explosions, and thermal hotspots in the Ukraine conflict zone
+ */
+router.get('/conflict/hotspots', async (req, res) => {
+  try {
+    const data = await firmsService.getHotspots();
+    if (!data) {
+      return res.status(503).json({ success: false, error: 'Satellite data unavailable (NASA_FIRMS_MAP_KEY may not be set)' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] FIRMS hotspots error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch satellite data' });
   }
 });
 

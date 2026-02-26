@@ -306,6 +306,21 @@ function CSGPopup({ item, onClose }) {
   );
 }
 
+// ── Format freshness ──
+function formatFreshness(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d)) return null;
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
 // ── Installation / generic Detail Popup ──
 function MilPopup({ item, isBase, onClose }) {
   const flag = countryFlag(item.code || item.countryCode);
@@ -315,14 +330,26 @@ function MilPopup({ item, isBase, onClose }) {
     ? `${item.name || ''} military`
     : `${item.country || ''} military ${(item.label || '').split(' ').slice(0, 3).join(' ')}`;
 
+  // Latest article freshness
+  const newestDate = hasArticles
+    ? item.articles.reduce((latest, a) => {
+        if (!a.date) return latest;
+        const d = new Date(a.date);
+        return d > latest ? d : latest;
+      }, new Date(0))
+    : null;
+  const freshnessText = newestDate && newestDate.getTime() > 0 ? formatFreshness(newestDate) : null;
+
   return (
     <div className="mil-popup" onClick={(e) => e.stopPropagation()}>
       <div className="mil-popup-header">
         <div className="mil-popup-title-row">
           <span className="mil-popup-flag">{flag}</span>
           <span className="mil-popup-title">{isBase ? item.name : item.country}</span>
-          {item.live && (
+          {item.live ? (
             <span className="mil-popup-live-badge">LIVE</span>
+          ) : !isBase && (
+            <span className="mil-popup-live-badge" style={{ background: 'rgba(150,150,150,0.2)', color: '#999' }}>BASELINE</span>
           )}
         </div>
         <button className="mil-popup-close" onClick={onClose}>✕</button>
@@ -339,6 +366,17 @@ function MilPopup({ item, isBase, onClose }) {
       )}
 
       <div className="mil-popup-body">
+        {!isBase && !item.live && (
+          <div style={{ fontSize: '9px', color: '#ff8c00', padding: '2px 0 4px', opacity: 0.8 }}>
+            Static baseline data — live GDELT feed unavailable
+          </div>
+        )}
+        {freshnessText && (
+          <div style={{ fontSize: '9px', opacity: 0.6, padding: '0 0 4px' }}>
+            Latest article: {freshnessText}
+          </div>
+        )}
+
         <div className="mil-popup-row">
           <span className="mil-popup-key">
             {isBase ? 'Installation' : 'Activity'}
@@ -364,10 +402,24 @@ function MilPopup({ item, isBase, onClose }) {
           </div>
         )}
 
-        {!isBase && item.live && item.count && (
+        {!isBase && item.live && item.gdeltArticleCount > 0 && (
           <div className="mil-popup-row">
-            <span className="mil-popup-key">GDELT Articles (14d)</span>
-            <span className="mil-popup-val" style={{ color: '#5baaff' }}>{item.count}</span>
+            <span className="mil-popup-key">GDELT Articles (30d)</span>
+            <span className="mil-popup-val" style={{ color: '#5baaff' }}>{item.gdeltArticleCount}</span>
+          </div>
+        )}
+
+        {!isBase && item.live && item.ucdpEventCount > 0 && (
+          <div className="mil-popup-row">
+            <span className="mil-popup-key">UCDP Conflict Events</span>
+            <span className="mil-popup-val" style={{ color: '#ff6b6b' }}>{item.ucdpEventCount}</span>
+          </div>
+        )}
+
+        {!isBase && item.live && item.totalFatalities > 0 && (
+          <div className="mil-popup-row">
+            <span className="mil-popup-key">Fatalities (UCDP)</span>
+            <span className="mil-popup-val" style={{ color: '#ff4444' }}>{item.totalFatalities}</span>
           </div>
         )}
 
@@ -407,6 +459,26 @@ function MilPopup({ item, isBase, onClose }) {
         </div>
       </div>
 
+      {/* UCDP conflict events (structured data) */}
+      {!isBase && item.events?.length > 0 && (
+        <div className="mil-popup-articles">
+          <div className="mil-popup-articles-title">Conflict Events (UCDP)</div>
+          {item.events.slice(0, 5).map((evt, i) => (
+            <div key={i} className="mil-popup-ucdp-event">
+              <div className="mil-popup-ucdp-date">{evt.date}</div>
+              <div className="mil-popup-ucdp-detail">
+                <span className="mil-popup-ucdp-type">{evt.type}</span>
+                {evt.deaths > 0 && <span className="mil-popup-ucdp-deaths">{evt.deaths} killed</span>}
+              </div>
+              <div className="mil-popup-ucdp-actors">
+                {evt.sideA}{evt.sideB ? ` vs ${evt.sideB}` : ''}
+              </div>
+              {evt.location && <div className="mil-popup-ucdp-loc">{evt.location}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Articles from GDELT (live data) */}
       {hasArticles && (
         <div className="mil-popup-articles">
@@ -431,7 +503,9 @@ function MilPopup({ item, isBase, onClose }) {
         <span className="mil-popup-source">
           {isBase
             ? 'Public OSINT / DOD'
-            : (item.live ? 'GDELT Project (live)' : 'Baseline OSINT')}
+            : (item.live
+              ? (item.dataSource === 'UCDP+GDELT' ? 'UCDP + GDELT (live)' : 'GDELT (live 30d)')
+              : 'Baseline OSINT')}
         </span>
       </div>
     </div>
@@ -448,10 +522,11 @@ function NatoMilSymbol({ item, showLabel, onClick, isBase, isCSG }) {
   const flag = countryFlag(item.code || item.countryCode);
   const isPulsing = !isBase && (item.severity === 'critical' || item.severity === 'high');
   const isDeployed = isCSG && (item.status === 'Deployed' || item.status === 'Forward Deployed (FDNF)');
+  const isBaseline = !isBase && !isCSG && !item.live;
 
   return (
     <div
-      className={`mil-nato ${isBase ? 'mil-nato--base' : ''} ${isPulsing ? 'mil-nato--pulse' : ''} ${isCSG ? 'mil-nato--csg' : ''}`}
+      className={`mil-nato ${isBase ? 'mil-nato--base' : ''} ${isPulsing ? 'mil-nato--pulse' : ''} ${isCSG ? 'mil-nato--csg' : ''} ${isBaseline ? 'mil-nato--baseline' : ''}`}
       onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
     >
       {/* Severity / type pip above the box */}
@@ -508,11 +583,12 @@ function MilitaryOverlay({ visible, indicators = [], zoom = 2, showBases = true,
 
   const clearSelection = useCallback(() => setSelectedItem(null), []);
 
-  // Merge baseline fleet assets with live GDELT position overrides
+  // Merge baseline fleet assets with live GDELT position overrides,
+  // then spread co-located markers so they don't stack on top of each other.
   const allFleet = useMemo(() => {
     if (!showCSGs) return [];
     const fm = fleetPositions || {};
-    return US_FLEET_ASSETS.map((asset) => {
+    const merged = US_FLEET_ASSETS.map((asset) => {
       const live = fm[asset.id];
       if (!live) return { ...asset, positionSource: 'Baseline' };
       return {
@@ -524,6 +600,28 @@ function MilitaryOverlay({ visible, indicators = [], zoom = 2, showBases = true,
         label: live.region ? `${asset.label} (Reported: ${live.region})` : asset.label,
       };
     });
+
+    // Group by approximate location (within ~0.1 degree ≈ 11 km)
+    const buckets = {};
+    merged.forEach((a) => {
+      const key = `${Math.round(a.lat * 10)}:${Math.round(a.lon * 10)}`;
+      (buckets[key] ||= []).push(a);
+    });
+
+    // Spread co-located markers in a circle
+    const OFFSET = 0.6; // degrees offset (~66 km — visible at low zoom)
+    Object.values(buckets).forEach((group) => {
+      if (group.length < 2) return;
+      const cx = group.reduce((s, a) => s + a.lat, 0) / group.length;
+      const cy = group.reduce((s, a) => s + a.lon, 0) / group.length;
+      const step = (2 * Math.PI) / group.length;
+      group.forEach((a, i) => {
+        a.lat = cx + OFFSET * Math.cos(step * i - Math.PI / 2);
+        a.lon = cy + OFFSET * Math.sin(step * i - Math.PI / 2);
+      });
+    });
+
+    return merged;
   }, [showCSGs, fleetPositions]);
 
   if (!visible || !showMarkers) return null;

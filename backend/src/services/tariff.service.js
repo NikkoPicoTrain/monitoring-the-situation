@@ -23,7 +23,7 @@ const CACHE_KEYS = {
 const CACHE_TTL = {
   tariffNews: 600,         // 10 min — news updates frequently
   tariffUpdates: 1800,     // 30 min — rate overrides change less often
-  federalRegister: 900,    // 15 min — check for new executive orders
+  federalRegister: 86400,  // 24 hours — official docs rarely change, new ones added infrequently
 };
 
 const TARIFF_QUERIES = [
@@ -38,7 +38,7 @@ const FEDERAL_REGISTER_BASE = 'https://www.federalregister.gov/api/v1';
 
 const FR_FIELDS = [
   'title', 'publication_date', 'html_url', 'abstract',
-  'executive_order_number', 'presidential_document_type',
+  'executive_order_number', 'subtype',
   'signing_date', 'document_number', 'type',
 ];
 
@@ -107,7 +107,10 @@ class TariffService {
       const results = await Promise.allSettled(
         searches.map(async ({ url, label }) => {
           const response = await fetch(url, {
-            headers: { 'Accept': 'application/json' },
+            headers: {
+              'Accept': 'application/json',
+              'User-Agent': 'MonitoringSituation/1.0',
+            },
             signal: AbortSignal.timeout(15000),
           });
           if (!response.ok) {
@@ -122,7 +125,7 @@ class TariffService {
             publicationDate: doc.publication_date,
             url: doc.html_url,
             abstract: doc.abstract,
-            type: doc.presidential_document_type || doc.type,
+            type: doc.subtype || doc.type,
             executiveOrderNumber: doc.executive_order_number,
             source: 'Federal Register',
             category: label,
@@ -131,7 +134,11 @@ class TariffService {
       );
 
       results.forEach(r => {
-        if (r.status === 'fulfilled') documents.push(...r.value);
+        if (r.status === 'fulfilled') {
+          documents.push(...r.value);
+        } else {
+          console.warn('[Tariff] Federal Register search rejected:', r.reason?.message || r.reason);
+        }
       });
     } catch (err) {
       console.error('[Tariff] Federal Register API error:', err.message);
@@ -156,7 +163,10 @@ class TariffService {
       note: 'Official US government data — no API key required',
     };
 
-    await cacheService.set(CACHE_KEYS.federalRegister, result, CACHE_TTL.federalRegister);
+    // Only cache non-empty results so transient failures are retried on next request
+    if (unique.length > 0) {
+      await cacheService.set(CACHE_KEYS.federalRegister, result, CACHE_TTL.federalRegister);
+    }
     console.log(`[Tariff] Federal Register documents fetched: ${unique.length} documents`);
 
     return result;

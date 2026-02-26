@@ -33,8 +33,9 @@ import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
 import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
+import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
-import { CONFLICT_SUMMARY } from './features/conflicts/conflictData';
+import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
 import * as israelGazaData from './features/conflicts/israelGazaData';
@@ -54,6 +55,8 @@ import ProtestHeatmap from './features/stability/ProtestHeatmap';
 import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
+import useConflictData from './hooks/useConflictData';
+
 import { getCountryFillColor } from './features/country/countryColors';
 import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
@@ -1308,6 +1311,7 @@ function App() {
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
   const [conflictShowTroops, setConflictShowTroops] = useState(false);
+  const { frontline: conflictFrontline, hotspots: conflictHotspots } = useConflictData(conflictMode);
   // ─── Additional conflict modes ───
   const [activeConflicts, setActiveConflicts] = useState({});
   const [conflictPanels, setConflictPanels] = useState({});
@@ -1355,6 +1359,7 @@ function App() {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+
   const autoRotateRef = useRef(autoRotate);
   const rotateSpeedRef = useRef(rotateSpeed);
   const rotateCCWRef = useRef(rotateCCW);
@@ -1383,9 +1388,35 @@ function App() {
     if (!el) return;
     if (val.show) {
       el.style.display = '';
-      el.style.left = val.x + 'px';
-      el.style.top = val.y + 'px';
       if (val.text !== prev.text) el.textContent = val.text;
+
+      // Measure tooltip dimensions and clamp within viewport
+      const rect = el.getBoundingClientRect();
+      const pad = 8;
+      const parent = el.parentElement;
+      const pw = parent ? parent.clientWidth : window.innerWidth;
+      const ph = parent ? parent.clientHeight : window.innerHeight;
+      const tw = rect.width;
+      const th = rect.height;
+
+      let x = val.x;
+      let y = val.y;
+
+      // Default transform positions tooltip centered-above cursor.
+      // Clamp horizontal so it doesn't go off left/right edges.
+      const halfW = tw / 2;
+      if (x - halfW < pad) x = halfW + pad;
+      else if (x + halfW > pw - pad) x = pw - halfW - pad;
+
+      // If too close to top, show below cursor instead
+      if (y - th - 12 < pad) {
+        el.style.transform = 'translate(-50%, 12px)';
+      } else {
+        el.style.transform = '';
+      }
+
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
     } else {
       el.style.display = 'none';
     }
@@ -1718,6 +1749,21 @@ function App() {
       }
     } catch {}
   }, [visualLayers.hillshade]);
+
+  // Enable 3D terrain when conflict mode is active (mercator only — globe doesn't support terrain)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    try {
+      if (conflictMode && !useGlobe) {
+        map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
+        map.easeTo({ pitch: 45, duration: 1200 });
+      } else {
+        map.setTerrain(null);
+        map.easeTo({ pitch: 0, duration: 800 });
+      }
+    } catch {}
+  }, [conflictMode, mapLoaded, useGlobe]);
 
   // Clean up hover states and update background on projection switch
   useEffect(() => {
@@ -2551,17 +2597,22 @@ function App() {
           x = Math.max(padding, Math.min(x, mapRect.width - panelWidth - padding));
           y = Math.max(padding, Math.min(y, mapRect.height - panelHeight - padding));
 
-          if (showTariffHeatmap) {
+          if (showTariffHeatmap && name !== 'United States of America' && name !== 'United States') {
             setTariffPanel({ open: true, country: name, pos: { x, y } });
           }
 
-          // If a country panel is already open, open this as an extra panel
-          if (countryPanel.open && countryPanel.data?.name !== name) {
-            openExtraPanel('country', { name, loading: true }, { position: { x, y } });
-            // Also fetch full data for the extra panel
-            openCountryPanel(name);
-          } else {
-            openCountryPanel(name);
+          // Skip country info panel when tariff heatmap is active
+          if (!showTariffHeatmap) {
+            // Close conflict panel to avoid overlap with country panel
+            setConflictPanelOpen(false);
+            // If a country panel is already open, open this as an extra panel
+            if (countryPanel.open && countryPanel.data?.name !== name) {
+              openExtraPanel('country', { name, loading: true }, { position: { x, y } });
+              // Also fetch full data for the extra panel
+              openCountryPanel(name);
+            } else {
+              openCountryPanel(name);
+            }
           }
         }
       } else if (sourceId === 'us-states') {
@@ -2955,8 +3006,9 @@ function App() {
 
   // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
   const handleConflictTroopClick = useCallback(() => {
+    closeCountryPanel();
     setConflictPanelOpen(true);
-  }, []);
+  }, [closeCountryPanel]);
 
   const flyToMarker = useCallback((item, zoomLevel = 5) => {
     if (item.lat && item.lon && mapRef.current) {
@@ -2974,6 +3026,44 @@ function App() {
   useEffect(() => { rotateSpeedRef.current = rotateSpeed; }, [rotateSpeed]);
   useEffect(() => { rotateCCWRef.current = rotateCCW; }, [rotateCCW]);
   useEffect(() => { useGlobeRef.current = useGlobe; }, [useGlobe]);
+
+  // Fly to conflict center and stop rotation when a conflict is toggled on
+  const prevConflictModeRef = useRef(conflictMode);
+  const prevActiveConflictsRef = useRef(activeConflicts);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    // Russia-Ukraine toggled on
+    if (conflictMode && !prevConflictModeRef.current) {
+      setAutoRotate(false);
+      const center = COAT_OF_ARMS.ukraine; // lat: 49.0, lon: 32.0
+      map.flyTo({ center: [center.lon, center.lat], zoom: 5, duration: 2000, essential: true });
+    }
+    prevConflictModeRef.current = conflictMode;
+
+    // Additional conflicts toggled on
+    const CONFLICT_CENTERS = {
+      'israel-gaza': { lat: 31.5, lon: 34.8 },
+      'sudan': { lat: 15.5, lon: 32.5 },
+      'myanmar': { lat: 20.5, lon: 96.0 },
+      'yemen': { lat: 15.0, lon: 44.2 },
+      'ethiopia': { lat: 9.0, lon: 38.7 },
+      'drc': { lat: -2.5, lon: 28.8 },
+      'iran-israel': { lat: 32.0, lon: 48.0 },
+      'india-pakistan': { lat: 33.5, lon: 74.5 },
+      'sahel': { lat: 14.0, lon: -2.0 },
+    };
+    for (const id of Object.keys(activeConflicts)) {
+      if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id]) {
+        setAutoRotate(false);
+        const c = CONFLICT_CENTERS[id];
+        map.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 2000, essential: true });
+        break; // only fly to the first newly-toggled conflict
+      }
+    }
+    prevActiveConflictsRef.current = activeConflicts;
+  }, [conflictMode, activeConflicts, mapLoaded]);
 
   // Auto-rotate globe
   useEffect(() => {
@@ -3651,13 +3741,13 @@ function App() {
                   <span className="conflict-sidebar-day">Day {CONFLICT_SUMMARY.daysSince()}</span>
                   <strong>Russia–Ukraine War</strong>
                   <div className="conflict-sidebar-toggles"><label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Troop Positions</span><input type="checkbox" checked={conflictShowTroops} onChange={() => setConflictShowTroops(prev => !prev)} /><span className="slider" /></label></div>
-                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => setConflictPanelOpen(prev => !prev)}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
+                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) closeCountryPanel(); return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
                 </div>
               )}
               {ADDITIONAL_CONFLICTS.map((c) => (
                 <div key={c.id}>
                   <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
-                  {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] }))}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
+                  {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { if (!conflictPanels[c.id]) closeCountryPanel(); setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] })); }}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
                 </div>
               ))}
             </>
@@ -4564,8 +4654,8 @@ function App() {
           onDblClick={handleMapDblClick}
           doubleClickZoom={false}
           dragRotate={useGlobe}
-          pitchWithRotate={false}
-          touchPitch={false}
+          pitchWithRotate={conflictMode && !useGlobe}
+          touchPitch={conflictMode && !useGlobe}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
           maxZoom={8}
@@ -5142,6 +5232,9 @@ function App() {
             </Source>
           )}
 
+          {/* Battle intensity heatmap — rendered before conflict overlay so markers sit on top */}
+          <ConflictHeatmap visible={conflictMode} frontline={conflictFrontline} hotspots={conflictHotspots} />
+
           {/* Conflict Overlay — frontlines, occupied territory, coat of arms, NATO symbols */}
           <ConflictOverlay
             visible={conflictMode}
@@ -5149,6 +5242,7 @@ function App() {
             zoom={mapZoom}
             isMarkerVisible={isMarkerVisible}
             onTroopClick={handleConflictTroopClick}
+            frontline={conflictFrontline}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}
@@ -5353,8 +5447,8 @@ function App() {
             </>
           )}
 
-          {/* Selected country capital */}
-          {selectedCapital && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
+          {/* Selected country capital — hidden when conflict overlay is active (it renders its own styled capitals) */}
+          {selectedCapital && !conflictMode && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
             <Marker longitude={selectedCapital.lon} latitude={selectedCapital.lat} anchor="center">
               <div className="selected-capital-marker">
                 <svg width="14" height="14" viewBox="-7 -7 14 14">
@@ -5371,7 +5465,7 @@ function App() {
           )}
 
           {/* Hotspots — dot size scales with article count */}
-          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).map((hotspot) => {
+          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;

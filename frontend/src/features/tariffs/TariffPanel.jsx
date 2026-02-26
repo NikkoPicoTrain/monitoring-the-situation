@@ -13,6 +13,7 @@ import { getTariffByName, TARIFF_STATUTES } from './tariffData';
 import useTariffData from '../../hooks/useTariffData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { timeAgo } from '../../utils/time';
+import { resolveCountryName } from '../country/countryAliases';
 import './tariffs.css';
 
 /* Fixed scale max for bars — 200% gives meaningful visual range */
@@ -123,18 +124,28 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
     ? tariff.statute.split('+').map(s => s.trim().replace(/\s/g, '-'))
     : [];
 
-  // Filter news relevant to this country
-  const countryLower = countryName.toLowerCase();
+  // Build search terms for this country (original name + alias + common short forms)
+  const resolved = resolveCountryName(countryName);
+  const searchTerms = [countryName, resolved].filter((v, i, a) => a.indexOf(v) === i);
+  const searchLower = searchTerms.map(t => t.toLowerCase());
+
+  const matchesCountry = (text) => {
+    if (!text) return false;
+    const lower = text.toLowerCase();
+    return searchLower.some(term => lower.includes(term));
+  };
+
+  // Filter news relevant to this country only
   const countryNews = news.filter((item) => {
     const text = (item.title + ' ' + (item.summary || '')).toLowerCase();
-    return text.includes(countryLower);
+    return searchLower.some(term => text.includes(term));
   });
-  const displayNews = countryNews.length > 0
-    ? [...countryNews, ...news.filter((n) => !countryNews.includes(n))]
-    : news;
+  const displayNews = countryNews;
 
-  // Federal Register docs (filter for most relevant)
-  const fedDocs = (federalRegister?.documents || []).slice(0, 20);
+  // Federal Register docs — only show docs mentioning this country
+  const allDocs = federalRegister?.documents || [];
+  const countryDocs = allDocs.filter(doc => matchesCountry(doc.title) || matchesCountry(doc.abstract));
+  const fedDocs = countryDocs.slice(0, 20);
 
   return (
     <div
@@ -163,7 +174,7 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
         </button>
         <button className={`tariff-tab ${tab === 'news' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('news')}>
           Live News
-          {news.length > 0 && <span className="tariff-tab-count">{news.length}</span>}
+          {countryNews.length > 0 && <span className="tariff-tab-count">{countryNews.length}</span>}
         </button>
         <button className={`tariff-tab ${tab === 'orders' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('orders')}>
           Fed. Register
@@ -282,39 +293,36 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
               <div className="tariff-news-loading">Loading tariff news...</div>
             )}
             {!loading && displayNews.length === 0 && (
-              <div className="tariff-news-empty">No tariff news available</div>
+              <div className="tariff-news-empty">No tariff news found for {resolved}</div>
             )}
-            {displayNews.slice(0, 15).map((item) => {
-              const isCountryRelated = countryNews.includes(item);
-              return (
-                <a
-                  key={item.id || item.url || item.title}
-                  href={item.url || item.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`tariff-news-item ${isCountryRelated ? 'tariff-news-item--relevant' : ''}`}
-                >
-                  <div className="tariff-news-title">{item.title}</div>
-                  <div className="tariff-news-meta">
-                    <span>{item.source}</span>
-                    <span>{timeAgo(item.date || item.publishedAt)}</span>
-                  </div>
-                </a>
-              );
-            })}
+            {displayNews.slice(0, 15).map((item) => (
+              <a
+                key={item.id || item.url || item.title}
+                href={item.url || item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tariff-news-item"
+              >
+                <div className="tariff-news-title">{item.title}</div>
+                <div className="tariff-news-meta">
+                  <span>{item.source}</span>
+                  <span>{timeAgo(item.date || item.publishedAt)}</span>
+                </div>
+              </a>
+            ))}
           </div>
         )}
 
         {tab === 'orders' && (
           <div className="tariff-news-feed">
             <div style={{ fontSize: '10px', opacity: 0.6, padding: '4px 0 8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              Official presidential documents on tariffs from the Federal Register (federalregister.gov). Free government data — no API key required.
+              Federal Register documents mentioning {resolved}.
             </div>
             {loading && fedDocs.length === 0 && (
               <div className="tariff-news-loading">Loading Federal Register data...</div>
             )}
             {!loading && fedDocs.length === 0 && (
-              <div className="tariff-news-empty">No Federal Register documents available</div>
+              <div className="tariff-news-empty">No Federal Register documents found for {resolved}</div>
             )}
             {fedDocs.map((doc) => (
               <a

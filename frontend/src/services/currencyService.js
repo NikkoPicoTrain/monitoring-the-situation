@@ -74,7 +74,7 @@ export async function fetchCurrencyVsUSD(currencyCode) {
     ]);
 
     if (!currentRes.ok || !startRes.ok) {
-      return null;
+      return getFallbackRate(currencyCode);
     }
 
     const currentData = await currentRes.json();
