@@ -2141,3 +2141,98 @@
   color: rgba(255,255,255,0.7);
   margin: 4px 0;
 }
+
+/* ══════════════════════════════════════════
+   Strategic Depth — Animations & Effects
+   ══════════════════════════════════════════ */
+
+/* ── Attack direction arrows (live from DeepStateMap) ── */
+
+.conflict-attack-arrow {
+  animation: attack-pulse 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 20, 0.6));
+  cursor: default;
+  pointer-events: none;
+}
+
+@keyframes attack-pulse {
+  0%, 100% { opacity: 0.65; transform: translateY(0) scale(1); }
+  50% { opacity: 1; transform: translateY(-3px) scale(1.15); }
+}
+
+/* ── Battle site pulse rings (active/contested battles) ── */
+
+.conflict-battle {
+  position: relative;
+}
+
+.conflict-battle--active {
+  z-index: 1;
+}
+
+.conflict-battle-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: battle-ring-expand 2.5s ease-out infinite;
+}
+
+.conflict-battle--contested .conflict-battle-ring {
+  border: 2px solid rgba(255, 165, 0, 0.5);
+  box-shadow: 0 0 8px rgba(255, 165, 0, 0.2);
+}
+
+.conflict-battle--ru .conflict-battle-ring {
+  border: 2px solid rgba(255, 60, 40, 0.5);
+  box-shadow: 0 0 8px rgba(255, 60, 40, 0.2);
+}
+
+.conflict-battle-ring--delayed {
+  animation-delay: 1.25s;
+}
+
+@keyframes battle-ring-expand {
+  0% {
+    width: 12px;
+    height: 12px;
+    opacity: 0.8;
+  }
+  100% {
+    width: 50px;
+    height: 50px;
+    opacity: 0;
+  }
+}
+
+/* ── Ambient audio toggle button ── */
+
+.conflict-audio-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(20, 20, 30, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.7);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.conflict-audio-toggle:hover {
+  background: rgba(40, 40, 60, 0.95);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}

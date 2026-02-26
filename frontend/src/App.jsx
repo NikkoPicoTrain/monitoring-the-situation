@@ -5444,7 +5444,7 @@ function App() {
           )}
 
           {/* Hotspots — dot size scales with article count */}
-          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).map((hotspot) => {
+          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
