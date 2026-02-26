@@ -34,7 +34,7 @@ import { useAuth } from './hooks/useAuth';
 import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictPanel from './features/conflicts/ConflictPanel';
-import { CONFLICT_SUMMARY } from './features/conflicts/conflictData';
+import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
 import * as israelGazaData from './features/conflicts/israelGazaData';
@@ -3008,6 +3008,44 @@ function App() {
   useEffect(() => { rotateSpeedRef.current = rotateSpeed; }, [rotateSpeed]);
   useEffect(() => { rotateCCWRef.current = rotateCCW; }, [rotateCCW]);
   useEffect(() => { useGlobeRef.current = useGlobe; }, [useGlobe]);
+
+  // Fly to conflict center and stop rotation when a conflict is toggled on
+  const prevConflictModeRef = useRef(conflictMode);
+  const prevActiveConflictsRef = useRef(activeConflicts);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    // Russia-Ukraine toggled on
+    if (conflictMode && !prevConflictModeRef.current) {
+      setAutoRotate(false);
+      const center = COAT_OF_ARMS.ukraine; // lat: 49.0, lon: 32.0
+      map.flyTo({ center: [center.lon, center.lat], zoom: 5, duration: 2000, essential: true });
+    }
+    prevConflictModeRef.current = conflictMode;
+
+    // Additional conflicts toggled on
+    const CONFLICT_CENTERS = {
+      'israel-gaza': { lat: 31.5, lon: 34.8 },
+      'sudan': { lat: 15.5, lon: 32.5 },
+      'myanmar': { lat: 20.5, lon: 96.0 },
+      'yemen': { lat: 15.0, lon: 44.2 },
+      'ethiopia': { lat: 9.0, lon: 38.7 },
+      'drc': { lat: -2.5, lon: 28.8 },
+      'iran-israel': { lat: 32.0, lon: 48.0 },
+      'india-pakistan': { lat: 33.5, lon: 74.5 },
+      'sahel': { lat: 14.0, lon: -2.0 },
+    };
+    for (const id of Object.keys(activeConflicts)) {
+      if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id]) {
+        setAutoRotate(false);
+        const c = CONFLICT_CENTERS[id];
+        map.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 2000, essential: true });
+        break; // only fly to the first newly-toggled conflict
+      }
+    }
+    prevActiveConflictsRef.current = activeConflicts;
+  }, [conflictMode, activeConflicts, mapLoaded]);
 
   // Auto-rotate globe
   useEffect(() => {

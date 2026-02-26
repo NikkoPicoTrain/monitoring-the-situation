@@ -57,15 +57,17 @@ function NatoSymbol({ unit, onClick }) {
   const isUA = isLive ? false : unit.side === 'ukraine';
   const isParamilitary = unit.isParamilitary;
 
-  let bgColor, borderColor;
+  let bgColor, borderColor, flag;
   if (isLive) {
     // DeepStateMap units are almost all Russian/separatist forces
     bgColor = isParamilitary ? '#4a1a1a' : RU_RED;
     borderColor = isParamilitary ? '#ff6b6b' : '#fff';
-    if (unit.isBelarus) { bgColor = '#2a4a2a'; borderColor = '#88cc88'; }
+    flag = '🇷🇺';
+    if (unit.isBelarus) { bgColor = '#2a4a2a'; borderColor = '#88cc88'; flag = '🇧🇾'; }
   } else {
     bgColor = isUA ? UA_BLUE : RU_RED;
     borderColor = isUA ? UA_YELLOW : '#fff';
+    flag = isUA ? '🇺🇦' : '🇷🇺';
   }
 
   // Determine icon from unit type or name
@@ -90,7 +92,10 @@ function NatoSymbol({ unit, onClick }) {
     <div className="conflict-nato-symbol" onClick={(e) => { e.stopPropagation(); onClick?.(unit); }}
       title={tooltip} style={{ '--nato-bg': bgColor, '--nato-border': borderColor }}>
       <div className="conflict-nato-size">{sizePips}</div>
-      <div className="conflict-nato-box"><span className="conflict-nato-icon">{typeIcon}</span></div>
+      <div className="conflict-nato-box">
+        {flag && <span className="conflict-nato-flag">{flag}</span>}
+        <span className="conflict-nato-icon">{typeIcon}</span>
+      </div>
     </div>
   );
 }

@@ -19,29 +19,47 @@
 }
 
 .conflict-nato-box {
-  width: 32px;
-  height: 22px;
+  width: 20px;
+  height: 14px;
   background: var(--nato-bg);
-  border: 2px solid var(--nato-border);
-  border-radius: 2px;
+  border: 1.5px solid var(--nato-border);
+  border-radius: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.conflict-nato-flag {
+  position: absolute;
+  inset: 0;
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.45;
+  pointer-events: none;
+  filter: saturate(1.2);
 }
 
 .conflict-nato-icon {
-  font-size: 12px;
+  font-size: 8px;
   font-weight: 700;
   color: #fff;
   line-height: 1;
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8), 0 0 1px rgba(0, 0, 0, 0.9);
 }
 
 .conflict-nato-size {
-  font-size: 9px;
+  font-size: 6px;
   font-weight: 700;
   color: var(--nato-border);
   line-height: 1;
-  margin-bottom: 1px;
+  margin-bottom: 0px;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
 }
 
