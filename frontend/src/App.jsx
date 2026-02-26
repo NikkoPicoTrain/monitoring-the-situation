@@ -1044,7 +1044,7 @@ function App() {
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
-  const [musicPlaying, setMusicPlaying] = useState(true);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [liveFeedOpen, setLiveFeedOpen] = useState(false);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
@@ -1085,25 +1085,11 @@ function App() {
   // Audio ref for background music
   const audioRef = useRef(null);
 
-  // Auto-play music on mount; if browser blocks autoplay, start on first interaction
+  // Set initial volume on audio element (music starts paused)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = musicVolume;
-    const tryPlay = () => {
-      audio.play().catch(() => {
-        // Browser blocked autoplay — listen for first user interaction
-        const startOnInteraction = () => {
-          audio.volume = musicVolume;
-          audio.play().then(() => setMusicPlaying(true)).catch(() => {});
-          document.removeEventListener('click', startOnInteraction);
-          document.removeEventListener('keydown', startOnInteraction);
-        };
-        document.addEventListener('click', startOnInteraction, { once: true });
-        document.addEventListener('keydown', startOnInteraction, { once: true });
-      });
-    };
-    tryPlay();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popover state
@@ -2398,6 +2384,32 @@ function App() {
     if (audioRef.current) audioRef.current.volume = vol;
   };
 
+  // ─── Fullscreen (includes webkit prefix for Safari / Mac) ───
+  const [isFullscreen, setIsFullscreen] = useState(
+    !!(document.fullscreenElement || document.webkitFullscreenElement)
+  );
+
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('webkitfullscreenchange', onChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    const el = document.documentElement;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el).catch(() => {});
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document).catch(() => {});
+    }
+  }, []);
+
   const handleNavigate = (pageId) => {
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
@@ -2667,6 +2679,8 @@ function App() {
         onToggleMusic={handleToggleMusic}
         musicVolume={musicVolume}
         onVolumeChange={handleVolumeChange}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         collapsed={navCollapsed}
         onToggleCollapse={handleToggleNav}
         onOpenAccount={() => { setShowAccount(true); setActivePage(null); }}

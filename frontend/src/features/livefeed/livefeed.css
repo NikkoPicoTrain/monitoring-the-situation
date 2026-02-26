@@ -5,8 +5,6 @@
 
 .lvf-panel {
   position: fixed;
-  bottom: 20px;
-  right: 20px;
   width: 420px;
   max-width: calc(100vw - 40px);
   background: var(--glass-bg-dense, rgba(12, 12, 24, 0.95));
@@ -24,6 +22,10 @@
   animation: lvf-slideIn 0.25s ease-out;
 }
 
+.lvf-panel.lvf-interacting {
+  user-select: none;
+}
+
 @keyframes lvf-slideIn {
   0% {
     opacity: 0;
@@ -35,6 +37,94 @@
   }
 }
 
+/* ─── Collapsed state ───────────────────────────────────────────────────── */
+
+.lvf-panel.lvf-collapsed {
+  height: auto !important;
+  min-height: 0;
+}
+
+.lvf-collapsed-label {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.65rem;
+  color: var(--color-text-muted, #888);
+  letter-spacing: 0.04em;
+  margin-left: 2px;
+}
+
+/* ─── Resize handles ────────────────────────────────────────────────────── */
+
+.lvf-resize-handle {
+  position: absolute;
+  z-index: 10;
+}
+
+/* Edge handles */
+.lvf-resize-n {
+  top: -3px;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  cursor: n-resize;
+}
+
+.lvf-resize-s {
+  bottom: -3px;
+  left: 10px;
+  right: 10px;
+  height: 6px;
+  cursor: s-resize;
+}
+
+.lvf-resize-e {
+  right: -3px;
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+  cursor: e-resize;
+}
+
+.lvf-resize-w {
+  left: -3px;
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+  cursor: w-resize;
+}
+
+/* Corner handles */
+.lvf-resize-ne {
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: ne-resize;
+}
+
+.lvf-resize-nw {
+  top: -3px;
+  left: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nw-resize;
+}
+
+.lvf-resize-se {
+  bottom: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: se-resize;
+}
+
+.lvf-resize-sw {
+  bottom: -3px;
+  left: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: sw-resize;
+}
+
 /* ─── Header ─────────────────────────────────────────────────────────────── */
 
 .lvf-header {
@@ -43,12 +133,28 @@
   justify-content: space-between;
   padding: 10px 14px;
   border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+  cursor: grab;
+  user-select: none;
+}
+
+.lvf-header:active {
+  cursor: grabbing;
+}
+
+.lvf-panel.lvf-collapsed .lvf-header {
+  border-bottom: none;
 }
 
 .lvf-header-left {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.lvf-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .lvf-live-dot {
@@ -75,7 +181,7 @@
   color: var(--color-text-primary, #eee);
 }
 
-.lvf-close {
+.lvf-header-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -90,7 +196,7 @@
   transition: all 0.15s;
 }
 
-.lvf-close:hover {
+.lvf-header-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--color-text-primary, #eee);
   border-color: var(--glass-border-accent, rgba(255, 255, 255, 0.15));
@@ -101,8 +207,15 @@
 .lvf-video-wrap {
   position: relative;
   width: 100%;
-  padding-top: 56.25%; /* 16:9 aspect ratio */
+  flex: 1 1 0;
+  min-height: 0;
   background: #000;
+}
+
+/* When panel has explicit height, fill available space; otherwise 16:9 ratio */
+.lvf-panel:not([style*="height"]) .lvf-video-wrap {
+  padding-top: 56.25%;
+  flex: none;
 }
 
 .lvf-iframe {
@@ -112,6 +225,17 @@
   width: 100%;
   height: 100%;
   border: none;
+}
+
+/* Transparent shield over iframe during drag/resize to prevent it from stealing mouse events */
+.lvf-iframe-shield {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  background: transparent;
 }
 
 /* ─── Channel selector ───────────────────────────────────────────────────── */
@@ -125,6 +249,7 @@
   max-height: 120px;
   overflow-y: auto;
   scrollbar-width: thin;
+  flex-shrink: 0;
 }
 
 .lvf-channel {
