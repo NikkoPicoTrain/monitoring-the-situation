@@ -103,6 +103,22 @@ export async function handleSendMessage(request) {
     return { success: false, error: 'Message contains inappropriate content' };
   }
 
+  // 5b. Apply admin word filter — replace matched words with asterisks
+  let filteredMessage = validation.value;
+  try {
+    const filterDoc = await db.collection('settings').doc('chat_filters').get();
+    if (filterDoc.exists) {
+      const filterWords = filterDoc.data().words || [];
+      for (const word of filterWords) {
+        const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`\\b${escaped}\\b`, 'gi');
+        filteredMessage = filteredMessage.replace(regex, '*'.repeat(word.length));
+      }
+    }
+  } catch (err) {
+    console.warn('[Chat] Filter words lookup failed, skipping:', err.message);
+  }
+
   // 6. Ensure chat document exists (auto-create for well-known rooms)
   const chatRef = db.collection('chats').doc(chatId);
   const chatDoc = await chatRef.get();
@@ -122,7 +138,7 @@ export async function handleSendMessage(request) {
   const messageDoc = {
     sender_id: uid,
     sender_display_name: user.display_name,
-    message: validation.value,
+    message: filteredMessage,
     created_at: FieldValue.serverTimestamp(),
     toxicity_score: score,
     // SECURITY: Shadowbanned messages are stored but filtered out
@@ -146,5 +162,10 @@ export async function handleSendMessage(request) {
     last_message_at: FieldValue.serverTimestamp(),
   });
 
-  return { success: true, messageId: msgRef.id };
+  // Return cooldown info for anonymous users so frontend shows countdown
+  const cooldownSeconds = (user.is_anonymous === true && user.role !== 'admin' && user.role !== 'mod')
+    ? ANON_COOLDOWN_MS / 1000
+    : 0;
+
+  return { success: true, messageId: msgRef.id, cooldownSeconds };
 }

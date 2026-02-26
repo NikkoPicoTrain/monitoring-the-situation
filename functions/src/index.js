@@ -171,6 +171,7 @@ import { handleSetRole } from './admin/setRole.js';
 import { handleClearChat } from './admin/clearChat.js';
 import { handleMuteUser } from './admin/muteUser.js';
 import { handleAdminDeleteUser } from './admin/deleteUser.js';
+import { handleSetFilterWords } from './admin/filterWords.js';
 
 /**
  * Callable: Ban or unban a user.
@@ -224,6 +225,15 @@ export const adminMuteUser = onCall(
 export const adminDeleteUser = onCall(
   { enforceAppCheck: false },
   handleAdminDeleteUser,
+);
+
+/**
+ * Callable: Manage chat filter words (add, remove, list).
+ * SECURITY: Admin-only. Filtered words are asterisked in messages.
+ */
+export const adminFilterWords = onCall(
+  { enforceAppCheck: false },
+  handleSetFilterWords,
 );
 
 // ===========================================

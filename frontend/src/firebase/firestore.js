@@ -46,6 +46,7 @@ export const setUserRole = httpsCallable(functions, 'adminSetRole');
 export const clearChat = httpsCallable(functions, 'adminClearChat');
 export const muteUser = httpsCallable(functions, 'adminMuteUser');
 export const adminDeleteUser = httpsCallable(functions, 'adminDeleteUser');
+export const adminFilterWords = httpsCallable(functions, 'adminFilterWords');
 
 // ===========================================
 // FIRESTORE READS

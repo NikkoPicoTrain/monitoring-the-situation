@@ -31,7 +31,7 @@ import { useSettings } from './hooks/useSettings';
 import { getStoredTheme, applyTheme } from './themes/index.js';
 import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
-import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser } from './firebase/firestore.js';
+import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY } from './features/conflicts/conflictData';
@@ -664,7 +664,7 @@ const THEMES = [
 // Chat Panel Component (sidebar inline)
 function ChatPanel({ chatId }) {
   const { user, isAuthenticated, isAdmin, isMod } = useAuth();
-  const { messages, loading, error, sending, send } = useChat(chatId || 'global');
+  const { messages, loading, error, sending, send, cooldownLeft } = useChat(chatId || 'global');
   const [draft, setDraft] = useState('');
   const messagesEndRef = useRef(null);
   const [activeMenu, setActiveMenu] = useState(null);
@@ -673,13 +673,17 @@ function ChatPanel({ chatId }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [adminFeedback, setAdminFeedback] = useState(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterWords, setFilterWords] = useState([]);
+  const [filterDraft, setFilterDraft] = useState('');
+  const [filterLoading, setFilterLoading] = useState(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   const handleSend = async () => {
-    if (!draft.trim() || sending) return;
+    if (!draft.trim() || sending || cooldownLeft > 0) return;
     const text = draft;
     setDraft('');
     await send(text);
@@ -769,6 +773,48 @@ function ChatPanel({ chatId }) {
     }
   };
 
+  const loadFilterWords = async () => {
+    setFilterLoading(true);
+    try {
+      const result = await adminFilterWords({ action: 'list' });
+      if (result.data?.success) setFilterWords(result.data.words || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to load filters'));
+    } finally {
+      setFilterLoading(false);
+    }
+  };
+
+  const handleAddFilter = async () => {
+    if (!filterDraft.trim()) return;
+    try {
+      const result = await adminFilterWords({ action: 'add', word: filterDraft.trim() });
+      if (result.data?.success) {
+        setFilterWords(result.data.words || []);
+        setFilterDraft('');
+      } else {
+        showFeedback(false, result.data?.error || 'Failed to add filter');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to add filter'));
+    }
+  };
+
+  const handleRemoveFilter = async (word) => {
+    try {
+      const result = await adminFilterWords({ action: 'remove', word });
+      if (result.data?.success) setFilterWords(result.data.words || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to remove filter'));
+    }
+  };
+
+  const handleToggleFilter = () => {
+    const next = !filterOpen;
+    setFilterOpen(next);
+    if (next) loadFilterWords();
+  };
+
   return (
     <div className="chat-panel">
       {/* Admin toolbar */}
@@ -796,6 +842,45 @@ function ChatPanel({ chatId }) {
               Cancel
             </button>
           )}
+          <button
+            type="button"
+            className={`chat-admin-btn ${filterOpen ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleToggleFilter}
+            title="Manage word filters"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            Filters
+          </button>
+        </div>
+      )}
+
+      {/* Filter words panel */}
+      {filterOpen && isAdmin && (
+        <div className="chat-filter-panel">
+          <div className="chat-filter-input-row">
+            <input
+              type="text"
+              className="chat-filter-input"
+              placeholder="Add word to filter..."
+              value={filterDraft}
+              onChange={(e) => setFilterDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAddFilter(); }}
+              maxLength={50}
+            />
+            <button type="button" className="chat-admin-btn" onClick={handleAddFilter} disabled={!filterDraft.trim()}>Add</button>
+          </div>
+          <div className="chat-filter-tags">
+            {filterLoading && <span className="chat-filter-hint">Loading...</span>}
+            {!filterLoading && filterWords.length === 0 && <span className="chat-filter-hint">No filter words set</span>}
+            {filterWords.map((w) => (
+              <span key={w} className="chat-filter-tag">
+                {w}
+                <button type="button" onClick={() => handleRemoveFilter(w)} title="Remove">&times;</button>
+              </span>
+            ))}
+          </div>
         </div>
       )}
 
@@ -871,20 +956,22 @@ function ChatPanel({ chatId }) {
           <input
             type="text"
             className="chat-input"
-            placeholder="Type a message..."
+            placeholder={cooldownLeft > 0 ? `Wait ${cooldownLeft}s...` : 'Type a message...'}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
-            disabled={sending}
+            disabled={sending || cooldownLeft > 0}
             maxLength={500}
           />
           <button
-            className="chat-send-btn"
+            className={`chat-send-btn ${cooldownLeft > 0 ? 'chat-send-btn--cooldown' : ''}`}
             onClick={handleSend}
-            disabled={sending || !draft.trim()}
-            aria-label="Send message"
+            disabled={sending || !draft.trim() || cooldownLeft > 0}
+            aria-label={cooldownLeft > 0 ? `Wait ${cooldownLeft} seconds` : 'Send message'}
           >
-            {sending ? '...' : (
+            {cooldownLeft > 0 ? (
+              <span className="chat-cooldown-num">{cooldownLeft}</span>
+            ) : sending ? '...' : (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13" />
                 <polygon points="22 2 15 22 11 13 2 9 22 2" />
