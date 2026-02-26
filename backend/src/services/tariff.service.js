@@ -47,9 +47,9 @@ const FR_FIELDS = [
  * The FR API expects `fields[]=title&fields[]=date` — not URLSearchParams encoding.
  */
 function buildFRUrl(term, perPage = 25) {
-  const fieldsStr = FR_FIELDS.map(f => `fields[]=${f}`).join('&');
+  const fieldsStr = FR_FIELDS.map(f => `fields%5B%5D=${f}`).join('&');
   const termEncoded = encodeURIComponent(term);
-  return `${FEDERAL_REGISTER_BASE}/articles.json?conditions[term]=${termEncoded}&conditions[type][]=PRESDOCU&conditions[publication_date][gte]=2025-01-01&${fieldsStr}&per_page=${perPage}&order=newest`;
+  return `${FEDERAL_REGISTER_BASE}/articles.json?conditions%5Bterm%5D=${termEncoded}&conditions%5Btype%5D%5B%5D=PRESDOCU&conditions%5Bpublication_date%5D%5Bgte%5D=2025-01-01&${fieldsStr}&per_page=${perPage}&order=newest`;
 }
 
 /**

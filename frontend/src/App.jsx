@@ -2551,7 +2551,7 @@ function App() {
           x = Math.max(padding, Math.min(x, mapRect.width - panelWidth - padding));
           y = Math.max(padding, Math.min(y, mapRect.height - panelHeight - padding));
 
-          if (showTariffHeatmap) {
+          if (showTariffHeatmap && name !== 'United States of America' && name !== 'United States') {
             setTariffPanel({ open: true, country: name, pos: { x, y } });
           }
 
