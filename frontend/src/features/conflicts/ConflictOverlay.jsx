@@ -23,7 +23,7 @@ import {
 import { getFrontlineColor } from './utils';
 import { IconLayer, TextLayer } from 'deck.gl';
 import {
-  buildConflictAtlas,
+  getIconDescriptor,
   getTroopIconName,
   getBattleIconName,
   getInfraIconName,
@@ -828,20 +828,10 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       return { id: seg.id, label: seg.label, status: seg.status, lon: mid[0], lat: mid[1] };
     }), []);
 
-  /* ─── Deck.gl sprite atlas (built once, async render) ─── */
-  const [atlas, setAtlas] = useState(null);
-  useEffect(() => {
-    const { canvas, iconMapping, ready } = buildConflictAtlas();
-    ready.then(() => {
-      // Convert canvas to data URL — deck.gl v9 IconLayer needs a URL or Image, not raw canvas
-      setAtlas({ iconAtlas: canvas.toDataURL(), iconMapping });
-    });
-  }, []);
-
   /* ─── Build Deck.gl layers for GPU-rendered markers ─── */
+  /* Uses auto-packing: getIcon returns { url, width, height } and deck.gl builds atlas internally */
   const deckLayers = useMemo(() => {
-    if (!visible || !showDetail || !atlas) return [];
-    const { iconAtlas, iconMapping } = atlas;
+    if (!visible || !showDetail) return [];
     const layers = [];
 
     // NATO troop symbols (~100+ markers → single GPU draw call)
@@ -851,9 +841,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         id: 'conflict-troops-icon',
         data: troops,
         getPosition: d => [d.lon, d.lat],
-        getIcon: d => getTroopIconName(d),
-        iconAtlas,
-        iconMapping,
+        getIcon: d => getIconDescriptor(getTroopIconName(d)),
         getSize: 32,
         sizeScale: 1,
         pickable: true,
@@ -867,9 +855,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       id: 'conflict-battles-icon',
       data: BATTLE_SITES,
       getPosition: d => [d.lon, d.lat],
-      getIcon: d => getBattleIconName(d),
-      iconAtlas,
-      iconMapping,
+      getIcon: d => getIconDescriptor(getBattleIconName(d)),
       getSize: 28,
       pickable: true,
       onClick: ({ object }) => setSelectedBattle(object),
@@ -894,9 +880,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       id: 'conflict-cities-icon',
       data: MAJOR_CITIES,
       getPosition: d => [d.lon, d.lat],
-      getIcon: () => 'city-major',
-      iconAtlas,
-      iconMapping,
+      getIcon: () => getIconDescriptor('city-major'),
       getSize: 12,
     }));
     layers.push(new TextLayer({
@@ -919,9 +903,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       id: 'conflict-infra-icon',
       data: MILITARY_INFRASTRUCTURE,
       getPosition: d => [d.lon, d.lat],
-      getIcon: d => getInfraIconName(d),
-      iconAtlas,
-      iconMapping,
+      getIcon: d => getIconDescriptor(getInfraIconName(d)),
       getSize: 24,
     }));
     if (showLabels) {
@@ -945,9 +927,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       id: 'conflict-naval-icon',
       data: NAVAL_POSITIONS,
       getPosition: d => [d.lon, d.lat],
-      getIcon: () => 'naval',
-      iconAtlas,
-      iconMapping,
+      getIcon: () => getIconDescriptor('naval'),
       getSize: 20,
     }));
     layers.push(new TextLayer({
@@ -969,9 +949,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       id: 'conflict-npps-icon',
       data: NUCLEAR_PLANTS,
       getPosition: d => [d.lon, d.lat],
-      getIcon: d => `npp-${d.status}`,
-      iconAtlas,
-      iconMapping,
+      getIcon: d => getIconDescriptor(`npp-${d.status}`),
       getSize: 26,
     }));
     layers.push(new TextLayer({
@@ -994,7 +972,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
     }));
 
     return layers;
-  }, [visible, showDetail, showTroops, showLabels, atlas, mergedUnits, onTroopClick]);
+  }, [visible, showDetail, showTroops, showLabels, mergedUnits, onTroopClick]);
 
   /* ─── Push Deck.gl layers to the overlay ─── */
   useEffect(() => {

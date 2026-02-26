@@ -1,13 +1,12 @@
 /**
- * conflictSpriteAtlas — generates a canvas-based icon atlas for Deck.gl IconLayer
+ * conflictSpriteAtlas — SVG data URI icons for Deck.gl IconLayer auto-packing
  *
- * Pre-renders all NATO troop symbol variants (type × side × size) plus
- * infrastructure, battle, city, and NPP icons to a single atlas texture.
- * Returns { iconAtlas: HTMLCanvasElement, iconMapping: { [name]: { x, y, width, height } } }
+ * Pre-computes all icon variants as SVG data URIs. Deck.gl's IconLayer
+ * auto-packing loads each URL and builds its own internal atlas texture.
+ * No manual canvas rendering needed.
  */
 
 const ICON_SIZE = 48;
-const COLS = 8;
 
 // ─── NATO symbol SVG paths (matching ConflictOverlay.jsx) ───
 const NATO_PATHS = {
@@ -39,7 +38,6 @@ function buildNatoSvg(type, side, unitSize = 'battalion') {
   const c = SIDES[side] || SIDES.russia;
   const paths = NATO_PATHS[type] || NATO_PATHS.infantry;
   const pips = UNIT_PIPS[unitSize] || 'II';
-  // Replace currentColor with the stroke color
   const coloredPaths = paths.replace(/currentColor/g, c.stroke);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="-2 -12 24 28">
@@ -49,7 +47,6 @@ function buildNatoSvg(type, side, unitSize = 'battalion') {
   </svg>`;
 }
 
-// ─── Infrastructure icons ───
 function buildInfraSvg(type) {
   const icons = {
     airbase: '<circle cx="12" cy="12" r="8" fill="none" stroke="#5baaff" stroke-width="1.5"/><path d="M12 6 L8 16 L12 14 L16 16 Z" fill="#5baaff"/>',
@@ -62,7 +59,6 @@ function buildInfraSvg(type) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 24 24">${inner}</svg>`;
 }
 
-// ─── Battle icon ───
 function buildBattleSvg(resultClass) {
   const color = resultClass === 'ru' ? '#ff6b6b' : resultClass === 'ua' ? '#5baaff' : '#ffa500';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 28 14">
@@ -73,19 +69,12 @@ function buildBattleSvg(resultClass) {
   </svg>`;
 }
 
-// ─── City dot ───
-function buildCitySvg(isCapital) {
-  if (isCapital) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 20 20">
-      <polygon points="10,1 12.5,7 19,7.5 14,12 15.5,19 10,15.5 4.5,19 6,12 1,7.5 7.5,7" fill="#ffd700" stroke="#b8860b" stroke-width="0.8"/>
-    </svg>`;
-  }
+function buildCitySvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 12 12">
     <circle cx="6" cy="6" r="3" fill="rgba(200,200,200,0.7)" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
   </svg>`;
 }
 
-// ─── NPP icon ───
 function buildNppSvg(status) {
   const color = status === 'occupied' ? '#ff6b6b' : status === 'operational' ? '#f0c040' : '#888';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 20 20">
@@ -95,7 +84,6 @@ function buildNppSvg(status) {
   </svg>`;
 }
 
-// ─── Naval icon ───
 function buildNavalSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_SIZE}" height="${ICON_SIZE}" viewBox="0 0 20 20">
     <path d="M4 14 Q7 8 10 14 Q13 8 16 14" fill="none" stroke="rgba(100,180,255,0.8)" stroke-width="1.5"/>
@@ -103,76 +91,57 @@ function buildNavalSvg() {
   </svg>`;
 }
 
-/**
- * Build the complete icon atlas and mapping.
- * Call once at module load — returns { iconAtlas, iconMapping }.
- */
-export function buildConflictAtlas() {
-  const entries = [];
+function svgToDataUrl(svg) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 
-  // NATO troop symbols: type × side (use battalion size as default; scale via getSize)
-  const natoTypes = Object.keys(NATO_PATHS);
-  const sides = Object.keys(SIDES);
-  for (const type of natoTypes) {
-    for (const side of sides) {
-      entries.push({ name: `nato-${type}-${side}`, svg: buildNatoSvg(type, side) });
+/**
+ * Pre-computed map of icon name → SVG data URI.
+ * Used with Deck.gl IconLayer auto-packing (getIcon returns { url, width, height }).
+ */
+export const ICON_URLS = (() => {
+  const urls = {};
+
+  // NATO troop symbols: type × side
+  for (const type of Object.keys(NATO_PATHS)) {
+    for (const side of Object.keys(SIDES)) {
+      urls[`nato-${type}-${side}`] = svgToDataUrl(buildNatoSvg(type, side));
     }
   }
 
   // Infrastructure
   for (const type of ['airbase', 'naval_base', 'depot', 'bridge', 'air_defense']) {
-    entries.push({ name: `infra-${type}`, svg: buildInfraSvg(type) });
+    urls[`infra-${type}`] = svgToDataUrl(buildInfraSvg(type));
   }
 
   // Battle site icons
   for (const rc of ['ru', 'ua', 'contested']) {
-    entries.push({ name: `battle-${rc}`, svg: buildBattleSvg(rc) });
+    urls[`battle-${rc}`] = svgToDataUrl(buildBattleSvg(rc));
   }
 
-  // City dots
-  entries.push({ name: 'city-major', svg: buildCitySvg(false) });
-  entries.push({ name: 'city-capital', svg: buildCitySvg(true) });
+  // City dot
+  urls['city-major'] = svgToDataUrl(buildCitySvg());
 
   // NPP
   for (const s of ['operational', 'occupied', 'shutdown']) {
-    entries.push({ name: `npp-${s}`, svg: buildNppSvg(s) });
+    urls[`npp-${s}`] = svgToDataUrl(buildNppSvg(s));
   }
 
   // Naval
-  entries.push({ name: 'naval', svg: buildNavalSvg() });
+  urls['naval'] = svgToDataUrl(buildNavalSvg());
 
-  // Render to canvas atlas
-  const rows = Math.ceil(entries.length / COLS);
-  const canvas = document.createElement('canvas');
-  canvas.width = ICON_SIZE * COLS;
-  canvas.height = ICON_SIZE * rows;
-  const ctx = canvas.getContext('2d');
-  const iconMapping = {};
+  return urls;
+})();
 
-  // We use Image + drawImage for each SVG
-  const promises = entries.map((entry, i) => {
-    const col = i % COLS;
-    const row = Math.floor(i / COLS);
-    const x = col * ICON_SIZE;
-    const y = row * ICON_SIZE;
-    iconMapping[entry.name] = { x, y, width: ICON_SIZE, height: ICON_SIZE };
-
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, x, y, ICON_SIZE, ICON_SIZE);
-        resolve();
-      };
-      img.onerror = resolve;
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(entry.svg)}`;
-    });
-  });
-
-  return { canvas, iconMapping, ready: Promise.all(promises) };
+/**
+ * Return a Deck.gl auto-pack icon descriptor for a given icon name.
+ */
+export function getIconDescriptor(name) {
+  return { url: ICON_URLS[name] || ICON_URLS['city-major'], width: ICON_SIZE, height: ICON_SIZE };
 }
 
 /**
- * Resolve a troop unit to its atlas icon name
+ * Resolve a troop unit to its icon name
  */
 export function getTroopIconName(unit) {
   const isUA = unit.side === 'ukraine';
@@ -192,7 +161,7 @@ export function getTroopIconName(unit) {
 }
 
 /**
- * Resolve a battle site to its atlas icon name
+ * Resolve a battle site to its icon name
  */
 export function getBattleIconName(site) {
   if (site.result.startsWith('RU')) return 'battle-ru';
@@ -201,11 +170,10 @@ export function getBattleIconName(site) {
 }
 
 /**
- * Map infra item type to atlas icon name
+ * Map infra item type to icon name
  */
 export function getInfraIconName(item) {
   const t = (item.type || '').toLowerCase().replace(/[\s-]/g, '_');
-  // Map data types to atlas icon names
   const typeMap = { port: 'naval_base', airdefense: 'air_defense' };
   const mapped = typeMap[t] || t;
   const known = ['airbase', 'naval_base', 'depot', 'bridge', 'air_defense'];
