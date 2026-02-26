@@ -849,6 +849,8 @@ function App() {
   const [showNewsTicker, setShowNewsTicker] = useState(true);
   const [drawerStates, setDrawerStates] = useState({});
   const [minimizedDrawers, setMinimizedDrawers] = useState(new Set());
+  const [drawerZ, setDrawerZ] = useState({});
+  const drawerZCounter = useRef(10);
   const dragInfoRef = useRef(null);
 
   const toggleMinimize = useCallback((id) => {
@@ -859,18 +861,22 @@ function App() {
     });
   }, []);
 
+  const bringDrawerToFront = useCallback((id) => {
+    setDrawerZ(prev => ({ ...prev, [id]: drawerZCounter.current++ }));
+  }, []);
+
   // Each drawer gets a unique position so they don't overlap
   const DRAWER_POSITIONS = {
     'live-data':    { top: 42, left: 12 },
-    'us-politics':  { top: 42, left: 360 },
-    'conflicts':    { top: 42, right: 12 },
+    'us-politics':  { top: 42, left: 350 },
+    'conflicts':    { top: 42, left: 690 },
     'intel':        { top: 260, left: 12 },
-    'disasters':    { top: 260, left: 360 },
-    'env-tech':     { top: 260, right: 12 },
+    'disasters':    { top: 260, left: 350 },
+    'env-tech':     { top: 260, left: 690 },
     'trade':        { bottom: 80, left: 12 },
-    'elections':    { bottom: 80, left: 360 },
-    'geopolitical': { bottom: 80, right: 12 },
-    'lifestyle':    { bottom: 300, right: 12 },
+    'elections':    { bottom: 80, left: 350 },
+    'geopolitical': { bottom: 80, left: 690 },
+    'lifestyle':    { bottom: 300, left: 690 },
   };
 
   const toggleSection = (id) => {
@@ -3369,7 +3375,9 @@ function App() {
                     ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
                 : DRAWER_POSITIONS[drawer.id]),
               background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
+              zIndex: drawerZ[drawer.id] || 8,
             }}
+            onMouseDown={() => bringDrawerToFront(drawer.id)}
           >
             <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
               <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}

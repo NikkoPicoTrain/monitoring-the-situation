@@ -405,11 +405,12 @@ function EconIndicator({ label, value, unit, date, color }) {
   );
 }
 
-function EconomicPopup({ data, onClose }) {
+function EconomicPopup({ data, onClose, excludeRef }) {
   const popupRef = useRef(null);
 
   useEffect(() => {
     const handleClick = (e) => {
+      if (excludeRef?.current && excludeRef.current.contains(e.target)) return;
       if (popupRef.current && !popupRef.current.contains(e.target)) onClose();
     };
     const handleKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -661,6 +662,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
   const [showEconomic, setShowEconomic] = useState(false);
+  const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
@@ -859,6 +861,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         {!isScope && hasEconomic && (
           <div className="cp-section">
             <button
+              ref={econBtnRef}
               className="cp-econ-btn"
               onClick={() => setShowEconomic(!showEconomic)}
             >
@@ -871,7 +874,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               {economicLoading && <span className="cp-econ-loading">Loading...</span>}
             </button>
             {showEconomic && economicData && (
-              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} />
+              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} excludeRef={econBtnRef} />
             )}
           </div>
         )}

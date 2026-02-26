@@ -60,7 +60,7 @@ const LIVE_CHANNELS = [
 ];
 
 function getEmbedUrl(channel) {
-  return `https://www.youtube.com/embed/live_stream?channel=${channel.channelId}&autoplay=1&mute=1`;
+  return `https://www.youtube.com/embed/live_stream?channel=${channel.channelId}&autoplay=1&mute=0`;
 }
 
 const MIN_WIDTH = 300;
