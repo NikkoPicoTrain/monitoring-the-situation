@@ -44,6 +44,8 @@ export const banUser = httpsCallable(functions, 'adminBanUser');
 export const shadowbanUser = httpsCallable(functions, 'adminShadowban');
 export const setUserRole = httpsCallable(functions, 'adminSetRole');
 export const clearChat = httpsCallable(functions, 'adminClearChat');
+export const muteUser = httpsCallable(functions, 'adminMuteUser');
+export const adminDeleteUser = httpsCallable(functions, 'adminDeleteUser');
 
 // ===========================================
 // FIRESTORE READS
@@ -102,14 +104,22 @@ export function subscribeToChatMessages(chatId, callback, pageSize = 50, lastDoc
     );
   }
 
-  return onSnapshot(q, (snapshot) => {
-    const messages = snapshot.docs.map((msgDoc) => ({
-      id: msgDoc.id,
-      ...msgDoc.data(),
-      created_at: msgDoc.data().created_at?.toDate?.()?.toISOString() || null,
-    }));
-    callback(messages, snapshot);
-  });
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const messages = snapshot.docs.map((msgDoc) => ({
+        id: msgDoc.id,
+        ...msgDoc.data(),
+        created_at: msgDoc.data().created_at?.toDate?.()?.toISOString() || null,
+      }));
+      callback(messages, snapshot);
+    },
+    (err) => {
+      console.error('[Chat] Firestore listener error:', err.code, err.message);
+      // Fire callback with empty array so loading state resolves
+      callback([], null);
+    },
+  );
 }
 
 /**

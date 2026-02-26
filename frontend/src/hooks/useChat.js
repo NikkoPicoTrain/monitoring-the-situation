@@ -13,6 +13,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { subscribeToChatMessages, sendMessage, reportMessage } from '../firebase/firestore.js';
 
+// Error messages for common Firestore permission codes
+const FIRESTORE_ERRORS = {
+  'permission-denied': 'Chat requires sign-in',
+  'unavailable': 'Chat temporarily unavailable',
+};
+
 /**
  * @param {string} chatId - Firestore chat document ID
  * @param {object} options - Hook options
@@ -34,13 +40,15 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
     }
 
     setLoading(true);
+    setError(null);
     const unsubscribe = subscribeToChatMessages(
       chatId,
       (newMessages, snapshot) => {
         setMessages(newMessages);
         lastSnapshotRef.current = snapshot;
         setLoading(false);
-        setError(null);
+        // Only clear error if we got a real snapshot (not an error fallback)
+        if (snapshot) setError(null);
       },
       pageSize,
     );

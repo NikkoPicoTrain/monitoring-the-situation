@@ -49,6 +49,15 @@ export async function handleSendMessage(request) {
     return { success: false, error: err.message };
   }
 
+  // 2b. SECURITY: Check if user is muted (timed chat restriction)
+  if (user.muted_until) {
+    const mutedUntil = user.muted_until.toDate ? user.muted_until.toDate() : new Date(user.muted_until);
+    if (mutedUntil > new Date()) {
+      const minutesLeft = Math.ceil((mutedUntil - new Date()) / 60000);
+      return { success: false, error: `You are muted for ${minutesLeft} more minute${minutesLeft !== 1 ? 's' : ''}` };
+    }
+  }
+
   // 3. SECURITY: Check rate limit based on user tier
   const tier = user.role === 'admin' || user.role === 'mod' ? user.role : user.subscription_status;
   const rateLimitResult = await checkRateLimit(uid, 'chat_message', tier);

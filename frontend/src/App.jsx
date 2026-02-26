@@ -31,6 +31,7 @@ import { useSettings } from './hooks/useSettings';
 import { getStoredTheme, applyTheme } from './themes/index.js';
 import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
+import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY } from './features/conflicts/conflictData';
@@ -693,7 +694,6 @@ function ChatPanel({ chatId }) {
     if (!confirmClear) { setConfirmClear(true); return; }
     setClearing(true);
     try {
-      const { clearChat } = await import('../firebase/firestore.js');
       await clearChat({ chatId: chatId || 'global' });
     } catch (err) {
       console.error('[Chat] Clear failed:', err);
@@ -708,20 +708,19 @@ function ChatPanel({ chatId }) {
     setActiveMenu(null);
     try {
       if (action === 'ban') {
-        const { banUser } = await import('../firebase/firestore.js');
         await banUser({ targetUserId, banned: true, reason: 'Banned by admin via chat' });
       } else if (action === 'shadowban') {
-        const { shadowbanUser } = await import('../firebase/firestore.js');
         await shadowbanUser({ targetUserId, shadowbanned: true, reason: 'Shadowbanned via chat' });
       } else if (action === 'make_mod') {
-        const { setUserRole } = await import('../firebase/firestore.js');
         await setUserRole({ targetUserId, role: 'mod' });
       } else if (action === 'make_admin') {
-        const { setUserRole } = await import('../firebase/firestore.js');
         await setUserRole({ targetUserId, role: 'admin' });
       } else if (action === 'demote') {
-        const { setUserRole } = await import('../firebase/firestore.js');
         await setUserRole({ targetUserId, role: 'user' });
+      } else if (action === 'mute') {
+        await muteUser({ targetUserId, muted: true, duration: 30, reason: 'Muted by admin via chat' });
+      } else if (action === 'delete_account') {
+        await adminDeleteUser({ targetUserId });
       }
     } catch (err) {
       console.error(`[Chat] Admin action ${action} failed:`, err);
@@ -776,7 +775,7 @@ function ChatPanel({ chatId }) {
           return (
             <div key={msg.id} className={`chat-msg ${isOwn ? 'chat-msg-own' : ''}`}>
               <div className="chat-msg-header">
-                <span className="chat-msg-sender">{isOwn ? 'You' : (msg.sender_display_name || 'Anonymous')}</span>
+                <span className="chat-msg-sender">{(msg.sender_display_name || 'Anonymous')}{isOwn ? ' (You)' : ''}</span>
                 <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
                 {canModerate && (
                   <span className="chat-msg-admin-wrap">
@@ -799,9 +798,13 @@ function ChatPanel({ chatId }) {
                             <button type="button" onClick={() => handleAdminAction('demote', msg.sender_id)}>Set as User</button>
                           </>
                         )}
+                        <button type="button" onClick={() => handleAdminAction('mute', msg.sender_id)}>Mute (30 min)</button>
                         <button type="button" onClick={() => handleAdminAction('shadowban', msg.sender_id)}>Shadowban</button>
                         {isAdmin && (
-                          <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('ban', msg.sender_id)}>Ban user</button>
+                          <>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('ban', msg.sender_id)}>Ban user</button>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('delete_account', msg.sender_id)}>Delete account</button>
+                          </>
                         )}
                       </div>
                     )}

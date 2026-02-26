@@ -180,6 +180,8 @@ import { handleBanUser } from './admin/banUser.js';
 import { handleShadowban } from './admin/shadowban.js';
 import { handleSetRole } from './admin/setRole.js';
 import { handleClearChat } from './admin/clearChat.js';
+import { handleMuteUser } from './admin/muteUser.js';
+import { handleAdminDeleteUser } from './admin/deleteUser.js';
 
 /**
  * Callable: Ban or unban a user.
@@ -215,6 +217,24 @@ export const adminSetRole = onCall(
 export const adminClearChat = onCall(
   { enforceAppCheck: false },
   handleClearChat,
+);
+
+/**
+ * Callable: Mute or unmute a user (timed chat restriction).
+ * SECURITY: Admin-only. Cannot mute other admins.
+ */
+export const adminMuteUser = onCall(
+  { enforceAppCheck: false },
+  handleMuteUser,
+);
+
+/**
+ * Callable: Admin-initiated forced account deletion.
+ * SECURITY: Admin-only. Cannot delete other admins.
+ */
+export const adminDeleteUser = onCall(
+  { enforceAppCheck: false },
+  handleAdminDeleteUser,
 );
 
 // ===========================================
