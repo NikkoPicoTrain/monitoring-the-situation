@@ -3,7 +3,7 @@
  * Renders frontlines, capitals, cities, military infrastructure,
  * naval positions, battle sites, fortifications, NPPs, roads, coat of arms, and troops.
  */
-import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { useState, useMemo, useCallback, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import {
   FRONTLINE_SEGMENTS,
@@ -421,14 +421,11 @@ function BattleIcon({ color }) {
 }
 function BattleSiteMarker({ site, onClick }) {
   const resultClass = site.result.startsWith('RU') ? 'ru' : site.result.startsWith('UA') ? 'ua' : 'contested';
-  const isActive = resultClass === 'contested' || site.result === 'RU advancing';
   const color = resultClass === 'ru' ? '#ff6b6b' : resultClass === 'ua' ? '#5baaff' : '#ffa500';
   return (
-    <div className={`conflict-battle conflict-battle--${resultClass}${isActive ? ' conflict-battle--active' : ''}`}
+    <div className={`conflict-battle conflict-battle--${resultClass}`}
       onClick={(e) => { e.stopPropagation(); onClick?.(site); }}
       title={`${site.name} — Click for details`}>
-      {isActive && <span className="conflict-battle-ring" />}
-      {isActive && <span className="conflict-battle-ring conflict-battle-ring--delayed" />}
       <span className="conflict-battle-icon conflict-battle-icon--svg"><BattleIcon color={color} /></span>
       <span className="conflict-battle-label">{site.name.replace(/^(Battle of |Siege of )/, '')}</span>
     </div>
@@ -771,31 +768,6 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
 
-  // ── Animated glow phase for contested zone shimmer & frontline pulse ──
-  const [glowPhase, setGlowPhase] = useState(0);
-  useEffect(() => {
-    if (!visible) return;
-    const id = setInterval(() => setGlowPhase((p) => (p + 1) % 60), 50);
-    return () => clearInterval(id);
-  }, [visible]);
-
-  // ── Ambient war audio ──
-  const audioRef = useRef(null);
-  const [audioOn, setAudioOn] = useState(false);
-  useEffect(() => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio('/suspense_music.mp3');
-      audioRef.current.loop = true;
-      audioRef.current.volume = 0.15;
-    }
-    if (audioOn && visible) {
-      audioRef.current.play().catch(() => {});
-    } else {
-      audioRef.current.pause();
-    }
-    return () => { audioRef.current?.pause(); };
-  }, [audioOn, visible]);
-
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
   const mv = useCallback((lon, lat) => !isMarkerVisible || isMarkerVisible(lon, lat), [isMarkerVisible]);
@@ -854,20 +826,13 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       {/* ══════════ Live territory polygons from DeepStateMap ══════════ */}
       {hasLiveFrontline && (
         <>
-          {/* Occupied territory — red fill with pulsing border */}
+          {/* Occupied territory — red fill */}
           <Source id="conflict-ds-occupied" type="geojson" data={occupiedGeoJSON}>
             <Layer
               id="conflict-ds-occupied-fill"
               type="fill"
               layout={{ visibility }}
               paint={{ 'fill-color': '#D52B1E', 'fill-opacity': 0.18 }}
-            />
-            {/* Outer glow — subtle animated pulse on the contact line */}
-            <Layer
-              id="conflict-ds-occupied-glow"
-              type="line"
-              layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{ 'line-color': 'rgba(255,60,40,0.15)', 'line-width': 6 + 3 * Math.abs(Math.sin(glowPhase * Math.PI / 30)), 'line-blur': 6 }}
             />
             <Layer
               id="conflict-ds-occupied-border"
@@ -893,19 +858,19 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
             />
           </Source>
 
-          {/* Gray/contested zones — amber fill with animated shimmer */}
+          {/* Gray/contested zones — amber fill */}
           <Source id="conflict-ds-grayzone" type="geojson" data={grayZoneGeoJSON}>
             <Layer
               id="conflict-ds-gray-fill"
               type="fill"
               layout={{ visibility }}
-              paint={{ 'fill-color': '#ff8c00', 'fill-opacity': 0.08 + 0.12 * Math.abs(Math.sin(glowPhase * Math.PI / 30)) }}
+              paint={{ 'fill-color': '#ff8c00', 'fill-opacity': 0.15 }}
             />
             <Layer
               id="conflict-ds-gray-border"
               type="line"
               layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{ 'line-color': '#ff8c00', 'line-width': 1, 'line-opacity': 0.3 + 0.3 * Math.abs(Math.sin(glowPhase * Math.PI / 30)), 'line-dasharray': [3, 2] }}
+              paint={{ 'line-color': '#ff8c00', 'line-width': 1, 'line-opacity': 0.5, 'line-dasharray': [3, 2] }}
             />
           </Source>
 
@@ -970,19 +935,10 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       {/* ══════════ Frontline — only show static lines when live territory data is unavailable ══════════ */}
       {!hasLiveFrontline && (
         <Source id="conflict-frontline" type="geojson" data={frontlineGeoJSON}>
-          {/* Animated glow — intensity varies by sector status; active sectors pulse brighter */}
+          {/* Soft outer glow */}
           <Layer id="conflict-fl-glow" type="line"
-            filter={['==', ['get', 'status'], 'active']}
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': 'rgba(255,80,60,0.18)', 'line-width': 12 + 4 * Math.abs(Math.sin(glowPhase * Math.PI / 30)), 'line-blur': 8 }} />
-          <Layer id="conflict-fl-glow-contested" type="line"
-            filter={['==', ['get', 'status'], 'contested']}
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{ 'line-color': 'rgba(255,80,60,0.12)', 'line-width': 10, 'line-blur': 6 }} />
-          <Layer id="conflict-fl-glow-stable" type="line"
-            filter={['==', ['get', 'status'], 'stable']}
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': 'rgba(255,80,60,0.06)', 'line-width': 6, 'line-blur': 4 }} />
           {/* UA side — thin blue accent */}
           <Layer id="conflict-fl-ua" type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
@@ -1085,34 +1041,6 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         <Marker longitude={selectedTroop.lon} latitude={selectedTroop.lat} anchor="bottom" style={{ zIndex: 1000 }}>
           <TroopPopup unit={selectedTroop} onClose={() => setSelectedTroop(null)} />
         </Marker>
-      )}
-
-      {/* ══════════ Live attack direction arrows from DeepStateMap ══════════ */}
-      {visible && showDetail && frontline?.attackDirections?.filter(a => mv(a.lon, a.lat)).map((arrow, i) => (
-        <Marker key={`attack-${i}`} longitude={arrow.lon} latitude={arrow.lat} anchor="center">
-          <div className="conflict-attack-arrow" title={arrow.name || 'Attack direction'}>
-            <svg viewBox="0 0 24 24" width="18" height="18">
-              <path d="M12,2 L20,14 L12,10 L4,14 Z" fill="rgba(255,60,40,0.85)" stroke="#ff2020" strokeWidth="1"/>
-            </svg>
-          </div>
-        </Marker>
-      ))}
-
-      {/* ══════════ Ambient audio toggle ══════════ */}
-      {visible && (
-        <div className="conflict-audio-toggle" onClick={() => setAudioOn((v) => !v)} title={audioOn ? 'Mute ambient audio' : 'Play ambient audio'}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill={audioOn ? 'currentColor' : 'none'} />
-            {audioOn ? (
-              <>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </>
-            ) : (
-              <line x1="23" y1="9" x2="17" y2="15" />
-            )}
-          </svg>
-        </div>
       )}
 
     </>
