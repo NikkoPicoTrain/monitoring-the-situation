@@ -23,7 +23,7 @@ const CACHE_KEYS = {
 const CACHE_TTL = {
   tariffNews: 600,         // 10 min — news updates frequently
   tariffUpdates: 1800,     // 30 min — rate overrides change less often
-  federalRegister: 900,    // 15 min — check for new executive orders
+  federalRegister: 86400,  // 24 hours — official docs rarely change, new ones added infrequently
 };
 
 const TARIFF_QUERIES = [

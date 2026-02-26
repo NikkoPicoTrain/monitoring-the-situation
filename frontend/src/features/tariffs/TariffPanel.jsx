@@ -13,6 +13,7 @@ import { getTariffByName, TARIFF_STATUTES } from './tariffData';
 import useTariffData from '../../hooks/useTariffData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { timeAgo } from '../../utils/time';
+import { resolveCountryName } from '../country/countryAliases';
 import './tariffs.css';
 
 /* Fixed scale max for bars — 200% gives meaningful visual range */
@@ -123,18 +124,31 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
     ? tariff.statute.split('+').map(s => s.trim().replace(/\s/g, '-'))
     : [];
 
-  // Filter news relevant to this country
-  const countryLower = countryName.toLowerCase();
+  // Build search terms for this country (original name + alias + common short forms)
+  const resolved = resolveCountryName(countryName);
+  const searchTerms = [countryName, resolved].filter((v, i, a) => a.indexOf(v) === i);
+  const searchLower = searchTerms.map(t => t.toLowerCase());
+
+  const matchesCountry = (text) => {
+    if (!text) return false;
+    const lower = text.toLowerCase();
+    return searchLower.some(term => lower.includes(term));
+  };
+
+  // Filter news relevant to this country — show only country-specific
   const countryNews = news.filter((item) => {
     const text = (item.title + ' ' + (item.summary || '')).toLowerCase();
-    return text.includes(countryLower);
+    return searchLower.some(term => text.includes(term));
   });
   const displayNews = countryNews.length > 0
     ? [...countryNews, ...news.filter((n) => !countryNews.includes(n))]
     : news;
 
-  // Federal Register docs (filter for most relevant)
-  const fedDocs = (federalRegister?.documents || []).slice(0, 20);
+  // Federal Register docs — country-relevant first, then general tariff docs
+  const allDocs = federalRegister?.documents || [];
+  const countryDocs = allDocs.filter(doc => matchesCountry(doc.title) || matchesCountry(doc.abstract));
+  const generalDocs = allDocs.filter(doc => !countryDocs.includes(doc));
+  const fedDocs = [...countryDocs, ...generalDocs].slice(0, 20);
 
   return (
     <div
@@ -163,11 +177,13 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
         </button>
         <button className={`tariff-tab ${tab === 'news' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('news')}>
           Live News
-          {news.length > 0 && <span className="tariff-tab-count">{news.length}</span>}
+          {countryNews.length > 0 && <span className="tariff-tab-count">{countryNews.length}</span>}
         </button>
         <button className={`tariff-tab ${tab === 'orders' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('orders')}>
           Fed. Register
-          {fedDocs.length > 0 && <span className="tariff-tab-count">{fedDocs.length}</span>}
+          {countryDocs.length > 0
+            ? <span className="tariff-tab-count">{countryDocs.length}</span>
+            : fedDocs.length > 0 && <span className="tariff-tab-count">{fedDocs.length}</span>}
         </button>
         <button className={`tariff-tab ${tab === 'markets' ? 'tariff-tab--active' : ''}`} onClick={() => setTab('markets')}>
           Markets
@@ -308,7 +324,8 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
         {tab === 'orders' && (
           <div className="tariff-news-feed">
             <div style={{ fontSize: '10px', opacity: 0.6, padding: '4px 0 8px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              Official presidential documents on tariffs from the Federal Register (federalregister.gov). Free government data — no API key required.
+              Presidential documents on tariffs from the Federal Register.
+              {countryDocs.length > 0 && ` ${countryDocs.length} mentioning ${resolved}.`}
             </div>
             {loading && fedDocs.length === 0 && (
               <div className="tariff-news-loading">Loading Federal Register data...</div>
@@ -316,7 +333,49 @@ export function TariffPanel({ countryName, position, onClose, onPositionChange, 
             {!loading && fedDocs.length === 0 && (
               <div className="tariff-news-empty">No Federal Register documents available</div>
             )}
-            {fedDocs.map((doc) => (
+            {countryDocs.length > 0 && generalDocs.length > 0 && fedDocs.map((doc, idx) => {
+              const isCountryRelevant = countryDocs.includes(doc);
+              const isFirstGeneral = !isCountryRelevant && (idx === 0 || countryDocs.includes(fedDocs[idx - 1]));
+              return (
+                <div key={doc.id}>
+                  {isFirstGeneral && (
+                    <div style={{ fontSize: '9px', opacity: 0.4, padding: '6px 0 2px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                      General tariff orders
+                    </div>
+                  )}
+                  <a
+                    href={doc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`tariff-news-item ${isCountryRelevant ? 'tariff-news-item--relevant' : ''}`}
+                  >
+                    <div className="tariff-news-title">{doc.title}</div>
+                    {doc.abstract && (
+                      <div className="tariff-news-summary">{doc.abstract.substring(0, 150)}...</div>
+                    )}
+                    <div className="tariff-news-meta">
+                      <span style={{
+                        background: isCountryRelevant ? 'rgba(76,175,80,0.12)' : 'rgba(100,149,237,0.12)',
+                        color: isCountryRelevant ? '#4caf50' : '#6495ed',
+                        padding: '1px 4px',
+                        borderRadius: 2,
+                        fontSize: '9px',
+                        fontWeight: 600,
+                      }}>
+                        {doc.type || 'Presidential Document'}
+                      </span>
+                      {doc.executiveOrderNumber && (
+                        <span style={{ fontSize: '9px', opacity: 0.7 }}>
+                          EO {doc.executiveOrderNumber}
+                        </span>
+                      )}
+                      <span>{doc.date}</span>
+                    </div>
+                  </a>
+                </div>
+              );
+            })}
+            {(countryDocs.length === 0 || generalDocs.length === 0) && fedDocs.map((doc) => (
               <a
                 key={doc.id}
                 href={doc.url}
