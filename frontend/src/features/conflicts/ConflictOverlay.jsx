@@ -831,9 +831,10 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
   /* ─── Deck.gl sprite atlas (built once, async render) ─── */
   const [atlas, setAtlas] = useState(null);
   useEffect(() => {
-    const result = buildConflictAtlas();
-    result.ready.then(() => {
-      setAtlas({ iconAtlas: result.canvas, iconMapping: result.iconMapping });
+    const { canvas, iconMapping, ready } = buildConflictAtlas();
+    ready.then(() => {
+      // Convert canvas to data URL — deck.gl v9 IconLayer needs a URL or Image, not raw canvas
+      setAtlas({ iconAtlas: canvas.toDataURL(), iconMapping });
     });
   }, []);
 
@@ -883,6 +884,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       getPixelOffset: [0, 18],
       fontFamily: 'Inter, system-ui, sans-serif',
       fontWeight: 600,
+      fontSettings: { sdf: true },
       outlineWidth: 2,
       outlineColor: [0, 0, 0, 180],
     }));
@@ -907,6 +909,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       getPixelOffset: [12, 0],
       getTextAnchor: 'start',
       fontFamily: 'Inter, system-ui, sans-serif',
+      fontSettings: { sdf: true },
       outlineWidth: 2,
       outlineColor: [0, 0, 0, 160],
     }));
@@ -931,6 +934,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         getColor: [180, 200, 220, 160],
         getPixelOffset: [0, 16],
         fontFamily: 'Inter, system-ui, sans-serif',
+        fontSettings: { sdf: true },
         outlineWidth: 2,
         outlineColor: [0, 0, 0, 140],
       }));
@@ -955,6 +959,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       getColor: d => d.side === 'ukraine' ? [158, 200, 255, 180] : [255, 157, 145, 180],
       getPixelOffset: [0, 14],
       fontFamily: 'Inter, system-ui, sans-serif',
+      fontSettings: { sdf: true },
       outlineWidth: 2,
       outlineColor: [0, 0, 0, 140],
     }));
@@ -983,6 +988,7 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       getPixelOffset: [0, 18],
       fontFamily: 'Inter, system-ui, sans-serif',
       fontWeight: 600,
+      fontSettings: { sdf: true },
       outlineWidth: 2,
       outlineColor: [0, 0, 0, 180],
     }));
