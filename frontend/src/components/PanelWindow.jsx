@@ -3,6 +3,17 @@ import { createPortal } from 'react-dom';
 import { useWindowManager } from '../hooks/useWindowManager.jsx';
 import './panelWindow.css';
 
+const RESIZE_DIRS = {
+  n:  { adjustW: false, adjustH: true,  invertX: false, invertY: true },
+  s:  { adjustW: false, adjustH: true,  invertX: false, invertY: false },
+  e:  { adjustW: true,  adjustH: false, invertX: false, invertY: false },
+  w:  { adjustW: true,  adjustH: false, invertX: true,  invertY: false },
+  ne: { adjustW: true,  adjustH: true,  invertX: false, invertY: true },
+  nw: { adjustW: true,  adjustH: true,  invertX: true,  invertY: true },
+  se: { adjustW: true,  adjustH: true,  invertX: false, invertY: false },
+  sw: { adjustW: true,  adjustH: true,  invertX: true,  invertY: false },
+};
+
 /**
  * PanelWindow — universal wrapper that gives any panel drag / minimize /
  * maximize / undock / dock / resize controls.
@@ -96,17 +107,33 @@ export default function PanelWindow({
     document.addEventListener('pointerup', handleUp);
   };
 
-  // ── Resize handling ──
+  // ── Resize handling (all edges and corners) ──
   const resizeHandlersRef = useRef(null);
   if (!resizeHandlersRef.current) {
     const handleResizeMove = (e) => {
       const rs = resizeState.current;
       if (!rs) return;
-      const dx = e.clientX - rs.startX;
-      const dy = e.clientY - rs.startY;
-      const newW = Math.max(250, rs.origW + dx);
-      const newH = Math.max(200, rs.origH + dy);
+      const rawDx = e.clientX - rs.startX;
+      const rawDy = e.clientY - rs.startY;
+      const { adjustW, adjustH, invertX, invertY } = rs.dir;
+      let newW = rs.origW;
+      let newH = rs.origH;
+      let newX = rs.origX;
+      let newY = rs.origY;
+
+      if (adjustW) {
+        newW = invertX ? Math.max(250, rs.origW - rawDx) : Math.max(250, rs.origW + rawDx);
+        if (invertX) newX = rs.origX + (rs.origW - newW);
+      }
+      if (adjustH) {
+        newH = invertY ? Math.max(200, rs.origH - rawDy) : Math.max(200, rs.origH + rawDy);
+        if (invertY) newY = rs.origY + (rs.origH - newH);
+      }
+
       wmRef.current.updateSize(idRef.current, { width: newW, height: newH });
+      if (invertX || invertY) {
+        wmRef.current.updatePosition(idRef.current, { x: Math.max(0, newX), y: Math.max(0, newY) });
+      }
     };
     const handleResizeUp = () => {
       resizeState.current = null;
@@ -124,7 +151,7 @@ export default function PanelWindow({
     };
   }, []);
 
-  const onResizePointerDown = (e) => {
+  const onResizePointerDown = (e, dirKey) => {
     if (!win || win.mode !== 'floating') return;
     e.preventDefault();
     e.stopPropagation();
@@ -133,6 +160,9 @@ export default function PanelWindow({
       startY: e.clientY,
       origW: win.size?.width || defaultWidth,
       origH: win.size?.height || defaultHeight,
+      origX: win.position.x,
+      origY: win.position.y,
+      dir: RESIZE_DIRS[dirKey],
     };
     const { handleResizeMove, handleResizeUp } = resizeHandlersRef.current;
     document.addEventListener('pointermove', handleResizeMove);
@@ -267,16 +297,18 @@ export default function PanelWindow({
         {children}
       </div>
 
-      {/* Resize handle (floating mode only) */}
+      {/* Resize handles — all edges and corners (floating mode only) */}
       {mode === 'floating' && (
-        <div
-          className="pw-resize-handle"
-          onPointerDown={onResizePointerDown}
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4">
-            <line x1="9" y1="1" x2="1" y2="9" /><line x1="9" y1="4" x2="4" y2="9" /><line x1="9" y1="7" x2="7" y2="9" />
-          </svg>
-        </div>
+        <>
+          <div className="pw-resize pw-resize-n" onPointerDown={(e) => onResizePointerDown(e, 'n')} />
+          <div className="pw-resize pw-resize-s" onPointerDown={(e) => onResizePointerDown(e, 's')} />
+          <div className="pw-resize pw-resize-e" onPointerDown={(e) => onResizePointerDown(e, 'e')} />
+          <div className="pw-resize pw-resize-w" onPointerDown={(e) => onResizePointerDown(e, 'w')} />
+          <div className="pw-resize pw-resize-nw" onPointerDown={(e) => onResizePointerDown(e, 'nw')} />
+          <div className="pw-resize pw-resize-ne" onPointerDown={(e) => onResizePointerDown(e, 'ne')} />
+          <div className="pw-resize pw-resize-se" onPointerDown={(e) => onResizePointerDown(e, 'se')} />
+          <div className="pw-resize pw-resize-sw" onPointerDown={(e) => onResizePointerDown(e, 'sw')} />
+        </>
       )}
     </div>
   );

@@ -977,7 +977,7 @@ function App() {
         setShowCommoditiesPanel(false); setShowShippingMode(false);
         setShowWatchlistPanel(false); setShowDemographicPanel(false);
         setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
-        setOpenSections(new Set(['live-data']));
+        setOpenSections(new Set());
       },
     },
     {
@@ -3451,7 +3451,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
             <SevereWeatherPanel
               visible={true}
@@ -3579,7 +3578,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
             <StabilityPanel
               data={stabilityData}
@@ -3633,7 +3631,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 100 }}
           >
             <ClimatePanel
               data={climateData}
@@ -3652,7 +3649,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 180, y: 80 }}
           >
             <NuclearPanel
               data={nuclearData}
@@ -3671,7 +3667,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 200, y: 100 }}
           >
             <AITechPanel
               data={aitechData}
@@ -3690,7 +3685,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 100 }}
           >
             <CyberPanel
               data={cyberData}
@@ -3709,7 +3703,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 140, y: 80 }}
           >
             <CommoditiesPanel
               data={commoditiesData}
@@ -3728,7 +3721,6 @@ function App() {
             defaultWidth={400}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 90 }}
           >
             <RefugeePanel
               data={refugeeData}
@@ -3752,7 +3744,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 110, y: 85 }}
           >
             <ShippingPanel
               data={shippingData}
@@ -3776,7 +3767,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 130, y: 70 }}
           >
             <TensionPanel
               data={tensionData}
@@ -3795,7 +3785,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={620}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 60 }}
           >
             <BriefingPanel
               data={briefingData}
@@ -3814,7 +3803,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 150, y: 90 }}
           >
             <CourtPanel
               data={courtData}
@@ -3833,7 +3821,6 @@ function App() {
             defaultWidth={400}
             defaultHeight={520}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 95 }}
           >
             <SanctionsPanel
               data={sanctionsData}
@@ -3858,7 +3845,6 @@ function App() {
             defaultWidth={380}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 80 }}
           >
             <CountryRiskPanel
               data={countryRiskData}
@@ -3882,7 +3868,6 @@ function App() {
             defaultWidth={340}
             defaultHeight={460}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 100 }}
           >
             <WatchlistPanel
               onCountryClick={(name) => {
@@ -3905,7 +3890,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 110, y: 70 }}
           >
             <NarrativePanel
               data={narrativeData}
@@ -3929,7 +3913,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 130, y: 75 }}
           >
             <RegimePanel
               data={regimeData}
@@ -3953,7 +3936,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 80 }}
           >
             <AlliancePanel
               data={allianceData}
@@ -3977,7 +3959,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 85 }}
           >
             <InfrastructurePanel
               data={infrastructureData}
@@ -3996,7 +3977,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 140, y: 90 }}
           >
             <DemographicPanel
               data={demographicData}
@@ -4047,7 +4027,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={620}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 70 }}
           >
             <LeadershipPanel
               data={leadershipData}
