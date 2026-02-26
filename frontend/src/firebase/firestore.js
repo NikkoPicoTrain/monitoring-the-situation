@@ -118,7 +118,7 @@ export function subscribeToChatMessages(chatId, callback, onError, pageSize = 50
     (err) => {
       console.error('[Chat] Firestore listener error:', err.code, err.message);
       const friendly = err.code === 'permission-denied'
-        ? 'Chat requires sign-in'
+        ? 'Chat access denied — Firestore rules may need deployment'
         : err.code === 'unavailable'
           ? 'Chat temporarily unavailable'
           : 'Failed to load messages';
@@ -132,11 +132,19 @@ export function subscribeToChatMessages(chatId, callback, onError, pageSize = 50
  *
  * @param {string} uid - Firebase UID
  * @param {Function} callback - Called with user data on each update
+ * @param {Function} [onError] - Called with error string on listener failure
  * @returns {Function} Unsubscribe function
  */
-export function subscribeToUserProfile(uid, callback) {
+export function subscribeToUserProfile(uid, callback, onError) {
   const docRef = doc(db, 'users', uid);
-  return onSnapshot(docRef, (snap) => {
-    callback(snap.exists() ? { id: snap.id, ...snap.data() } : null);
-  });
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      callback(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+    },
+    (err) => {
+      console.error('[Profile] Firestore listener error:', err.code, err.message);
+      if (onError) onError(err.code === 'permission-denied' ? 'permission-denied' : err.message);
+    },
+  );
 }

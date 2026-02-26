@@ -67,9 +67,17 @@ export function AuthProvider({ children }) {
     // SECURITY: Real-time listener ensures we always have the latest
     // role, subscription_status, and banned_flag. If an admin bans
     // a user, the profile update propagates immediately.
-    const unsubProfile = subscribeToUserProfile(user.uid, (profileData) => {
-      setProfile(profileData);
-    });
+    const unsubProfile = subscribeToUserProfile(
+      user.uid,
+      (profileData) => {
+        setProfile(profileData);
+      },
+      (profileError) => {
+        console.warn('[Auth] Profile listener failed:', profileError);
+        // Profile stays null — user is still authenticated via Firebase Auth
+        // but role/subscription checks will be unavailable
+      },
+    );
 
     return () => unsubProfile();
   }, [user]);

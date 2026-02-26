@@ -701,6 +701,17 @@ function ChatPanel({ chatId }) {
 
   const showFeedback = (ok, msg) => setAdminFeedback({ ok, msg });
 
+  const friendlyError = (err, fallback) => {
+    const msg = err?.message || '';
+    if (msg === 'INTERNAL' || err?.code === 'functions/internal') {
+      return `${fallback} — deploy functions first: firebase deploy --only functions`;
+    }
+    if (msg === 'NOT_FOUND' || err?.code === 'functions/not-found') {
+      return `${fallback} — function not found, redeploy functions`;
+    }
+    return msg || fallback;
+  };
+
   const handleClearChat = async () => {
     if (!confirmClear) { setConfirmClear(true); return; }
     setClearing(true);
@@ -712,7 +723,7 @@ function ChatPanel({ chatId }) {
         showFeedback(false, result.data?.error || 'Clear failed');
       }
     } catch (err) {
-      showFeedback(false, err.message || 'Clear failed — function may not be deployed');
+      showFeedback(false, friendlyError(err, 'Clear failed'));
     } finally {
       setClearing(false);
       setConfirmClear(false);
@@ -752,7 +763,7 @@ function ChatPanel({ chatId }) {
         showFeedback(false, result?.data?.error || `${action} failed`);
       }
     } catch (err) {
-      showFeedback(false, err.message || `${action} failed — function may not be deployed`);
+      showFeedback(false, friendlyError(err, `${action} failed`));
     } finally {
       setAdminAction(null);
     }
