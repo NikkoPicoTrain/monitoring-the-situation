@@ -191,8 +191,45 @@ export const TROOP_POSITIONS = [
   // Each brigade split into 2–4 battalions spread along its sector
   // ──────────────────────────────────────────────────────────────────────
 
-  // ── Kursk Incursion (Aug 2024 – Mar 2025, RU recaptured; UA forces withdrawn) ──
-  // Troops removed: incursion territory recaptured by Russia by Mar 2025
+  // ── Kursk Salient (UA cross-border foothold, ongoing) ──
+  { id: 'ua-ksk-1-b1', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '1st Btn, 80th Air Assault Bde', lat: 51.38, lon: 35.12, sector: 'Kursk' },
+  { id: 'ua-ksk-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 80th Air Assault Bde', lat: 51.33, lon: 35.18, sector: 'Kursk' },
+  { id: 'ua-ksk-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 80th Air Assault Bde', lat: 51.36, lon: 35.08, sector: 'Kursk' },
+  { id: 'ua-ksk-2-b1', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '1st Btn, 82nd Air Assault Bde', lat: 51.42, lon: 35.25, sector: 'Kursk' },
+  { id: 'ua-ksk-2-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 82nd Air Assault Bde', lat: 51.45, lon: 35.32, sector: 'Kursk' },
+  { id: 'ua-ksk-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 82nd Air Assault Bde', lat: 51.40, lon: 35.20, sector: 'Kursk' },
+  { id: 'ua-ksk-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 22nd Mech. Bde', lat: 51.30, lon: 35.05, sector: 'Kursk' },
+  { id: 'ua-ksk-3-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 22nd Mech. Bde', lat: 51.35, lon: 35.00, sector: 'Kursk' },
+  { id: 'ua-ksk-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 22nd Mech. Bde', lat: 51.28, lon: 35.10, sector: 'Kursk' },
+  { id: 'ua-ksk-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 95th Air Assault Bde', lat: 51.48, lon: 35.15, sector: 'Kursk' },
+  { id: 'ua-ksk-4-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 95th Air Assault Bde', lat: 51.44, lon: 35.08, sector: 'Kursk' },
+  { id: 'ua-ksk-4-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 95th Air Assault Bde', lat: 51.46, lon: 35.22, sector: 'Kursk' },
+  { id: 'ua-ksk-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 44th Arty Bde', lat: 51.25, lon: 34.95, sector: 'Kursk' },
+  { id: 'ua-ksk-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 44th Arty Bde', lat: 51.22, lon: 35.02, sector: 'Kursk' },
+
+  // ── Sumy / Northern Border Defense ──
+  { id: 'ua-sum-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 117th TDF Bde', lat: 51.22, lon: 34.30, sector: 'Sumy' },
+  { id: 'ua-sum-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 117th TDF Bde', lat: 51.18, lon: 34.45, sector: 'Sumy' },
+  { id: 'ua-sum-1-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 117th TDF Bde', lat: 51.20, lon: 34.15, sector: 'Sumy' },
+  { id: 'ua-sum-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 116th TDF Bde', lat: 51.30, lon: 33.70, sector: 'Sumy' },
+  { id: 'ua-sum-2-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 116th TDF Bde', lat: 51.35, lon: 33.50, sector: 'Sumy' },
+  { id: 'ua-sum-2-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 116th TDF Bde', lat: 51.28, lon: 33.85, sector: 'Sumy' },
+  { id: 'ua-sum-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 127th TDF Bde', lat: 51.40, lon: 34.60, sector: 'Sumy' },
+  { id: 'ua-sum-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 127th TDF Bde', lat: 51.38, lon: 34.80, sector: 'Sumy' },
+  { id: 'ua-sum-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 127th TDF Bde', lat: 51.42, lon: 34.50, sector: 'Sumy' },
+  { id: 'ua-sum-bg-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, SBGS Sumy Detachment', lat: 51.45, lon: 34.10, sector: 'Sumy' },
+  { id: 'ua-sum-bg-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, SBGS Sumy Detachment', lat: 51.48, lon: 33.90, sector: 'Sumy' },
+  { id: 'ua-sum-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 27th Arty Bde (Sumy)', lat: 51.10, lon: 34.25, sector: 'Sumy' },
+
+  // ── Chernihiv / Northern Border Defense ──
+  { id: 'ua-chn-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 119th TDF Bde', lat: 51.70, lon: 32.50, sector: 'Chernihiv' },
+  { id: 'ua-chn-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 119th TDF Bde', lat: 51.75, lon: 32.30, sector: 'Chernihiv' },
+  { id: 'ua-chn-1-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 119th TDF Bde', lat: 51.68, lon: 32.70, sector: 'Chernihiv' },
+  { id: 'ua-chn-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 1st TDF Bde', lat: 51.80, lon: 31.80, sector: 'Chernihiv' },
+  { id: 'ua-chn-2-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 1st TDF Bde', lat: 51.85, lon: 31.60, sector: 'Chernihiv' },
+  { id: 'ua-chn-2-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 1st TDF Bde', lat: 51.78, lon: 32.00, sector: 'Chernihiv' },
+  { id: 'ua-chn-bg-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, SBGS Chernihiv Detachment', lat: 51.90, lon: 31.30, sector: 'Chernihiv' },
+  { id: 'ua-chn-bg-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, SBGS Chernihiv Detachment', lat: 51.88, lon: 32.10, sector: 'Chernihiv' },
 
   // ── Kharkiv / Vovchansk Sector ──
   { id: 'ua-kh-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 92nd Mech. Bde', lat: 50.18, lon: 36.47, sector: 'Kharkiv' },
@@ -678,12 +715,12 @@ export const BATTLE_SITES = [
   },
   {
     id: 'battle-kursk', name: 'Kursk Incursion', lat: 51.42, lon: 35.20,
-    date: 'Aug 2024 – Mar 2025', result: 'RU recaptured most territory', note: 'UA cross-border offensive; RU recaptured Sudzha Mar 2025',
-    ruCommander: 'Col. Gen. Aleksandr Lapin (redeployed)', uaCommander: 'Gen. Oleksandr Syrskyi',
-    ruTroops: '~50,000 (inc. ~15,000 North Korean troops)', uaTroops: '~10,000–12,000',
+    date: 'Aug 2024 – present', result: 'Ongoing', note: 'UA cross-border offensive; UA holds salient in Kursk Oblast',
+    ruCommander: 'Col. Gen. Aleksandr Lapin', uaCommander: 'Gen. Oleksandr Syrskyi',
+    ruTroops: '~50,000 (inc. North Korean troops)', uaTroops: '~10,000–12,000',
     ruEquipment: 'Reserves, conscripts, KPA infantry', uaEquipment: 'Western armor, mobile brigades',
-    ruCasualties: '~20,000 killed/wounded (est.)', uaCasualties: 'Heavy',
-    significance: 'Audacious UA cross-border operation. RU recaptured Sudzha and most territory by Mar 2025. UA held ~90 km² by mid-2025, minimal foothold by 2026.',
+    ruCasualties: '~20,000+ killed/wounded (est.)', uaCasualties: 'Heavy',
+    significance: 'Audacious UA cross-border operation into Russian territory. UA maintains a salient in Kursk Oblast with ongoing combat.',
   },
   {
     id: 'battle-kharkiv-2024', name: 'Kharkiv Offensive (2024)', lat: 50.28, lon: 36.70,
@@ -707,7 +744,7 @@ export const FORTIFICATION_LINES = [
       [35.40, 47.08], [35.10, 47.00], [34.80, 46.92], [34.50, 46.85],
     ],
   },
-  // Kursk incursion zone removed: RU recaptured all territory by Mar 2025
+  // Kursk incursion: UA still holds a salient in Kursk Oblast (troop positions above)
 ];
 
 // ─── Nuclear power plants ───
@@ -880,7 +917,7 @@ export const WAR_TIMELINE = [
   { date: '2024-11-19', event: 'ATACMS & Storm Shadow authorized for deep strikes into Russia', phase: 'attrition' },
   { date: '2024-11-21', event: 'Russia fires Oreshnik hypersonic IRBM at Dnipro', phase: 'attrition' },
   { date: '2025-01-01', event: 'Russia 2025 budget: 40% military spending; war economy', phase: 'attrition' },
-  { date: '2025-03-15', event: 'Russia recaptures Sudzha; UA Kursk incursion largely repelled', phase: 'attrition' },
+  { date: '2025-03-15', event: 'Russia launches major counteroffensive in Kursk; heavy fighting continues', phase: 'attrition' },
   { date: '2025-04-20', event: 'Putin declares Easter ceasefire; UA reports attacks continue', phase: 'attrition' },
   { date: '2025-05-10', event: 'UA drone strikes reduce Russian refinery capacity by 17%', phase: 'attrition' },
   { date: '2025-06-01', event: 'Shahed production reaches ~170/day; drone war intensifies', phase: 'attrition' },
