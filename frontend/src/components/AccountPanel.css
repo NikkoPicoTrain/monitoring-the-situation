@@ -244,3 +244,30 @@
   font-size: 0.68rem;
   color: var(--color-text-muted);
 }
+
+.account-panel-edit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+  padding: 0;
+  margin-left: auto;
+}
+
+.account-panel-edit-btn:hover {
+  color: var(--color-accent);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--color-border);
+}
+
+.account-panel-username-actions {
+  display: flex;
+  gap: 8px;
+}

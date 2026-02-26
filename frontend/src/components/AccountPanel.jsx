@@ -15,6 +15,7 @@ export default function AccountPanel({ onClose }) {
   const {
     profile,
     isAnonymous,
+    isAdmin,
     signOut,
   } = useAuth();
 
@@ -22,10 +23,11 @@ export default function AccountPanel({ onClose }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Username form state (only shown if username not yet set)
+  // Username form state (shown if username not yet set, or admin is editing)
   const [usernameValue, setUsernameValue] = useState('');
   const [usernameError, setUsernameError] = useState(null);
   const [usernameLoading, setUsernameLoading] = useState(false);
+  const [editingUsername, setEditingUsername] = useState(false);
 
   const displayName = profile?.display_name || (isAnonymous ? 'Guest' : 'User');
   const usernameSet = profile?.display_name_set === true;
@@ -54,6 +56,9 @@ export default function AccountPanel({ onClose }) {
       const result = await setUsername({ username: trimmed });
       if (!result.data.success) {
         setUsernameError(result.data.error || 'Failed to set username');
+      } else {
+        setEditingUsername(false);
+        setUsernameValue('');
       }
     } catch (err) {
       setUsernameError(err.message || 'Something went wrong');
@@ -108,7 +113,7 @@ export default function AccountPanel({ onClose }) {
       <div className="account-panel-body">
         <div className="account-panel-section">
           <div className="account-panel-label">Username</div>
-          {usernameSet ? (
+          {usernameSet && !editingUsername ? (
             <div className="account-panel-value">
               {displayName}
               {isAnonymous && (
@@ -117,13 +122,28 @@ export default function AccountPanel({ onClose }) {
               {profile?.subscription_status === 'pro' && (
                 <span className="account-panel-badge account-panel-badge--pro">Pro</span>
               )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="account-panel-edit-btn"
+                  onClick={() => { setEditingUsername(true); setUsernameValue(displayName); }}
+                  title="Change username"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                  </svg>
+                </button>
+              )}
             </div>
           ) : (
             <form className="account-panel-username-form" onSubmit={handleSetUsername}>
-              <div className="account-panel-value">
-                <span className="account-panel-value-muted">{displayName}</span>
-                <span className="account-panel-badge">Not set</span>
-              </div>
+              {!usernameSet && (
+                <div className="account-panel-value">
+                  <span className="account-panel-value-muted">{displayName}</span>
+                  <span className="account-panel-badge">Not set</span>
+                </div>
+              )}
               <input
                 className="account-panel-input"
                 type="text"
@@ -134,13 +154,24 @@ export default function AccountPanel({ onClose }) {
                 disabled={usernameLoading}
               />
               {usernameError && <p className="account-panel-error">{usernameError}</p>}
-              <button
-                className="account-panel-btn account-panel-btn--primary"
-                type="submit"
-                disabled={usernameLoading || usernameValue.trim().length < 4}
-              >
-                {usernameLoading ? 'Setting...' : 'Set username'}
-              </button>
+              <div className="account-panel-username-actions">
+                <button
+                  className="account-panel-btn account-panel-btn--primary"
+                  type="submit"
+                  disabled={usernameLoading || usernameValue.trim().length < 4}
+                >
+                  {usernameLoading ? 'Saving...' : (editingUsername ? 'Update username' : 'Set username')}
+                </button>
+                {editingUsername && (
+                  <button
+                    type="button"
+                    className="account-panel-btn account-panel-btn--cancel"
+                    onClick={() => { setEditingUsername(false); setUsernameValue(''); setUsernameError(null); }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               <p className="account-panel-hint">4-20 characters. Letters, numbers, underscores.</p>
             </form>
           )}

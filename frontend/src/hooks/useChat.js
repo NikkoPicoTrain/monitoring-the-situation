@@ -8,6 +8,10 @@
  * SECURITY: All write operations go through Cloud Functions.
  * Messages are loaded via Firestore real-time listeners with
  * cursor-based pagination for performance at scale.
+ *
+ * Chat reads are public (no auth required) so the subscription
+ * starts immediately when chatId is available. Writes still
+ * require authentication via Cloud Functions.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -23,9 +27,18 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
+  const [cooldownLeft, setCooldownLeft] = useState(0);
+  const cooldownRef = useRef(null);
   const lastSnapshotRef = useRef(null);
 
-  // Subscribe to real-time chat messages
+  // Clean up cooldown interval on unmount
+  useEffect(() => {
+    return () => {
+      if (cooldownRef.current) clearInterval(cooldownRef.current);
+    };
+  }, []);
+
+  // Subscribe to real-time chat messages (public read, no auth needed)
   useEffect(() => {
     if (!chatId) {
       setMessages([]);
@@ -34,13 +47,19 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
     }
 
     setLoading(true);
+    setError(null);
     const unsubscribe = subscribeToChatMessages(
       chatId,
       (newMessages, snapshot) => {
         setMessages(newMessages);
         lastSnapshotRef.current = snapshot;
         setLoading(false);
-        setError(null);
+        if (snapshot) setError(null);
+      },
+      (listenerError) => {
+        // Surface the error to consumers
+        setError(listenerError);
+        setLoading(false);
       },
       pageSize,
     );
@@ -48,10 +67,27 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
     return () => unsubscribe();
   }, [chatId, pageSize]);
 
+  // Start a cooldown countdown timer
+  const startCooldown = useCallback((seconds) => {
+    if (cooldownRef.current) clearInterval(cooldownRef.current);
+    setCooldownLeft(seconds);
+    const end = Date.now() + seconds * 1000;
+    cooldownRef.current = setInterval(() => {
+      const remaining = Math.ceil((end - Date.now()) / 1000);
+      if (remaining <= 0) {
+        clearInterval(cooldownRef.current);
+        cooldownRef.current = null;
+        setCooldownLeft(0);
+      } else {
+        setCooldownLeft(remaining);
+      }
+    }, 250);
+  }, []);
+
   // Send a message via Cloud Function
   const send = useCallback(
     async (message) => {
-      if (!chatId || !message?.trim()) return;
+      if (!chatId || !message?.trim() || cooldownLeft > 0) return;
 
       setSending(true);
       setError(null);
@@ -60,6 +96,8 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
         const result = await sendMessage({ chatId, message: message.trim() });
         if (!result.data.success) {
           setError(result.data.error);
+        } else if (result.data.cooldownSeconds > 0) {
+          startCooldown(result.data.cooldownSeconds);
         }
         return result.data;
       } catch (err) {
@@ -70,7 +108,7 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
         setSending(false);
       }
     },
-    [chatId],
+    [chatId, cooldownLeft, startCooldown],
   );
 
   // Report a message via Cloud Function
@@ -95,5 +133,6 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
     sending,
     send,
     report,
+    cooldownLeft,
   };
 }

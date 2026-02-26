@@ -193,14 +193,14 @@ function ProtestHeatmap({ visible, protests = [], zoom = 2, isMarkerVisible, map
       })),
   }), [protests]);
 
+  const handleClick = useCallback((protest) => {
+    setSelectedProtest((prev) => prev?.id === protest.id ? null : protest);
+  }, []);
+
   const showLabels = zoom >= 3;
   const showMarkers = zoom >= 2;
 
   if (!visible) return null;
-
-  const handleClick = useCallback((protest) => {
-    setSelectedProtest((prev) => prev?.id === protest.id ? null : protest);
-  }, []);
 
   return (
     <>

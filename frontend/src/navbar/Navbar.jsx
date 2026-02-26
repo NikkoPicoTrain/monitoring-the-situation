@@ -3,6 +3,14 @@ import { NAV_PAGES } from './navData';
 import { useAuth } from '../hooks/useAuth';
 import './navbar.css';
 
+function getLocalTzAbbr() {
+  try {
+    const parts = Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(new Date());
+    const tz = parts.find(p => p.type === 'timeZoneName');
+    return tz ? tz.value : 'LOCAL';
+  } catch { return 'LOCAL'; }
+}
+
 const NAV_ITEMS = NAV_PAGES.map(({ id, label }) => ({
   id,
   label,
@@ -21,10 +29,14 @@ function Navbar({
   onToggleGlobe,
   liveFeedOpen,
   onToggleLiveFeed,
+  chatOpen,
+  onToggleChat,
   musicPlaying,
   onToggleMusic,
   musicVolume,
   onVolumeChange,
+  isFullscreen,
+  onToggleFullscreen,
   collapsed,
   onToggleCollapse,
   onOpenAccount,
@@ -33,6 +45,21 @@ function Navbar({
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showLoginMenu, setShowLoginMenu] = useState(false);
   const loginMenuRef = useRef(null);
+  const [clock, setClock] = useState({ local: '', utc: '', tz: '' });
+
+  useEffect(() => {
+    const tz = getLocalTzAbbr();
+    const tick = () => {
+      setClock({
+        local: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }),
+        utc: new Date().toISOString().slice(11, 19),
+        tz,
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const currentTheme = themes.find(t => t.id === theme);
 
@@ -123,6 +150,11 @@ function Navbar({
           );
         })}
         </nav>
+
+        <div className="navbar-clock">
+          <span className="navbar-clock-label">{clock.tz}</span>
+          <span className="navbar-clock-value">{clock.local}</span>
+        </div>
 
         <div className="navbar-actions">
           {/* ========================================
@@ -261,6 +293,18 @@ function Navbar({
             </svg>
           </button>
 
+          <button
+            type="button"
+            className={`navbar-icon-btn ${chatOpen ? 'navbar-icon-btn--active' : ''}`}
+            onClick={onToggleChat}
+            aria-label={chatOpen ? 'Close chat' : 'Open chat'}
+            title={chatOpen ? 'Close chat' : 'Open chat'}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill={chatOpen ? 'currentColor' : 'none'} />
+            </svg>
+          </button>
+
           <div className="navbar-music-wrap"
             onMouseEnter={() => setShowVolumeSlider(true)}
             onMouseLeave={() => setShowVolumeSlider(false)}
@@ -318,6 +362,32 @@ function Navbar({
             title={useGlobe ? 'Switch to 2D' : 'Switch to 3D'}
           >
             <span className="navbar-icon-btn-label">{useGlobe ? '3D' : '2D'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="navbar-icon-btn"
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              {isFullscreen ? (
+                <>
+                  <polyline points="4 14 8 14 8 18" />
+                  <polyline points="20 10 16 10 16 6" />
+                  <polyline points="14 4 14 8 18 8" />
+                  <polyline points="10 20 10 16 6 16" />
+                </>
+              ) : (
+                <>
+                  <polyline points="15 3 21 3 21 9" />
+                  <polyline points="9 21 3 21 3 15" />
+                  <polyline points="21 3 14 10" />
+                  <polyline points="3 21 10 14" />
+                </>
+              )}
+            </svg>
           </button>
 
           {/* Theme selector dropdown */}

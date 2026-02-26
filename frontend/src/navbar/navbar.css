@@ -2,6 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 1200;
+  /* Needed for absolute positioning of navbar-handle */
 }
 
 .navbar {
@@ -45,12 +46,15 @@
 }
 
 .navbar-handle {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%) translateY(100%);
   display: flex;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 18px;
-  margin: 0 auto;
   padding: 0;
   background: var(--glass-bg-dense);
   backdrop-filter: var(--glass-blur);
@@ -142,6 +146,36 @@
 }
 
 .navbar.collapsed .navbar-link-label {
+  display: none;
+}
+
+.navbar-clock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.navbar-clock-value {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.navbar-clock-label {
+  text-transform: uppercase;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+.navbar-clock-sep {
+  color: rgba(255, 255, 255, 0.12);
+  margin: 0 1px;
+}
+.navbar-frame.collapsed .navbar-clock {
   display: none;
 }
 

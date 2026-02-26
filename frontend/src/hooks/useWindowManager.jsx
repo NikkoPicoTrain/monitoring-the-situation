@@ -67,6 +67,17 @@ function useWindowManagerInternal() {
     }
     return {};
   });
+
+  const [minimizedOrder, setMinimizedOrder] = useState(() => {
+    const saved = loadLayout();
+    if (saved) {
+      return Object.values(saved)
+        .filter(w => w.mode === 'minimized')
+        .map(w => w.id);
+    }
+    return [];
+  });
+
   const zCounter = useRef(1200 + Object.keys(windows).length);
   const closeCallbacks = useRef({});
   const saveTimerRef = useRef(null);
@@ -85,6 +96,7 @@ function useWindowManagerInternal() {
   const register = useCallback((id, opts = {}) => {
     setWindows(prev => {
       if (prev[id]) return prev;
+      const count = Object.keys(prev).length;
       return {
         ...prev,
         [id]: {
@@ -92,7 +104,10 @@ function useWindowManagerInternal() {
           title: opts.title || id,
           mode: opts.defaultMode || 'docked',
           prevMode: null,
-          position: opts.defaultPosition || { x: 120 + Object.keys(prev).length * 30, y: 80 + Object.keys(prev).length * 30 },
+          position: opts.defaultPosition || {
+            x: 420 + (count % 6) * 35,
+            y: 80 + (count % 6) * 30,
+          },
           size: opts.defaultSize || null,
           zIndex: zCounter.current++,
         },
@@ -106,6 +121,7 @@ function useWindowManagerInternal() {
       delete next[id];
       return next;
     });
+    setMinimizedOrder(prev => prev.filter(x => x !== id));
   }, []);
 
   const setMode = useCallback((id, mode) => {
@@ -121,6 +137,12 @@ function useWindowManagerInternal() {
           zIndex: zCounter.current++,
         },
       };
+    });
+    setMinimizedOrder(prev => {
+      if (mode === 'minimized') {
+        return prev.includes(id) ? prev : [...prev, id];
+      }
+      return prev.filter(x => x !== id);
     });
   }, []);
 
@@ -166,6 +188,7 @@ function useWindowManagerInternal() {
         [id]: { ...win, mode: restoreTo, prevMode: null, zIndex: zCounter.current++ },
       };
     });
+    setMinimizedOrder(prev => prev.filter(x => x !== id));
   }, []);
 
   const registerClose = useCallback((id, fn) => {
@@ -181,7 +204,18 @@ function useWindowManagerInternal() {
     if (fn) fn();
   }, []);
 
-  const minimizedWindows = Object.values(windows).filter(w => w.mode === 'minimized');
+  const reorderMinimized = useCallback((fromIndex, toIndex) => {
+    setMinimizedOrder(prev => {
+      const arr = [...prev];
+      const [item] = arr.splice(fromIndex, 1);
+      arr.splice(toIndex, 0, item);
+      return arr;
+    });
+  }, []);
+
+  const minimizedWindows = minimizedOrder
+    .map(id => windows[id])
+    .filter(w => w && w.mode === 'minimized');
 
   return {
     windows,
@@ -196,6 +230,7 @@ function useWindowManagerInternal() {
     registerClose,
     closeWindow,
     minimizedWindows,
+    reorderMinimized,
     saveLayout: () => saveLayout(windows),
     loadLayout: () => {
       const saved = loadLayout();
@@ -204,6 +239,11 @@ function useWindowManagerInternal() {
           win.zIndex = zCounter.current++;
         }
         setWindows(saved);
+        setMinimizedOrder(
+          Object.values(saved)
+            .filter(w => w.mode === 'minimized')
+            .map(w => w.id)
+        );
       }
     },
   };

@@ -146,22 +146,16 @@
   min-height: 0;
 }
 
-/* ── Resize handle (SE corner) ── */
-.pw-resize-handle {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-}
-.pw-resize-handle:hover svg {
-  opacity: 0.8;
-}
+/* ── Resize handles (all edges and corners, floating mode only) ── */
+.pw-resize { position: absolute; z-index: 11; }
+.pw-resize-n { top: -3px; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.pw-resize-s { bottom: -3px; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.pw-resize-e { right: -3px; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.pw-resize-w { left: -3px; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.pw-resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 12; }
+.pw-resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; cursor: nesw-resize; z-index: 12; }
+.pw-resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 12; }
+.pw-resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: nesw-resize; z-index: 12; }
 
 /* ═══════════════════════════════════════════════════════════
    Overrides: strip inner panel positioning when windowed
@@ -320,13 +314,19 @@
   -webkit-backdrop-filter: none;
 }
 
+.pw-content .chat-panel {
+  height: 100%;
+  max-height: none;
+  padding: 8px;
+}
+
 /* ═══════════════════════════════════════════════════════════
    Minimized Tray — bar at bottom showing minimized windows
    ═══════════════════════════════════════════════════════════ */
 
 .pw-minimized-tray {
   position: fixed;
-  bottom: 32px; /* just above GlobalStatusBar (28px) + small gap */
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -358,7 +358,17 @@
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  cursor: grab;
+  user-select: none;
+  transition: background 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
+}
+.pw-tray-chip:active {
+  cursor: grabbing;
+}
+.pw-tray-chip--dragging {
+  opacity: 0.6;
+  transform: scale(1.05);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
 }
 .pw-tray-chip:hover {
   background: rgba(255, 255, 255, 0.08);

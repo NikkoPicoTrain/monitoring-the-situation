@@ -132,45 +132,34 @@ export const settingsSave = onCall(
 );
 
 // ===========================================
-// STRIPE FUNCTIONS
+// STRIPE FUNCTIONS (disabled until secrets are configured)
 // ===========================================
-
-import { handleStripeWebhook, secrets as webhookSecrets } from './stripe/webhook.js';
-import { handleCreateCheckout, secrets as checkoutSecrets } from './stripe/createCheckout.js';
-import { handleCustomerPortal, secrets as portalSecrets } from './stripe/customerPortal.js';
-
-/**
- * HTTP: Stripe webhook endpoint.
- * SECURITY: Validates Stripe-Signature header before processing.
- * Must be an HTTP function (not callable) for Stripe compatibility.
- */
-export const stripeWebhook = onRequest(
-  {
-    secrets: webhookSecrets,
-    // SECURITY: Stripe sends raw body for signature verification.
-    // Do not parse the body as JSON.
-    invoker: 'public',
-  },
-  handleStripeWebhook,
-);
-
-/**
- * Callable: Create a Stripe Checkout session.
- * SECURITY: Only authenticated, non-anonymous users can subscribe.
- */
-export const stripeCreateCheckout = onCall(
-  { secrets: checkoutSecrets },
-  handleCreateCheckout,
-);
-
-/**
- * Callable: Create a Stripe Customer Portal session.
- * SECURITY: Only users with an active subscription can access.
- */
-export const stripeCustomerPortal = onCall(
-  { secrets: portalSecrets },
-  handleCustomerPortal,
-);
+//
+// To enable Stripe, run these commands then uncomment the block below:
+//   firebase functions:secrets:set STRIPE_SECRET_KEY
+//   firebase functions:secrets:set STRIPE_WEBHOOK_SECRET
+//
+// import { handleStripeWebhook, secrets as webhookSecrets } from './stripe/webhook.js';
+// import { handleCreateCheckout, secrets as checkoutSecrets } from './stripe/createCheckout.js';
+// import { handleCustomerPortal, secrets as portalSecrets } from './stripe/customerPortal.js';
+//
+// export const stripeWebhook = onRequest(
+//   {
+//     secrets: webhookSecrets,
+//     invoker: 'public',
+//   },
+//   handleStripeWebhook,
+// );
+//
+// export const stripeCreateCheckout = onCall(
+//   { secrets: checkoutSecrets },
+//   handleCreateCheckout,
+// );
+//
+// export const stripeCustomerPortal = onCall(
+//   { secrets: portalSecrets },
+//   handleCustomerPortal,
+// );
 
 // ===========================================
 // ADMIN FUNCTIONS
@@ -179,6 +168,10 @@ export const stripeCustomerPortal = onCall(
 import { handleBanUser } from './admin/banUser.js';
 import { handleShadowban } from './admin/shadowban.js';
 import { handleSetRole } from './admin/setRole.js';
+import { handleClearChat } from './admin/clearChat.js';
+import { handleMuteUser } from './admin/muteUser.js';
+import { handleAdminDeleteUser } from './admin/deleteUser.js';
+import { handleSetFilterWords } from './admin/filterWords.js';
 
 /**
  * Callable: Ban or unban a user.
@@ -205,6 +198,42 @@ export const adminShadowban = onCall(
 export const adminSetRole = onCall(
   { enforceAppCheck: false },
   handleSetRole,
+);
+
+/**
+ * Callable: Clear all messages in a chat.
+ * SECURITY: Admin-only. Deletes messages in batches.
+ */
+export const adminClearChat = onCall(
+  { enforceAppCheck: false },
+  handleClearChat,
+);
+
+/**
+ * Callable: Mute or unmute a user (timed chat restriction).
+ * SECURITY: Admin-only. Cannot mute other admins.
+ */
+export const adminMuteUser = onCall(
+  { enforceAppCheck: false },
+  handleMuteUser,
+);
+
+/**
+ * Callable: Admin-initiated forced account deletion.
+ * SECURITY: Admin-only. Cannot delete other admins.
+ */
+export const adminDeleteUser = onCall(
+  { enforceAppCheck: false },
+  handleAdminDeleteUser,
+);
+
+/**
+ * Callable: Manage chat filter words (add, remove, list).
+ * SECURITY: Admin-only. Filtered words are asterisked in messages.
+ */
+export const adminFilterWords = onCall(
+  { enforceAppCheck: false },
+  handleSetFilterWords,
 );
 
 // ===========================================

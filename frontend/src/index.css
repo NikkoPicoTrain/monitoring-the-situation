@@ -3207,6 +3207,282 @@ body {
   cursor: default;
 }
 
+.chat-send-btn--cooldown {
+  background: rgba(var(--negative-rgb, 220, 53, 69), 0.12);
+  border-color: rgba(var(--negative-rgb, 220, 53, 69), 0.3);
+  color: var(--color-negative, #dc3545);
+  opacity: 0.85;
+}
+
+.chat-cooldown-num {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── Filter words panel ── */
+.chat-filter-panel {
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: rgba(var(--accent-rgb, 0, 212, 255), 0.03);
+}
+
+.chat-filter-input-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.chat-filter-input {
+  flex: 1;
+  background: var(--switch-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  outline: none;
+}
+
+.chat-filter-input:focus { border-color: var(--color-accent); }
+
+.chat-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+.chat-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.65rem;
+  background: rgba(var(--negative-rgb, 220, 53, 69), 0.1);
+  border: 1px solid rgba(var(--negative-rgb, 220, 53, 69), 0.25);
+  border-radius: 3px;
+  color: var(--color-text-secondary);
+}
+
+.chat-filter-tag button {
+  background: none;
+  border: none;
+  color: var(--color-negative, #dc3545);
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0 1px;
+}
+
+.chat-filter-hint {
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.chat-readonly-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: auto;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+/* ── Admin chat bar ── */
+.chat-admin-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border);
+  background: rgba(var(--accent-rgb, 0, 212, 255), 0.04);
+}
+
+.chat-admin-badge {
+  font-family: var(--font-nav);
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(var(--accent-rgb, 0, 212, 255), 0.15);
+  border: 1px solid rgba(var(--accent-rgb, 0, 212, 255), 0.3);
+  color: var(--color-accent);
+}
+
+.chat-admin-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-family: var(--font-nav);
+  font-size: 0.65rem;
+  font-weight: 500;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.chat-admin-btn:hover { color: var(--color-text-primary); border-color: var(--glass-border-accent); }
+.chat-admin-btn:disabled { opacity: 0.4; cursor: default; }
+
+.chat-admin-btn--confirm {
+  color: var(--color-negative);
+  border-color: rgba(var(--negative-rgb, 220, 53, 69), 0.4);
+  background: rgba(var(--negative-rgb, 220, 53, 69), 0.08);
+}
+
+/* ── Per-message admin actions ── */
+.chat-msg-admin-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.chat-msg-admin-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: 3px;
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s;
+}
+
+.chat-msg:hover .chat-msg-admin-btn { opacity: 1; }
+.chat-msg-admin-btn:hover { color: var(--color-accent); background: rgba(255,255,255,0.06); }
+
+.chat-msg-admin-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 130px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  box-shadow: var(--glass-shadow-glow);
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-msg-admin-menu button {
+  padding: 6px 12px;
+  font-family: var(--font-nav);
+  font-size: 0.68rem;
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.1s, color 0.1s;
+}
+
+.chat-msg-admin-menu button:hover {
+  background: var(--panel-row-hover);
+  color: var(--color-text-primary);
+}
+
+.chat-msg-admin-menu-danger { color: var(--color-negative) !important; }
+.chat-msg-admin-menu-danger:hover { background: rgba(var(--negative-rgb, 220, 53, 69), 0.1) !important; }
+
+/* ── Admin action toast ── */
+.chat-admin-toast {
+  padding: 6px 12px;
+  font-family: var(--font-nav);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.03em;
+  animation: chatToastIn 0.15s ease-out;
+}
+.chat-admin-toast--ok {
+  background: rgba(40, 200, 80, 0.12);
+  color: #2cc055;
+  border-bottom: 1px solid rgba(40, 200, 80, 0.25);
+}
+.chat-admin-toast--err {
+  background: rgba(var(--negative-rgb, 220, 53, 69), 0.1);
+  color: var(--color-negative);
+  border-bottom: 1px solid rgba(var(--negative-rgb, 220, 53, 69), 0.3);
+}
+@keyframes chatToastIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ===========================================
+   INFO TOOLTIP — hover (i) on subtabs
+   =========================================== */
+
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  color: var(--color-text-muted);
+  cursor: help;
+  opacity: 0.35;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.info-tip:hover {
+  opacity: 1;
+  color: var(--color-accent);
+}
+.info-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  min-width: 200px;
+  max-width: 260px;
+  background: var(--sidebar-bg, rgba(10, 12, 20, 0.97));
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  z-index: 2000;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.info-tip:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* ===========================================
    THEMES PANEL
    =========================================== */
@@ -3810,6 +4086,54 @@ body {
   border-color: var(--color-accent);
   color: var(--color-accent);
   box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.2);
+}
+
+/* ─── Dashboard Config ─── */
+.dashboard-config-row {
+  display: flex;
+  gap: 6px;
+}
+.dashboard-config-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-family: var(--font-nav);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.dashboard-config-btn:hover {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--color-accent);
+}
+.dashboard-config-msg {
+  font-size: 0.7rem;
+  color: var(--color-accent);
+  text-align: center;
+  padding: 4px 0;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  animation: fadeInMsg 0.2s ease;
+}
+@keyframes fadeInMsg {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.dashboard-config-note {
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 2px 0 0;
+  opacity: 0.7;
 }
 
 /* ─── Text Size Scaling ─── */

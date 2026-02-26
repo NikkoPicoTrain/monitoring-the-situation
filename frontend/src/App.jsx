@@ -31,6 +31,7 @@ import { useSettings } from './hooks/useSettings';
 import { getStoredTheme, applyTheme } from './themes/index.js';
 import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
+import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY } from './features/conflicts/conflictData';
@@ -662,17 +663,27 @@ const THEMES = [
 
 // Chat Panel Component (sidebar inline)
 function ChatPanel({ chatId }) {
-  const { messages, loading, error, sending, send } = useChat(chatId || 'global');
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin, isMod } = useAuth();
+  const { messages, loading, error, sending, send, cooldownLeft } = useChat(chatId || 'global');
   const [draft, setDraft] = useState('');
   const messagesEndRef = useRef(null);
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [adminAction, setAdminAction] = useState(null);
+  const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [adminFeedback, setAdminFeedback] = useState(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterWords, setFilterWords] = useState([]);
+  const [filterDraft, setFilterDraft] = useState('');
+  const [filterLoading, setFilterLoading] = useState(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   const handleSend = async () => {
-    if (!draft.trim() || sending) return;
+    if (!draft.trim() || sending || cooldownLeft > 0) return;
     const text = draft;
     setDraft('');
     await send(text);
@@ -685,18 +696,201 @@ function ChatPanel({ chatId }) {
     }
   };
 
-  if (!isAuthenticated) {
-    return (
-      <div className="chat-panel">
-        <div className="chat-login-prompt">
-          <p>Sign in to join the chat</p>
-        </div>
-      </div>
-    );
-  }
+  // Auto-dismiss admin feedback after 4 seconds
+  useEffect(() => {
+    if (!adminFeedback) return;
+    const t = setTimeout(() => setAdminFeedback(null), 4000);
+    return () => clearTimeout(t);
+  }, [adminFeedback]);
+
+  const showFeedback = (ok, msg) => setAdminFeedback({ ok, msg });
+
+  const friendlyError = (err, fallback) => {
+    const msg = err?.message || '';
+    if (msg === 'INTERNAL' || err?.code === 'functions/internal') {
+      return `${fallback} — deploy functions first: firebase deploy --only functions`;
+    }
+    if (msg === 'NOT_FOUND' || err?.code === 'functions/not-found') {
+      return `${fallback} — function not found, redeploy functions`;
+    }
+    return msg || fallback;
+  };
+
+  const handleClearChat = async () => {
+    if (!confirmClear) { setConfirmClear(true); return; }
+    setClearing(true);
+    try {
+      const result = await clearChat({ chatId: chatId || 'global' });
+      if (result.data?.success) {
+        showFeedback(true, `Cleared ${result.data.deleted || 0} messages`);
+      } else {
+        showFeedback(false, result.data?.error || 'Clear failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Clear failed'));
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+    }
+  };
+
+  const handleAdminAction = async (action, targetUserId) => {
+    // Delete requires a confirmation step
+    if (action === 'delete_account' && confirmDelete !== targetUserId) {
+      setConfirmDelete(targetUserId);
+      return;
+    }
+
+    setAdminAction({ action, targetUserId });
+    setActiveMenu(null);
+    setConfirmDelete(null);
+    try {
+      let result;
+      if (action === 'ban') {
+        result = await banUser({ targetUserId, banned: true, reason: 'Banned by admin via chat' });
+      } else if (action === 'shadowban') {
+        result = await shadowbanUser({ targetUserId, shadowbanned: true, reason: 'Shadowbanned via chat' });
+      } else if (action === 'make_mod') {
+        result = await setUserRole({ targetUserId, role: 'mod' });
+      } else if (action === 'make_admin') {
+        result = await setUserRole({ targetUserId, role: 'admin' });
+      } else if (action === 'demote') {
+        result = await setUserRole({ targetUserId, role: 'user' });
+      } else if (action === 'mute') {
+        result = await muteUser({ targetUserId, muted: true, duration: 30, reason: 'Muted by admin via chat' });
+      } else if (action === 'delete_account') {
+        result = await adminDeleteUser({ targetUserId });
+      }
+      if (result?.data?.success) {
+        showFeedback(true, result.data.message || `${action} succeeded`);
+      } else {
+        showFeedback(false, result?.data?.error || `${action} failed`);
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, `${action} failed`));
+    } finally {
+      setAdminAction(null);
+    }
+  };
+
+  const loadFilterWords = async () => {
+    setFilterLoading(true);
+    try {
+      const result = await adminFilterWords({ action: 'list' });
+      if (result.data?.success) setFilterWords(result.data.words || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to load filters'));
+    } finally {
+      setFilterLoading(false);
+    }
+  };
+
+  const handleAddFilter = async () => {
+    if (!filterDraft.trim()) return;
+    try {
+      const result = await adminFilterWords({ action: 'add', word: filterDraft.trim() });
+      if (result.data?.success) {
+        setFilterWords(result.data.words || []);
+        setFilterDraft('');
+      } else {
+        showFeedback(false, result.data?.error || 'Failed to add filter');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to add filter'));
+    }
+  };
+
+  const handleRemoveFilter = async (word) => {
+    try {
+      const result = await adminFilterWords({ action: 'remove', word });
+      if (result.data?.success) setFilterWords(result.data.words || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to remove filter'));
+    }
+  };
+
+  const handleToggleFilter = () => {
+    const next = !filterOpen;
+    setFilterOpen(next);
+    if (next) loadFilterWords();
+  };
 
   return (
     <div className="chat-panel">
+      {/* Admin toolbar */}
+      {isAdmin && (
+        <div className="chat-admin-bar">
+          <span className="chat-admin-badge">Admin</span>
+          <button
+            type="button"
+            className={`chat-admin-btn ${confirmClear ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleClearChat}
+            disabled={clearing}
+            title="Delete all messages in this chat"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+            </svg>
+            {clearing ? 'Clearing...' : confirmClear ? 'Confirm clear' : 'Clear chat'}
+          </button>
+          {confirmClear && !clearing && (
+            <button
+              type="button"
+              className="chat-admin-btn"
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancel
+            </button>
+          )}
+          <button
+            type="button"
+            className={`chat-admin-btn ${filterOpen ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleToggleFilter}
+            title="Manage word filters"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            Filters
+          </button>
+        </div>
+      )}
+
+      {/* Filter words panel */}
+      {filterOpen && isAdmin && (
+        <div className="chat-filter-panel">
+          <div className="chat-filter-input-row">
+            <input
+              type="text"
+              className="chat-filter-input"
+              placeholder="Add word to filter..."
+              value={filterDraft}
+              onChange={(e) => setFilterDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAddFilter(); }}
+              maxLength={50}
+            />
+            <button type="button" className="chat-admin-btn" onClick={handleAddFilter} disabled={!filterDraft.trim()}>Add</button>
+          </div>
+          <div className="chat-filter-tags">
+            {filterLoading && <span className="chat-filter-hint">Loading...</span>}
+            {!filterLoading && filterWords.length === 0 && <span className="chat-filter-hint">No filter words set</span>}
+            {filterWords.map((w) => (
+              <span key={w} className="chat-filter-tag">
+                {w}
+                <button type="button" onClick={() => handleRemoveFilter(w)} title="Remove">&times;</button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Admin action feedback toast */}
+      {adminFeedback && (
+        <div className={`chat-admin-toast ${adminFeedback.ok ? 'chat-admin-toast--ok' : 'chat-admin-toast--err'}`}>
+          {adminFeedback.msg}
+        </div>
+      )}
+
       <div className="chat-messages">
         {loading && messages.length === 0 && (
           <div className="chat-loading">Loading messages...</div>
@@ -705,15 +899,51 @@ function ChatPanel({ chatId }) {
           <div className="chat-error">{error}</div>
         )}
         {!loading && messages.length === 0 && !error && (
-          <div className="chat-empty">No messages yet. Start the conversation!</div>
+          <div className="chat-empty">{isAuthenticated ? 'No messages yet. Start the conversation!' : 'No messages yet.'}</div>
         )}
         {messages.map((msg) => {
-          const isOwn = msg.sender_id === user?.uid;
+          const isOwn = isAuthenticated && msg.sender_id === user?.uid;
+          const canModerate = (isAdmin || isMod) && !isOwn && msg.sender_id !== '[deleted]';
           return (
             <div key={msg.id} className={`chat-msg ${isOwn ? 'chat-msg-own' : ''}`}>
               <div className="chat-msg-header">
-                <span className="chat-msg-sender">{isOwn ? 'You' : (msg.sender_display_name || 'Anonymous')}</span>
+                <span className="chat-msg-sender">{(msg.sender_display_name || 'Anonymous')}{isOwn ? ' (You)' : ''}</span>
                 <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
+                {canModerate && (
+                  <span className="chat-msg-admin-wrap">
+                    <button
+                      type="button"
+                      className="chat-msg-admin-btn"
+                      onClick={() => setActiveMenu(activeMenu === msg.id ? null : msg.id)}
+                      title="Moderation actions"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
+                      </svg>
+                    </button>
+                    {activeMenu === msg.id && (
+                      <div className="chat-msg-admin-menu">
+                        {isAdmin && (
+                          <>
+                            <button type="button" onClick={() => handleAdminAction('make_mod', msg.sender_id)}>Set as Mod</button>
+                            <button type="button" onClick={() => handleAdminAction('make_admin', msg.sender_id)}>Set as Admin</button>
+                            <button type="button" onClick={() => handleAdminAction('demote', msg.sender_id)}>Set as User</button>
+                          </>
+                        )}
+                        <button type="button" onClick={() => handleAdminAction('mute', msg.sender_id)}>Mute (30 min)</button>
+                        <button type="button" onClick={() => handleAdminAction('shadowban', msg.sender_id)}>Shadowban</button>
+                        {isAdmin && (
+                          <>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('ban', msg.sender_id)}>Ban user</button>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('delete_account', msg.sender_id)}>
+                              {confirmDelete === msg.sender_id ? 'Confirm delete?' : 'Delete account'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </span>
+                )}
               </div>
               <div className="chat-msg-body">{msg.message}</div>
             </div>
@@ -721,32 +951,53 @@ function ChatPanel({ chatId }) {
         })}
         <div ref={messagesEndRef} />
       </div>
-      <div className="chat-input-row">
-        <input
-          type="text"
-          className="chat-input"
-          placeholder="Type a message..."
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={sending}
-          maxLength={500}
-        />
-        <button
-          className="chat-send-btn"
-          onClick={handleSend}
-          disabled={sending || !draft.trim()}
-          aria-label="Send message"
-        >
-          {sending ? '...' : (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-          )}
-        </button>
-      </div>
+      {isAuthenticated ? (
+        <div className="chat-input-row">
+          <input
+            type="text"
+            className="chat-input"
+            placeholder={cooldownLeft > 0 ? `Wait ${cooldownLeft}s...` : 'Type a message...'}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={sending || cooldownLeft > 0}
+            maxLength={500}
+          />
+          <button
+            className={`chat-send-btn ${cooldownLeft > 0 ? 'chat-send-btn--cooldown' : ''}`}
+            onClick={handleSend}
+            disabled={sending || !draft.trim() || cooldownLeft > 0}
+            aria-label={cooldownLeft > 0 ? `Wait ${cooldownLeft} seconds` : 'Send message'}
+          >
+            {cooldownLeft > 0 ? (
+              <span className="chat-cooldown-num">{cooldownLeft}</span>
+            ) : sending ? '...' : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            )}
+          </button>
+        </div>
+      ) : (
+        <div className="chat-readonly-bar">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Sign in to chat
+        </div>
+      )}
     </div>
+  );
+}
+
+function InfoTip({ tip }) {
+  return (
+    <span className="info-tip" data-tip={tip} onClick={e => { e.preventDefault(); e.stopPropagation(); }}>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+    </span>
   );
 }
 
@@ -784,7 +1035,7 @@ const getInitialVisualLayers = () => {
 };
 
 function App() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
   const { t, lang, setLang, languages: supportedLanguages } = useI18n();
 
   // View state machine: 'world' | 'region' | 'hotspot'
@@ -798,7 +1049,7 @@ function App() {
 
   // Settings persistence — restores theme/layout from Firestore after login.
   // onThemeRestored syncs the Firestore theme into local state without flicker.
-  const { saveTheme, saveDesktopPreferences } = useSettings({
+  const { saveTheme, saveDashboardLayout, saveDesktopPreferences } = useSettings({
     onThemeRestored: (restoredTheme) => setTheme(restoredTheme),
   });
 
@@ -842,13 +1093,15 @@ function App() {
   ]);
   const [chatOpen, setChatOpen] = useState(false);
   const dragTabRef = useRef(null);
-  // Collapsible sidebar sections — only 'live-data' open by default for a clean start
-  const [openSections, setOpenSections] = useState(new Set(['live-data']));
+  // Collapsible sidebar sections — all closed by default for a clean start
+  const [openSections, setOpenSections] = useState(new Set());
   const [panelOpacity, setPanelOpacity] = useState(0.75);
   const [textSize, setTextSize] = useState('medium'); // 'small' | 'medium' | 'large'
   const [showNewsTicker, setShowNewsTicker] = useState(true);
   const [drawerStates, setDrawerStates] = useState({});
   const [minimizedDrawers, setMinimizedDrawers] = useState(new Set());
+  const [drawerZ, setDrawerZ] = useState({});
+  const drawerZCounter = useRef(10);
   const dragInfoRef = useRef(null);
 
   const toggleMinimize = useCallback((id) => {
@@ -859,18 +1112,22 @@ function App() {
     });
   }, []);
 
+  const bringDrawerToFront = useCallback((id) => {
+    setDrawerZ(prev => ({ ...prev, [id]: drawerZCounter.current++ }));
+  }, []);
+
   // Each drawer gets a unique position so they don't overlap
   const DRAWER_POSITIONS = {
     'live-data':    { top: 42, left: 12 },
-    'us-politics':  { top: 42, left: 360 },
-    'conflicts':    { top: 42, right: 12 },
+    'us-politics':  { top: 42, left: 350 },
+    'conflicts':    { top: 42, left: 690 },
     'intel':        { top: 260, left: 12 },
-    'disasters':    { top: 260, left: 360 },
-    'env-tech':     { top: 260, right: 12 },
+    'disasters':    { top: 260, left: 350 },
+    'env-tech':     { top: 260, left: 690 },
     'trade':        { bottom: 80, left: 12 },
-    'elections':    { bottom: 80, left: 360 },
-    'geopolitical': { bottom: 80, right: 12 },
-    'lifestyle':    { bottom: 300, right: 12 },
+    'elections':    { bottom: 80, left: 350 },
+    'geopolitical': { bottom: 80, left: 690 },
+    'lifestyle':    { bottom: 300, left: 690 },
   };
 
   const toggleSection = (id) => {
@@ -977,7 +1234,7 @@ function App() {
         setShowCommoditiesPanel(false); setShowShippingMode(false);
         setShowWatchlistPanel(false); setShowDemographicPanel(false);
         setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
-        setOpenSections(new Set(['live-data']));
+        setOpenSections(new Set());
       },
     },
     {
@@ -1044,7 +1301,7 @@ function App() {
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
-  const [musicPlaying, setMusicPlaying] = useState(true);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [liveFeedOpen, setLiveFeedOpen] = useState(false);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
@@ -1085,25 +1342,11 @@ function App() {
   // Audio ref for background music
   const audioRef = useRef(null);
 
-  // Auto-play music on mount; if browser blocks autoplay, start on first interaction
+  // Set initial volume on audio element (music starts paused)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = musicVolume;
-    const tryPlay = () => {
-      audio.play().catch(() => {
-        // Browser blocked autoplay — listen for first user interaction
-        const startOnInteraction = () => {
-          audio.volume = musicVolume;
-          audio.play().then(() => setMusicPlaying(true)).catch(() => {});
-          document.removeEventListener('click', startOnInteraction);
-          document.removeEventListener('keydown', startOnInteraction);
-        };
-        document.addEventListener('click', startOnInteraction, { once: true });
-        document.addEventListener('keydown', startOnInteraction, { once: true });
-      });
-    };
-    tryPlay();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popover state
@@ -1231,6 +1474,125 @@ function App() {
   const [sidebarSearchQuery, setSidebarSearchQuery] = useState('');
   const [sidebarSearchFocused, setSidebarSearchFocused] = useState(false);
   const sidebarSearchRef = useRef(null);
+
+  // ── Dashboard config save/load ──
+  const [dashboardSaveMsg, setDashboardSaveMsg] = useState('');
+  const dashboardSaveMsgTimer = useRef(null);
+
+  const collectDashboardConfig = useCallback(() => ({
+    openSections: [...openSections],
+    stabilityMode, showProtestHeatmap, showMilitaryOverlay,
+    conflictMode, conflictShowTroops,
+    electionMode, showTariffHeatmap, showUSBases, showCSGs,
+    showBriefingPanel, showTensionPanel, showCountryRiskMode,
+    showNarrativePanel, showHealthPanel, showCyberPanel,
+    showCourtPanel, showSanctionsPanel, showInfrastructurePanel,
+    showNuclearPanel, showDemographicPanel,
+    showClimatePanel, showAiTechPanel,
+    showCommoditiesPanel, showShippingMode,
+    showWatchlistPanel, showRegimePanel, showAlliancePanel,
+    showLeadershipPanel, showTimeline,
+    showNewsTicker, panelOpacity, textSize, tempUnit, theme,
+    visualLayers, holoMode, transparentGlobe,
+    showUSStates, showCAProvinces, showINStates, showRUOblasts,
+    showUKNations, showEUCountries,
+    sidebarTab,
+    enabledLayers: { ...enabledLayers },
+    activeConflicts: { ...activeConflicts },
+    worldElections: { ...worldElections },
+    drawerStates: { ...drawerStates },
+  }), [openSections, stabilityMode, showProtestHeatmap, showMilitaryOverlay,
+    conflictMode, conflictShowTroops, electionMode, showTariffHeatmap,
+    showUSBases, showCSGs, showBriefingPanel, showTensionPanel,
+    showCountryRiskMode, showNarrativePanel, showHealthPanel, showCyberPanel,
+    showCourtPanel, showSanctionsPanel, showInfrastructurePanel,
+    showNuclearPanel, showDemographicPanel, showClimatePanel, showAiTechPanel,
+    showCommoditiesPanel, showShippingMode, showWatchlistPanel, showRegimePanel,
+    showAlliancePanel, showLeadershipPanel, showTimeline, showNewsTicker,
+    panelOpacity, textSize, tempUnit, theme, visualLayers, holoMode,
+    transparentGlobe, showUSStates, showCAProvinces, showINStates,
+    showRUOblasts, showUKNations, showEUCountries, sidebarTab,
+    enabledLayers, activeConflicts, worldElections, drawerStates]);
+
+  const restoreDashboardConfig = useCallback((cfg) => {
+    if (!cfg) return;
+    if (cfg.openSections) setOpenSections(new Set(cfg.openSections));
+    if (typeof cfg.stabilityMode === 'boolean') setStabilityMode(cfg.stabilityMode);
+    if (typeof cfg.showProtestHeatmap === 'boolean') setShowProtestHeatmap(cfg.showProtestHeatmap);
+    if (typeof cfg.showMilitaryOverlay === 'boolean') setShowMilitaryOverlay(cfg.showMilitaryOverlay);
+    if (typeof cfg.conflictMode === 'boolean') setConflictMode(cfg.conflictMode);
+    if (typeof cfg.conflictShowTroops === 'boolean') setConflictShowTroops(cfg.conflictShowTroops);
+    if (typeof cfg.electionMode === 'boolean') setElectionMode(cfg.electionMode);
+    if (typeof cfg.showTariffHeatmap === 'boolean') setShowTariffHeatmap(cfg.showTariffHeatmap);
+    if (typeof cfg.showUSBases === 'boolean') setShowUSBases(cfg.showUSBases);
+    if (typeof cfg.showCSGs === 'boolean') setShowCSGs(cfg.showCSGs);
+    if (typeof cfg.showBriefingPanel === 'boolean') setShowBriefingPanel(cfg.showBriefingPanel);
+    if (typeof cfg.showTensionPanel === 'boolean') setShowTensionPanel(cfg.showTensionPanel);
+    if (typeof cfg.showCountryRiskMode === 'boolean') { setShowCountryRiskMode(cfg.showCountryRiskMode); setShowCountryRiskPanel(cfg.showCountryRiskMode); }
+    if (typeof cfg.showNarrativePanel === 'boolean') setShowNarrativePanel(cfg.showNarrativePanel);
+    if (typeof cfg.showHealthPanel === 'boolean') setShowHealthPanel(cfg.showHealthPanel);
+    if (typeof cfg.showCyberPanel === 'boolean') setShowCyberPanel(cfg.showCyberPanel);
+    if (typeof cfg.showCourtPanel === 'boolean') setShowCourtPanel(cfg.showCourtPanel);
+    if (typeof cfg.showSanctionsPanel === 'boolean') setShowSanctionsPanel(cfg.showSanctionsPanel);
+    if (typeof cfg.showInfrastructurePanel === 'boolean') setShowInfrastructurePanel(cfg.showInfrastructurePanel);
+    if (typeof cfg.showNuclearPanel === 'boolean') setShowNuclearPanel(cfg.showNuclearPanel);
+    if (typeof cfg.showDemographicPanel === 'boolean') setShowDemographicPanel(cfg.showDemographicPanel);
+    if (typeof cfg.showClimatePanel === 'boolean') setShowClimatePanel(cfg.showClimatePanel);
+    if (typeof cfg.showAiTechPanel === 'boolean') setShowAiTechPanel(cfg.showAiTechPanel);
+    if (typeof cfg.showCommoditiesPanel === 'boolean') setShowCommoditiesPanel(cfg.showCommoditiesPanel);
+    if (typeof cfg.showShippingMode === 'boolean') setShowShippingMode(cfg.showShippingMode);
+    if (typeof cfg.showWatchlistPanel === 'boolean') setShowWatchlistPanel(cfg.showWatchlistPanel);
+    if (typeof cfg.showRegimePanel === 'boolean') setShowRegimePanel(cfg.showRegimePanel);
+    if (typeof cfg.showAlliancePanel === 'boolean') setShowAlliancePanel(cfg.showAlliancePanel);
+    if (typeof cfg.showLeadershipPanel === 'boolean') setShowLeadershipPanel(cfg.showLeadershipPanel);
+    if (typeof cfg.showTimeline === 'boolean') setShowTimeline(cfg.showTimeline);
+    if (typeof cfg.showNewsTicker === 'boolean') setShowNewsTicker(cfg.showNewsTicker);
+    if (typeof cfg.panelOpacity === 'number') setPanelOpacity(cfg.panelOpacity);
+    if (cfg.textSize) setTextSize(cfg.textSize);
+    if (cfg.tempUnit) setTempUnit(cfg.tempUnit);
+    if (cfg.theme) { setTheme(cfg.theme); saveTheme(cfg.theme); }
+    if (cfg.sidebarTab) setSidebarTab(cfg.sidebarTab);
+    if (cfg.enabledLayers) setEnabledLayers(prev => ({ ...prev, ...cfg.enabledLayers }));
+    if (cfg.activeConflicts) setActiveConflicts(cfg.activeConflicts);
+    if (cfg.worldElections) setWorldElections(cfg.worldElections);
+    if (cfg.drawerStates) setDrawerStates(cfg.drawerStates);
+    if (cfg.visualLayers) setVisualLayers(cfg.visualLayers);
+    if (typeof cfg.holoMode === 'boolean') setHoloMode(cfg.holoMode);
+    if (typeof cfg.transparentGlobe === 'boolean') setTransparentGlobe(cfg.transparentGlobe);
+    if (typeof cfg.showUSStates === 'boolean') setShowUSStates(cfg.showUSStates);
+    if (typeof cfg.showCAProvinces === 'boolean') setShowCAProvinces(cfg.showCAProvinces);
+    if (typeof cfg.showINStates === 'boolean') setShowINStates(cfg.showINStates);
+    if (typeof cfg.showRUOblasts === 'boolean') setShowRUOblasts(cfg.showRUOblasts);
+    if (typeof cfg.showUKNations === 'boolean') setShowUKNations(cfg.showUKNations);
+    if (typeof cfg.showEUCountries === 'boolean') setShowEUCountries(cfg.showEUCountries);
+  }, [saveTheme]);
+
+  const handleSaveDashboard = useCallback(() => {
+    const cfg = collectDashboardConfig();
+    try {
+      localStorage.setItem('monitr:dashboardConfig', JSON.stringify(cfg));
+    } catch { /* quota */ }
+    saveDashboardLayout(cfg);
+    clearTimeout(dashboardSaveMsgTimer.current);
+    setDashboardSaveMsg('Saved');
+    dashboardSaveMsgTimer.current = setTimeout(() => setDashboardSaveMsg(''), 2000);
+  }, [collectDashboardConfig, saveDashboardLayout]);
+
+  const handleLoadDashboard = useCallback(() => {
+    // Try Firestore profile first, then localStorage
+    const cfg = profile?.dashboard_layout_settings
+      || (() => { try { return JSON.parse(localStorage.getItem('monitr:dashboardConfig')); } catch { return null; } })();
+    if (!cfg) {
+      setDashboardSaveMsg('No saved layout found');
+      clearTimeout(dashboardSaveMsgTimer.current);
+      dashboardSaveMsgTimer.current = setTimeout(() => setDashboardSaveMsg(''), 2000);
+      return;
+    }
+    restoreDashboardConfig(cfg);
+    setDashboardSaveMsg('Restored');
+    clearTimeout(dashboardSaveMsgTimer.current);
+    dashboardSaveMsgTimer.current = setTimeout(() => setDashboardSaveMsg(''), 2000);
+  }, [profile, restoreDashboardConfig]);
 
   // ── New data hooks ──
   const { data: disasterData, loading: disasterLoading, refresh: refreshDisasters } = useDisasters(enabledLayers.severeWeather || showTimeline);
@@ -2398,6 +2760,32 @@ function App() {
     if (audioRef.current) audioRef.current.volume = vol;
   };
 
+  // ─── Fullscreen (includes webkit prefix for Safari / Mac) ───
+  const [isFullscreen, setIsFullscreen] = useState(
+    !!(document.fullscreenElement || document.webkitFullscreenElement)
+  );
+
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('webkitfullscreenchange', onChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    const el = document.documentElement;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el).catch(() => {});
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document).catch(() => {});
+    }
+  }, []);
+
   const handleNavigate = (pageId) => {
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
@@ -2663,10 +3051,14 @@ function App() {
         onToggleGlobe={handleToggleGlobe}
         liveFeedOpen={liveFeedOpen}
         onToggleLiveFeed={() => setLiveFeedOpen(prev => !prev)}
+        chatOpen={chatOpen}
+        onToggleChat={() => setChatOpen(prev => !prev)}
         musicPlaying={musicPlaying}
         onToggleMusic={handleToggleMusic}
         musicVolume={musicVolume}
         onVolumeChange={handleVolumeChange}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         collapsed={navCollapsed}
         onToggleCollapse={handleToggleNav}
         onOpenAccount={() => { setShowAccount(true); setActivePage(null); }}
@@ -2913,20 +3305,20 @@ function App() {
                 <div className="toggle-group-title">Map Overlays</div>
                 <div className="settings-group">
                   <label className="switch switch-neutral switch-disabled">
-                    <span className="switch-label">Timezones (WIP)</span>
+                    <span className="switch-label">Timezones (WIP)<InfoTip tip="Timezone boundary overlay with live local times. Coming soon." /></span>
                     <input type="checkbox" checked={false} disabled />
                     <span className="slider" />
                   </label>
                   {[
-                    { id: 'us', label: 'US State Borders', state: showUSStates, set: setShowUSStates },
-                    { id: 'ca', label: 'CA Province Borders', state: showCAProvinces, set: setShowCAProvinces },
-                    { id: 'in', label: 'IN State Borders', state: showINStates, set: setShowINStates },
-                    { id: 'ru', label: 'RU Oblast Borders', state: showRUOblasts, set: setShowRUOblasts },
-                    { id: 'uk', label: 'UK Nation Borders', state: showUKNations, set: setShowUKNations },
-                    { id: 'eu', label: 'EU Country Borders', state: showEUCountries, set: setShowEUCountries },
+                    { id: 'us', label: 'US State Borders', state: showUSStates, set: setShowUSStates, tip: 'Show US state boundary lines on the map. Sources: US Census Bureau TIGER/Line.' },
+                    { id: 'ca', label: 'CA Province Borders', state: showCAProvinces, set: setShowCAProvinces, tip: 'Show Canadian province and territory boundaries. Sources: Statistics Canada geographic data.' },
+                    { id: 'in', label: 'IN State Borders', state: showINStates, set: setShowINStates, tip: 'Show Indian state and union territory boundaries. Sources: Survey of India.' },
+                    { id: 'ru', label: 'RU Oblast Borders', state: showRUOblasts, set: setShowRUOblasts, tip: 'Show Russian federal subject (oblast) boundaries. Sources: OpenStreetMap administrative data.' },
+                    { id: 'uk', label: 'UK Nation Borders', state: showUKNations, set: setShowUKNations, tip: 'Show UK constituent nation boundaries (England, Scotland, Wales, N. Ireland). Sources: ONS Geography.' },
+                    { id: 'eu', label: 'EU Country Borders', state: showEUCountries, set: setShowEUCountries, tip: 'Show EU member state boundaries. Sources: Eurostat GISCO geographic data.' },
                   ].map(b => (
                     <label key={b.id} className="switch switch-neutral">
-                      <span className="switch-label">{b.label}</span>
+                      <span className="switch-label">{b.label}<InfoTip tip={b.tip} /></span>
                       <input type="checkbox" checked={b.state} onChange={() => b.set(prev => !prev)} />
                       <span className="slider" />
                     </label>
@@ -2941,12 +3333,12 @@ function App() {
                 <div className="toggle-group-title">Data Sources</div>
                 <div className="settings-group">
                   {[
-                    { id: 'news', label: 'Major News', tone: 'news' },
-                    { id: 'reddit', label: 'Reddit', tone: 'reddit' },
-                    { id: 'twitter', label: 'Twitter', tone: 'twitter' },
+                    { id: 'news', label: 'Major News', tone: 'news', tip: 'Major news outlet aggregation — Reuters, AP, BBC, Al Jazeera, and more. Sources: RSS/API feeds from top-tier news organizations.' },
+                    { id: 'reddit', label: 'Reddit', tone: 'reddit', tip: 'Reddit posts from geopolitics, worldnews, and conflict subreddits. Sources: Reddit API.' },
+                    { id: 'twitter', label: 'Twitter', tone: 'twitter', tip: 'Twitter/X posts from verified journalists, officials, and OSINT accounts. Sources: Twitter/X API.' },
                   ].map((layer) => (
                     <label key={layer.id} className={`switch switch-${layer.tone}`}>
-                      <span className="switch-label">{layer.label}</span>
+                      <span className="switch-label">{layer.label}<InfoTip tip={layer.tip} /></span>
                       <input
                         type="checkbox"
                         checked={enabledLayers[layer.id]}
@@ -3119,29 +3511,42 @@ function App() {
                     </div>
                   </div>
                 </div>
+
+                {/* ─── Dashboard Layout ─── */}
+                <div className="toggle-group-title" style={{ marginTop: '16px' }}>Dashboard Layout</div>
+                <div className="settings-group">
+                  <div className="dashboard-config-row">
+                    <button
+                      className="dashboard-config-btn"
+                      onClick={handleSaveDashboard}
+                      title="Save your current panel layout, open sections, and preferences"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg>
+                      Save Layout
+                    </button>
+                    <button
+                      className="dashboard-config-btn"
+                      onClick={handleLoadDashboard}
+                      title="Restore your previously saved layout"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
+                      Load Layout
+                    </button>
+                  </div>
+                  {dashboardSaveMsg && (
+                    <div className="dashboard-config-msg">{dashboardSaveMsg}</div>
+                  )}
+                  <div className="dashboard-config-note">
+                    {isAuthenticated
+                      ? 'Layout syncs to your account across devices.'
+                      : 'Sign in to save layout across devices.'}
+                  </div>
+                </div>
               </div>
             )}
 
 
-            {/* Collapsible Chat */}
-            {sidebarExpanded && (
-              <div className={`sidebar-chat-wrapper${chatOpen ? ' sidebar-chat-open' : ''}`}>
-                <button
-                  className="sidebar-chat-toggle"
-                  onClick={() => setChatOpen(prev => !prev)}
-                  aria-expanded={chatOpen}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                  </svg>
-                  Chat
-                  <svg className={`sidebar-chat-chevron${chatOpen ? ' open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="18 15 12 9 6 15" />
-                  </svg>
-                </button>
-                {chatOpen && <ChatPanel chatId="global" />}
-              </div>
-            )}
+            {/* Chat moved to navbar PanelWindow */}
 
             {!sidebarExpanded && (
               <div className="sidebar-expand-area" onClick={() => setSidebarExpanded(true)} title="Expand sidebar">
@@ -3188,16 +3593,16 @@ function App() {
             <>
               <div className="source-group-items">
                 <label className="switch switch-neutral">
-                  <span className="switch-label">Stability Monitor</span>
+                  <span className="switch-label">Stability Monitor<InfoTip tip="Tracks global instability: protests, military movements, coups, and assassinations. Includes protest heatmap, military indicator overlays, and refugee flow tracking. Sources: ACLED, OSINT aggregators." /></span>
                   <input type="checkbox" checked={stabilityMode} onChange={() => { setStabilityMode(prev => { if (prev) setShowStabilityPanel(false); return !prev; }); }} />
                   <span className="slider" />
                 </label>
                 {[
-                  { id: 'severeWeather', label: 'Severe Weather', tone: 'flights', disabled: false, kbd: '5' },
-                  { id: 'flights', label: 'Flights (WIP)', tone: 'flights', disabled: true },
+                  { id: 'severeWeather', label: 'Severe Weather', tone: 'flights', disabled: false, kbd: '5', tip: 'Earthquakes, storms, volcanoes, and natural disaster tracking with map overlays. Sources: USGS, NWS, NASA EONET, ReliefWeb API.' },
+                  { id: 'flights', label: 'Flights (WIP)', tone: 'flights', disabled: true, tip: 'Real-time global flight tracking overlay. Coming soon.' },
                 ].map((layer) => (
                   <label key={layer.id} className={`switch switch-${layer.tone} ${layer.disabled ? 'switch-disabled' : ''}`}>
-                    <span className="switch-label">{layer.label}{layer.kbd && <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>{layer.kbd}</kbd>}</span>
+                    <span className="switch-label">{layer.label}{layer.kbd && <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>{layer.kbd}</kbd>}<InfoTip tip={layer.tip} /></span>
                     <input type="checkbox" checked={enabledLayers[layer.id]} onChange={() => !layer.disabled && toggleLayer(layer.id)} disabled={layer.disabled} />
                     <span className="slider" />
                   </label>
@@ -3223,10 +3628,10 @@ function App() {
           { id: 'us-politics', icon: '⚑', label: 'US Politics', content: (
             <>
               <div className="source-group-items">
-                <label className="switch switch-elections"><span className="switch-label">2026 Midterms</span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Tariffs & Trade</span><input type="checkbox" checked={showTariffHeatmap} onChange={() => setShowTariffHeatmap(prev => !prev)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">US Installations</span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet</span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-elections"><span className="switch-label">2026 Midterms<InfoTip tip="US midterm election tracking — Senate, House, and Governor races with live polling data, race ratings, and state-by-state results. Sources: Ballotpedia, polling aggregators." /></span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Tariffs & Trade<InfoTip tip="Heatmap of US import tariff rates by country. Click any country for detailed sectoral rates, legal authorities (Sec 122/232/301/IEEPA), Federal Register orders, and live news. Sources: Federal Register, USTR." /></span><input type="checkbox" checked={showTariffHeatmap} onChange={() => setShowTariffHeatmap(prev => !prev)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">US Installations<InfoTip tip="Map overlay of US military bases and installations worldwide. Sources: DoD public records." /></span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet<InfoTip tip="Tracks US Navy Carrier Strike Group positions and fleet deployments globally. Sources: OSINT naval tracking, public DoD updates." /></span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
               </div>
               {showTariffHeatmap && (
                 <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
@@ -3239,7 +3644,7 @@ function App() {
           { id: 'conflicts', icon: '⚔', label: 'Conflicts', content: (
             <>
               <div className="source-group-items">
-                <label className="switch switch-frontline"><span className="switch-label">Russia–Ukraine</span><input type="checkbox" checked={conflictMode} onChange={() => { setConflictMode(prev => { if (prev) setConflictPanelOpen(false); return !prev; }); }} /><span className="slider" /></label>
+                <label className="switch switch-frontline"><span className="switch-label">Russia–Ukraine<InfoTip tip="Live war dashboard: casualties, equipment losses, drone/missile strikes, humanitarian impact, sanctions tracker, frontline map, and live news feed. Sources: russianwarship.rip, Ukrinform, OSINT." /></span><input type="checkbox" checked={conflictMode} onChange={() => { setConflictMode(prev => { if (prev) setConflictPanelOpen(false); return !prev; }); }} /><span className="slider" /></label>
               </div>
               {conflictMode && (
                 <div className="conflict-sidebar-info" style={{ marginTop: '8px' }}>
@@ -3260,43 +3665,43 @@ function App() {
           { id: 'intel', icon: '◎', label: 'Intelligence', content: (
             <>
               <div className="source-group-items">
-                <label className="switch switch-neutral"><span className="switch-label">Daily Briefing <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>1</kbd></span><input type="checkbox" checked={showBriefingPanel} onChange={() => setShowBriefingPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Tension Index <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>2</kbd></span><input type="checkbox" checked={showTensionPanel} onChange={() => setShowTensionPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Country Risk <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>3</kbd></span><input type="checkbox" checked={showCountryRiskMode} onChange={() => { setShowCountryRiskMode(p => !p); setShowCountryRiskPanel(p => !p); }} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Narrative Tracking</span><input type="checkbox" checked={showNarrativePanel} onChange={() => setShowNarrativePanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Daily Briefing<InfoTip tip="Executive intelligence summary with top global risks, key developments, and curated strategic insights. Sources: Curated OSINT, news aggregation." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>1</kbd></span><input type="checkbox" checked={showBriefingPanel} onChange={() => setShowBriefingPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Tension Index<InfoTip tip="Global tension score (0–100) with regional escalation breakdown. Tracks active conflicts, nuclear flashpoints, and economic stress indicators. Sources: Composite conflict/nuclear/economic models." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>2</kbd></span><input type="checkbox" checked={showTensionPanel} onChange={() => setShowTensionPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Country Risk<InfoTip tip="Country-by-country risk scoring with macroeconomic indicators, political stability, and composite risk rankings. Sources: Risk assessment models, World Bank, IMF." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>3</kbd></span><input type="checkbox" checked={showCountryRiskMode} onChange={() => { setShowCountryRiskMode(p => !p); setShowCountryRiskPanel(p => !p); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Narrative Tracking<InfoTip tip="Media narrative analysis and sentiment tracking across global news. Identifies dominant themes, sentiment shifts, and social media trends. Sources: Media/social sentiment analysis engines." /></span><input type="checkbox" checked={showNarrativePanel} onChange={() => setShowNarrativePanel(p => !p)} /><span className="slider" /></label>
               </div>
               {showTensionPanel && tensionData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Tension: <span style={{ color: tensionData.index >= 65 ? '#ff6b6b' : '#ffd700' }}>{tensionData.index}/100</span></strong><p>{tensionData.summary?.totalConflicts || 0} conflicts, {tensionData.summary?.nuclearFlashpoints || 0} nuclear</p></div>)}
             </>
           )},
           { id: 'disasters', icon: '⚠', label: 'Security', content: (
             <div className="source-group-items">
-              <label className="switch switch-neutral"><span className="switch-label">Health & Pandemics</span><input type="checkbox" checked={showHealthPanel} onChange={() => setShowHealthPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Cyber Threats <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>6</kbd></span><input type="checkbox" checked={showCyberPanel} onChange={() => setShowCyberPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Court Rulings</span><input type="checkbox" checked={showCourtPanel} onChange={() => setShowCourtPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Sanctions</span><input type="checkbox" checked={showSanctionsPanel} onChange={() => setShowSanctionsPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Infrastructure</span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats</span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk</span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Health & Pandemics<InfoTip tip="Disease outbreaks, WHO alerts, and pandemic monitoring by disease type and region. Sources: WHO API, disease surveillance databases." /></span><input type="checkbox" checked={showHealthPanel} onChange={() => setShowHealthPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Cyber Threats<InfoTip tip="Live cyber attack incidents, outages, and CISA Known Exploited Vulnerabilities (KEV). Includes threat summaries and vulnerability tracking. Sources: CISA API, cyber incident databases." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>6</kbd></span><input type="checkbox" checked={showCyberPanel} onChange={() => setShowCyberPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Court Rulings<InfoTip tip="Supreme Court (SCOTUS), ICC, ICJ, ECHR, and WTO case tracking with rulings, oral arguments, and legal analysis. Sources: Court databases, legal news." /></span><input type="checkbox" checked={showCourtPanel} onChange={() => setShowCourtPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Sanctions<InfoTip tip="International sanctions, embargoes, and trade restrictions by country. Tracks OFAC, EU, and UN sanctions programs and their economic impact. Sources: OFAC, EU sanctions lists." /></span><input type="checkbox" checked={showSanctionsPanel} onChange={() => setShowSanctionsPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Infrastructure<InfoTip tip="Critical infrastructure vulnerability assessment across sectors — energy, water, telecom, transport. Risk scoring and threat analysis. Sources: Infrastructure risk databases." /></span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats<InfoTip tip="Nuclear weapons status, ICBM readiness, proliferation risks, and command authority tracking. Monitors global nuclear posture and treaty compliance. Sources: Nuclear threat databases, SIPRI." /></span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk<InfoTip tip="Population trends, age distribution, migration pressure indices, and demographic risk scoring. Sources: Census data, UN Population Division." /></span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'env-tech', icon: '❖', label: 'Env & Tech', content: (
             <div className="source-group-items">
-              <label className="switch switch-neutral"><span className="switch-label">Climate & Environment</span><input type="checkbox" checked={showClimatePanel} onChange={() => setShowClimatePanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">AI & Technology</span><input type="checkbox" checked={showAiTechPanel} onChange={() => setShowAiTechPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Climate & Environment<InfoTip tip="Extreme weather events, climate policy updates, emissions data, and environmental news. Sources: NOAA, climate APIs, environmental agencies." /></span><input type="checkbox" checked={showClimatePanel} onChange={() => setShowClimatePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">AI & Technology<InfoTip tip="AI regulation, cryptocurrency/CBDC developments, disinformation tracking, and tech breakthroughs. Sources: Tech news feeds, regulatory databases." /></span><input type="checkbox" checked={showAiTechPanel} onChange={() => setShowAiTechPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'trade', icon: '⬙', label: 'Trade', content: (
             <>
               <div className="source-group-items">
-                <label className="switch switch-neutral"><span className="switch-label">Commodities <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Shipping <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Commodities<InfoTip tip="Live commodity pricing for energy, metals, agriculture, and softs. Includes price sparklines, trends, and market data. Sources: Market data APIs, commodity exchanges." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
               </div>
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
             </>
           )},
           { id: 'elections', icon: '⬡', label: 'Elections', content: (
             <div className="source-group-items" style={{ maxHeight: '260px', overflowY: 'auto' }}>
-              <div className="wel-drawer-section-title">Completed</div>
+              <div className="wel-drawer-section-title">Completed <InfoTip tip="World election tracking — toggle individual countries to open election panels with polling data, race types, and results. Sources: Ballotpedia, national election commissions." /></div>
               {[
                 { code: 'JP', flag: '\u{1F1EF}\u{1F1F5}', label: 'Japan', date: 'Feb 8' },
               ].map(c => (
@@ -3330,17 +3735,17 @@ function App() {
           )},
           { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
             <div className="source-group-items">
-              <label className="switch switch-neutral"><span className="switch-label">Regime Stability</span><input type="checkbox" checked={showRegimePanel} onChange={() => setShowRegimePanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Alliance Networks</span><input type="checkbox" checked={showAlliancePanel} onChange={() => setShowAlliancePanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Leadership Intel</span><input type="checkbox" checked={showLeadershipPanel} onChange={() => setShowLeadershipPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Timeline Navigator</span><input type="checkbox" checked={showTimeline} onChange={() => setShowTimeline(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Regime Stability<InfoTip tip="Government stability indices, coup risk analysis, and regime change probability by country. Sources: Political stability indices, OSINT." /></span><input type="checkbox" checked={showRegimePanel} onChange={() => setShowRegimePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Alliance Networks<InfoTip tip="Alliance network visualization showing bilateral relations, treaty organizations, and geopolitical alignment. Sources: Geopolitical relationship databases." /></span><input type="checkbox" checked={showAlliancePanel} onChange={() => setShowAlliancePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Leadership Intel<InfoTip tip="Political and military leadership profiles, succession risks, and power structure analysis for key countries. Sources: Government/military intelligence databases." /></span><input type="checkbox" checked={showLeadershipPanel} onChange={() => setShowLeadershipPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Timeline Navigator<InfoTip tip="Interactive historical event timeline for tracking geopolitical developments and conflict milestones chronologically." /></span><input type="checkbox" checked={showTimeline} onChange={() => setShowTimeline(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'lifestyle', icon: '✦', label: 'Lifestyle', content: (
             <div className="source-group-items">
-              <label className="switch switch-neutral"><span className="switch-label">Watchlist <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
-              {[{ id: 'sports', label: 'Major Sports' }, { id: 'pizzaIndex', label: 'Pizza Index' }].map((l) => (
-                <label key={l.id} className="switch switch-neutral switch-disabled"><span className="switch-label">{l.label} (WIP)</span><input type="checkbox" checked={false} disabled /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Watchlist<InfoTip tip="Your personal watchlist of countries, regions, and indicators. Customize what you track and get quick access. Sources: User-defined." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
+              {[{ id: 'sports', label: 'Major Sports', tip: 'Major sports events and scores tracking. Coming soon.' }, { id: 'pizzaIndex', label: 'Pizza Index', tip: 'Global pizza price index — a lighthearted economic indicator. Coming soon.' }].map((l) => (
+                <label key={l.id} className="switch switch-neutral switch-disabled"><span className="switch-label">{l.label} (WIP)<InfoTip tip={l.tip} /></span><input type="checkbox" checked={false} disabled /><span className="slider" /></label>
               ))}
             </div>
           )},
@@ -3355,7 +3760,9 @@ function App() {
                     ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
                 : DRAWER_POSITIONS[drawer.id]),
               background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
+              zIndex: drawerZ[drawer.id] || 8,
             }}
+            onMouseDown={() => bringDrawerToFront(drawer.id)}
           >
             <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
               <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}
@@ -3437,7 +3844,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
             <SevereWeatherPanel
               visible={true}
@@ -3565,7 +3971,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
             <StabilityPanel
               data={stabilityData}
@@ -3619,7 +4024,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 100 }}
           >
             <ClimatePanel
               data={climateData}
@@ -3638,7 +4042,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 180, y: 80 }}
           >
             <NuclearPanel
               data={nuclearData}
@@ -3657,7 +4060,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 200, y: 100 }}
           >
             <AITechPanel
               data={aitechData}
@@ -3676,7 +4078,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 100 }}
           >
             <CyberPanel
               data={cyberData}
@@ -3695,7 +4096,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 140, y: 80 }}
           >
             <CommoditiesPanel
               data={commoditiesData}
@@ -3714,7 +4114,6 @@ function App() {
             defaultWidth={400}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 90 }}
           >
             <RefugeePanel
               data={refugeeData}
@@ -3738,7 +4137,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 110, y: 85 }}
           >
             <ShippingPanel
               data={shippingData}
@@ -3762,7 +4160,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 130, y: 70 }}
           >
             <TensionPanel
               data={tensionData}
@@ -3781,7 +4178,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={620}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 60 }}
           >
             <BriefingPanel
               data={briefingData}
@@ -3800,7 +4196,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 150, y: 90 }}
           >
             <CourtPanel
               data={courtData}
@@ -3819,7 +4214,6 @@ function App() {
             defaultWidth={400}
             defaultHeight={520}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 95 }}
           >
             <SanctionsPanel
               data={sanctionsData}
@@ -3844,7 +4238,6 @@ function App() {
             defaultWidth={380}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 80 }}
           >
             <CountryRiskPanel
               data={countryRiskData}
@@ -3868,15 +4261,23 @@ function App() {
             defaultWidth={340}
             defaultHeight={460}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 100 }}
           >
             <WatchlistPanel
-              onCountryClick={(name) => {
-                // Find country marker and fly to it
-                const marker = COUNTRY_MARKERS.find(m => m.name.toLowerCase() === name.toLowerCase());
+              onCountryClick={(item) => {
+                const name = typeof item === 'string' ? item : item.name;
+                const marker = GEO_MARKERS.find(m => m.name.toLowerCase() === name.toLowerCase());
                 if (marker && mapRef.current) {
-                  mapRef.current.flyTo({ center: [marker.lon, marker.lat], zoom: 5, duration: 1400, essential: true });
+                  mapRef.current.flyTo({ center: [marker.lon, marker.lat], zoom: marker.scope === 'country' ? 5 : 6, duration: 1400, essential: true });
                 }
+              }}
+              suggestions={GEO_MARKERS}
+              isAuthenticated={isAuthenticated}
+              savedItems={profile?.dashboard_layout_settings?.watchlist}
+              onSave={(watchlistItems) => {
+                saveDashboardLayout({
+                  ...(profile?.dashboard_layout_settings || {}),
+                  watchlist: watchlistItems,
+                });
               }}
             />
           </PanelWindow>
@@ -3891,7 +4292,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 110, y: 70 }}
           >
             <NarrativePanel
               data={narrativeData}
@@ -3915,7 +4315,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 130, y: 75 }}
           >
             <RegimePanel
               data={regimeData}
@@ -3939,7 +4338,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 80 }}
           >
             <AlliancePanel
               data={allianceData}
@@ -3963,7 +4361,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 85 }}
           >
             <InfrastructurePanel
               data={infrastructureData}
@@ -3982,7 +4379,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 140, y: 90 }}
           >
             <DemographicPanel
               data={demographicData}
@@ -4033,7 +4429,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={620}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 70 }}
           >
             <LeadershipPanel
               data={leadershipData}
@@ -4066,8 +4461,7 @@ function App() {
         {/* News Ticker */}
         <NewsTicker items={feed} visible={showNewsTicker} />
 
-        {/* Global Status Bar */}
-        <GlobalStatusBar tensionData={tensionData} disasterData={disasterData} cyberData={cyberData} commoditiesData={commoditiesData} />
+        {/* Global Status Bar — removed, time moved to navbar */}
 
         {/* Keyboard shortcut hint */}
         <div className="keyboard-hint">
@@ -5211,6 +5605,18 @@ function App() {
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} />
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
     {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
+    {chatOpen && (
+      <PanelWindow
+        id="chat"
+        title="Chat"
+        onClose={() => setChatOpen(false)}
+        defaultWidth={360}
+        defaultHeight={480}
+        defaultMode="floating"
+      >
+        <ChatPanel chatId="global" />
+      </PanelWindow>
+    )}
     <MinimizedTray />
     {showShortcutsHelp && (
       <div
