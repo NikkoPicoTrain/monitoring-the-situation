@@ -12,6 +12,7 @@
 
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { containsBadWord } from './blockedWords.js';
+import { getVerifiedUser } from '../middleware/auth.js';
 
 const db = getFirestore();
 
@@ -59,18 +60,21 @@ export async function handleSetUsername(request) {
   const userRef = db.collection('users').doc(uid);
   const userDoc = await userRef.get();
 
-  if (userDoc.exists && userDoc.data().display_name_set === true) {
+  // Admins can change their username as many times as they want
+  const isAdmin = userDoc.exists && userDoc.data().role === 'admin';
+
+  if (userDoc.exists && userDoc.data().display_name_set === true && !isAdmin) {
     return { success: false, error: 'Username already set' };
   }
 
-  // Check uniqueness (case-insensitive)
+  // Check uniqueness (case-insensitive), excluding the caller's own doc
   const existing = await db
     .collection('users')
     .where('display_name_lower', '==', trimmed.toLowerCase())
     .limit(1)
     .get();
 
-  if (!existing.empty) {
+  if (!existing.empty && existing.docs[0].id !== uid) {
     return { success: false, error: 'Username is already taken' };
   }
 

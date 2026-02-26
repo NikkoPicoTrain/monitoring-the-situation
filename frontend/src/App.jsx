@@ -663,9 +663,13 @@ const THEMES = [
 // Chat Panel Component (sidebar inline)
 function ChatPanel({ chatId }) {
   const { messages, loading, error, sending, send } = useChat(chatId || 'global');
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin, isMod } = useAuth();
   const [draft, setDraft] = useState('');
   const messagesEndRef = useRef(null);
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [adminAction, setAdminAction] = useState(null);
+  const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -685,8 +689,77 @@ function ChatPanel({ chatId }) {
     }
   };
 
+  const handleClearChat = async () => {
+    if (!confirmClear) { setConfirmClear(true); return; }
+    setClearing(true);
+    try {
+      const { clearChat } = await import('../firebase/firestore.js');
+      await clearChat({ chatId: chatId || 'global' });
+    } catch (err) {
+      console.error('[Chat] Clear failed:', err);
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+    }
+  };
+
+  const handleAdminAction = async (action, targetUserId) => {
+    setAdminAction({ action, targetUserId });
+    setActiveMenu(null);
+    try {
+      if (action === 'ban') {
+        const { banUser } = await import('../firebase/firestore.js');
+        await banUser({ targetUserId, banned: true, reason: 'Banned by admin via chat' });
+      } else if (action === 'shadowban') {
+        const { shadowbanUser } = await import('../firebase/firestore.js');
+        await shadowbanUser({ targetUserId, shadowbanned: true, reason: 'Shadowbanned via chat' });
+      } else if (action === 'make_mod') {
+        const { setUserRole } = await import('../firebase/firestore.js');
+        await setUserRole({ targetUserId, role: 'mod' });
+      } else if (action === 'make_admin') {
+        const { setUserRole } = await import('../firebase/firestore.js');
+        await setUserRole({ targetUserId, role: 'admin' });
+      } else if (action === 'demote') {
+        const { setUserRole } = await import('../firebase/firestore.js');
+        await setUserRole({ targetUserId, role: 'user' });
+      }
+    } catch (err) {
+      console.error(`[Chat] Admin action ${action} failed:`, err);
+    } finally {
+      setAdminAction(null);
+    }
+  };
+
   return (
     <div className="chat-panel">
+      {/* Admin toolbar */}
+      {isAdmin && (
+        <div className="chat-admin-bar">
+          <span className="chat-admin-badge">Admin</span>
+          <button
+            type="button"
+            className={`chat-admin-btn ${confirmClear ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleClearChat}
+            disabled={clearing}
+            title="Delete all messages in this chat"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+            </svg>
+            {clearing ? 'Clearing...' : confirmClear ? 'Confirm clear' : 'Clear chat'}
+          </button>
+          {confirmClear && !clearing && (
+            <button
+              type="button"
+              className="chat-admin-btn"
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="chat-messages">
         {loading && messages.length === 0 && (
           <div className="chat-loading">Loading messages...</div>
@@ -699,11 +772,41 @@ function ChatPanel({ chatId }) {
         )}
         {messages.map((msg) => {
           const isOwn = isAuthenticated && msg.sender_id === user?.uid;
+          const canModerate = (isAdmin || isMod) && !isOwn && msg.sender_id !== '[deleted]';
           return (
             <div key={msg.id} className={`chat-msg ${isOwn ? 'chat-msg-own' : ''}`}>
               <div className="chat-msg-header">
                 <span className="chat-msg-sender">{isOwn ? 'You' : (msg.sender_display_name || 'Anonymous')}</span>
                 <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
+                {canModerate && (
+                  <span className="chat-msg-admin-wrap">
+                    <button
+                      type="button"
+                      className="chat-msg-admin-btn"
+                      onClick={() => setActiveMenu(activeMenu === msg.id ? null : msg.id)}
+                      title="Moderation actions"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
+                      </svg>
+                    </button>
+                    {activeMenu === msg.id && (
+                      <div className="chat-msg-admin-menu">
+                        {isAdmin && (
+                          <>
+                            <button type="button" onClick={() => handleAdminAction('make_mod', msg.sender_id)}>Set as Mod</button>
+                            <button type="button" onClick={() => handleAdminAction('make_admin', msg.sender_id)}>Set as Admin</button>
+                            <button type="button" onClick={() => handleAdminAction('demote', msg.sender_id)}>Set as User</button>
+                          </>
+                        )}
+                        <button type="button" onClick={() => handleAdminAction('shadowban', msg.sender_id)}>Shadowban</button>
+                        {isAdmin && (
+                          <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('ban', msg.sender_id)}>Ban user</button>
+                        )}
+                      </div>
+                    )}
+                  </span>
+                )}
               </div>
               <div className="chat-msg-body">{msg.message}</div>
             </div>
