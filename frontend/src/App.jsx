@@ -2583,6 +2583,8 @@ function App() {
 
           // Skip country info panel when tariff heatmap is active
           if (!showTariffHeatmap) {
+            // Close conflict panel to avoid overlap with country panel
+            setConflictPanelOpen(false);
             // If a country panel is already open, open this as an extra panel
             if (countryPanel.open && countryPanel.data?.name !== name) {
               openExtraPanel('country', { name, loading: true }, { position: { x, y } });
@@ -2984,8 +2986,9 @@ function App() {
 
   // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
   const handleConflictTroopClick = useCallback(() => {
+    closeCountryPanel();
     setConflictPanelOpen(true);
-  }, []);
+  }, [closeCountryPanel]);
 
   const flyToMarker = useCallback((item, zoomLevel = 5) => {
     if (item.lat && item.lon && mapRef.current) {
@@ -3680,13 +3683,13 @@ function App() {
                   <span className="conflict-sidebar-day">Day {CONFLICT_SUMMARY.daysSince()}</span>
                   <strong>Russia–Ukraine War</strong>
                   <div className="conflict-sidebar-toggles"><label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Troop Positions</span><input type="checkbox" checked={conflictShowTroops} onChange={() => setConflictShowTroops(prev => !prev)} /><span className="slider" /></label></div>
-                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => setConflictPanelOpen(prev => !prev)}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
+                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) closeCountryPanel(); return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
                 </div>
               )}
               {ADDITIONAL_CONFLICTS.map((c) => (
                 <div key={c.id}>
                   <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
-                  {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] }))}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
+                  {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { if (!conflictPanels[c.id]) closeCountryPanel(); setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] })); }}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
                 </div>
               ))}
             </>
