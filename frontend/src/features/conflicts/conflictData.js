@@ -480,7 +480,7 @@ export const MILITARY_INFRASTRUCTURE = [
   { id: 'depot-pavlohrad', type: 'depot', side: 'ukraine', name: 'Pavlohrad Ammo Depot', lat: 48.5337, lon: 35.8705, note: 'Major munitions storage' },
   { id: 'bridge-crimea', type: 'bridge', side: 'russia', name: 'Crimean Bridge', lat: 45.3050, lon: 36.5150, note: 'Kerch Strait — damaged, partially operational' },
   // Air defense sites
-  { id: 'ad-kyiv', type: 'airdefense', side: 'ukraine', name: 'Kyiv Air Defense Ring', lat: 50.40, lon: 30.40, note: 'Patriot / NASAMS umbrella' },
+  { id: 'ad-kyiv', type: 'airdefense', side: 'ukraine', name: 'Kyiv Air Defense Ring', lat: 50.25, lon: 30.15, note: 'Patriot / NASAMS umbrella' },
   { id: 'ad-odesa', type: 'airdefense', side: 'ukraine', name: 'Odesa AD Coverage', lat: 46.50, lon: 30.60, note: 'IRIS-T / NASAMS' },
 ];
 

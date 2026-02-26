@@ -5426,8 +5426,8 @@ function App() {
             </>
           )}
 
-          {/* Selected country capital */}
-          {selectedCapital && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
+          {/* Selected country capital — hidden when conflict overlay is active (it renders its own styled capitals) */}
+          {selectedCapital && !conflictMode && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
             <Marker longitude={selectedCapital.lon} latitude={selectedCapital.lat} anchor="center">
               <div className="selected-capital-marker">
                 <svg width="14" height="14" viewBox="-7 -7 14 14">
