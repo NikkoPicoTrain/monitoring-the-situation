@@ -402,10 +402,24 @@ function MilPopup({ item, isBase, onClose }) {
           </div>
         )}
 
-        {!isBase && item.live && item.count && (
+        {!isBase && item.live && item.gdeltArticleCount > 0 && (
           <div className="mil-popup-row">
-            <span className="mil-popup-key">GDELT Articles (14d)</span>
-            <span className="mil-popup-val" style={{ color: '#5baaff' }}>{item.count}</span>
+            <span className="mil-popup-key">GDELT Articles (30d)</span>
+            <span className="mil-popup-val" style={{ color: '#5baaff' }}>{item.gdeltArticleCount}</span>
+          </div>
+        )}
+
+        {!isBase && item.live && item.ucdpEventCount > 0 && (
+          <div className="mil-popup-row">
+            <span className="mil-popup-key">UCDP Conflict Events</span>
+            <span className="mil-popup-val" style={{ color: '#ff6b6b' }}>{item.ucdpEventCount}</span>
+          </div>
+        )}
+
+        {!isBase && item.live && item.totalFatalities > 0 && (
+          <div className="mil-popup-row">
+            <span className="mil-popup-key">Fatalities (UCDP)</span>
+            <span className="mil-popup-val" style={{ color: '#ff4444' }}>{item.totalFatalities}</span>
           </div>
         )}
 
@@ -445,6 +459,26 @@ function MilPopup({ item, isBase, onClose }) {
         </div>
       </div>
 
+      {/* UCDP conflict events (structured data) */}
+      {!isBase && item.events?.length > 0 && (
+        <div className="mil-popup-articles">
+          <div className="mil-popup-articles-title">Conflict Events (UCDP)</div>
+          {item.events.slice(0, 5).map((evt, i) => (
+            <div key={i} className="mil-popup-ucdp-event">
+              <div className="mil-popup-ucdp-date">{evt.date}</div>
+              <div className="mil-popup-ucdp-detail">
+                <span className="mil-popup-ucdp-type">{evt.type}</span>
+                {evt.deaths > 0 && <span className="mil-popup-ucdp-deaths">{evt.deaths} killed</span>}
+              </div>
+              <div className="mil-popup-ucdp-actors">
+                {evt.sideA}{evt.sideB ? ` vs ${evt.sideB}` : ''}
+              </div>
+              {evt.location && <div className="mil-popup-ucdp-loc">{evt.location}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Articles from GDELT (live data) */}
       {hasArticles && (
         <div className="mil-popup-articles">
@@ -469,7 +503,9 @@ function MilPopup({ item, isBase, onClose }) {
         <span className="mil-popup-source">
           {isBase
             ? 'Public OSINT / DOD'
-            : (item.live ? 'GDELT Project (live)' : 'Baseline OSINT')}
+            : (item.live
+              ? (item.dataSource === 'UCDP+GDELT' ? 'UCDP + GDELT (live)' : 'GDELT (live 30d)')
+              : 'Baseline OSINT')}
         </span>
       </div>
     </div>

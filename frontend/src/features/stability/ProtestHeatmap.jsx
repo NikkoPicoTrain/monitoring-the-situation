@@ -124,7 +124,7 @@ function ProtestPopup({ protest, onClose }) {
         {/* GDELT article count if live */}
         {protest.live && protest.count && (
           <div className="protest-popup-stat">
-            <span className="protest-popup-stat-key">GDELT Articles (14d)</span>
+            <span className="protest-popup-stat-key">GDELT Articles (30d)</span>
             <span className="protest-popup-stat-val" style={{ color: '#5baaff' }}>{protest.count}</span>
           </div>
         )}
@@ -169,7 +169,7 @@ function ProtestPopup({ protest, onClose }) {
           X/Twitter &rarr;
         </a>
         <span className="protest-popup-source">
-          {protest.live ? 'GDELT (live 14d)' : 'Baseline OSINT'}
+          {protest.live ? 'GDELT (live 30d)' : 'Baseline OSINT'}
         </span>
       </div>
     </div>

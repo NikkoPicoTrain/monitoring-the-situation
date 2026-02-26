@@ -31,7 +31,7 @@ export function useStability(enabled = false) {
           ...p,
           country: p.countryCode,
           code: p.countryCode,
-          label: `${p.count} GDELT articles`,
+          label: `${p.count} articles (30d)`,
           type: 'protest',
           live: true,
         })),
@@ -41,15 +41,22 @@ export function useStability(enabled = false) {
       const liveMilCodes = new Set((live.military?.indicators || []).map((m) => m.countryCode));
       const mergedMilitary = [
         ...BASELINE_MILITARY.filter((b) => !liveMilCodes.has(b.code)),
-        ...(live.military?.indicators || []).map((m) => ({
-          ...m,
-          country: m.countryCode,
-          code: m.countryCode,
-          label: `${m.count} GDELT articles`,
-          force: 'mixed',
-          type: 'deployment',
-          live: true,
-        })),
+        ...(live.military?.indicators || []).map((m) => {
+          const hasUCDP = m.ucdpEventCount > 0;
+          const parts = [];
+          if (m.gdeltArticleCount > 0) parts.push(`${m.gdeltArticleCount} articles`);
+          if (hasUCDP) parts.push(`${m.ucdpEventCount} UCDP events`);
+          if (m.totalFatalities > 0) parts.push(`${m.totalFatalities} fatalities`);
+          return {
+            ...m,
+            country: m.countryCode,
+            code: m.countryCode,
+            label: parts.join(', ') || `${m.count} sources`,
+            force: 'mixed',
+            type: 'deployment',
+            live: true,
+          };
+        }),
       ];
 
       // Merge live instability alerts with baseline
