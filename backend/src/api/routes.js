@@ -46,6 +46,7 @@ import { climateService } from '../services/climate.service.js';
 import { nuclearService } from '../services/nuclear.service.js';
 import { aitechService } from '../services/aitech.service.js';
 import { emergingNewsService } from '../services/emergingNews.service.js';
+import { deepStateService } from '../services/deepstate.service.js';
 
 const router = Router();
 
@@ -411,6 +412,23 @@ router.get('/conflict/news', async (req, res) => {
   } catch (error) {
     console.error('[API] Conflict news error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch war news' });
+  }
+});
+
+/**
+ * GET /api/conflict/frontline
+ * Get live frontline data from DeepStateMap (occupied/liberated/gray zones, units, attack dirs)
+ */
+router.get('/conflict/frontline', async (req, res) => {
+  try {
+    const data = await deepStateService.getFrontlineData();
+    if (!data) {
+      return res.status(503).json({ success: false, error: 'Frontline data temporarily unavailable' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Frontline error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch frontline data' });
   }
 });
 

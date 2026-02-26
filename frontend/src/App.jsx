@@ -54,6 +54,7 @@ import ProtestHeatmap from './features/stability/ProtestHeatmap';
 import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
+import useConflictData from './hooks/useConflictData';
 import { getCountryFillColor } from './features/country/countryColors';
 import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
@@ -1308,6 +1309,7 @@ function App() {
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
   const [conflictShowTroops, setConflictShowTroops] = useState(false);
+  const { frontline: conflictFrontline } = useConflictData(conflictMode);
   // ─── Additional conflict modes ───
   const [activeConflicts, setActiveConflicts] = useState({});
   const [conflictPanels, setConflictPanels] = useState({});
@@ -5181,6 +5183,7 @@ function App() {
             zoom={mapZoom}
             isMarkerVisible={isMarkerVisible}
             onTroopClick={handleConflictTroopClick}
+            frontline={conflictFrontline}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}

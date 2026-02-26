@@ -26,6 +26,7 @@ export const api = {
   getConflictLosses: () => api.fetch('/conflict/losses'),
   getConflictLossesHistory: (days = 30) => api.fetch(`/conflict/losses/history?days=${days}`),
   getConflictNews: (limit = 30) => api.fetch(`/conflict/news?limit=${limit}`),
+  getConflictFrontline: () => api.fetch('/conflict/frontline'),
 
   // Per-conflict news (all tracked conflicts)
   getConflictNewsByType: (conflictId, limit = 20) => api.fetch(`/conflict-news/${conflictId}?limit=${limit}`),
