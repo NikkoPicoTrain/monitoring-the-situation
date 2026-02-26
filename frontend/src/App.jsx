@@ -1383,9 +1383,35 @@ function App() {
     if (!el) return;
     if (val.show) {
       el.style.display = '';
-      el.style.left = val.x + 'px';
-      el.style.top = val.y + 'px';
       if (val.text !== prev.text) el.textContent = val.text;
+
+      // Measure tooltip dimensions and clamp within viewport
+      const rect = el.getBoundingClientRect();
+      const pad = 8;
+      const parent = el.parentElement;
+      const pw = parent ? parent.clientWidth : window.innerWidth;
+      const ph = parent ? parent.clientHeight : window.innerHeight;
+      const tw = rect.width;
+      const th = rect.height;
+
+      let x = val.x;
+      let y = val.y;
+
+      // Default transform positions tooltip centered-above cursor.
+      // Clamp horizontal so it doesn't go off left/right edges.
+      const halfW = tw / 2;
+      if (x - halfW < pad) x = halfW + pad;
+      else if (x + halfW > pw - pad) x = pw - halfW - pad;
+
+      // If too close to top, show below cursor instead
+      if (y - th - 12 < pad) {
+        el.style.transform = 'translate(-50%, 12px)';
+      } else {
+        el.style.transform = '';
+      }
+
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
     } else {
       el.style.display = 'none';
     }

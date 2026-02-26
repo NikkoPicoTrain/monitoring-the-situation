@@ -37,6 +37,21 @@ function intensityLabel(val) {
   return 'LOW';
 }
 
+// Format a date for display, showing how fresh data is
+function formatFreshness(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d)) return null;
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
 /* ─── Protest Popup ─── */
 function ProtestPopup({ protest, onClose }) {
   const flag = countryFlag(protest.code);
@@ -45,14 +60,28 @@ function ProtestPopup({ protest, onClose }) {
   const articles = protest.articles || [];
   const searchQuery = `${protest.country || protest.code} protest unrest ${new Date().getFullYear()}`;
 
+  // Find the most recent article date as a freshness signal
+  const newestArticleDate = articles.length > 0
+    ? articles.reduce((latest, a) => {
+        if (!a.date) return latest;
+        const d = new Date(a.date);
+        return d > latest ? d : latest;
+      }, new Date(0))
+    : null;
+  const freshnessText = newestArticleDate && newestArticleDate.getTime() > 0
+    ? formatFreshness(newestArticleDate)
+    : null;
+
   return (
     <div className="protest-popup" onClick={(e) => e.stopPropagation()}>
       <div className="protest-popup-header">
         <div className="protest-popup-title-row">
           <span className="protest-popup-flag">{flag}</span>
           <span className="protest-popup-title">{protest.country || protest.code}</span>
-          {protest.live && (
+          {protest.live ? (
             <span className="protest-popup-live-badge">LIVE</span>
+          ) : (
+            <span className="protest-popup-live-badge" style={{ background: 'rgba(150,150,150,0.2)', color: '#999' }}>BASELINE</span>
           )}
         </div>
         <button className="protest-popup-close" onClick={onClose}>✕</button>
@@ -65,9 +94,19 @@ function ProtestPopup({ protest, onClose }) {
         <span className="protest-popup-type">
           {TYPE_LABELS[protest.type] || protest.type || 'Unrest'}
         </span>
+        {freshnessText && (
+          <span style={{ fontSize: '9px', opacity: 0.7, marginLeft: 4 }}>
+            Latest: {freshnessText}
+          </span>
+        )}
       </div>
 
       <div className="protest-popup-body">
+        {!protest.live && (
+          <div style={{ fontSize: '9px', color: '#ff8c00', padding: '2px 0 4px', opacity: 0.8 }}>
+            Static baseline data — live GDELT feed unavailable
+          </div>
+        )}
         <div className="protest-popup-desc">{protest.label}</div>
 
         {/* Intensity bar */}
@@ -142,6 +181,7 @@ function ProtestMarker({ protest, showLabel, isSelected, onClick }) {
   const intensity = protest.intensity || protest.count || 3;
   const color = intensityColor(intensity);
   const isHigh = intensity >= 6;
+  const isLive = !!protest.live;
   // Scale dot size with intensity: 14px at 1 → 28px at 10
   const dotSize = Math.round(14 + (intensity / 10) * 14);
 
@@ -157,6 +197,7 @@ function ProtestMarker({ protest, showLabel, isSelected, onClick }) {
           height: dotSize,
           background: color,
           boxShadow: `0 0 ${Math.round(dotSize * 0.5)}px ${color}88`,
+          border: isLive ? 'none' : '1px dashed rgba(255,255,255,0.3)',
         }}
       >
         <span className="protest-marker-icon">{intensity >= 8 ? '!' : '•'}</span>
