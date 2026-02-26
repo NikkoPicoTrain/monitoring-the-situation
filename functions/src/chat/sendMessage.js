@@ -58,6 +58,20 @@ export async function handleSendMessage(request) {
     }
   }
 
+  // 2c. SECURITY: 5-second cooldown for anonymous (guest) users.
+  // Authenticated Google users bypass this. Admins and mods bypass this.
+  const ANON_COOLDOWN_MS = 5000;
+  if (user.is_anonymous === true && user.role !== 'admin' && user.role !== 'mod') {
+    if (user.last_message_at) {
+      const lastMsg = user.last_message_at.toDate ? user.last_message_at.toDate() : new Date(user.last_message_at);
+      const elapsed = Date.now() - lastMsg.getTime();
+      if (elapsed < ANON_COOLDOWN_MS) {
+        const secsLeft = Math.ceil((ANON_COOLDOWN_MS - elapsed) / 1000);
+        return { success: false, error: `Please wait ${secsLeft}s (sign in to remove cooldown)` };
+      }
+    }
+  }
+
   // 3. SECURITY: Check rate limit based on user tier
   const tier = user.role === 'admin' || user.role === 'mod' ? user.role : user.subscription_status;
   const rateLimitResult = await checkRateLimit(uid, 'chat_message', tier);
@@ -126,9 +140,10 @@ export async function handleSendMessage(request) {
     .collection('messages')
     .add(messageDoc);
 
-  // Update last_login on the user
+  // Update last_login and last_message_at on the user
   await db.collection('users').doc(uid).update({
     last_login: FieldValue.serverTimestamp(),
+    last_message_at: FieldValue.serverTimestamp(),
   });
 
   return { success: true, messageId: msgRef.id };

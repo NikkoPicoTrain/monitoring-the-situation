@@ -63,6 +63,11 @@ async function cleanupUserData(uid) {
   const userDoc = await db.collection('users').doc(uid).get();
   const isAnonymous = userDoc.exists && userDoc.data().is_anonymous === true;
 
+  // 0. Release username reservation
+  if (userDoc.exists && userDoc.data().display_name_lower) {
+    batch.delete(db.collection('usernames').doc(userDoc.data().display_name_lower));
+  }
+
   // 1. Delete user document
   batch.delete(db.collection('users').doc(uid));
 

@@ -671,6 +671,8 @@ function ChatPanel({ chatId }) {
   const [adminAction, setAdminAction] = useState(null);
   const [clearing, setClearing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [adminFeedback, setAdminFeedback] = useState(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -690,13 +692,27 @@ function ChatPanel({ chatId }) {
     }
   };
 
+  // Auto-dismiss admin feedback after 4 seconds
+  useEffect(() => {
+    if (!adminFeedback) return;
+    const t = setTimeout(() => setAdminFeedback(null), 4000);
+    return () => clearTimeout(t);
+  }, [adminFeedback]);
+
+  const showFeedback = (ok, msg) => setAdminFeedback({ ok, msg });
+
   const handleClearChat = async () => {
     if (!confirmClear) { setConfirmClear(true); return; }
     setClearing(true);
     try {
-      await clearChat({ chatId: chatId || 'global' });
+      const result = await clearChat({ chatId: chatId || 'global' });
+      if (result.data?.success) {
+        showFeedback(true, `Cleared ${result.data.deleted || 0} messages`);
+      } else {
+        showFeedback(false, result.data?.error || 'Clear failed');
+      }
     } catch (err) {
-      console.error('[Chat] Clear failed:', err);
+      showFeedback(false, err.message || 'Clear failed — function may not be deployed');
     } finally {
       setClearing(false);
       setConfirmClear(false);
@@ -704,26 +720,39 @@ function ChatPanel({ chatId }) {
   };
 
   const handleAdminAction = async (action, targetUserId) => {
+    // Delete requires a confirmation step
+    if (action === 'delete_account' && confirmDelete !== targetUserId) {
+      setConfirmDelete(targetUserId);
+      return;
+    }
+
     setAdminAction({ action, targetUserId });
     setActiveMenu(null);
+    setConfirmDelete(null);
     try {
+      let result;
       if (action === 'ban') {
-        await banUser({ targetUserId, banned: true, reason: 'Banned by admin via chat' });
+        result = await banUser({ targetUserId, banned: true, reason: 'Banned by admin via chat' });
       } else if (action === 'shadowban') {
-        await shadowbanUser({ targetUserId, shadowbanned: true, reason: 'Shadowbanned via chat' });
+        result = await shadowbanUser({ targetUserId, shadowbanned: true, reason: 'Shadowbanned via chat' });
       } else if (action === 'make_mod') {
-        await setUserRole({ targetUserId, role: 'mod' });
+        result = await setUserRole({ targetUserId, role: 'mod' });
       } else if (action === 'make_admin') {
-        await setUserRole({ targetUserId, role: 'admin' });
+        result = await setUserRole({ targetUserId, role: 'admin' });
       } else if (action === 'demote') {
-        await setUserRole({ targetUserId, role: 'user' });
+        result = await setUserRole({ targetUserId, role: 'user' });
       } else if (action === 'mute') {
-        await muteUser({ targetUserId, muted: true, duration: 30, reason: 'Muted by admin via chat' });
+        result = await muteUser({ targetUserId, muted: true, duration: 30, reason: 'Muted by admin via chat' });
       } else if (action === 'delete_account') {
-        await adminDeleteUser({ targetUserId });
+        result = await adminDeleteUser({ targetUserId });
+      }
+      if (result?.data?.success) {
+        showFeedback(true, result.data.message || `${action} succeeded`);
+      } else {
+        showFeedback(false, result?.data?.error || `${action} failed`);
       }
     } catch (err) {
-      console.error(`[Chat] Admin action ${action} failed:`, err);
+      showFeedback(false, err.message || `${action} failed — function may not be deployed`);
     } finally {
       setAdminAction(null);
     }
@@ -756,6 +785,13 @@ function ChatPanel({ chatId }) {
               Cancel
             </button>
           )}
+        </div>
+      )}
+
+      {/* Admin action feedback toast */}
+      {adminFeedback && (
+        <div className={`chat-admin-toast ${adminFeedback.ok ? 'chat-admin-toast--ok' : 'chat-admin-toast--err'}`}>
+          {adminFeedback.msg}
         </div>
       )}
 
@@ -803,7 +839,9 @@ function ChatPanel({ chatId }) {
                         {isAdmin && (
                           <>
                             <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('ban', msg.sender_id)}>Ban user</button>
-                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('delete_account', msg.sender_id)}>Delete account</button>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('delete_account', msg.sender_id)}>
+                              {confirmDelete === msg.sender_id ? 'Confirm delete?' : 'Delete account'}
+                            </button>
                           </>
                         )}
                       </div>

@@ -58,6 +58,11 @@ export async function handleAdminDeleteUser(request) {
   // 1. Clean up Firestore data
   const batch = db.batch();
 
+  // Release username reservation
+  if (targetDoc.data().display_name_lower) {
+    batch.delete(db.collection('usernames').doc(targetDoc.data().display_name_lower));
+  }
+
   batch.delete(db.collection('users').doc(targetUserId));
   batch.delete(db.collection('subscriptions').doc(targetUserId));
 
