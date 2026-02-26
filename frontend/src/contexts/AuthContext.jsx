@@ -22,7 +22,7 @@ import {
   upgradeAnonymousToGoogle,
   signOut,
 } from '../firebase/auth.js';
-import { subscribeToUserProfile } from '../firebase/firestore.js';
+import { subscribeToUserProfile, deleteAccount } from '../firebase/firestore.js';
 
 export const AuthContext = createContext(null);
 
@@ -72,6 +72,20 @@ export function AuthProvider({ children }) {
     });
 
     return () => unsubProfile();
+  }, [user]);
+
+  // Delete anonymous profile on tab close so the Guest_ name stays
+  // in chat but the profile is removed. expireGuests is the safety net
+  // if this doesn't fire (e.g., browser crash).
+  useEffect(() => {
+    if (!user?.isAnonymous) return;
+
+    const cleanup = () => {
+      deleteAccount().catch(() => {});
+    };
+
+    window.addEventListener('beforeunload', cleanup);
+    return () => window.removeEventListener('beforeunload', cleanup);
   }, [user]);
 
   const handleSignInWithGoogle = useCallback(async () => {

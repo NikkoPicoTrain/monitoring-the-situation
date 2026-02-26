@@ -179,6 +179,7 @@ export const stripeCustomerPortal = onCall(
 import { handleBanUser } from './admin/banUser.js';
 import { handleShadowban } from './admin/shadowban.js';
 import { handleSetRole } from './admin/setRole.js';
+import { handleClearChat } from './admin/clearChat.js';
 
 /**
  * Callable: Ban or unban a user.
@@ -205,6 +206,15 @@ export const adminShadowban = onCall(
 export const adminSetRole = onCall(
   { enforceAppCheck: false },
   handleSetRole,
+);
+
+/**
+ * Callable: Clear all messages in a chat.
+ * SECURITY: Admin-only. Deletes messages in batches.
+ */
+export const adminClearChat = onCall(
+  { enforceAppCheck: false },
+  handleClearChat,
 );
 
 // ===========================================

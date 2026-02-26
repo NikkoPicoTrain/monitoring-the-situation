@@ -43,6 +43,7 @@ export const deleteAccount = httpsCallable(functions, 'accountDelete');
 export const banUser = httpsCallable(functions, 'adminBanUser');
 export const shadowbanUser = httpsCallable(functions, 'adminShadowban');
 export const setUserRole = httpsCallable(functions, 'adminSetRole');
+export const clearChat = httpsCallable(functions, 'adminClearChat');
 
 // ===========================================
 // FIRESTORE READS
