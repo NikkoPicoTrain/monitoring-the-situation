@@ -3,6 +3,14 @@ import { NAV_PAGES } from './navData';
 import { useAuth } from '../hooks/useAuth';
 import './navbar.css';
 
+function getLocalTzAbbr() {
+  try {
+    const parts = Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(new Date());
+    const tz = parts.find(p => p.type === 'timeZoneName');
+    return tz ? tz.value : 'LOCAL';
+  } catch { return 'LOCAL'; }
+}
+
 const NAV_ITEMS = NAV_PAGES.map(({ id, label }) => ({
   id,
   label,
@@ -35,6 +43,21 @@ function Navbar({
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showLoginMenu, setShowLoginMenu] = useState(false);
   const loginMenuRef = useRef(null);
+  const [clock, setClock] = useState({ local: '', utc: '', tz: '' });
+
+  useEffect(() => {
+    const tz = getLocalTzAbbr();
+    const tick = () => {
+      setClock({
+        local: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }),
+        utc: new Date().toISOString().slice(11, 19),
+        tz,
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const currentTheme = themes.find(t => t.id === theme);
 
@@ -125,6 +148,14 @@ function Navbar({
           );
         })}
         </nav>
+
+        <div className="navbar-clock">
+          <span className="navbar-clock-label">{clock.tz}</span>
+          <span className="navbar-clock-value">{clock.local}</span>
+          <span className="navbar-clock-sep">|</span>
+          <span className="navbar-clock-label">UTC</span>
+          <span className="navbar-clock-value">{clock.utc}</span>
+        </div>
 
         <div className="navbar-actions">
           {/* ========================================

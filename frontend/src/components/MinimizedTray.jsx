@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useWindowManager } from '../hooks/useWindowManager.jsx';
 
 /**
@@ -10,59 +10,70 @@ export default function MinimizedTray() {
   const { minimizedWindows, reorderMinimized } = wm;
   const [dragIdx, setDragIdx] = useState(null);
   const chipRefs = useRef([]);
-  const dragStartRef = useRef(null);
+  const dragRef = useRef(null);
 
-  if (minimizedWindows.length === 0) return null;
-
-  const onChipPointerDown = (e, idx) => {
-    dragStartRef.current = { idx, x: e.clientX, moved: false };
-  };
-
-  const onTrayPointerMove = (e) => {
-    const ds = dragStartRef.current;
+  // Document-level pointermove/pointerup for reliable drag tracking
+  const onDocPointerMove = useCallback((e) => {
+    const ds = dragRef.current;
     if (!ds) return;
 
-    if (!ds.moved && Math.abs(e.clientX - ds.x) > 5) {
+    if (!ds.moved && Math.abs(e.clientX - ds.startX) > 5) {
       ds.moved = true;
       setDragIdx(ds.idx);
     }
 
-    if (!ds.moved || dragIdx === null) return;
+    if (!ds.moved) return;
 
+    const currentIdx = ds.idx;
     for (let i = 0; i < chipRefs.current.length; i++) {
-      if (i === dragIdx) continue;
+      if (i === currentIdx) continue;
       const rect = chipRefs.current[i]?.getBoundingClientRect();
       if (!rect) continue;
       const mid = rect.left + rect.width / 2;
       if (
-        (i < dragIdx && e.clientX < mid) ||
-        (i > dragIdx && e.clientX > mid)
+        (i < currentIdx && e.clientX < mid) ||
+        (i > currentIdx && e.clientX > mid)
       ) {
-        reorderMinimized(dragIdx, i);
-        setDragIdx(i);
+        reorderMinimized(currentIdx, i);
         ds.idx = i;
+        setDragIdx(i);
         break;
       }
     }
-  };
+  }, [reorderMinimized]);
 
-  const onTrayPointerUp = () => {
-    const ds = dragStartRef.current;
+  const onDocPointerUp = useCallback(() => {
+    const ds = dragRef.current;
     if (ds && !ds.moved) {
-      const win = minimizedWindows[ds.idx];
-      if (win) wm.restore(win.id);
+      // Click — restore the window
+      const wins = wm.minimizedWindows;
+      if (wins[ds.idx]) wm.restore(wins[ds.idx].id);
     }
-    dragStartRef.current = null;
+    dragRef.current = null;
     setDragIdx(null);
+    document.removeEventListener('pointermove', onDocPointerMove);
+    document.removeEventListener('pointerup', onDocPointerUp);
+  }, [wm, onDocPointerMove]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      document.removeEventListener('pointermove', onDocPointerMove);
+      document.removeEventListener('pointerup', onDocPointerUp);
+    };
+  }, [onDocPointerMove, onDocPointerUp]);
+
+  if (minimizedWindows.length === 0) return null;
+
+  const onChipPointerDown = (e, idx) => {
+    e.preventDefault();
+    dragRef.current = { idx, startX: e.clientX, moved: false };
+    document.addEventListener('pointermove', onDocPointerMove);
+    document.addEventListener('pointerup', onDocPointerUp);
   };
 
   return (
-    <div
-      className="pw-minimized-tray"
-      onPointerMove={onTrayPointerMove}
-      onPointerUp={onTrayPointerUp}
-      onPointerLeave={() => { dragStartRef.current = null; setDragIdx(null); }}
-    >
+    <div className="pw-minimized-tray">
       {minimizedWindows.map((win, idx) => (
         <div
           key={win.id}

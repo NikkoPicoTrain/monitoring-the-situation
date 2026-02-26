@@ -4067,8 +4067,7 @@ function App() {
         {/* News Ticker */}
         <NewsTicker items={feed} visible={showNewsTicker} />
 
-        {/* Global Status Bar */}
-        <GlobalStatusBar tensionData={tensionData} disasterData={disasterData} cyberData={cyberData} commoditiesData={commoditiesData} />
+        {/* Global Status Bar — removed, time moved to navbar */}
 
         {/* Keyboard shortcut hint */}
         <div className="keyboard-hint">

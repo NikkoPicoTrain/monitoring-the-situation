@@ -320,7 +320,7 @@
 
 .pw-minimized-tray {
   position: fixed;
-  bottom: 32px; /* just above GlobalStatusBar (28px) + small gap */
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
