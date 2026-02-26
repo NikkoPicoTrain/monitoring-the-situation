@@ -81,12 +81,13 @@ export async function getSubscription(uid) {
  * Shadowbanned messages are filtered server-side by the security rules.
  *
  * @param {string} chatId - Chat document ID
- * @param {Function} callback - Called with array of messages on each update
+ * @param {Function} callback - Called with (messages[], snapshot) on each update
+ * @param {Function} onError - Called with error string on listener failure
  * @param {number} pageSize - Number of messages per page
  * @param {*} lastDoc - Last document for cursor-based pagination
  * @returns {Function} Unsubscribe function
  */
-export function subscribeToChatMessages(chatId, callback, pageSize = 50, lastDoc = null) {
+export function subscribeToChatMessages(chatId, callback, onError, pageSize = 50, lastDoc = null) {
   const messagesRef = collection(db, 'chats', chatId, 'messages');
 
   let q = query(
@@ -116,8 +117,12 @@ export function subscribeToChatMessages(chatId, callback, pageSize = 50, lastDoc
     },
     (err) => {
       console.error('[Chat] Firestore listener error:', err.code, err.message);
-      // Fire callback with empty array so loading state resolves
-      callback([], null);
+      const friendly = err.code === 'permission-denied'
+        ? 'Chat requires sign-in'
+        : err.code === 'unavailable'
+          ? 'Chat temporarily unavailable'
+          : 'Failed to load messages';
+      if (onError) onError(friendly);
     },
   );
 }

@@ -663,8 +663,8 @@ const THEMES = [
 
 // Chat Panel Component (sidebar inline)
 function ChatPanel({ chatId }) {
-  const { messages, loading, error, sending, send } = useChat(chatId || 'global');
   const { user, isAuthenticated, isAdmin, isMod } = useAuth();
+  const { messages, loading, error, sending, send } = useChat(chatId || 'global', { userId: user?.uid });
   const [draft, setDraft] = useState('');
   const messagesEndRef = useRef(null);
   const [activeMenu, setActiveMenu] = useState(null);
