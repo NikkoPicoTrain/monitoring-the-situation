@@ -3207,6 +3207,71 @@ body {
   cursor: default;
 }
 
+.chat-readonly-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: auto;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+/* ===========================================
+   INFO TOOLTIP — hover (i) on subtabs
+   =========================================== */
+
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  color: var(--color-text-muted);
+  cursor: help;
+  opacity: 0.35;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.info-tip:hover {
+  opacity: 1;
+  color: var(--color-accent);
+}
+.info-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  min-width: 200px;
+  max-width: 260px;
+  background: var(--sidebar-bg, rgba(10, 12, 20, 0.97));
+  border: 1px solid var(--glass-border);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  z-index: 2000;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+.info-tip:hover::after {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* ===========================================
    THEMES PANEL
    =========================================== */
@@ -3810,6 +3875,54 @@ body {
   border-color: var(--color-accent);
   color: var(--color-accent);
   box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.2);
+}
+
+/* ─── Dashboard Config ─── */
+.dashboard-config-row {
+  display: flex;
+  gap: 6px;
+}
+.dashboard-config-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-family: var(--font-nav);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.dashboard-config-btn:hover {
+  background: rgba(var(--accent-rgb), 0.15);
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--color-accent);
+}
+.dashboard-config-msg {
+  font-size: 0.7rem;
+  color: var(--color-accent);
+  text-align: center;
+  padding: 4px 0;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  animation: fadeInMsg 0.2s ease;
+}
+@keyframes fadeInMsg {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.dashboard-config-note {
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 2px 0 0;
+  opacity: 0.7;
 }
 
 /* ─── Text Size Scaling ─── */

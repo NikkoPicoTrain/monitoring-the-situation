@@ -314,6 +314,12 @@
   -webkit-backdrop-filter: none;
 }
 
+.pw-content .chat-panel {
+  height: 100%;
+  max-height: none;
+  padding: 8px;
+}
+
 /* ═══════════════════════════════════════════════════════════
    Minimized Tray — bar at bottom showing minimized windows
    ═══════════════════════════════════════════════════════════ */

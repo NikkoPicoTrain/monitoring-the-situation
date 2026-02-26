@@ -47,9 +47,9 @@
 
 .navbar-handle {
   position: absolute;
-  right: 16px;
+  left: 50%;
   bottom: 0;
-  transform: translateY(100%);
+  transform: translateX(-50%) translateY(100%);
   display: flex;
   align-items: center;
   justify-content: center;
