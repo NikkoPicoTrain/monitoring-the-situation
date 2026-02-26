@@ -33,6 +33,7 @@ import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
 import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
+import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
@@ -55,6 +56,7 @@ import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
 import useConflictData from './hooks/useConflictData';
+import useDeckOverlay from './hooks/useDeckOverlay';
 import { getCountryFillColor } from './features/country/countryColors';
 import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
@@ -1357,6 +1359,7 @@ function App() {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const deckOverlay = useDeckOverlay(mapRef, mapLoaded);
   const autoRotateRef = useRef(autoRotate);
   const rotateSpeedRef = useRef(rotateSpeed);
   const rotateCCWRef = useRef(rotateCCW);
@@ -1746,6 +1749,21 @@ function App() {
       }
     } catch {}
   }, [visualLayers.hillshade]);
+
+  // Enable 3D terrain when conflict mode is active (mercator only — globe doesn't support terrain)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    try {
+      if (conflictMode && !useGlobe) {
+        map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
+        map.easeTo({ pitch: 45, duration: 1200 });
+      } else {
+        map.setTerrain(null);
+        map.easeTo({ pitch: 0, duration: 800 });
+      }
+    } catch {}
+  }, [conflictMode, mapLoaded, useGlobe]);
 
   // Clean up hover states and update background on projection switch
   useEffect(() => {
@@ -4636,8 +4654,8 @@ function App() {
           onDblClick={handleMapDblClick}
           doubleClickZoom={false}
           dragRotate={useGlobe}
-          pitchWithRotate={false}
-          touchPitch={false}
+          pitchWithRotate={conflictMode && !useGlobe}
+          touchPitch={conflictMode && !useGlobe}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
           maxZoom={8}
@@ -5214,6 +5232,9 @@ function App() {
             </Source>
           )}
 
+          {/* Battle intensity heatmap — rendered before conflict overlay so markers sit on top */}
+          <ConflictHeatmap visible={conflictMode} frontline={conflictFrontline} />
+
           {/* Conflict Overlay — frontlines, occupied territory, coat of arms, NATO symbols */}
           <ConflictOverlay
             visible={conflictMode}
@@ -5222,6 +5243,7 @@ function App() {
             isMarkerVisible={isMarkerVisible}
             onTroopClick={handleConflictTroopClick}
             frontline={conflictFrontline}
+            deckOverlay={deckOverlay}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}
