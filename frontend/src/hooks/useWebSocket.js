@@ -3,8 +3,9 @@ import { API_BASE } from '../services/apiBase';
 
 // In dev, connect through Vite proxy using current host.
 // In production, derive WS URL from VITE_WS_URL or VITE_API_URL.
-const WS_URL = import.meta.env.VITE_WS_URL
-  || (API_BASE ? API_BASE.replace(/^http/, 'ws') + '/ws' : `ws://${window.location.host}/ws`);
+const WS_URL = import.meta.env.DEV
+  ? `ws://${window.location.host}/ws`
+  : 'wss://api.monitr.xyz/ws';
 
 export function useWebSocket(onMessage) {
   const [isConnected, setIsConnected] = useState(false);

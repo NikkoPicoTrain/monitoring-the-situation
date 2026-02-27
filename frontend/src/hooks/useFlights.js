@@ -4,7 +4,7 @@ import { API_BASE } from '../services/apiBase';
 // In dev, use relative path so requests go through Vite proxy
 const FLIGHTS_API_URL = import.meta.env.DEV
   ? '/api/flights'
-  : (import.meta.env.VITE_FLIGHTS_API_URL || `${API_BASE}/api/flights`);
+  : `${API_BASE}/api/flights`;
 
 async function fetchFlightsFromApi() {
   const response = await fetch(FLIGHTS_API_URL);
