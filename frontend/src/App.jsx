@@ -137,7 +137,7 @@ import { useRecessionIndex } from './hooks/useRecessionIndex';
 import { useSupplyChain } from './hooks/useSupplyChain';
 import { FredPanel } from './features/fred/FredPanel';
 import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
-import { EarthquakeOverlay } from './features/earthquakes/EarthquakeOverlay';
+import EarthquakeOverlay from './features/earthquakes/EarthquakeOverlay';
 import { BLSPanel } from './features/bls/BLSPanel';
 import { EnergyPanel } from './features/energy/EnergyPanel';
 import { EdgarPanel } from './features/edgar/EdgarPanel';
