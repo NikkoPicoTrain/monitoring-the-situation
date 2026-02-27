@@ -126,6 +126,27 @@ import { AITechPanel } from './features/aitech/AITechPanel';
 import { useClimate } from './hooks/useClimate';
 import { useNuclear } from './hooks/useNuclear';
 import { useAiTech } from './hooks/useAiTech';
+import { useFred } from './hooks/useFred';
+import { useEarthquakes } from './hooks/useEarthquakes';
+import { useFinnhub } from './hooks/useFinnhub';
+import { useBls } from './hooks/useBls';
+import { useEnergy } from './hooks/useEnergy';
+import { useEdgar } from './hooks/useEdgar';
+import { useTreasury } from './hooks/useTreasury';
+import { useFoodSecurity } from './hooks/useFoodSecurity';
+import { useRecessionIndex } from './hooks/useRecessionIndex';
+import { useSupplyChain } from './hooks/useSupplyChain';
+import { FredPanel } from './features/fred/FredPanel';
+import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
+import { EarthquakeOverlay } from './features/earthquakes/EarthquakeOverlay';
+import { FinnhubPanel } from './features/finnhub/FinnhubPanel';
+import { BLSPanel } from './features/bls/BLSPanel';
+import { EnergyPanel } from './features/energy/EnergyPanel';
+import { EdgarPanel } from './features/edgar/EdgarPanel';
+import { TreasuryPanel } from './features/treasury/TreasuryPanel';
+import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
+import { RecessionIndexPanel } from './features/recession-index/RecessionIndexPanel';
+import { SupplyChainPanel } from './features/supply-chain/SupplyChainPanel';
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 
@@ -1497,6 +1518,16 @@ function App() {
   const [showClimatePanel, setShowClimatePanel] = useState(false);
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
+  const [showFredPanel, setShowFredPanel] = useState(false);
+  const [showEarthquakePanel, setShowEarthquakePanel] = useState(false);
+  const [showFinnhubPanel, setShowFinnhubPanel] = useState(false);
+  const [showBlsPanel, setShowBlsPanel] = useState(false);
+  const [showEnergyPanel, setShowEnergyPanel] = useState(false);
+  const [showEdgarPanel, setShowEdgarPanel] = useState(false);
+  const [showTreasuryPanel, setShowTreasuryPanel] = useState(false);
+  const [showFoodSecurityPanel, setShowFoodSecurityPanel] = useState(false);
+  const [showRecessionPanel, setShowRecessionPanel] = useState(false);
+  const [showSupplyChainPanel, setShowSupplyChainPanel] = useState(false);
   const [worldElections, setWorldElections] = useState({});
   const toggleWorldElection = (code) => setWorldElections(prev => {
     const cur = prev[code];
@@ -1648,6 +1679,16 @@ function App() {
   const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
   const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
+  const { data: fredData, loading: fredLoading, refresh: refreshFred } = useFred(showFredPanel);
+  const { data: earthquakeData, loading: earthquakeLoading, refresh: refreshEarthquakes } = useEarthquakes(showEarthquakePanel);
+  const { data: finnhubData, loading: finnhubLoading, refresh: refreshFinnhub } = useFinnhub(showFinnhubPanel);
+  const { data: blsData, loading: blsLoading, refresh: refreshBls } = useBls(showBlsPanel);
+  const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
+  const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
+  const { data: treasuryData, loading: treasuryLoading, refresh: refreshTreasury } = useTreasury(showTreasuryPanel);
+  const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
+  const { data: recessionData, loading: recessionLoading, refresh: refreshRecession } = useRecessionIndex(showRecessionPanel);
+  const { data: supplyChainData, loading: supplyChainLoading, refresh: refreshSupplyChain } = useSupplyChain(showSupplyChainPanel);
 
   // Notifications system
   const notifications = useNotifications();
@@ -3248,6 +3289,11 @@ function App() {
                                 stability: setShowStabilityPanel, tension: setShowTensionPanel,
                                 briefing: setShowBriefingPanel, elections: () => setElectionMode(true),
                                 climate: setShowClimatePanel, nuclear: setShowNuclearPanel, aitech: setShowAiTechPanel,
+                                fred: setShowFredPanel, earthquakes: setShowEarthquakePanel,
+                                finnhub: setShowFinnhubPanel, bls: setShowBlsPanel,
+                                energy: setShowEnergyPanel, edgar: setShowEdgarPanel,
+                                treasury: setShowTreasuryPanel, 'food-security': setShowFoodSecurityPanel,
+                                'recession-index': setShowRecessionPanel, 'supply-chain': setShowSupplyChainPanel,
                               };
                               const setter = panelMap[item.id];
                               if (typeof setter === 'function') setter(true);
@@ -4551,6 +4597,191 @@ function App() {
           </PanelWindow>
         )}
 
+        {/* ══════════ FRED Macro Dashboard ══════════ */}
+        {showFredPanel && (
+          <PanelWindow
+            id="fred"
+            title="FRED Macro Dashboard"
+            onClose={() => setShowFredPanel(false)}
+            defaultWidth={460}
+            defaultHeight={620}
+            defaultMode="floating"
+          >
+            <FredPanel
+              data={fredData}
+              loading={fredLoading}
+              onRefresh={refreshFred}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Earthquake Monitor ══════════ */}
+        {showEarthquakePanel && (
+          <PanelWindow
+            id="earthquakes"
+            title="USGS Earthquake Monitor"
+            onClose={() => setShowEarthquakePanel(false)}
+            defaultWidth={420}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <EarthquakePanel
+              data={earthquakeData}
+              loading={earthquakeLoading}
+              onRefresh={refreshEarthquakes}
+              onQuakeClick={(eq) => {
+                if (eq.lon && eq.lat && mapRef.current) {
+                  mapRef.current.flyTo({ center: [eq.lon, eq.lat], zoom: 6, duration: 1400, essential: true });
+                }
+              }}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Finnhub Market Intelligence ══════════ */}
+        {showFinnhubPanel && (
+          <PanelWindow
+            id="finnhub"
+            title="Market Intelligence"
+            onClose={() => setShowFinnhubPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <FinnhubPanel
+              data={finnhubData}
+              loading={finnhubLoading}
+              onRefresh={refreshFinnhub}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ BLS Jobs & Inflation ══════════ */}
+        {showBlsPanel && (
+          <PanelWindow
+            id="bls"
+            title="BLS Jobs & Inflation"
+            onClose={() => setShowBlsPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <BLSPanel
+              data={blsData}
+              loading={blsLoading}
+              onRefresh={refreshBls}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ EIA Energy Dashboard ══════════ */}
+        {showEnergyPanel && (
+          <PanelWindow
+            id="energy"
+            title="EIA Energy Dashboard"
+            onClose={() => setShowEnergyPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <EnergyPanel
+              data={energyData}
+              loading={energyLoading}
+              onRefresh={refreshEnergy}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ SEC EDGAR Insider Monitor ══════════ */}
+        {showEdgarPanel && (
+          <PanelWindow
+            id="edgar"
+            title="SEC EDGAR Insider Monitor"
+            onClose={() => setShowEdgarPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <EdgarPanel
+              data={edgarData}
+              loading={edgarLoading}
+              onRefresh={refreshEdgar}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Treasury & Sovereign Debt ══════════ */}
+        {showTreasuryPanel && (
+          <PanelWindow
+            id="treasury"
+            title="Treasury & Sovereign Debt"
+            onClose={() => setShowTreasuryPanel(false)}
+            defaultWidth={440}
+            defaultHeight={600}
+            defaultMode="floating"
+          >
+            <TreasuryPanel
+              data={treasuryData}
+              loading={treasuryLoading}
+              onRefresh={refreshTreasury}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Food Security Monitor ══════════ */}
+        {showFoodSecurityPanel && (
+          <PanelWindow
+            id="food-security"
+            title="Food Security Monitor"
+            onClose={() => setShowFoodSecurityPanel(false)}
+            defaultWidth={420}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <FoodSecurityPanel
+              data={foodSecurityData}
+              loading={foodSecurityLoading}
+              onRefresh={refreshFoodSecurity}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Recession & Economic Stress Index ══════════ */}
+        {showRecessionPanel && (
+          <PanelWindow
+            id="recession-index"
+            title="Recession & Stress Index"
+            onClose={() => setShowRecessionPanel(false)}
+            defaultWidth={420}
+            defaultHeight={520}
+            defaultMode="floating"
+          >
+            <RecessionIndexPanel
+              data={recessionData}
+              loading={recessionLoading}
+              onRefresh={refreshRecession}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Supply Chain Vulnerability ══════════ */}
+        {showSupplyChainPanel && (
+          <PanelWindow
+            id="supply-chain"
+            title="Supply Chain Vulnerability"
+            onClose={() => setShowSupplyChainPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <SupplyChainPanel
+              data={supplyChainData}
+              loading={supplyChainLoading}
+              onRefresh={refreshSupplyChain}
+            />
+          </PanelWindow>
+        )}
+
         {/* ══════════ Timeline Navigator ══════════ */}
         {showTimeline && (
           <TimelineNavigator
@@ -5383,6 +5614,14 @@ function App() {
             />
           )}
 
+          {/* Earthquake markers on map */}
+          {showEarthquakePanel && earthquakeData?.earthquakes && (
+            <EarthquakeOverlay
+              earthquakes={earthquakeData.earthquakes}
+              isMarkerVisible={isMarkerVisible}
+            />
+          )}
+
           {/* Shipping chokepoint markers on map */}
           {showShippingMode && shippingData?.chokepoints && (
             <ShippingOverlay
@@ -5886,6 +6125,16 @@ function App() {
             climate: setShowClimatePanel,
             nuclear: setShowNuclearPanel,
             aitech: setShowAiTechPanel,
+            fred: setShowFredPanel,
+            earthquakes: setShowEarthquakePanel,
+            finnhub: setShowFinnhubPanel,
+            bls: setShowBlsPanel,
+            energy: setShowEnergyPanel,
+            edgar: setShowEdgarPanel,
+            treasury: setShowTreasuryPanel,
+            'food-security': setShowFoodSecurityPanel,
+            'recession-index': setShowRecessionPanel,
+            'supply-chain': setShowSupplyChainPanel,
           };
           const setter = panelMap[item.id];
           if (typeof setter === 'function') setter(true);

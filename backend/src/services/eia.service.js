@@ -1,0 +1,183 @@
+/**
+ * EIA (Energy Information Administration) Service
+ * US energy production, consumption, inventories, and pricing data.
+ *
+ * API: https://www.eia.gov/opendata/  (free key required)
+ * License: Public domain (US Government) — free for all uses.
+ *
+ * Data categories:
+ *   Petroleum  — crude oil inventories, production, imports/exports, SPR
+ *   Natural Gas — storage, production, prices
+ *   Electricity — generation mix, consumption
+ *
+ * Cache: 30 minutes (most data updates weekly)
+ */
+
+import { cacheService } from './cache.service.js';
+
+const EIA_BASE = 'https://api.eia.gov/v2';
+const CACHE_KEY = 'eia:energy';
+const CACHE_TTL = 1800; // 30 minutes
+
+/**
+ * Key EIA series to track.
+ * route: v2 API route path
+ * frequency: w = weekly, m = monthly
+ * facets: additional query parameters
+ */
+const SERIES_CONFIG = [
+  // Petroleum
+  { key: 'crude_inventory', name: 'US Crude Oil Inventories', unit: 'thousand barrels',
+    route: '/petroleum/sum/sndw/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { product: ['EPC0'], process: ['SAE'], duoarea: ['NUS'] } }, category: 'petroleum' },
+  { key: 'crude_production', name: 'US Crude Oil Production', unit: 'thousand barrels/day',
+    route: '/petroleum/crd/crpdn/data/', params: { frequency: 'monthly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 13, facets: { duoarea: ['NUS'] } }, category: 'petroleum' },
+  { key: 'spr_level', name: 'Strategic Petroleum Reserve', unit: 'thousand barrels',
+    route: '/petroleum/stoc/wstk/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { product: ['EPC0'], process: ['SAR'], duoarea: ['NUS'] } }, category: 'petroleum' },
+
+  // Natural Gas
+  { key: 'ng_storage', name: 'Natural Gas Storage', unit: 'billion cubic feet',
+    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { process: ['SAT'] } }, category: 'natural-gas' },
+
+  // Electricity
+  { key: 'elec_generation', name: 'Total Electricity Generation', unit: 'thousand MWh',
+    route: '/electricity/electric-power-operational-data/data/', params: { frequency: 'monthly', 'data[]': 'generation', sort: '[{"column":"period","direction":"desc"}]', length: 13, facets: { sectorid: ['99'], location: ['US'], fueltypeid: ['ALL'] } }, category: 'electricity' },
+];
+
+class EIAService {
+  constructor() {
+    this.apiKey = process.env.EIA_API_KEY || '';
+  }
+
+  /**
+   * Fetch a single EIA v2 series.
+   */
+  async fetchSeries(config) {
+    if (!this.apiKey) return null;
+
+    const url = new URL(`${EIA_BASE}${config.route}`);
+    url.searchParams.set('api_key', this.apiKey);
+
+    // Add standard params
+    for (const [k, v] of Object.entries(config.params || {})) {
+      if (k === 'facets') continue;
+      url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    }
+
+    // Add facets
+    if (config.params?.facets) {
+      for (const [facetKey, facetValues] of Object.entries(config.params.facets)) {
+        for (const val of facetValues) {
+          url.searchParams.append(`facets[${facetKey}][]`, val);
+        }
+      }
+    }
+
+    try {
+      const res = await fetch(url.toString(), {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) {
+        console.warn(`[EIA] ${config.key} returned ${res.status}`);
+        return null;
+      }
+
+      const json = await res.json();
+      const data = json?.response?.data;
+      if (!Array.isArray(data) || data.length === 0) return null;
+
+      // Extract time series
+      const points = data
+        .map(d => ({
+          period: d.period,
+          value: parseFloat(d.value || d.generation || 0),
+        }))
+        .filter(d => !isNaN(d.value))
+        .reverse(); // oldest → newest
+
+      if (points.length === 0) return null;
+
+      const latest = points[points.length - 1];
+      const previous = points.length >= 2 ? points[points.length - 2] : null;
+      const change = previous ? Math.round((latest.value - previous.value) * 10) / 10 : null;
+      const changePct = previous && previous.value !== 0
+        ? Math.round(((latest.value - previous.value) / Math.abs(previous.value)) * 1000) / 10
+        : null;
+
+      const trend = points.slice(-13).map(p => p.value);
+
+      return {
+        key: config.key,
+        name: config.name,
+        unit: config.unit,
+        category: config.category,
+        value: Math.round(latest.value * 10) / 10,
+        period: latest.period,
+        change,
+        changePct,
+        trend,
+      };
+    } catch (err) {
+      console.warn(`[EIA] Error fetching ${config.key}:`, err.message);
+      return null;
+    }
+  }
+
+  /**
+   * Get combined energy dashboard data.
+   */
+  async getCombinedData() {
+    const cached = await cacheService.get(CACHE_KEY);
+    if (cached) return cached;
+
+    if (!this.apiKey) {
+      console.warn('[EIA] No EIA_API_KEY set — EIA service disabled');
+      return null;
+    }
+
+    console.log('[EIA] Fetching energy data...');
+
+    // Fetch all series (sequentially to respect rate limits)
+    const results = {};
+    for (const config of SERIES_CONFIG) {
+      const result = await this.fetchSeries(config);
+      if (result) {
+        results[config.key] = result;
+      }
+      await new Promise(r => setTimeout(r, 300));
+    }
+
+    const seriesCount = Object.keys(results).length;
+    if (seriesCount === 0) return null;
+
+    // Group by category
+    const petroleum = Object.values(results).filter(r => r.category === 'petroleum');
+    const naturalGas = Object.values(results).filter(r => r.category === 'natural-gas');
+    const electricity = Object.values(results).filter(r => r.category === 'electricity');
+
+    const data = {
+      series: results,
+      petroleum,
+      naturalGas,
+      electricity,
+      summary: {
+        seriesCount,
+        crudeInventory: results.crude_inventory?.value,
+        crudeInventoryChange: results.crude_inventory?.change,
+        crudeProduction: results.crude_production?.value,
+        sprLevel: results.spr_level?.value,
+        ngStorage: results.ng_storage?.value,
+        ngStorageChange: results.ng_storage?.change,
+      },
+      source: 'U.S. Energy Information Administration',
+      updatedAt: new Date().toISOString(),
+    };
+
+    await cacheService.set(CACHE_KEY, data, CACHE_TTL);
+    console.log(`[EIA] Energy dashboard cached with ${seriesCount} series`);
+    return data;
+  }
+}
+
+export const eiaService = new EIAService();
+export default eiaService;

@@ -49,6 +49,16 @@ import { emergingNewsService } from '../services/emergingNews.service.js';
 import { deepStateService } from '../services/deepstate.service.js';
 import { firmsService } from '../services/firms.service.js';
 import { uaTroopsService } from '../services/uaTroops.service.js';
+import { fredService } from '../services/fred.service.js';
+import { earthquakeService } from '../services/earthquake.service.js';
+import { finnhubService } from '../services/finnhub.service.js';
+import { blsService } from '../services/bls.service.js';
+import { eiaService } from '../services/eia.service.js';
+import { edgarService } from '../services/edgar.service.js';
+import { treasuryService } from '../services/treasury.service.js';
+import { foodSecurityService } from '../services/foodSecurity.service.js';
+import { recessionIndexService } from '../services/recessionIndex.service.js';
+import { supplyChainService } from '../services/supplyChain.service.js';
 
 const router = Router();
 
@@ -1642,6 +1652,186 @@ router.get('/aitech', async (req, res) => {
   } catch (error) {
     console.error('[API] AITech error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch AI/tech data' });
+  }
+});
+
+// ===========================================
+// FRED ECONOMIC DATA
+// ===========================================
+
+/**
+ * GET /api/fred
+ * Federal Reserve Economic Data dashboard (yields, CPI, jobs, stress)
+ */
+router.get('/fred', async (req, res) => {
+  try {
+    const data = await fredService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] FRED error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch FRED data' });
+  }
+});
+
+// ===========================================
+// USGS EARTHQUAKES
+// ===========================================
+
+/**
+ * GET /api/earthquakes
+ * Real-time earthquake data from USGS (all M2.5+ past 24h, M4.5+ past 7d)
+ */
+router.get('/earthquakes', async (req, res) => {
+  try {
+    const data = await earthquakeService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Earthquake error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch earthquake data' });
+  }
+});
+
+// ===========================================
+// FINNHUB MARKET INTELLIGENCE
+// ===========================================
+
+/**
+ * GET /api/finnhub
+ * Earnings calendar, IPO calendar, economic calendar, sentiment, news
+ */
+router.get('/finnhub', async (req, res) => {
+  try {
+    const data = await finnhubService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Finnhub error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Finnhub data' });
+  }
+});
+
+// ===========================================
+// BLS EMPLOYMENT & INFLATION
+// ===========================================
+
+/**
+ * GET /api/bls
+ * Bureau of Labor Statistics — employment, CPI, wages
+ */
+router.get('/bls', async (req, res) => {
+  try {
+    const data = await blsService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] BLS error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch BLS data' });
+  }
+});
+
+// ===========================================
+// EIA ENERGY DATA
+// ===========================================
+
+/**
+ * GET /api/energy
+ * EIA energy data — oil inventories, gas storage, production, generation
+ */
+router.get('/energy', async (req, res) => {
+  try {
+    const data = await eiaService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] EIA error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch energy data' });
+  }
+});
+
+// ===========================================
+// SEC EDGAR FILINGS
+// ===========================================
+
+/**
+ * GET /api/edgar
+ * SEC EDGAR — insider trading, material events, geopolitical filings
+ */
+router.get('/edgar', async (req, res) => {
+  try {
+    const data = await edgarService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] EDGAR error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch EDGAR data' });
+  }
+});
+
+// ===========================================
+// US TREASURY
+// ===========================================
+
+/**
+ * GET /api/treasury
+ * Treasury yields, yield curve, national debt, fiscal data
+ */
+router.get('/treasury', async (req, res) => {
+  try {
+    const data = await treasuryService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Treasury error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Treasury data' });
+  }
+});
+
+// ===========================================
+// FOOD SECURITY
+// ===========================================
+
+/**
+ * GET /api/food-security
+ * FAO food price index, vulnerability assessment, agricultural data
+ */
+router.get('/food-security', async (req, res) => {
+  try {
+    const data = await foodSecurityService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Food security error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch food security data' });
+  }
+});
+
+// ===========================================
+// RECESSION INDEX
+// ===========================================
+
+/**
+ * GET /api/recession-index
+ * Composite recession probability score (0-100)
+ */
+router.get('/recession-index', async (req, res) => {
+  try {
+    const data = await recessionIndexService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Recession index error:', error);
+    res.status(500).json({ success: false, error: 'Failed to compute recession index' });
+  }
+});
+
+// ===========================================
+// SUPPLY CHAIN RISK
+// ===========================================
+
+/**
+ * GET /api/supply-chain
+ * Supply chain vulnerability assessment — chokepoint risk scores
+ */
+router.get('/supply-chain', async (req, res) => {
+  try {
+    const data = await supplyChainService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Supply chain error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch supply chain data' });
   }
 });
 
