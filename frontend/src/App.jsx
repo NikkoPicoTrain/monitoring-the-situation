@@ -1152,6 +1152,7 @@ function App() {
     'trade':        { bottom: 80, left: 12 },
     'elections':    { bottom: 80, left: 350 },
     'geopolitical': { bottom: 80, left: 690 },
+    'economics':    { top: 260, left: 1030 },
     'lifestyle':    { bottom: 300, left: 690 },
   };
 
@@ -1277,14 +1278,16 @@ function App() {
     {
       id: 'markets',
       label: 'Markets',
-      desc: 'Trade, commodities, shipping',
+      desc: 'Trade, commodities, shipping, economics',
       apply: () => {
         setShowTariffHeatmap(true); setShowCommoditiesPanel(true);
         setShowShippingMode(true); setShowShippingPanel(true);
         setShowSanctionsPanel(true);
+        setShowFredPanel(true); setShowBlsPanel(true); setShowTreasuryPanel(true);
+        setShowEnergyPanel(true); setShowRecessionPanel(true); setShowEdgarPanel(true);
         setConflictMode(false); setActiveConflicts({});
         setShowMilitaryOverlay(false);
-        setOpenSections(new Set(['live-data', 'us-politics', 'trade']));
+        setOpenSections(new Set(['live-data', 'us-politics', 'trade', 'economics']));
       },
     },
     {
@@ -1301,7 +1304,9 @@ function App() {
         setShowCommoditiesPanel(true); setShowShippingMode(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
-        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
+        setShowFredPanel(true); setShowBlsPanel(true); setShowTreasuryPanel(true); setShowRecessionPanel(true); setShowCensusPanel(true);
+        setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
+        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'economics', 'lifestyle']));
       },
     },
   ];
@@ -3426,6 +3431,7 @@ function App() {
                     { id: 'env-tech', icon: '❖', label: 'Env & Tech' },
                     { id: 'trade', icon: '⬙', label: 'Trade' },
                     { id: 'elections', icon: '⬡', label: 'Elections' },
+                    { id: 'economics', icon: '◈', label: 'Economics' },
                     { id: 'geopolitical', icon: '◆', label: 'Geopolitics' },
                     { id: 'lifestyle', icon: '✦', label: 'Lifestyle' },
                   ].map(f => (
@@ -3824,6 +3830,7 @@ function App() {
                 <label className="switch switch-neutral"><span className="switch-label">Tension Index<InfoTip tip="Global tension score (0–100) with regional escalation breakdown. Tracks active conflicts, nuclear flashpoints, and economic stress indicators. Sources: Composite conflict/nuclear/economic models." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>2</kbd></span><input type="checkbox" checked={showTensionPanel} onChange={() => setShowTensionPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Country Risk<InfoTip tip="Country-by-country risk scoring with macroeconomic indicators, political stability, and composite risk rankings. Sources: Risk assessment models, World Bank, IMF." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>3</kbd></span><input type="checkbox" checked={showCountryRiskMode} onChange={() => { setShowCountryRiskMode(p => !p); setShowCountryRiskPanel(p => !p); }} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Narrative Tracking<InfoTip tip="Media narrative analysis and sentiment tracking across global news. Identifies dominant themes, sentiment shifts, and social media trends. Sources: Media/social sentiment analysis engines." /></span><input type="checkbox" checked={showNarrativePanel} onChange={() => setShowNarrativePanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">SEC Insider Monitor<InfoTip tip="SEC EDGAR Form 4 insider trades, 8-K material event filings, and geopolitical keyword alerts for defense, energy, and tech sectors. Sources: SEC EDGAR API." /></span><input type="checkbox" checked={showEdgarPanel} onChange={() => setShowEdgarPanel(p => !p)} /><span className="slider" /></label>
               </div>
               {showTensionPanel && tensionData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Tension: <span style={{ color: tensionData.index >= 65 ? '#ff6b6b' : '#ffd700' }}>{tensionData.index}/100</span></strong><p>{tensionData.summary?.totalConflicts || 0} conflicts, {tensionData.summary?.nuclearFlashpoints || 0} nuclear</p></div>)}
             </>
@@ -3837,6 +3844,8 @@ function App() {
               <label className="switch switch-neutral"><span className="switch-label">Infrastructure<InfoTip tip="Critical infrastructure vulnerability assessment across sectors — energy, water, telecom, transport. Risk scoring and threat analysis. Sources: Infrastructure risk databases." /></span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats<InfoTip tip="Nuclear weapons status, ICBM readiness, proliferation risks, and command authority tracking. Monitors global nuclear posture and treaty compliance. Sources: Nuclear threat databases, SIPRI." /></span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Demographic Risk<InfoTip tip="Population trends, age distribution, migration pressure indices, and demographic risk scoring. Sources: Census data, UN Population Division." /></span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Earthquake Monitor<InfoTip tip="Real-time global earthquake data with magnitude, depth, tsunami warnings, and map overlay markers. Sources: USGS Earthquake API (GeoJSON)." /></span><input type="checkbox" checked={showEarthquakePanel} onChange={() => setShowEarthquakePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Food Security<InfoTip tip="Global food price index, country vulnerability rankings, and import dependency tracking. Connected to conflict zones where food price spikes drive instability. Sources: FAO, World Bank." /></span><input type="checkbox" checked={showFoodSecurityPanel} onChange={() => setShowFoodSecurityPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'env-tech', icon: '❖', label: 'Env & Tech', content: (
@@ -3850,6 +3859,8 @@ function App() {
               <div className="source-group-items">
                 <label className="switch switch-neutral"><span className="switch-label">Commodities<InfoTip tip="Live commodity pricing for energy, metals, agriculture, and softs. Includes price sparklines, trends, and market data. Sources: Market data APIs, commodity exchanges." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, and earthquake data." /></span><input type="checkbox" checked={showSupplyChainPanel} onChange={() => setShowSupplyChainPanel(p => !p)} /><span className="slider" /></label>
               </div>
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
             </>
@@ -3887,6 +3898,18 @@ function App() {
                 </label>
               ))}
             </div>
+          )},
+          { id: 'economics', icon: '◈', label: 'Economics', content: (
+            <>
+              <div className="source-group-items">
+                <label className="switch switch-neutral"><span className="switch-label">FRED Macro Dashboard<InfoTip tip="Federal Reserve Economic Data — 18 key series: fed funds rate, yield curve, CPI, M2, jobless claims, consumer sentiment, VIX, and more. Yield curve inversion triggers recession warnings. Sources: FRED API." /></span><input type="checkbox" checked={showFredPanel} onChange={() => setShowFredPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">BLS Jobs & Inflation<InfoTip tip="Bureau of Labor Statistics employment and CPI data — nonfarm payrolls, unemployment rate by demographic, CPI by component (food, energy, shelter), wage growth. Sources: BLS API." /></span><input type="checkbox" checked={showBlsPanel} onChange={() => setShowBlsPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Treasury & Debt<InfoTip tip="US Treasury yield curve, national debt (total + daily change), average interest rates, and 2s10s spread inversion indicator. Sources: Treasury.gov, Fiscal Data API." /></span><input type="checkbox" checked={showTreasuryPanel} onChange={() => setShowTreasuryPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Recession Index<InfoTip tip="Composite recession probability score (0–100) from 8 weighted indicators: yield curve, financial stress, jobless claims, consumer sentiment, VIX, unemployment, industrial production, CFNAI. Sources: FRED + BLS composite." /></span><input type="checkbox" checked={showRecessionPanel} onChange={() => setShowRecessionPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Census Demographics<InfoTip tip="US state-level demographics from ACS 5-year estimates — population, median income, home values, education, employment, and interstate migration patterns. Sources: US Census Bureau API." /></span><input type="checkbox" checked={showCensusPanel} onChange={() => setShowCensusPanel(p => !p)} /><span className="slider" /></label>
+              </div>
+              {showRecessionPanel && recessionData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Recession Probability: <span style={{ color: recessionData.probability >= 50 ? '#ff6b6b' : recessionData.probability >= 30 ? '#ffd700' : '#4ecdc4' }}>{recessionData.probability}%</span></strong><p>Risk level: {recessionData.riskLevel || 'unknown'}</p></div>)}
+            </>
           )},
           { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
             <div className="source-group-items">
