@@ -2212,9 +2212,9 @@ function App() {
     }
 
     // Water paint values (theme-aware)
-    const waterFillColor = isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(4,2,0,0.92)', 'rgba(4,1,2,0.92)', 'rgba(1,4,2,0.92)', 'rgba(2,6,14,0.92)') : (holoMode ? 'rgba(1,5,12,0.92)' : 'rgba(2,6,14,0.92)');
-    const waterwayLineColor = isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(6,3,0,0.8)', 'rgba(5,2,3,0.8)', 'rgba(1,5,2,0.8)', 'rgba(3,10,22,0.8)') : (holoMode ? 'rgba(2,8,18,0.8)' : 'rgba(3,10,22,0.8)');
-    const canalLineColor = isLightTheme ? '#488FACFB' : isThemedDark ? themedColor('#060400', '#050204', '#020602', (holoMode ? '#040e20' : '#030a18')) : (holoMode ? '#040e20' : '#030a18');
+    const waterFillColor = bgColor;
+    const waterwayLineColor = bgColor;
+    const canalLineColor = bgColor;
     const waterLabelColor = isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)');
     const waterLabelHaloColor = isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)');
     const waterwayLabelColor = isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)');
