@@ -1,18 +1,21 @@
 /**
  * NATO Symbol Icon Atlas for MapLibre Symbol Layers
  *
- * Renders all NATO APP-6 symbol variants as SVG, rasterizes them via the
- * browser's native SVG renderer, and registers the resulting bitmaps with
- * the MapLibre map instance via map.addImage().
+ * Pre-renders all NATO APP-6 symbol variants as high-resolution canvas bitmaps
+ * and registers them with the MapLibre map instance via map.addImage().
  *
- * This replaces 450+ individual DOM-based <NatoSymbol> Marker components with
- * GPU-rendered symbol layer icons — eliminating DOM overhead during pan/zoom.
+ * Uses 4x render scale for crisp output, with SVG-accurate coordinate mapping
+ * from the original NATO_SVG paths in ConflictOverlay.jsx.
+ *
+ * Also installs a 'styleimagemissing' handler so icons are re-generated
+ * if MapLibre clears images (e.g. after HMR style rebuilds).
  */
 
 import { UA_BLUE, UA_YELLOW, RU_RED } from './conflictData';
 
 const UNIT_TYPES = ['infantry', 'mechanized', 'armor', 'artillery', 'marines', 'airborne', 'rocket', 'special'];
 const UNIT_SIZES = ['battalion', 'regiment', 'brigade', 'division', 'corps', 'army'];
+const VALID_SIZES = new Set(UNIT_SIZES);
 const SIDES = ['ukraine', 'russia', 'paramilitary', 'belarus'];
 
 const SIZE_CONFIGS = {
@@ -31,40 +34,8 @@ const SIDE_COLORS = {
   belarus:      { bg: '#2a4a2a', border: '#88cc88', flagStops: [['#c8313e', 0.6], ['#4aa02c', 0.4]] },
 };
 
-/* ── SVG symbol paths for each unit type ──
-   Identical to NATO_SVG in ConflictOverlay.jsx — viewBox "0 0 20 14" */
-const SYMBOL_SVG = {
-  infantry: `
-    <line x1="2" y1="2" x2="18" y2="12" stroke-width="2"/>
-    <line x1="18" y1="2" x2="2" y2="12" stroke-width="2"/>`,
-  mechanized: `
-    <line x1="2" y1="2" x2="14" y2="12" stroke-width="1.8"/>
-    <line x1="14" y1="2" x2="2" y2="12" stroke-width="1.8"/>
-    <ellipse cx="16" cy="10" rx="3" ry="3" stroke-width="1.5" fill="none"/>`,
-  armor: `
-    <ellipse cx="10" cy="7" rx="6" ry="5" stroke-width="1.8" fill="none"/>`,
-  artillery: `
-    <circle cx="10" cy="7" r="3.5"/>`,
-  marines: `
-    <line x1="2" y1="2" x2="18" y2="12" stroke-width="1.8"/>
-    <line x1="18" y1="2" x2="2" y2="12" stroke-width="1.8"/>
-    <path d="M6 12.5 Q10 8.5 14 12.5" stroke-width="1.5" fill="none"/>`,
-  airborne: `
-    <line x1="2" y1="2" x2="18" y2="12" stroke-width="1.8"/>
-    <line x1="18" y1="2" x2="2" y2="12" stroke-width="1.8"/>
-    <path d="M4 1 Q10 -3 16 1" stroke-width="1.5" fill="none"/>`,
-  rocket: `
-    <circle cx="10" cy="7" r="3"/>
-    <line x1="10" y1="4" x2="10" y2="-1" stroke-width="1.8"/>`,
-  special: `
-    <path d="M4 12 L10 2 L16 12" stroke-width="1.8" fill="none"/>`,
-};
-
-/* Unit types where the circle/dot is filled (not just stroked) */
-const FILLED_TYPES = new Set(['artillery', 'rocket']);
-
-/* Render scale — SVG is drawn at 3x logical size for crisp rasterization */
-const RENDER_SCALE = 3;
+/* Render scale — canvas draws at 4x logical size for crisp output */
+const RENDER_SCALE = 4;
 
 /* Base dimensions (match CSS .conflict-nato-box) */
 const BOX_W = 22;
@@ -73,133 +44,222 @@ const PIPS_H = 10;
 const PAD = 4;
 
 /**
- * Build an SVG string for one NATO symbol variant.
- * Mirrors the structure and styling of the NatoSymbol React component.
- * Avoids SVG filters (feDropShadow etc.) for reliable SVG-as-image rendering.
+ * Draw the unit type symbol inside the NATO box.
+ * Maps SVG viewBox (0 0 20 14) coordinates to canvas pixel coordinates.
+ * Paths are identical to NATO_SVG in ConflictOverlay.jsx.
  */
-function buildSvg(side, unitType, unitSize) {
+function drawUnitSymbol(ctx, type, color, bx, by, bw, bh) {
+  // Coordinate mappers: SVG viewBox (0,0)-(20,14) → canvas (bx,by)-(bx+bw,by+bh)
+  const sx = (x) => bx + (x / 20) * bw;
+  const sy = (y) => by + (y / 14) * bh;
+  const sw = bw / 20; // scale factor for stroke widths
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = 0.9;
+
+  switch (type) {
+    case 'infantry':
+      ctx.lineWidth = 2 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(2), sy(2)); ctx.lineTo(sx(18), sy(12));
+      ctx.moveTo(sx(18), sy(2)); ctx.lineTo(sx(2), sy(12));
+      ctx.stroke();
+      break;
+
+    case 'mechanized':
+      ctx.lineWidth = 1.8 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(2), sy(2)); ctx.lineTo(sx(14), sy(12));
+      ctx.moveTo(sx(14), sy(2)); ctx.lineTo(sx(2), sy(12));
+      ctx.stroke();
+      ctx.lineWidth = 1.5 * sw;
+      ctx.beginPath();
+      ctx.arc(sx(16), sy(10), 3 * sw, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+
+    case 'armor':
+      ctx.lineWidth = 1.8 * sw;
+      ctx.beginPath();
+      ctx.ellipse(sx(10), sy(7), 6 * sw, 5 * (bh / 14), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+
+    case 'artillery':
+      ctx.beginPath();
+      ctx.arc(sx(10), sy(7), 3.5 * sw, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+
+    case 'marines':
+      ctx.lineWidth = 1.8 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(2), sy(2)); ctx.lineTo(sx(18), sy(12));
+      ctx.moveTo(sx(18), sy(2)); ctx.lineTo(sx(2), sy(12));
+      ctx.stroke();
+      ctx.lineWidth = 1.5 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(6), sy(12.5));
+      ctx.quadraticCurveTo(sx(10), sy(8.5), sx(14), sy(12.5));
+      ctx.stroke();
+      break;
+
+    case 'airborne':
+      ctx.lineWidth = 1.8 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(2), sy(2)); ctx.lineTo(sx(18), sy(12));
+      ctx.moveTo(sx(18), sy(2)); ctx.lineTo(sx(2), sy(12));
+      ctx.stroke();
+      ctx.lineWidth = 1.5 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(4), sy(1));
+      ctx.quadraticCurveTo(sx(10), sy(-3), sx(16), sy(1));
+      ctx.stroke();
+      break;
+
+    case 'rocket':
+      ctx.beginPath();
+      ctx.arc(sx(10), sy(7), 3 * sw, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 1.8 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(10), sy(4)); ctx.lineTo(sx(10), sy(-1));
+      ctx.stroke();
+      break;
+
+    case 'special':
+      ctx.lineWidth = 1.8 * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx(4), sy(12));
+      ctx.lineTo(sx(10), sy(2));
+      ctx.lineTo(sx(16), sy(12));
+      ctx.stroke();
+      break;
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * Render one NATO symbol icon as a high-resolution canvas bitmap.
+ * Returns { data, width, height } suitable for map.addImage().
+ */
+function renderIcon(side, unitType, unitSize) {
   const colors = SIDE_COLORS[side];
   const cfg = SIZE_CONFIGS[unitSize];
-  const s = cfg.scale;
+  if (!colors || !cfg) return null;
 
+  const s = cfg.scale;
   const bw = BOX_W * s;
   const bh = BOX_H * s;
   const ph = PIPS_H * s;
   const totalW = bw + PAD * 2;
   const totalH = bh + ph + PAD * 2;
+
+  const R = RENDER_SCALE;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(totalW * R);
+  canvas.height = Math.ceil(totalH * R);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(R, R);
+
   const cx = totalW / 2;
   const bx = cx - bw / 2;
   const boxTop = ph + PAD;
 
-  // Flag gradient stops (hard color transitions for national flag stripes)
-  let gradStops = '';
-  let offset = 0;
+  // Pips text (unit size designation: II, III, X, XX, XXX, XXXX)
+  const pipsSize = (unitSize === 'battalion' || unitSize === 'regiment') ? 6 * s : 7 * s;
+  ctx.font = `800 ${pipsSize}px "Courier New", monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  // Dark shadow behind pips for readability
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillText(cfg.pips, cx + 0.3, boxTop - 1.2 + 0.3);
+  ctx.fillStyle = colors.border;
+  ctx.fillText(cfg.pips, cx, boxTop - 1.2);
+
+  // Box background
+  ctx.fillStyle = colors.bg;
+  ctx.fillRect(bx, boxTop, bw, bh);
+
+  // Flag stripes (semi-transparent overlay)
+  ctx.globalAlpha = 0.45;
+  let flagY = boxTop;
   for (const [color, frac] of colors.flagStops) {
-    gradStops += `<stop offset="${(offset * 100).toFixed(1)}%" stop-color="${color}"/>`;
-    offset += frac;
-    gradStops += `<stop offset="${(offset * 100).toFixed(1)}%" stop-color="${color}"/>`;
+    const h = bh * frac;
+    ctx.fillStyle = color;
+    ctx.fillRect(bx, flagY, bw, h);
+    flagY += h;
   }
+  ctx.globalAlpha = 1;
 
-  // Pips font size — matches CSS (6px for battalion/regiment, 7px for brigade+)
-  const pipsFontSize = (unitSize === 'battalion' || unitSize === 'regiment')
-    ? (6 * s).toFixed(1)
-    : (7 * s).toFixed(1);
+  // Unit type symbol
+  drawUnitSymbol(ctx, unitType, colors.border, bx, boxTop, bw, bh);
 
-  // Symbol fill: artillery and rocket circles are filled, rest are stroke-only
-  const symbolFill = FILLED_TYPES.has(unitType) ? colors.border : 'none';
+  // Box border
+  ctx.strokeStyle = colors.border;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(bx, boxTop, bw, bh);
 
-  const symbolContent = SYMBOL_SVG[unitType] || SYMBOL_SVG.infantry;
-
-  // SVG pixel dimensions = logical size x render scale
-  const svgW = Math.ceil(totalW * RENDER_SCALE);
-  const svgH = Math.ceil(totalH * RENDER_SCALE);
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${totalW.toFixed(2)} ${totalH.toFixed(2)}">
-  <defs>
-    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1">${gradStops}</linearGradient>
-  </defs>
-  <g>
-    <text x="${cx.toFixed(2)}" y="${(boxTop - 1.5).toFixed(2)}" text-anchor="middle" font-size="${pipsFontSize}" font-weight="800" font-family="Courier New, monospace" fill="${colors.border}" stroke="rgba(0,0,0,0.6)" stroke-width="0.3">${cfg.pips}</text>
-    <rect x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="${colors.bg}" rx="1"/>
-    <rect x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="url(#f)" opacity="0.45" rx="1"/>
-    <svg x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" viewBox="0 0 20 14" overflow="visible">
-      <g stroke="${colors.border}" stroke-opacity="0.9" stroke-linecap="round" stroke-linejoin="round" fill="${symbolFill}">${symbolContent}
-      </g>
-    </svg>
-    <rect x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="none" stroke="${colors.border}" stroke-width="1.5" rx="1"/>
-  </g>
-</svg>`;
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return { data: imageData.data, width: canvas.width, height: canvas.height };
 }
 
 /**
- * Rasterize an SVG string to ImageData via Image + Canvas.
- * Uses data URI (more reliable than Blob URL for SVG-as-image).
+ * Try to generate and register a single icon by its key.
+ * Used by the styleimagemissing handler for on-demand generation.
  */
-function rasterizeSvg(svgString) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+function tryRegisterIcon(map, key) {
+  const match = key.match(/^nato-(\w+)-(\w+)-(\w+)$/);
+  if (!match) return false;
 
-    img.onload = () => {
-      const w = img.naturalWidth || img.width;
-      const h = img.naturalHeight || img.height;
-      if (!w || !h) {
-        reject(new Error('SVG image has zero dimensions'));
-        return;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
+  const [, side, unitType, unitSize] = match;
+  if (!SIDE_COLORS[side] || !SIZE_CONFIGS[unitSize]) return false;
 
-      const imageData = ctx.getImageData(0, 0, w, h);
-      resolve({ data: imageData.data, width: w, height: h });
-    };
-    img.onerror = (e) => {
-      console.error('[TroopIcons] Failed to rasterize SVG:', e);
-      reject(new Error('Failed to rasterize SVG icon'));
-    };
-    img.src = dataUri;
-  });
+  const icon = renderIcon(side, unitType, unitSize);
+  if (!icon) return false;
+
+  map.addImage(key, icon, { pixelRatio: RENDER_SCALE });
+  return true;
 }
 
 /**
  * Register all NATO icon variants with the MapLibre map instance.
+ * Also installs a 'styleimagemissing' handler so icons survive HMR/style rebuilds.
  * Call once after the map has loaded.
- * Returns a Promise that resolves when all icons are registered.
  */
-export async function generateTroopIcons(map) {
+export function generateTroopIcons(map) {
   if (!map) return 0;
 
-  const entries = [];
+  let count = 0;
 
   for (const side of SIDES) {
     for (const unitType of UNIT_TYPES) {
       for (const unitSize of UNIT_SIZES) {
         const key = `nato-${side}-${unitType}-${unitSize}`;
         if (map.hasImage(key)) continue;
-        entries.push({ key, svgString: buildSvg(side, unitType, unitSize) });
+
+        const icon = renderIcon(side, unitType, unitSize);
+        if (icon) {
+          map.addImage(key, icon, { pixelRatio: RENDER_SCALE });
+          count++;
+        }
       }
     }
   }
 
-  const results = await Promise.allSettled(
-    entries.map(({ key, svgString }) =>
-      rasterizeSvg(svgString).then(icon => {
-        map.addImage(key, icon, { pixelRatio: RENDER_SCALE });
-        return key;
-      })
-    )
-  );
+  // Handle missing images (e.g. after HMR style rebuild clears registered images)
+  map.on('styleimagemissing', (e) => {
+    if (e.id && e.id.startsWith('nato-')) {
+      tryRegisterIcon(map, e.id);
+    }
+  });
 
-  const succeeded = results.filter(r => r.status === 'fulfilled').length;
-  const failed = results.filter(r => r.status === 'rejected');
-  if (failed.length > 0) {
-    console.warn(`[TroopIcons] ${failed.length} icons failed to render:`, failed[0].reason);
-  }
-  console.log(`[TroopIcons] Registered ${succeeded}/${entries.length} NATO symbol variants`);
-  return succeeded;
+  console.log(`[TroopIcons] Registered ${count} NATO symbol variants`);
+  return count;
 }
 
 /**
@@ -207,7 +267,7 @@ export async function generateTroopIcons(map) {
  * Handles both static units (have unitType) and live DeepState units (infer from name).
  */
 function resolveUnitType(unit) {
-  if (unit.unitType) return unit.unitType;
+  if (unit.unitType && UNIT_TYPES.includes(unit.unitType)) return unit.unitType;
   if (!unit.name) return 'infantry';
   const n = unit.name.toLowerCase();
   if (n.includes('tank') || n.includes('armor') || n.includes('танк')) return 'armor';
@@ -223,6 +283,7 @@ function resolveUnitType(unit) {
 /**
  * Get the icon key for a given unit object.
  * Returns the image ID registered with map.addImage().
+ * Normalizes unknown unitSize values to 'battalion'.
  */
 export function getTroopIconKey(unit) {
   let side;
@@ -232,7 +293,7 @@ export function getTroopIconKey(unit) {
   else side = 'russia';
 
   const unitType = resolveUnitType(unit);
-  const unitSize = unit.unitSize || 'battalion';
+  const unitSize = VALID_SIZES.has(unit.unitSize) ? unit.unitSize : 'battalion';
 
   return `nato-${side}-${unitType}-${unitSize}`;
 }
