@@ -63,7 +63,7 @@ const SYMBOL_SVG = {
 /* Unit types where the circle/dot is filled (not just stroked) */
 const FILLED_TYPES = new Set(['artillery', 'rocket']);
 
-/* Render scale — SVG is drawn at 3× logical size for crisp rasterization */
+/* Render scale — SVG is drawn at 3x logical size for crisp rasterization */
 const RENDER_SCALE = 3;
 
 /* Base dimensions (match CSS .conflict-nato-box) */
@@ -74,7 +74,8 @@ const PAD = 4;
 
 /**
  * Build an SVG string for one NATO symbol variant.
- * Mirrors the exact structure and styling of the NatoSymbol React component.
+ * Mirrors the structure and styling of the NatoSymbol React component.
+ * Avoids SVG filters (feDropShadow etc.) for reliable SVG-as-image rendering.
  */
 function buildSvg(side, unitType, unitSize) {
   const colors = SIDE_COLORS[side];
@@ -109,26 +110,20 @@ function buildSvg(side, unitType, unitSize) {
 
   const symbolContent = SYMBOL_SVG[unitType] || SYMBOL_SVG.infantry;
 
-  // SVG pixel dimensions = logical size × render scale
+  // SVG pixel dimensions = logical size x render scale
   const svgW = Math.ceil(totalW * RENDER_SCALE);
   const svgH = Math.ceil(totalH * RENDER_SCALE);
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${totalW.toFixed(2)} ${totalH.toFixed(2)}">
   <defs>
     <linearGradient id="f" x1="0" y1="0" x2="0" y2="1">${gradStops}</linearGradient>
-    <filter id="ds" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="0.8" stdDeviation="1.2" flood-color="#000" flood-opacity="0.7"/>
-    </filter>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="0" stdDeviation="0.4" flood-color="#000" flood-opacity="0.9"/>
-    </filter>
   </defs>
-  <g filter="url(#ds)">
-    <text x="${cx.toFixed(2)}" y="${(boxTop - 1.5).toFixed(2)}" text-anchor="middle" font-size="${pipsFontSize}" font-weight="800" font-family="'Courier New',monospace" fill="${colors.border}" stroke="#000" stroke-width="0.4" paint-order="stroke" letter-spacing="-0.5">${cfg.pips}</text>
+  <g>
+    <text x="${cx.toFixed(2)}" y="${(boxTop - 1.5).toFixed(2)}" text-anchor="middle" font-size="${pipsFontSize}" font-weight="800" font-family="Courier New, monospace" fill="${colors.border}" stroke="rgba(0,0,0,0.6)" stroke-width="0.3">${cfg.pips}</text>
     <rect x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="${colors.bg}" rx="1"/>
     <rect x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="url(#f)" opacity="0.45" rx="1"/>
     <svg x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" viewBox="0 0 20 14" overflow="visible">
-      <g stroke="${colors.border}" stroke-opacity="0.9" stroke-linecap="round" stroke-linejoin="round" fill="${symbolFill}" filter="url(#glow)">${symbolContent}
+      <g stroke="${colors.border}" stroke-opacity="0.9" stroke-linecap="round" stroke-linejoin="round" fill="${symbolFill}">${symbolContent}
       </g>
     </svg>
     <rect x="${bx.toFixed(2)}" y="${boxTop.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" fill="none" stroke="${colors.border}" stroke-width="1.5" rx="1"/>
@@ -138,30 +133,34 @@ function buildSvg(side, unitType, unitSize) {
 
 /**
  * Rasterize an SVG string to ImageData via Image + Canvas.
- * Uses the browser's native SVG renderer for crisp, anti-aliased output.
+ * Uses data URI (more reliable than Blob URL for SVG-as-image).
  */
 function rasterizeSvg(svgString) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    const dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
 
     img.onload = () => {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (!w || !h) {
+        reject(new Error('SVG image has zero dimensions'));
+        return;
+      }
       const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      URL.revokeObjectURL(url);
+      ctx.drawImage(img, 0, 0, w, h);
 
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      resolve({ data: imageData.data, width: canvas.width, height: canvas.height });
+      const imageData = ctx.getImageData(0, 0, w, h);
+      resolve({ data: imageData.data, width: w, height: h });
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
+    img.onerror = (e) => {
+      console.error('[TroopIcons] Failed to rasterize SVG:', e);
       reject(new Error('Failed to rasterize SVG icon'));
     };
-    img.src = url;
+    img.src = dataUri;
   });
 }
 
@@ -173,29 +172,34 @@ function rasterizeSvg(svgString) {
 export async function generateTroopIcons(map) {
   if (!map) return 0;
 
-  const promises = [];
-  let count = 0;
+  const entries = [];
 
   for (const side of SIDES) {
     for (const unitType of UNIT_TYPES) {
       for (const unitSize of UNIT_SIZES) {
         const key = `nato-${side}-${unitType}-${unitSize}`;
         if (map.hasImage(key)) continue;
-
-        const svgString = buildSvg(side, unitType, unitSize);
-        promises.push(
-          rasterizeSvg(svgString).then(icon => {
-            map.addImage(key, icon, { pixelRatio: RENDER_SCALE });
-            count++;
-          })
-        );
+        entries.push({ key, svgString: buildSvg(side, unitType, unitSize) });
       }
     }
   }
 
-  await Promise.all(promises);
-  console.log(`[TroopIcons] Registered ${count} NATO symbol variants`);
-  return count;
+  const results = await Promise.allSettled(
+    entries.map(({ key, svgString }) =>
+      rasterizeSvg(svgString).then(icon => {
+        map.addImage(key, icon, { pixelRatio: RENDER_SCALE });
+        return key;
+      })
+    )
+  );
+
+  const succeeded = results.filter(r => r.status === 'fulfilled').length;
+  const failed = results.filter(r => r.status === 'rejected');
+  if (failed.length > 0) {
+    console.warn(`[TroopIcons] ${failed.length} icons failed to render:`, failed[0].reason);
+  }
+  console.log(`[TroopIcons] Registered ${succeeded}/${entries.length} NATO symbol variants`);
+  return succeeded;
 }
 
 /**

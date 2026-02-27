@@ -2947,7 +2947,9 @@ function App() {
       sh.setZoomRate(1 / 60);
     }
     // Pre-render NATO troop symbol icons for GPU-accelerated symbol layer
-    generateTroopIcons(evt.target);
+    generateTroopIcons(evt.target).catch(err =>
+      console.error('[TroopIcons] Icon generation failed:', err)
+    );
   }, []);
 
   // Track map center for globe hemisphere visibility check
