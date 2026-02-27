@@ -2248,7 +2248,7 @@ function App() {
           paint: hillshadePaint,
         },
       ],
-      glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+      glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     };
   }, [isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode]);
 
@@ -4932,7 +4932,7 @@ function App() {
               filter={['has', 'name']}
               layout={{
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
-                'text-font': ['Open Sans Semibold'],
+                'text-font': ['Noto Sans Bold'],
                 'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 6, 12, 10, 14],
                 'text-transform': 'uppercase',
                 'text-letter-spacing': 0.12,
@@ -4955,7 +4955,7 @@ function App() {
               layout={{
                 'symbol-placement': 'line',
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
-                'text-font': ['Open Sans Regular'],
+                'text-font': ['Noto Sans Italic'],
                 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 9, 8, 10, 12, 12],
                 'text-letter-spacing': 0.05,
                 'text-max-angle': 30,
