@@ -4923,7 +4923,7 @@ function App() {
           </Source>
 
           {/* Water body & river labels — from OpenFreeMap vector tiles */}
-          <Source id="water-vector-labels" type="vector" url="https://tiles.openfreemap.org/planet">
+          <Source id="water-vector-labels" type="vector" tiles={['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf']} maxzoom={14}>
             <Layer
               id="water-name-labels"
               type="symbol"
@@ -4933,7 +4933,7 @@ function App() {
               layout={{
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
                 'text-font': ['Noto Sans Bold'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 6, 12, 10, 14],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 3, 11, 6, 13, 10, 15],
                 'text-transform': 'uppercase',
                 'text-letter-spacing': 0.12,
                 'text-max-width': 8,
@@ -4941,8 +4941,8 @@ function App() {
                 'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
               }}
               paint={{
-                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(160,130,80,0.55)', 'rgba(180,110,120,0.55)', 'rgba(100,160,120,0.55)', 'rgba(100,160,210,0.55)') : (holoMode ? 'rgba(60,180,220,0.45)' : 'rgba(100,160,210,0.55)'),
-                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.8)' : isThemedDark ? themedColor('rgba(14,10,4,0.8)', 'rgba(12,4,8,0.8)', 'rgba(4,12,6,0.8)', 'rgba(6,14,24,0.8)') : (holoMode ? 'rgba(2,8,16,0.8)' : 'rgba(6,14,24,0.8)'),
+                'text-color': isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)'),
                 'text-halo-width': 1.5,
               }}
             />
@@ -4955,15 +4955,15 @@ function App() {
               layout={{
                 'symbol-placement': 'line',
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
-                'text-font': ['Noto Sans Italic'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 5, 9, 8, 10, 12, 12],
+                'text-font': ['Noto Sans Regular'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 8, 11, 12, 13],
                 'text-letter-spacing': 0.05,
                 'text-max-angle': 30,
                 'text-padding': 8,
               }}
               paint={{
-                'text-color': isLightTheme ? '#4a7d9c' : isThemedDark ? themedColor('rgba(160,130,80,0.45)', 'rgba(180,110,120,0.45)', 'rgba(100,160,120,0.45)', 'rgba(90,145,195,0.45)') : (holoMode ? 'rgba(50,160,200,0.4)' : 'rgba(90,145,195,0.45)'),
-                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.7)' : isThemedDark ? themedColor('rgba(14,10,4,0.7)', 'rgba(12,4,8,0.7)', 'rgba(4,12,6,0.7)', 'rgba(6,14,24,0.7)') : (holoMode ? 'rgba(2,8,16,0.7)' : 'rgba(6,14,24,0.7)'),
+                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(14,10,4,0.85)', 'rgba(12,4,8,0.85)', 'rgba(4,12,6,0.85)', 'rgba(6,14,24,0.85)') : (holoMode ? 'rgba(2,8,16,0.85)' : 'rgba(6,14,24,0.85)'),
                 'text-halo-width': 1.2,
               }}
             />
