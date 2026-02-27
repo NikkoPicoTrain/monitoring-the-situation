@@ -4922,6 +4922,53 @@ function App() {
             )}
           </Source>
 
+          {/* Water body & river labels — from OpenFreeMap vector tiles */}
+          <Source id="water-vector-labels" type="vector" url="https://tiles.openfreemap.org/planet">
+            <Layer
+              id="water-name-labels"
+              type="symbol"
+              source-layer="water_name"
+              minzoom={2}
+              filter={['has', 'name']}
+              layout={{
+                'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+                'text-font': ['Open Sans Semibold'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10, 6, 12, 10, 14],
+                'text-transform': 'uppercase',
+                'text-letter-spacing': 0.12,
+                'text-max-width': 8,
+                'text-padding': 4,
+                'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
+              }}
+              paint={{
+                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(160,130,80,0.55)', 'rgba(180,110,120,0.55)', 'rgba(100,160,120,0.55)', 'rgba(100,160,210,0.55)') : (holoMode ? 'rgba(60,180,220,0.45)' : 'rgba(100,160,210,0.55)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.8)' : isThemedDark ? themedColor('rgba(14,10,4,0.8)', 'rgba(12,4,8,0.8)', 'rgba(4,12,6,0.8)', 'rgba(6,14,24,0.8)') : (holoMode ? 'rgba(2,8,16,0.8)' : 'rgba(6,14,24,0.8)'),
+                'text-halo-width': 1.5,
+              }}
+            />
+            <Layer
+              id="waterway-labels"
+              type="symbol"
+              source-layer="waterway"
+              minzoom={5}
+              filter={['all', ['has', 'name'], ['in', 'class', 'river', 'canal']]}
+              layout={{
+                'symbol-placement': 'line',
+                'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+                'text-font': ['Open Sans Regular'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 5, 9, 8, 10, 12, 12],
+                'text-letter-spacing': 0.05,
+                'text-max-angle': 30,
+                'text-padding': 8,
+              }}
+              paint={{
+                'text-color': isLightTheme ? '#4a7d9c' : isThemedDark ? themedColor('rgba(160,130,80,0.45)', 'rgba(180,110,120,0.45)', 'rgba(100,160,120,0.45)', 'rgba(90,145,195,0.45)') : (holoMode ? 'rgba(50,160,200,0.4)' : 'rgba(90,145,195,0.45)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.7)' : isThemedDark ? themedColor('rgba(14,10,4,0.7)', 'rgba(12,4,8,0.7)', 'rgba(4,12,6,0.7)', 'rgba(6,14,24,0.7)') : (holoMode ? 'rgba(2,8,16,0.7)' : 'rgba(6,14,24,0.7)'),
+                'text-halo-width': 1.2,
+              }}
+            />
+          </Source>
+
           {/* US States — only shown when toggled on */}
           {showUSStates && (
             <Source id="us-states" type="geojson" data={usStatesGeoJSON}>
