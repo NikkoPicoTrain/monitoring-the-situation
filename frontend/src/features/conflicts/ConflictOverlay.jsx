@@ -1098,27 +1098,17 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
             layout={{
               visibility,
               'icon-image': ['get', 'iconKey'],
-              'icon-size': 1,
+              'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.7, 6, 0.9, 8, 1.1],
               'icon-allow-overlap': true,
-              'icon-ignore-placement': true,
               'icon-anchor': 'center',
               'symbol-sort-key': [
                 'match', ['get', 'unitSize'],
                 'army', 1, 'corps', 2, 'division', 3, 'brigade', 4,
                 'regiment', 5, 'battalion', 6, 7,
               ],
-              'text-field': ['step', ['zoom'], '', 5, ['get', 'name']],
-              'text-size': 9,
-              'text-offset': [0, 1.6],
-              'text-anchor': 'top',
-              'text-optional': true,
-              'text-max-width': 8,
             }}
             paint={{
-              'icon-opacity': ['step', ['zoom'], 0, ZOOM_SHOW_DETAIL, 1],
-              'text-color': '#fff',
-              'text-halo-color': 'rgba(0,0,0,0.8)',
-              'text-halo-width': 1,
+              'icon-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.75, 6, 1],
             }}
             minzoom={ZOOM_SHOW_DETAIL}
           />
