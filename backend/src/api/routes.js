@@ -51,7 +51,6 @@ import { firmsService } from '../services/firms.service.js';
 import { uaTroopsService } from '../services/uaTroops.service.js';
 import { fredService } from '../services/fred.service.js';
 import { earthquakeService } from '../services/earthquake.service.js';
-import { finnhubService } from '../services/finnhub.service.js';
 import { blsService } from '../services/bls.service.js';
 import { eiaService } from '../services/eia.service.js';
 import { edgarService } from '../services/edgar.service.js';
@@ -59,6 +58,7 @@ import { treasuryService } from '../services/treasury.service.js';
 import { foodSecurityService } from '../services/foodSecurity.service.js';
 import { recessionIndexService } from '../services/recessionIndex.service.js';
 import { supplyChainService } from '../services/supplyChain.service.js';
+import { censusService } from '../services/census.service.js';
 
 const router = Router();
 
@@ -1692,24 +1692,6 @@ router.get('/earthquakes', async (req, res) => {
 });
 
 // ===========================================
-// FINNHUB MARKET INTELLIGENCE
-// ===========================================
-
-/**
- * GET /api/finnhub
- * Earnings calendar, IPO calendar, economic calendar, sentiment, news
- */
-router.get('/finnhub', async (req, res) => {
-  try {
-    const data = await finnhubService.getCombinedData();
-    res.json({ success: true, data, timestamp: new Date().toISOString() });
-  } catch (error) {
-    console.error('[API] Finnhub error:', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch Finnhub data' });
-  }
-});
-
-// ===========================================
 // BLS EMPLOYMENT & INFLATION
 // ===========================================
 
@@ -1832,6 +1814,24 @@ router.get('/supply-chain', async (req, res) => {
   } catch (error) {
     console.error('[API] Supply chain error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch supply chain data' });
+  }
+});
+
+// ===========================================
+// CENSUS DEMOGRAPHICS & MIGRATION
+// ===========================================
+
+/**
+ * GET /api/census
+ * State-level demographics, income, housing, education, migration
+ */
+router.get('/census', async (req, res) => {
+  try {
+    const data = await censusService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Census error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Census data' });
   }
 });
 

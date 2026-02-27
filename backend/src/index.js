@@ -48,7 +48,6 @@ import { emergingNewsService } from './services/emergingNews.service.js';
 import { firmsService } from './services/firms.service.js';
 import { fredService } from './services/fred.service.js';
 import { earthquakeService } from './services/earthquake.service.js';
-import { finnhubService } from './services/finnhub.service.js';
 import { blsService } from './services/bls.service.js';
 import { eiaService } from './services/eia.service.js';
 import { edgarService } from './services/edgar.service.js';
@@ -56,6 +55,7 @@ import { treasuryService } from './services/treasury.service.js';
 import { foodSecurityService } from './services/foodSecurity.service.js';
 import { recessionIndexService } from './services/recessionIndex.service.js';
 import { supplyChainService } from './services/supplyChain.service.js';
+import { censusService } from './services/census.service.js';
 import apiRoutes from './api/routes.js';
 
 const app = express();
@@ -137,7 +137,6 @@ const WORKERS = [
   // ── Tier 3: Open Data features ──
   { name: 'fred',             fn: () => fredService.getCombinedData(),                         intervalMs: 30 * 60_000,            delayMs: 97_000 },
   { name: 'earthquakes',      fn: () => earthquakeService.getCombinedData(),                   intervalMs: 5 * 60_000,             delayMs: 100_000 },
-  { name: 'finnhub',          fn: () => finnhubService.getCombinedData(),                      intervalMs: 15 * 60_000,            delayMs: 103_000 },
   { name: 'bls',              fn: () => blsService.getCombinedData(),                          intervalMs: 6 * 60 * 60_000,        delayMs: 106_000 },
   { name: 'eia-energy',       fn: () => eiaService.getCombinedData(),                          intervalMs: 30 * 60_000,            delayMs: 109_000 },
   { name: 'edgar',            fn: () => edgarService.getCombinedData(),                        intervalMs: 15 * 60_000,            delayMs: 112_000 },
@@ -145,6 +144,7 @@ const WORKERS = [
   { name: 'food-security',    fn: () => foodSecurityService.getCombinedData(),                 intervalMs: 6 * 60 * 60_000,        delayMs: 118_000 },
   { name: 'recession-index',  fn: () => recessionIndexService.getCombinedData(),               intervalMs: 60 * 60_000,            delayMs: 125_000 },
   { name: 'supply-chain',     fn: () => supplyChainService.getCombinedData(),                  intervalMs: 30 * 60_000,            delayMs: 128_000 },
+  { name: 'census',           fn: () => censusService.getCombinedData(),                      intervalMs: 24 * 60 * 60_000,       delayMs: 131_000 },
 ];
 
 // Runtime state for each worker
@@ -240,7 +240,6 @@ app.get('/', (req, res) => {
       search: '/api/search',
       fred: '/api/fred',
       earthquakes: '/api/earthquakes',
-      finnhub: '/api/finnhub',
       bls: '/api/bls',
       energy: '/api/energy',
       edgar: '/api/edgar',
@@ -248,6 +247,7 @@ app.get('/', (req, res) => {
       foodSecurity: '/api/food-security',
       recessionIndex: '/api/recession-index',
       supplyChain: '/api/supply-chain',
+      census: '/api/census',
       health: '/health',
     },
     websocket: '/ws',

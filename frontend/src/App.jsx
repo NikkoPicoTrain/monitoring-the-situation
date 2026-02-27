@@ -128,7 +128,6 @@ import { useNuclear } from './hooks/useNuclear';
 import { useAiTech } from './hooks/useAiTech';
 import { useFred } from './hooks/useFred';
 import { useEarthquakes } from './hooks/useEarthquakes';
-import { useFinnhub } from './hooks/useFinnhub';
 import { useBls } from './hooks/useBls';
 import { useEnergy } from './hooks/useEnergy';
 import { useEdgar } from './hooks/useEdgar';
@@ -139,7 +138,6 @@ import { useSupplyChain } from './hooks/useSupplyChain';
 import { FredPanel } from './features/fred/FredPanel';
 import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
 import { EarthquakeOverlay } from './features/earthquakes/EarthquakeOverlay';
-import { FinnhubPanel } from './features/finnhub/FinnhubPanel';
 import { BLSPanel } from './features/bls/BLSPanel';
 import { EnergyPanel } from './features/energy/EnergyPanel';
 import { EdgarPanel } from './features/edgar/EdgarPanel';
@@ -147,6 +145,8 @@ import { TreasuryPanel } from './features/treasury/TreasuryPanel';
 import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
 import { RecessionIndexPanel } from './features/recession-index/RecessionIndexPanel';
 import { SupplyChainPanel } from './features/supply-chain/SupplyChainPanel';
+import { useCensus } from './hooks/useCensus';
+import { CensusPanel } from './features/census/CensusPanel';
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 
@@ -1520,7 +1520,6 @@ function App() {
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
   const [showFredPanel, setShowFredPanel] = useState(false);
   const [showEarthquakePanel, setShowEarthquakePanel] = useState(false);
-  const [showFinnhubPanel, setShowFinnhubPanel] = useState(false);
   const [showBlsPanel, setShowBlsPanel] = useState(false);
   const [showEnergyPanel, setShowEnergyPanel] = useState(false);
   const [showEdgarPanel, setShowEdgarPanel] = useState(false);
@@ -1528,6 +1527,7 @@ function App() {
   const [showFoodSecurityPanel, setShowFoodSecurityPanel] = useState(false);
   const [showRecessionPanel, setShowRecessionPanel] = useState(false);
   const [showSupplyChainPanel, setShowSupplyChainPanel] = useState(false);
+  const [showCensusPanel, setShowCensusPanel] = useState(false);
   const [worldElections, setWorldElections] = useState({});
   const toggleWorldElection = (code) => setWorldElections(prev => {
     const cur = prev[code];
@@ -1681,7 +1681,6 @@ function App() {
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
   const { data: fredData, loading: fredLoading, refresh: refreshFred } = useFred(showFredPanel);
   const { data: earthquakeData, loading: earthquakeLoading, refresh: refreshEarthquakes } = useEarthquakes(showEarthquakePanel);
-  const { data: finnhubData, loading: finnhubLoading, refresh: refreshFinnhub } = useFinnhub(showFinnhubPanel);
   const { data: blsData, loading: blsLoading, refresh: refreshBls } = useBls(showBlsPanel);
   const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
@@ -1689,6 +1688,7 @@ function App() {
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
   const { data: recessionData, loading: recessionLoading, refresh: refreshRecession } = useRecessionIndex(showRecessionPanel);
   const { data: supplyChainData, loading: supplyChainLoading, refresh: refreshSupplyChain } = useSupplyChain(showSupplyChainPanel);
+  const { data: censusData, loading: censusLoading, refresh: refreshCensus } = useCensus(showCensusPanel);
 
   // Notifications system
   const notifications = useNotifications();
@@ -3290,10 +3290,11 @@ function App() {
                                 briefing: setShowBriefingPanel, elections: () => setElectionMode(true),
                                 climate: setShowClimatePanel, nuclear: setShowNuclearPanel, aitech: setShowAiTechPanel,
                                 fred: setShowFredPanel, earthquakes: setShowEarthquakePanel,
-                                finnhub: setShowFinnhubPanel, bls: setShowBlsPanel,
+                                bls: setShowBlsPanel,
                                 energy: setShowEnergyPanel, edgar: setShowEdgarPanel,
                                 treasury: setShowTreasuryPanel, 'food-security': setShowFoodSecurityPanel,
                                 'recession-index': setShowRecessionPanel, 'supply-chain': setShowSupplyChainPanel,
+                                census: setShowCensusPanel,
                               };
                               const setter = panelMap[item.id];
                               if (typeof setter === 'function') setter(true);
@@ -4638,24 +4639,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Finnhub Market Intelligence ══════════ */}
-        {showFinnhubPanel && (
-          <PanelWindow
-            id="finnhub"
-            title="Market Intelligence"
-            onClose={() => setShowFinnhubPanel(false)}
-            defaultWidth={440}
-            defaultHeight={580}
-            defaultMode="floating"
-          >
-            <FinnhubPanel
-              data={finnhubData}
-              loading={finnhubLoading}
-              onRefresh={refreshFinnhub}
-            />
-          </PanelWindow>
-        )}
-
         {/* ══════════ BLS Jobs & Inflation ══════════ */}
         {showBlsPanel && (
           <PanelWindow
@@ -4778,6 +4761,24 @@ function App() {
               data={supplyChainData}
               loading={supplyChainLoading}
               onRefresh={refreshSupplyChain}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Census Demographics & Migration ══════════ */}
+        {showCensusPanel && (
+          <PanelWindow
+            id="census"
+            title="Census Demographics & Migration"
+            onClose={() => setShowCensusPanel(false)}
+            defaultWidth={460}
+            defaultHeight={620}
+            defaultMode="floating"
+          >
+            <CensusPanel
+              data={censusData}
+              loading={censusLoading}
+              onRefresh={refreshCensus}
             />
           </PanelWindow>
         )}
@@ -6127,7 +6128,6 @@ function App() {
             aitech: setShowAiTechPanel,
             fred: setShowFredPanel,
             earthquakes: setShowEarthquakePanel,
-            finnhub: setShowFinnhubPanel,
             bls: setShowBlsPanel,
             energy: setShowEnergyPanel,
             edgar: setShowEdgarPanel,
@@ -6135,6 +6135,7 @@ function App() {
             'food-security': setShowFoodSecurityPanel,
             'recession-index': setShowRecessionPanel,
             'supply-chain': setShowSupplyChainPanel,
+            census: setShowCensusPanel,
           };
           const setter = panelMap[item.id];
           if (typeof setter === 'function') setter(true);

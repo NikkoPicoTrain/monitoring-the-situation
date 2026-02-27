@@ -174,10 +174,10 @@ export const config = {
     baseUrl: 'https://api.eia.gov/v2',
   },
 
-  // Finnhub (Market Intelligence)
-  finnhub: {
-    key: process.env.FINNHUB_API_KEY || '',
-    baseUrl: 'https://finnhub.io/api/v1',
+  // Census Bureau (ACS Demographics & Migration)
+  census: {
+    key: process.env.CENSUS_API_KEY || '',
+    baseUrl: 'https://api.census.gov/data',
   },
 
   /**
