@@ -48,6 +48,7 @@ import { aitechService } from '../services/aitech.service.js';
 import { emergingNewsService } from '../services/emergingNews.service.js';
 import { deepStateService } from '../services/deepstate.service.js';
 import { firmsService } from '../services/firms.service.js';
+import { uaTroopsService } from '../services/uaTroops.service.js';
 
 const router = Router();
 
@@ -448,6 +449,23 @@ router.get('/conflict/hotspots', async (req, res) => {
   } catch (error) {
     console.error('[API] FIRMS hotspots error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch satellite data' });
+  }
+});
+
+/**
+ * GET /api/conflict/ua-troops
+ * Get Ukrainian troop positions (from backend-managed JSON file)
+ */
+router.get('/conflict/ua-troops', async (req, res) => {
+  try {
+    const data = uaTroopsService.getUkrainianTroops();
+    if (!data || data.length === 0) {
+      return res.status(503).json({ success: false, error: 'UA troop data unavailable' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] UA troops error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch UA troop positions' });
   }
 });
 

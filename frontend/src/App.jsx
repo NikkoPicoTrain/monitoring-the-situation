@@ -56,6 +56,7 @@ import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
 import useConflictData from './hooks/useConflictData';
+import { generateTroopIcons } from './features/conflicts/troopIcons';
 
 import { getCountryFillColor } from './features/country/countryColors';
 import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
@@ -1311,7 +1312,7 @@ function App() {
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
   const [conflictShowTroops, setConflictShowTroops] = useState(false);
-  const { frontline: conflictFrontline, hotspots: conflictHotspots } = useConflictData(conflictMode);
+  const { frontline: conflictFrontline, hotspots: conflictHotspots, uaTroops: conflictUATroops } = useConflictData(conflictMode);
   // ─── Additional conflict modes ───
   const [activeConflicts, setActiveConflicts] = useState({});
   const [conflictPanels, setConflictPanels] = useState({});
@@ -2945,6 +2946,8 @@ function App() {
       sh.setWheelZoomRate(1 / 250);
       sh.setZoomRate(1 / 60);
     }
+    // Pre-render NATO troop symbol icons for GPU-accelerated symbol layer
+    generateTroopIcons(evt.target);
   }, []);
 
   // Track map center for globe hemisphere visibility check
@@ -5243,6 +5246,8 @@ function App() {
             isMarkerVisible={isMarkerVisible}
             onTroopClick={handleConflictTroopClick}
             frontline={conflictFrontline}
+            uaTroops={conflictUATroops}
+            mapRef={mapRef}
           />
 
           {/* ══════════ Additional Conflict Overlays ══════════ */}

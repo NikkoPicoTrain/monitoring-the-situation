@@ -28,6 +28,7 @@ export const api = {
   getConflictNews: (limit = 30) => api.fetch(`/conflict/news?limit=${limit}`),
   getConflictFrontline: () => api.fetch('/conflict/frontline'),
   getConflictHotspots: () => api.fetch('/conflict/hotspots'),
+  getConflictUATroops: () => api.fetch('/conflict/ua-troops'),
 
   // Per-conflict news (all tracked conflicts)
   getConflictNewsByType: (conflictId, limit = 20) => api.fetch(`/conflict-news/${conflictId}?limit=${limit}`),

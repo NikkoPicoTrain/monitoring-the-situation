@@ -37,6 +37,9 @@ Thumbs.db
 
 # Docker volumes
 data/
+!backend/data/
+backend/data/*
+!backend/data/ua-troop-positions.json
 
 # Temp
 tmp/
