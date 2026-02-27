@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { API_BASE } from '../services/apiBase';
 
-// In dev, connect through Vite proxy using current host (includes correct port).
-// Fallback port was 4000 but backend defaults to 4100.
-const WS_URL = import.meta.env.VITE_WS_URL || `ws://${window.location.host}/ws`;
+// In dev, connect through Vite proxy using current host.
+// In production, derive WS URL from VITE_WS_URL or VITE_API_URL.
+const WS_URL = import.meta.env.VITE_WS_URL
+  || (API_BASE ? API_BASE.replace(/^http/, 'ws') + '/ws' : `ws://${window.location.host}/ws`);
 
 export function useWebSocket(onMessage) {
   const [isConnected, setIsConnected] = useState(false);

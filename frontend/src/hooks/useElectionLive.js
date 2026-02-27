@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { API_BASE } from '../services/apiBase';
 import { getStateElectionData, SENATE_RACES, GOVERNOR_RACES } from '../features/elections/electionData';
 
 const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
@@ -30,7 +31,7 @@ export function useElectionLive(stateName) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
-      const response = await fetch('/api/elections/live', {
+      const response = await fetch(`${API_BASE}/api/elections/live`, {
         signal: controller.signal,
       });
       clearTimeout(timeout);

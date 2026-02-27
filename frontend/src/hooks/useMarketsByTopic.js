@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { API_BASE } from '../services/apiBase';
 
 export function useMarketsByTopic(requiredKeywords = [], boostKeywords = [], enabled = true, matchAll = false) {
   const [markets, setMarkets] = useState([]);
@@ -41,7 +42,7 @@ export function useMarketsByTopic(requiredKeywords = [], boostKeywords = [], ena
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 20000);
 
-      const response = await fetch(`/api/predictions?${params.toString()}`, {
+      const response = await fetch(`${API_BASE}/api/predictions?${params.toString()}`, {
         signal: controller.signal,
       });
 

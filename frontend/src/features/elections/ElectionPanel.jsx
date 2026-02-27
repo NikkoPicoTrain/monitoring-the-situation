@@ -16,6 +16,7 @@ import {
   REDISTRICTING_STATUS_COLORS,
 } from './electionData';
 import { useElectionLive } from '../../hooks/useElectionLive';
+import { API_BASE } from '../../services/apiBase';
 import InlineMarkets from '../../components/InlineMarkets';
 import './elections.css';
 
@@ -634,7 +635,7 @@ function VoterInfoLookup() {
     setLoading(true);
     setError(null);
     try {
-      const resp = await fetch(`/api/civic/voterinfo?address=${encodeURIComponent(address.trim())}`);
+      const resp = await fetch(`${API_BASE}/api/civic/voterinfo?address=${encodeURIComponent(address.trim())}`);
       const data = await resp.json();
       if (data.success && data.data) {
         setVoterInfo(data.data);

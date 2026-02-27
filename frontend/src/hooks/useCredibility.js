@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { API_BASE } from '../services/apiBase';
 
 export function useCredibility(enabled = false) {
   const [data, setData] = useState(null);
@@ -8,7 +9,7 @@ export function useCredibility(enabled = false) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/credibility');
+      const res = await fetch(`${API_BASE}/api/credibility`);
       const json = await res.json();
       if (json.success) setData(json.data);
     } catch (err) {

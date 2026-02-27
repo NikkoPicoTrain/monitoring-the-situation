@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { API_BASE } from '../../services/apiBase';
 
 export function usePolymarket(country = null, enabled = true) {
   const [markets, setMarkets] = useState([]);
@@ -29,7 +30,7 @@ export function usePolymarket(country = null, enabled = true) {
       }
       params.set('limit', '50');
 
-      const url = `/api/polymarket?${params.toString()}`;
+      const url = `${API_BASE}/api/polymarket?${params.toString()}`;
       console.log('[usePolymarket] Fetching from:', url);
 
       const response = await fetch(url);
