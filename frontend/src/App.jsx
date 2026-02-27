@@ -4923,7 +4923,7 @@ function App() {
           </Source>
 
           {/* Water body & river labels — from OpenFreeMap vector tiles */}
-          <Source id="water-vector-labels" type="vector" tiles={['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf']} maxzoom={14}>
+          <Source id="water-vector-labels" type="vector" url="https://tiles.openfreemap.org/planet">
             <Layer
               id="water-name-labels"
               type="symbol"
