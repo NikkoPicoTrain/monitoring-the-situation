@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { API_BASE } from '../services/apiBase';
 
-// In dev, connect through Vite proxy using current host.
-// In production, derive WS URL from VITE_WS_URL or VITE_API_URL.
-const WS_URL = import.meta.env.DEV
+const _wsHost = typeof window !== 'undefined' ? window.location.hostname : '';
+const WS_URL = (_wsHost === 'localhost' || _wsHost === '127.0.0.1')
   ? `ws://${window.location.host}/ws`
   : 'wss://api.monitr.xyz/ws';
 
