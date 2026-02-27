@@ -170,7 +170,10 @@ function renderIcon(side, unitType, unitSize, pixelRatio) {
   ctx.lineWidth = 1.5;
   ctx.strokeRect(bx, boxTop, bw, bh);
 
-  return { canvas, width: totalW, height: totalH };
+  // Extract pixel data for map.addImage() (it doesn't accept raw canvas elements)
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+  return { data: imageData.data, width: canvas.width, height: canvas.height };
 }
 
 /**
@@ -189,9 +192,9 @@ export function generateTroopIcons(map) {
         const key = `nato-${side}-${unitType}-${unitSize}`;
         if (map.hasImage(key)) continue;
 
-        const { canvas, width, height } = renderIcon(side, unitType, unitSize, pixelRatio);
+        const icon = renderIcon(side, unitType, unitSize, pixelRatio);
 
-        map.addImage(key, canvas, { pixelRatio });
+        map.addImage(key, icon, { pixelRatio });
         count++;
       }
     }
