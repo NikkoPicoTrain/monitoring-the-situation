@@ -2331,7 +2331,8 @@ function App() {
         },
         'water-vector-labels': {
           type: 'vector',
-          url: 'https://tiles.openfreemap.org/planet',
+          tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'],
+          maxzoom: 14,
         },
       },
       layers: [
