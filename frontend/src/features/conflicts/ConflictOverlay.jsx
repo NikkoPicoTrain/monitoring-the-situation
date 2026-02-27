@@ -3,8 +3,9 @@
  * Renders frontlines, capitals, cities, military infrastructure,
  * naval positions, battle sites, fortifications, NPPs, roads, coat of arms, and troops.
  */
-import { useState, useMemo, useCallback, memo } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
+import { getTroopIconKey } from './troopIcons';
 import {
   FRONTLINE_SEGMENTS,
   TROOP_POSITIONS,
@@ -763,7 +764,7 @@ export { INFRA_SVG, NAVAL_SVG, BattleIcon, NppIcon };
    Main overlay
    ─────────────────────────────────────────── */
 
-function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, isMarkerVisible, frontline }) {
+function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, isMarkerVisible, frontline, uaTroops, mapRef }) {
   const visibility = visible ? 'visible' : 'none';
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
@@ -802,18 +803,25 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
   const grayZoneGeoJSON = useMemo(() => frontline?.grayZone || { type: 'FeatureCollection', features: [] }, [frontline?.grayZone]);
   const territoriesGeoJSON = useMemo(() => frontline?.territories || { type: 'FeatureCollection', features: [] }, [frontline?.territories]);
 
-  // Live unit positions from DeepStateMap (277+ Russian units)
-  // Merge with static Ukrainian units since DeepStateMap only tracks Russian forces
+  // Dynamic UA positions from backend, fallback to static
+  const uaUnits = useMemo(() => {
+    if (Array.isArray(uaTroops) && uaTroops.length) return uaTroops;
+    return TROOP_POSITIONS.filter((u) => u.side === 'ukraine');
+  }, [uaTroops]);
+
+  // Live RU unit positions from DeepStateMap (277+ Russian units)
+  // Merge with Ukrainian units (dynamic or static)
   const mergedUnits = useMemo(() => {
-    if (!frontline?.units?.length) return null;
-    const liveRU = frontline.units.filter((u) => {
-      // Filter to units near Ukraine frontline (lon 28-42, lat 44-55)
-      return u.lon > 28 && u.lon < 42 && u.lat > 44 && u.lat < 55;
-    });
-    // Keep static Ukrainian units and merge with live Russian/separatist
-    const staticUA = TROOP_POSITIONS.filter((u) => u.side === 'ukraine');
-    return [...staticUA, ...liveRU];
-  }, [frontline?.units]);
+    if (frontline?.units?.length) {
+      const liveRU = frontline.units.filter((u) => {
+        return u.lon > 28 && u.lon < 42 && u.lat > 44 && u.lat < 55;
+      });
+      return [...uaUnits, ...liveRU];
+    }
+    // Fallback: dynamic UA + static RU
+    const staticRU = TROOP_POSITIONS.filter((u) => u.side === 'russia');
+    return [...uaUnits, ...staticRU];
+  }, [frontline?.units, uaUnits]);
 
   const sectorLabels = useMemo(() =>
     FRONTLINE_SEGMENTS.map((seg) => {
@@ -821,8 +829,58 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
       return { id: seg.id, label: seg.label, status: seg.status, lon: mid[0], lat: mid[1] };
     }), []);
 
-  // Troops to render (live merged or static fallback)
-  const troops = mergedUnits || TROOP_POSITIONS;
+  // Troops to render
+  const troops = mergedUnits;
+
+  // Convert troops to GeoJSON for symbol layer rendering
+  const troopsGeoJSON = useMemo(() => ({
+    type: 'FeatureCollection',
+    features: troops.map((unit) => ({
+      type: 'Feature',
+      properties: {
+        id: unit.id,
+        name: unit.name || '',
+        side: unit.side || (unit.isBelarus ? 'belarus' : unit.isParamilitary ? 'paramilitary' : 'russia'),
+        unitType: unit.unitType || 'infantry',
+        unitSize: unit.unitSize || 'battalion',
+        sector: unit.sector || '',
+        iconKey: getTroopIconKey(unit),
+      },
+      geometry: { type: 'Point', coordinates: [unit.lon, unit.lat] },
+    })),
+  }), [troops]);
+
+  // Symbol layer click handler — look up full unit data from troops array
+  useEffect(() => {
+    const map = mapRef?.current;
+    if (!map) return;
+
+    const handleClick = (e) => {
+      const features = map.queryRenderedFeatures(e.point, { layers: ['conflict-troops-symbols'] });
+      if (features.length > 0) {
+        const props = features[0].properties;
+        const [lon, lat] = features[0].geometry.coordinates;
+        // Find matching unit in the troops array for full data
+        const unit = troops.find((u) => u.id === props.id) || { ...props, lon, lat };
+        setSelectedTroop(unit);
+        onTroopClick?.(unit);
+      }
+    };
+    const cursorEnter = () => { map.getCanvas().style.cursor = 'pointer'; };
+    const cursorLeave = () => { map.getCanvas().style.cursor = ''; };
+
+    map.on('click', 'conflict-troops-symbols', handleClick);
+    map.on('mouseenter', 'conflict-troops-symbols', cursorEnter);
+    map.on('mouseleave', 'conflict-troops-symbols', cursorLeave);
+
+    return () => {
+      if (map.getLayer('conflict-troops-symbols')) {
+        map.off('click', 'conflict-troops-symbols', handleClick);
+        map.off('mouseenter', 'conflict-troops-symbols', cursorEnter);
+        map.off('mouseleave', 'conflict-troops-symbols', cursorLeave);
+      }
+    };
+  }, [mapRef, troops, onTroopClick]);
 
   return (
     <>
@@ -1031,12 +1089,31 @@ function ConflictOverlay({ visible, onTroopClick, showTroops = true, zoom = 2, i
         </>
       )}
 
-      {/* ══════════ NATO troop symbols ══════════ */}
-      {visible && showDetail && showTroops && troops.filter(u => mv(u.lon, u.lat)).map((unit) => (
-        <Marker key={unit.id} longitude={unit.lon} latitude={unit.lat} anchor="center">
-          <NatoSymbol unit={unit} onClick={(u) => { setSelectedTroop(u); onTroopClick?.(u); }} />
-        </Marker>
-      ))}
+      {/* ══════════ NATO troop symbols (GPU-rendered symbol layer) ══════════ */}
+      {visible && showTroops && (
+        <Source id="conflict-troops" type="geojson" data={troopsGeoJSON}>
+          <Layer
+            id="conflict-troops-symbols"
+            type="symbol"
+            layout={{
+              visibility,
+              'icon-image': ['get', 'iconKey'],
+              'icon-size': ['interpolate', ['linear'], ['zoom'], 4, 0.7, 6, 0.9, 8, 1.1],
+              'icon-allow-overlap': true,
+              'icon-anchor': 'center',
+              'symbol-sort-key': [
+                'match', ['get', 'unitSize'],
+                'army', 1, 'corps', 2, 'division', 3, 'brigade', 4,
+                'regiment', 5, 'battalion', 6, 7,
+              ],
+            }}
+            paint={{
+              'icon-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.75, 6, 1],
+            }}
+            minzoom={ZOOM_SHOW_DETAIL}
+          />
+        </Source>
+      )}
 
       {/* ══════════ Troop popup ══════════ */}
       {visible && selectedTroop && (

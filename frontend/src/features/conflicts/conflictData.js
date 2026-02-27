@@ -417,7 +417,8 @@ export const TROOP_POSITIONS = [
   { id: 'ua-res-art', side: 'ukraine', unitType: 'artillery', unitSize: 'brigade', name: '27th Rocket Arty Bde', lat: 48.40, lon: 35.50, sector: 'Reserve' },
 
   // ──────────────────────────────────────────────────────────────────────
-  // RUSSIAN FORCES — static fallback (replaced by live DeepStateMap data)
+  // RUSSIAN FORCES — static fallback when DeepStateMap API is unavailable
+  // Ukrainian forces above are also served dynamically via /api/conflict/ua-troops
   // ──────────────────────────────────────────────────────────────────────
   { id: 'ru-kharkiv', side: 'russia', unitType: 'infantry', unitSize: 'brigade', name: '11th Army Corps', lat: 50.20, lon: 37.30, sector: 'Kharkiv' },
   { id: 'ru-kharkiv-2', side: 'russia', unitType: 'infantry', unitSize: 'brigade', name: '44th Army Corps', lat: 49.55, lon: 37.80, sector: 'Kharkiv' },

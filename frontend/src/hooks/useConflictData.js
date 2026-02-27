@@ -6,6 +6,7 @@
  *   - news: latest war-related news articles
  *   - frontline: live frontline polygons, unit positions, attack directions from DeepStateMap
  *   - hotspots: live satellite thermal anomaly data from NASA FIRMS (fires, explosions)
+ *   - uaTroops: dynamic Ukrainian troop positions (from backend JSON file)
  *   - loading / error states
  *   - lastUpdated timestamp
  *
@@ -23,6 +24,7 @@ export default function useConflictData(enabled = true) {
   const [news, setNews] = useState([]);
   const [frontline, setFrontline] = useState(null);
   const [hotspots, setHotspots] = useState(null);
+  const [uaTroops, setUaTroops] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -34,11 +36,12 @@ export default function useConflictData(enabled = true) {
     setError(null);
 
     try {
-      // Fetch losses/news, frontline, and satellite hotspots in parallel
-      const [liveRes, frontlineRes, hotspotsRes] = await Promise.allSettled([
+      // Fetch losses/news, frontline, satellite hotspots, and UA troop positions in parallel
+      const [liveRes, frontlineRes, hotspotsRes, uaTroopsRes] = await Promise.allSettled([
         api.getConflictLive(),
         api.getConflictFrontline(),
         api.getConflictHotspots(),
+        api.getConflictUATroops(),
       ]);
 
       if (liveRes.status === 'fulfilled' && liveRes.value?.success) {
@@ -53,6 +56,10 @@ export default function useConflictData(enabled = true) {
 
       if (hotspotsRes.status === 'fulfilled' && hotspotsRes.value?.success) {
         setHotspots(hotspotsRes.value.data);
+      }
+
+      if (uaTroopsRes.status === 'fulfilled' && uaTroopsRes.value?.success) {
+        setUaTroops(uaTroopsRes.value.data);
       }
     } catch (err) {
       console.warn('[useConflictData] Failed to fetch live data:', err.message);
@@ -81,6 +88,7 @@ export default function useConflictData(enabled = true) {
     news,
     frontline,
     hotspots,
+    uaTroops,
     loading,
     error,
     lastUpdated,
