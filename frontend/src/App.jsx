@@ -3086,15 +3086,20 @@ function App() {
 
     let animId;
     let resumeTimer = null;
+    let frameCount = 0;
 
     function rotate() {
       if (!autoRotateRef.current || userInteractingRef.current) {
         animId = requestAnimationFrame(rotate);
         return;
       }
-      const center = map.getCenter();
-      const delta = rotateCCWRef.current ? rotateSpeedRef.current : -rotateSpeedRef.current;
-      map.setCenter([center.lng + delta, center.lat]);
+      // Update every other frame (~30fps) to halve render pressure
+      frameCount++;
+      if (frameCount % 2 === 0) {
+        const center = map.getCenter();
+        const delta = rotateCCWRef.current ? rotateSpeedRef.current : -rotateSpeedRef.current;
+        map.setCenter([center.lng + delta * 2, center.lat]);
+      }
       animId = requestAnimationFrame(rotate);
     }
 
