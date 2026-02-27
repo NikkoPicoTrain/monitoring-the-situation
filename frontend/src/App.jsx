@@ -4922,8 +4922,29 @@ function App() {
             )}
           </Source>
 
-          {/* Water body & river labels — from OpenFreeMap vector tiles */}
+          {/* Water bodies, rivers & labels — from OpenFreeMap vector tiles */}
           <Source id="water-vector-labels" type="vector" url="https://tiles.openfreemap.org/planet">
+            {/* Water body fills — lakes, reservoirs */}
+            <Layer
+              id="water-fill"
+              type="fill"
+              source-layer="water"
+              paint={{
+                'fill-color': isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(12,8,2,0.85)', 'rgba(10,4,6,0.85)', 'rgba(3,10,5,0.85)', 'rgba(6,16,32,0.85)') : (holoMode ? 'rgba(4,14,28,0.85)' : 'rgba(6,16,32,0.85)'),
+              }}
+            />
+            {/* River/canal lines */}
+            <Layer
+              id="waterway-lines"
+              type="line"
+              source-layer="waterway"
+              filter={['in', 'class', 'river', 'canal']}
+              paint={{
+                'line-color': isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(12,8,2,0.7)', 'rgba(10,4,6,0.7)', 'rgba(3,10,5,0.7)', 'rgba(8,20,40,0.7)') : (holoMode ? 'rgba(6,18,35,0.7)' : 'rgba(8,20,40,0.7)'),
+                'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
+              }}
+            />
+            {/* Water body labels */}
             <Layer
               id="water-name-labels"
               type="symbol"
