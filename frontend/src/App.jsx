@@ -126,27 +126,18 @@ import { AITechPanel } from './features/aitech/AITechPanel';
 import { useClimate } from './hooks/useClimate';
 import { useNuclear } from './hooks/useNuclear';
 import { useAiTech } from './hooks/useAiTech';
-import { useFred } from './hooks/useFred';
+// FRED, BLS, Treasury, RecessionIndex, Census — data now fetched inside useCountryPanel (US country panel)
 import { useEarthquakes } from './hooks/useEarthquakes';
-import { useBls } from './hooks/useBls';
 import { useEnergy } from './hooks/useEnergy';
 import { useEdgar } from './hooks/useEdgar';
-import { useTreasury } from './hooks/useTreasury';
 import { useFoodSecurity } from './hooks/useFoodSecurity';
-import { useRecessionIndex } from './hooks/useRecessionIndex';
 import { useSupplyChain } from './hooks/useSupplyChain';
-import { FredPanel } from './features/fred/FredPanel';
 import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
 import EarthquakeOverlay from './features/earthquakes/EarthquakeOverlay';
-import { BLSPanel } from './features/bls/BLSPanel';
 import { EnergyPanel } from './features/energy/EnergyPanel';
 import { EdgarPanel } from './features/edgar/EdgarPanel';
-import { TreasuryPanel } from './features/treasury/TreasuryPanel';
 import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
-import { RecessionIndexPanel } from './features/recession-index/RecessionIndexPanel';
 import { SupplyChainPanel } from './features/supply-chain/SupplyChainPanel';
-import { useCensus } from './hooks/useCensus';
-import { CensusPanel } from './features/census/CensusPanel';
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 
@@ -1089,6 +1080,19 @@ function App() {
     economicLoading,
     marketData,
     marketLoading,
+    // US government data (auto-fetched when US panel is open)
+    fredData: cpFredData,
+    fredLoading: cpFredLoading,
+    blsData: cpBlsData,
+    blsLoading: cpBlsLoading,
+    treasuryData: cpTreasuryData,
+    treasuryLoading: cpTreasuryLoading,
+    censusData: cpCensusData,
+    censusLoading: cpCensusLoading,
+    energyData: cpEnergyData,
+    energyLoading: cpEnergyLoading,
+    recessionData: cpRecessionData,
+    recessionLoading: cpRecessionLoading,
     openCountryPanel,
     openStatePanel,
     openProvincePanel,
@@ -1283,8 +1287,7 @@ function App() {
         setShowTariffHeatmap(true); setShowCommoditiesPanel(true);
         setShowShippingMode(true); setShowShippingPanel(true);
         setShowSanctionsPanel(true);
-        setShowFredPanel(true); setShowBlsPanel(true); setShowTreasuryPanel(true);
-        setShowEnergyPanel(true); setShowRecessionPanel(true); setShowEdgarPanel(true);
+        setShowEnergyPanel(true); setShowEdgarPanel(true);
         setConflictMode(false); setActiveConflicts({});
         setShowMilitaryOverlay(false);
         setOpenSections(new Set(['live-data', 'us-politics', 'trade', 'economics']));
@@ -1304,7 +1307,6 @@ function App() {
         setShowCommoditiesPanel(true); setShowShippingMode(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
-        setShowFredPanel(true); setShowBlsPanel(true); setShowTreasuryPanel(true); setShowRecessionPanel(true); setShowCensusPanel(true);
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'economics', 'lifestyle']));
       },
@@ -1523,16 +1525,11 @@ function App() {
   const [showClimatePanel, setShowClimatePanel] = useState(false);
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
-  const [showFredPanel, setShowFredPanel] = useState(false);
   const [showEarthquakePanel, setShowEarthquakePanel] = useState(false);
-  const [showBlsPanel, setShowBlsPanel] = useState(false);
   const [showEnergyPanel, setShowEnergyPanel] = useState(false);
   const [showEdgarPanel, setShowEdgarPanel] = useState(false);
-  const [showTreasuryPanel, setShowTreasuryPanel] = useState(false);
   const [showFoodSecurityPanel, setShowFoodSecurityPanel] = useState(false);
-  const [showRecessionPanel, setShowRecessionPanel] = useState(false);
   const [showSupplyChainPanel, setShowSupplyChainPanel] = useState(false);
-  const [showCensusPanel, setShowCensusPanel] = useState(false);
   const [worldElections, setWorldElections] = useState({});
   const toggleWorldElection = (code) => setWorldElections(prev => {
     const cur = prev[code];
@@ -1684,16 +1681,11 @@ function App() {
   const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
   const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
-  const { data: fredData, loading: fredLoading, refresh: refreshFred } = useFred(showFredPanel);
   const { data: earthquakeData, loading: earthquakeLoading, refresh: refreshEarthquakes } = useEarthquakes(showEarthquakePanel);
-  const { data: blsData, loading: blsLoading, refresh: refreshBls } = useBls(showBlsPanel);
   const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
-  const { data: treasuryData, loading: treasuryLoading, refresh: refreshTreasury } = useTreasury(showTreasuryPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
-  const { data: recessionData, loading: recessionLoading, refresh: refreshRecession } = useRecessionIndex(showRecessionPanel);
   const { data: supplyChainData, loading: supplyChainLoading, refresh: refreshSupplyChain } = useSupplyChain(showSupplyChainPanel);
-  const { data: censusData, loading: censusLoading, refresh: refreshCensus } = useCensus(showCensusPanel);
 
   // Notifications system
   const notifications = useNotifications();
@@ -3294,12 +3286,12 @@ function App() {
                                 stability: setShowStabilityPanel, tension: setShowTensionPanel,
                                 briefing: setShowBriefingPanel, elections: () => setElectionMode(true),
                                 climate: setShowClimatePanel, nuclear: setShowNuclearPanel, aitech: setShowAiTechPanel,
-                                fred: setShowFredPanel, earthquakes: setShowEarthquakePanel,
-                                bls: setShowBlsPanel,
+                                fred: () => openCountryPanel('United States'), earthquakes: setShowEarthquakePanel,
+                                bls: () => openCountryPanel('United States'),
                                 energy: setShowEnergyPanel, edgar: setShowEdgarPanel,
-                                treasury: setShowTreasuryPanel, 'food-security': setShowFoodSecurityPanel,
-                                'recession-index': setShowRecessionPanel, 'supply-chain': setShowSupplyChainPanel,
-                                census: setShowCensusPanel,
+                                treasury: () => openCountryPanel('United States'), 'food-security': setShowFoodSecurityPanel,
+                                'recession-index': () => openCountryPanel('United States'), 'supply-chain': setShowSupplyChainPanel,
+                                census: () => openCountryPanel('United States'),
                               };
                               const setter = panelMap[item.id];
                               if (typeof setter === 'function') setter(true);
@@ -3859,7 +3851,6 @@ function App() {
               <div className="source-group-items">
                 <label className="switch switch-neutral"><span className="switch-label">Commodities<InfoTip tip="Live commodity pricing for energy, metals, agriculture, and softs. Includes price sparklines, trends, and market data. Sources: Market data APIs, commodity exchanges." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, and earthquake data." /></span><input type="checkbox" checked={showSupplyChainPanel} onChange={() => setShowSupplyChainPanel(p => !p)} /><span className="slider" /></label>
               </div>
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
@@ -3900,16 +3891,12 @@ function App() {
             </div>
           )},
           { id: 'economics', icon: '◈', label: 'Economics', content: (
-            <>
-              <div className="source-group-items">
-                <label className="switch switch-neutral"><span className="switch-label">FRED Macro Dashboard<InfoTip tip="Federal Reserve Economic Data — 18 key series: fed funds rate, yield curve, CPI, M2, jobless claims, consumer sentiment, VIX, and more. Yield curve inversion triggers recession warnings. Sources: FRED API." /></span><input type="checkbox" checked={showFredPanel} onChange={() => setShowFredPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">BLS Jobs & Inflation<InfoTip tip="Bureau of Labor Statistics employment and CPI data — nonfarm payrolls, unemployment rate by demographic, CPI by component (food, energy, shelter), wage growth. Sources: BLS API." /></span><input type="checkbox" checked={showBlsPanel} onChange={() => setShowBlsPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Treasury & Debt<InfoTip tip="US Treasury yield curve, national debt (total + daily change), average interest rates, and 2s10s spread inversion indicator. Sources: Treasury.gov, Fiscal Data API." /></span><input type="checkbox" checked={showTreasuryPanel} onChange={() => setShowTreasuryPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Recession Index<InfoTip tip="Composite recession probability score (0–100) from 8 weighted indicators: yield curve, financial stress, jobless claims, consumer sentiment, VIX, unemployment, industrial production, CFNAI. Sources: FRED + BLS composite." /></span><input type="checkbox" checked={showRecessionPanel} onChange={() => setShowRecessionPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Census Demographics<InfoTip tip="US state-level demographics from ACS 5-year estimates — population, median income, home values, education, employment, and interstate migration patterns. Sources: US Census Bureau API." /></span><input type="checkbox" checked={showCensusPanel} onChange={() => setShowCensusPanel(p => !p)} /><span className="slider" /></label>
+            <div className="source-group-items">
+              <div className="stability-sidebar-info" style={{ marginBottom: '8px', fontSize: '0.72rem', opacity: 0.7 }}>
+                FRED, BLS, Treasury, Census, Energy & Recession data auto-loads when you click United States on the map.
               </div>
-              {showRecessionPanel && recessionData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Recession Probability: <span style={{ color: recessionData.probability >= 50 ? '#ff6b6b' : recessionData.probability >= 30 ? '#ffd700' : '#4ecdc4' }}>{recessionData.probability}%</span></strong><p>Risk level: {recessionData.riskLevel || 'unknown'}</p></div>)}
-            </>
+              <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
+            </div>
           )},
           { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
             <div className="source-group-items">
@@ -4621,23 +4608,7 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ FRED Macro Dashboard ══════════ */}
-        {showFredPanel && (
-          <PanelWindow
-            id="fred"
-            title="FRED Macro Dashboard"
-            onClose={() => setShowFredPanel(false)}
-            defaultWidth={460}
-            defaultHeight={620}
-            defaultMode="floating"
-          >
-            <FredPanel
-              data={fredData}
-              loading={fredLoading}
-              onRefresh={refreshFred}
-            />
-          </PanelWindow>
-        )}
+        {/* FRED/BLS/Treasury/Census/Recession panels merged into US Country Panel */}
 
         {/* ══════════ Earthquake Monitor ══════════ */}
         {showEarthquakePanel && (
@@ -4662,23 +4633,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ BLS Jobs & Inflation ══════════ */}
-        {showBlsPanel && (
-          <PanelWindow
-            id="bls"
-            title="BLS Jobs & Inflation"
-            onClose={() => setShowBlsPanel(false)}
-            defaultWidth={440}
-            defaultHeight={580}
-            defaultMode="floating"
-          >
-            <BLSPanel
-              data={blsData}
-              loading={blsLoading}
-              onRefresh={refreshBls}
-            />
-          </PanelWindow>
-        )}
 
         {/* ══════════ EIA Energy Dashboard ══════════ */}
         {showEnergyPanel && (
@@ -4716,23 +4670,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Treasury & Sovereign Debt ══════════ */}
-        {showTreasuryPanel && (
-          <PanelWindow
-            id="treasury"
-            title="Treasury & Sovereign Debt"
-            onClose={() => setShowTreasuryPanel(false)}
-            defaultWidth={440}
-            defaultHeight={600}
-            defaultMode="floating"
-          >
-            <TreasuryPanel
-              data={treasuryData}
-              loading={treasuryLoading}
-              onRefresh={refreshTreasury}
-            />
-          </PanelWindow>
-        )}
 
         {/* ══════════ Food Security Monitor ══════════ */}
         {showFoodSecurityPanel && (
@@ -4752,23 +4689,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Recession & Economic Stress Index ══════════ */}
-        {showRecessionPanel && (
-          <PanelWindow
-            id="recession-index"
-            title="Recession & Stress Index"
-            onClose={() => setShowRecessionPanel(false)}
-            defaultWidth={420}
-            defaultHeight={520}
-            defaultMode="floating"
-          >
-            <RecessionIndexPanel
-              data={recessionData}
-              loading={recessionLoading}
-              onRefresh={refreshRecession}
-            />
-          </PanelWindow>
-        )}
 
         {/* ══════════ Supply Chain Vulnerability ══════════ */}
         {showSupplyChainPanel && (
@@ -4788,23 +4708,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Census Demographics & Migration ══════════ */}
-        {showCensusPanel && (
-          <PanelWindow
-            id="census"
-            title="Census Demographics & Migration"
-            onClose={() => setShowCensusPanel(false)}
-            defaultWidth={460}
-            defaultHeight={620}
-            defaultMode="floating"
-          >
-            <CensusPanel
-              data={censusData}
-              loading={censusLoading}
-              onRefresh={refreshCensus}
-            />
-          </PanelWindow>
-        )}
 
         {/* ══════════ Timeline Navigator ══════════ */}
         {showTimeline && (
@@ -4876,6 +4779,18 @@ function App() {
               economicLoading={economicLoading}
               marketData={marketData}
               marketLoading={marketLoading}
+              fredData={cpFredData}
+              fredLoading={cpFredLoading}
+              blsData={cpBlsData}
+              blsLoading={cpBlsLoading}
+              treasuryData={cpTreasuryData}
+              treasuryLoading={cpTreasuryLoading}
+              censusData={cpCensusData}
+              censusLoading={cpCensusLoading}
+              energyData={cpEnergyData}
+              energyLoading={cpEnergyLoading}
+              recessionData={cpRecessionData}
+              recessionLoading={cpRecessionLoading}
             />
           </PanelWindow>
         )}
@@ -6149,16 +6064,16 @@ function App() {
             climate: setShowClimatePanel,
             nuclear: setShowNuclearPanel,
             aitech: setShowAiTechPanel,
-            fred: setShowFredPanel,
+            fred: () => openCountryPanel('United States'),
             earthquakes: setShowEarthquakePanel,
-            bls: setShowBlsPanel,
+            bls: () => openCountryPanel('United States'),
             energy: setShowEnergyPanel,
             edgar: setShowEdgarPanel,
-            treasury: setShowTreasuryPanel,
+            treasury: () => openCountryPanel('United States'),
             'food-security': setShowFoodSecurityPanel,
-            'recession-index': setShowRecessionPanel,
+            'recession-index': () => openCountryPanel('United States'),
             'supply-chain': setShowSupplyChainPanel,
-            census: setShowCensusPanel,
+            census: () => openCountryPanel('United States'),
           };
           const setter = panelMap[item.id];
           if (typeof setter === 'function') setter(true);
