@@ -1156,7 +1156,6 @@ function App() {
     'trade':        { bottom: 80, left: 12 },
     'elections':    { bottom: 80, left: 350 },
     'geopolitical': { bottom: 80, left: 690 },
-    'economics':    { top: 260, left: 1030 },
     'lifestyle':    { bottom: 300, left: 690 },
   };
 
@@ -1290,7 +1289,7 @@ function App() {
         setShowEnergyPanel(true); setShowEdgarPanel(true);
         setConflictMode(false); setActiveConflicts({});
         setShowMilitaryOverlay(false);
-        setOpenSections(new Set(['live-data', 'us-politics', 'trade', 'economics']));
+        setOpenSections(new Set(['live-data', 'us-politics', 'trade']));
       },
     },
     {
@@ -1308,7 +1307,7 @@ function App() {
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
-        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'economics', 'lifestyle']));
+        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
       },
     },
   ];
@@ -3423,7 +3422,6 @@ function App() {
                     { id: 'env-tech', icon: '❖', label: 'Env & Tech' },
                     { id: 'trade', icon: '⬙', label: 'Trade' },
                     { id: 'elections', icon: '⬡', label: 'Elections' },
-                    { id: 'economics', icon: '◈', label: 'Economics' },
                     { id: 'geopolitical', icon: '◆', label: 'Geopolitics' },
                     { id: 'lifestyle', icon: '✦', label: 'Lifestyle' },
                   ].map(f => (
@@ -3851,6 +3849,7 @@ function App() {
               <div className="source-group-items">
                 <label className="switch switch-neutral"><span className="switch-label">Commodities<InfoTip tip="Live commodity pricing for energy, metals, agriculture, and softs. Includes price sparklines, trends, and market data. Sources: Market data APIs, commodity exchanges." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, and earthquake data." /></span><input type="checkbox" checked={showSupplyChainPanel} onChange={() => setShowSupplyChainPanel(p => !p)} /><span className="slider" /></label>
               </div>
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
@@ -3888,14 +3887,6 @@ function App() {
                   <span className="slider" />
                 </label>
               ))}
-            </div>
-          )},
-          { id: 'economics', icon: '◈', label: 'Economics', content: (
-            <div className="source-group-items">
-              <div className="stability-sidebar-info" style={{ marginBottom: '8px', fontSize: '0.72rem', opacity: 0.7 }}>
-                FRED, BLS, Treasury, Census, Energy & Recession data auto-loads when you click United States on the map.
-              </div>
-              <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
           { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
