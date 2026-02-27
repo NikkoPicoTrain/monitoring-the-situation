@@ -2211,6 +2211,103 @@ function App() {
       };
     }
 
+    // Water paint values (theme-aware)
+    const waterFillColor = isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(12,8,2,0.85)', 'rgba(10,4,6,0.85)', 'rgba(3,10,5,0.85)', 'rgba(6,16,32,0.85)') : (holoMode ? 'rgba(4,14,28,0.85)' : 'rgba(6,16,32,0.85)');
+    const waterwayLineColor = isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(12,8,2,0.7)', 'rgba(10,4,6,0.7)', 'rgba(3,10,5,0.7)', 'rgba(8,20,40,0.7)') : (holoMode ? 'rgba(6,18,35,0.7)' : 'rgba(8,20,40,0.7)');
+    const canalLineColor = isLightTheme ? '#488FACFB' : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', (holoMode ? '#0a1a30' : '#0a1525')) : (holoMode ? '#0a1a30' : '#0a1525');
+    const waterLabelColor = isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)');
+    const waterLabelHaloColor = isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)');
+    const waterwayLabelColor = isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)');
+    const waterwayLabelHaloColor = isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(14,10,4,0.85)', 'rgba(12,4,8,0.85)', 'rgba(4,12,6,0.85)', 'rgba(6,14,24,0.85)') : (holoMode ? 'rgba(2,8,16,0.85)' : 'rgba(6,14,24,0.85)');
+
+    // Water layers baked into initial style so they load with the basemap
+    const waterLayers = [
+      {
+        id: 'water-fill',
+        type: 'fill',
+        source: 'water-vector-labels',
+        'source-layer': 'water',
+        paint: { 'fill-color': waterFillColor },
+      },
+      {
+        id: 'waterway-lines',
+        type: 'line',
+        source: 'water-vector-labels',
+        'source-layer': 'waterway',
+        filter: ['in', 'class', 'river', 'canal'],
+        paint: {
+          'line-color': waterwayLineColor,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
+        },
+      },
+      {
+        id: 'water-canals-line',
+        type: 'line',
+        source: 'water-canals',
+        paint: {
+          'line-color': canalLineColor,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 2.5, 8, 5, 12, 10],
+          'line-opacity': 1,
+        },
+      },
+      ...(holoMode ? [{
+        id: 'water-canals-glow',
+        type: 'line',
+        source: 'water-canals',
+        paint: {
+          'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 5, 4, 8, 7],
+          'line-blur': 4,
+          'line-opacity': 0.15,
+        },
+      }] : []),
+      {
+        id: 'water-name-labels',
+        type: 'symbol',
+        source: 'water-vector-labels',
+        'source-layer': 'water_name',
+        minzoom: 2,
+        filter: ['has', 'name'],
+        layout: {
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 3, 11, 6, 13, 10, 15],
+          'text-transform': 'uppercase',
+          'text-letter-spacing': 0.12,
+          'text-max-width': 8,
+          'text-padding': 4,
+          'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
+        },
+        paint: {
+          'text-color': waterLabelColor,
+          'text-halo-color': waterLabelHaloColor,
+          'text-halo-width': 1.5,
+        },
+      },
+      {
+        id: 'waterway-labels',
+        type: 'symbol',
+        source: 'water-vector-labels',
+        'source-layer': 'waterway',
+        minzoom: 5,
+        filter: ['all', ['has', 'name'], ['in', 'class', 'river', 'canal']],
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 8, 11, 12, 13],
+          'text-letter-spacing': 0.05,
+          'text-max-angle': 30,
+          'text-padding': 8,
+        },
+        paint: {
+          'text-color': waterwayLabelColor,
+          'text-halo-color': waterwayLabelHaloColor,
+          'text-halo-width': 1.2,
+        },
+      },
+    ];
+
     return {
       version: 8,
       name: 'monitoring',
@@ -2227,6 +2324,14 @@ function App() {
           encoding: 'terrarium',
           tileSize: 256,
           maxzoom: 7,
+        },
+        'water-canals': {
+          type: 'geojson',
+          data: WATER_CANALS,
+        },
+        'water-vector-labels': {
+          type: 'vector',
+          url: 'https://tiles.openfreemap.org/planet',
         },
       },
       layers: [
@@ -2247,6 +2352,7 @@ function App() {
           source: 'terrain-dem',
           paint: hillshadePaint,
         },
+        ...waterLayers,
       ],
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     };
@@ -4887,110 +4993,6 @@ function App() {
                   ? (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff')
                   : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0'),
                 'line-width': holoMode ? 1.2 : 1.6,
-              }}
-            />
-          </Source>
-
-          {/* Water features — Suez Canal */}
-          <Source id="water-canals" type="geojson" data={WATER_CANALS}>
-            <Layer
-              id="water-canals-line"
-              type="line"
-              paint={{
-                'line-color': isLightTheme ? '#488FACFB' : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', (holoMode ? '#0a1a30' : '#0a1525')) : (holoMode ? '#0a1a30' : '#0a1525'),
-                'line-width': [
-                  'interpolate', ['linear'], ['zoom'],
-                  2, 1,
-                  5, 2.5,
-                  8, 5,
-                  12, 10,
-                ],
-                'line-opacity': 1,
-              }}
-            />
-            {holoMode && (
-              <Layer
-                id="water-canals-glow"
-                type="line"
-                paint={{
-                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
-                  'line-width': [
-                    'interpolate', ['linear'], ['zoom'],
-                    2, 2,
-                    5, 4,
-                    8, 7,
-                  ],
-                  'line-blur': 4,
-                  'line-opacity': 0.15,
-                }}
-              />
-            )}
-          </Source>
-
-          {/* Water bodies, rivers & labels — from OpenFreeMap vector tiles */}
-          <Source id="water-vector-labels" type="vector" url="https://tiles.openfreemap.org/planet">
-            {/* Water body fills — lakes, reservoirs */}
-            <Layer
-              id="water-fill"
-              type="fill"
-              source-layer="water"
-              paint={{
-                'fill-color': isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(12,8,2,0.85)', 'rgba(10,4,6,0.85)', 'rgba(3,10,5,0.85)', 'rgba(6,16,32,0.85)') : (holoMode ? 'rgba(4,14,28,0.85)' : 'rgba(6,16,32,0.85)'),
-              }}
-            />
-            {/* River/canal lines */}
-            <Layer
-              id="waterway-lines"
-              type="line"
-              source-layer="waterway"
-              filter={['in', 'class', 'river', 'canal']}
-              paint={{
-                'line-color': isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(12,8,2,0.7)', 'rgba(10,4,6,0.7)', 'rgba(3,10,5,0.7)', 'rgba(8,20,40,0.7)') : (holoMode ? 'rgba(6,18,35,0.7)' : 'rgba(8,20,40,0.7)'),
-                'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
-              }}
-            />
-            {/* Water body labels */}
-            <Layer
-              id="water-name-labels"
-              type="symbol"
-              source-layer="water_name"
-              minzoom={2}
-              filter={['has', 'name']}
-              layout={{
-                'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
-                'text-font': ['Noto Sans Bold'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 3, 11, 6, 13, 10, 15],
-                'text-transform': 'uppercase',
-                'text-letter-spacing': 0.12,
-                'text-max-width': 8,
-                'text-padding': 4,
-                'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
-              }}
-              paint={{
-                'text-color': isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)'),
-                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)'),
-                'text-halo-width': 1.5,
-              }}
-            />
-            <Layer
-              id="waterway-labels"
-              type="symbol"
-              source-layer="waterway"
-              minzoom={5}
-              filter={['all', ['has', 'name'], ['in', 'class', 'river', 'canal']]}
-              layout={{
-                'symbol-placement': 'line',
-                'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
-                'text-font': ['Noto Sans Regular'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 8, 11, 12, 13],
-                'text-letter-spacing': 0.05,
-                'text-max-angle': 30,
-                'text-padding': 8,
-              }}
-              paint={{
-                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)'),
-                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(14,10,4,0.85)', 'rgba(12,4,8,0.85)', 'rgba(4,12,6,0.85)', 'rgba(6,14,24,0.85)') : (holoMode ? 'rgba(2,8,16,0.85)' : 'rgba(6,14,24,0.85)'),
-                'text-halo-width': 1.2,
               }}
             />
           </Source>
