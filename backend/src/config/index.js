@@ -45,25 +45,9 @@ if (!process.env.FEC_API_KEY || !process.env.GOOGLE_CIVIC_API_KEY) {
       } catch { /* file not found, skip */ }
     }
   }
-  // Debug: dump last 300 bytes of each file to diagnose encoding
-  if (!process.env.FEC_API_KEY) {
-    for (const envPath of envPaths) {
-      try {
-        const buf = readFileSync(envPath);
-        const tail = buf.slice(Math.max(0, buf.length - 300));
-        console.log(`[Config] DEBUG tail of ${envPath}:`);
-        console.log(`[Config] hex: ${tail.toString('hex').slice(-200)}`);
-        console.log(`[Config] str: ${JSON.stringify(tail.toString('utf-8').slice(-150))}`);
-      } catch { /* skip */ }
-    }
-  }
 }
 
 console.log(`[Config] Loaded env from: ${loaded.join(', ') || 'none'}`);
-console.log(`[Config] FEC_API_KEY: ${process.env.FEC_API_KEY ? 'set (' + process.env.FEC_API_KEY.slice(0, 4) + '...)' : 'MISSING'}`);
-console.log(`[Config] GOOGLE_CIVIC_API_KEY: ${process.env.GOOGLE_CIVIC_API_KEY ? 'set (' + process.env.GOOGLE_CIVIC_API_KEY.slice(0, 4) + '...)' : 'MISSING'}`);
-console.log(`[Config] COURTLISTENER_API_TOKEN: ${process.env.COURTLISTENER_API_TOKEN ? 'set (' + process.env.COURTLISTENER_API_TOKEN.slice(0, 4) + '...)' : 'MISSING'}`);
-console.log(`[Config] GOVINFO_API_KEY: ${process.env.GOVINFO_API_KEY ? 'set (' + process.env.GOVINFO_API_KEY.slice(0, 4) + '...)' : 'MISSING'}`);
 
 export const config = {
   // Server

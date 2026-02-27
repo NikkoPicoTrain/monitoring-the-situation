@@ -29,6 +29,7 @@ import { predictitService } from './predictit.service.js';
 import { metaculusService } from './metaculus.service.js';
 import { pollingAggregatorService } from './pollingAggregator.service.js';
 import { fecService } from './fec.service.js';
+import { SENATE_STATES, GOVERNOR_STATES } from '../utils/electionConstants.js';
 
 // ── Constants ────────────────────────────────────────────────────────────
 
@@ -51,26 +52,7 @@ const STATE_CODES = {
   'Wisconsin': 'WI', 'Wyoming': 'WY',
 };
 
-// 2026 Senate Class II + specials
-const SENATE_STATES = [
-  'Alabama', 'Alaska', 'Arkansas', 'Colorado', 'Delaware', 'Florida', 'Georgia',
-  'Idaho', 'Illinois', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine',
-  'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Montana', 'Nebraska',
-  'New Hampshire', 'New Jersey', 'New Mexico', 'North Carolina', 'Ohio', 'Oklahoma',
-  'Oregon', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas',
-  'Virginia', 'West Virginia', 'Wyoming',
-];
-
 const SPECIAL_ELECTION_STATES = ['Florida'];
-
-const GOVERNOR_STATES = [
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado',
-  'Connecticut', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Iowa',
-  'Kansas', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota',
-  'Nebraska', 'Nevada', 'New Hampshire', 'New Mexico', 'New York', 'Ohio',
-  'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina',
-  'South Dakota', 'Tennessee', 'Texas', 'Vermont', 'Wisconsin', 'Wyoming',
-];
 
 const HOUSE_DISTRICTS = [
   { state: 'Arizona', district: 1, code: 'AZ-01' },

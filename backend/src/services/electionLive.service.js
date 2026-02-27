@@ -12,29 +12,10 @@ import { cacheService } from './cache.service.js';
 import { polymarketService } from './polymarket.service.js';
 import { kalshiService } from './kalshi.service.js';
 import { predictitService } from './predictit.service.js';
+import { SENATE_STATES, GOVERNOR_STATES } from '../utils/electionConstants.js';
 
 const CACHE_KEY = 'elections:live:v16'; // v16: fix primary matching, add PA/MD/GA/TX candidates, senate primary slug variants
 const CACHE_TTL = 120; // 2 minutes
-
-// States with Senate races in 2026 (Class 2 + specials)
-const SENATE_STATES = [
-  'Alabama', 'Alaska', 'Arkansas', 'Colorado', 'Delaware', 'Florida', 'Georgia',
-  'Idaho', 'Illinois', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine',
-  'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Montana', 'Nebraska',
-  'New Hampshire', 'New Jersey', 'New Mexico', 'North Carolina', 'Ohio', 'Oklahoma',
-  'Oregon', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas',
-  'Virginia', 'West Virginia', 'Wyoming',
-];
-
-// States with Governor races in 2026
-const GOVERNOR_STATES = [
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado',
-  'Connecticut', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Iowa',
-  'Kansas', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota',
-  'Nebraska', 'Nevada', 'New Hampshire', 'New Mexico', 'New York', 'Ohio',
-  'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina',
-  'South Dakota', 'Tennessee', 'Texas', 'Vermont', 'Wisconsin', 'Wyoming',
-];
 
 // Competitive House districts to track (confirmed across Polymarket + Kalshi + PredictIt)
 const HOUSE_DISTRICTS = [
