@@ -2561,6 +2561,16 @@ function App() {
     clickTimerRef.current = setTimeout(() => {
       clickTimerRef.current = null;
 
+      // Skip country selection if click hit a conflict troop symbol
+      const map = mapRef.current;
+      if (map && point) {
+        try {
+          const troopHit = map.getLayer('conflict-troops-symbols')
+            && map.queryRenderedFeatures([point.x, point.y], { layers: ['conflict-troops-symbols'] }).length > 0;
+          if (troopHit) return;
+        } catch (_) { /* layer may not exist */ }
+      }
+
       if (!features || features.length === 0) {
         setSelectedCapital(null);
         return;
