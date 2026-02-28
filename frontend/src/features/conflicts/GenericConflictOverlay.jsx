@@ -106,18 +106,63 @@ const INFRA_SVG = {
   ),
 };
 
-function InfraMarker({ item, sideAColor, sideBColor, showLabel }) {
+function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick }) {
   const isA = item.side === 'sideA';
   const color = isA ? sideAColor : sideBColor;
   const lightColor = isA ? `${sideAColor}88` : `${sideBColor}88`;
   const svgRenderer = INFRA_SVG[item.type];
+  const statusClass = item.status ? `conflict-infra--${item.status}` : '';
   return (
-    <div className={`conflict-infra conflict-infra--${item.type}`}
-      title={`${item.name}${item.note ? ` \u2014 ${item.note}` : ''}`}>
+    <div className={`conflict-infra conflict-infra--${item.type} ${statusClass} conflict-infra--clickable`}
+      onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
+      title={`${item.name} \u2014 Click for details`}>
       <span className="conflict-infra-icon conflict-infra-icon--svg">
         {svgRenderer ? svgRenderer(lightColor) : <svg viewBox="0 0 20 20" width="14" height="14"><circle cx="10" cy="10" r="5" fill={lightColor}/></svg>}
       </span>
       {showLabel && <span className="conflict-infra-label">{item.name.split(' ')[0]}</span>}
+    </div>
+  );
+}
+
+const INFRA_TYPE_LABELS = { airbase: 'Airbase', port: 'Port / Naval Base', depot: 'Depot / Facility', bridge: 'Bridge', airdefense: 'Air Defense' };
+const INFRA_STATUS_LABELS = { struck: 'STRUCK', destroyed: 'DESTROYED', degraded: 'DEGRADED', active: 'ACTIVE', unknown: 'STATUS UNKNOWN' };
+const INFRA_STATUS_COLORS = { struck: '#ff4444', destroyed: '#cc0000', degraded: '#ff8c00', active: '#44bb44', unknown: '#888' };
+
+function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBName }) {
+  if (!item) return null;
+  const isA = item.side === 'sideA';
+  const color = isA ? sideAColor : sideBColor;
+  const sideName = isA ? sideAName : sideBName;
+  const statusColor = INFRA_STATUS_COLORS[item.status] || '#888';
+  const statusLabel = INFRA_STATUS_LABELS[item.status] || '';
+  const newsQuery = encodeURIComponent(`${item.name} ${sideName} military`);
+  return (
+    <div className="conflict-infra-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="conflict-infra-popup-header">
+        <div className="conflict-infra-popup-title">
+          <span className="conflict-infra-popup-type-icon">{INFRA_SVG[item.type]?.(color)}</span>
+          {item.name}
+        </div>
+        <button className="conflict-infra-popup-close" onClick={onClose}>{'\u2715'}</button>
+      </div>
+      <div className="conflict-infra-popup-badges">
+        <span className="conflict-infra-popup-side-badge" style={{ background: `${color}22`, color, borderColor: `${color}44` }}>
+          {sideName}
+        </span>
+        {statusLabel && (
+          <span className="conflict-infra-popup-status-badge" style={{ background: `${statusColor}22`, color: statusColor, borderColor: `${statusColor}44` }}>
+            {statusLabel}
+          </span>
+        )}
+      </div>
+      <div className="conflict-infra-popup-body">
+        <div className="conflict-infra-popup-row"><span>Type</span><span>{INFRA_TYPE_LABELS[item.type] || item.type}</span></div>
+        <div className="conflict-infra-popup-row"><span>Position</span><span className="conflict-infra-popup-coords">{item.lat.toFixed(3)}&deg;N, {item.lon.toFixed(3)}&deg;E</span></div>
+      </div>
+      {item.note && <div className="conflict-infra-popup-note">{item.note}</div>}
+      <div className="conflict-infra-popup-footer">
+        <a className="conflict-infra-popup-news-link" href={`https://news.google.com/search?q=${newsQuery}`} target="_blank" rel="noopener noreferrer">Search latest news &rarr;</a>
+      </div>
     </div>
   );
 }
@@ -427,6 +472,7 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
 function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle }) {
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
+  const [selectedInfra, setSelectedInfra] = useState(null);
 
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
@@ -594,9 +640,23 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Military infrastructure */}
       {visible && showDetail && infra.filter(i => mv(i.lon, i.lat)).map((item) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
-          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} />
+          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} />
         </Marker>
       ))}
+
+      {/* Infrastructure popup */}
+      {visible && selectedInfra && (
+        <Marker longitude={selectedInfra.lon} latitude={selectedInfra.lat} anchor="bottom" style={{ zIndex: 1000 }}>
+          <InfraPopup
+            item={selectedInfra}
+            onClose={() => setSelectedInfra(null)}
+            sideAColor={sideAColor}
+            sideBColor={sideBColor}
+            sideAName={summary.sideA.name}
+            sideBName={summary.sideB.name}
+          />
+        </Marker>
+      )}
 
       {/* NATO troop symbols */}
       {visible && showDetail && showTroops && troops.filter(u => mv(u.lon, u.lat)).map((unit) => (

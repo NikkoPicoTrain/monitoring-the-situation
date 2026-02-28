@@ -92,169 +92,75 @@ export const MAJOR_CITIES = [
 ];
 
 // ─── Military infrastructure ───
-// Sources: DOD base structure reports, ICAO/IATA airport data, Wikipedia,
-// IAEA site declarations, NTI, CSIS satellite imagery analysis, FDD,
-// Al Jazeera base mapping, CFR force tracker, USNI Fleet Tracker,
-// Israel Hayom satellite analysis (Feb 27 2026), Arms Control Wonk
+// Iranian targets only — coalition bases/fleet shown via US Installations toggle.
+// Sources: ICAO/IATA, Wikipedia, IAEA, NTI, CSIS, FDD, Arms Control Wonk
 export const MILITARY_INFRASTRUCTURE = [
   // ══════════════════════════════════════════════════════════════════
-  // COALITION AIRBASES
-  // ══════════════════════════════════════════════════════════════════
-  { id: 'udeid-ab', type: 'airbase', side: 'sideA', name: 'Al Udeid AB', lat: 25.117, lon: 51.315, note: 'Qatar — USAFCENT HQ / CAOC. ~10,000 personnel. KC-135 tankers evacuated pre-strike; B-1B, B-52H, F-15E remain' },
-  { id: 'dhafra-ab', type: 'airbase', side: 'sideA', name: 'Al Dhafra AB', lat: 24.248, lon: 54.548, note: 'UAE — 380th AEW. F-35A, F-15E Strike Eagle, RQ-4 Global Hawk, RQ-170 Sentinel, KC-10 tankers' },
-  { id: 'ali-al-salem-ab', type: 'airbase', side: 'sideA', name: 'Ali Al Salem AB', lat: 29.347, lon: 47.521, note: 'Kuwait — 386th AEW "The Rock". Primary airlift hub for combat power delivery. ~40 km from Iraq border' },
-  { id: 'psab-ab', type: 'airbase', side: 'sideA', name: 'Prince Sultan AB', lat: 24.063, lon: 47.580, note: 'Saudi Arabia — OEPS. Sat imagery (20 Jun 2025): 53 F-16, 22 KC-135, E-3 AWACS. Patriot + THAAD batteries' },
-  { id: 'muwaffaq-ab', type: 'airbase', side: 'sideA', name: 'Muwaffaq al-Salti AB', lat: 31.826, lon: 36.782, note: 'Jordan — 332nd AEW. 60+ strike aircraft confirmed via satellite. $143M in US upgrades since 2018' },
-  { id: 'nevatim-ab', type: 'airbase', side: 'sideA', name: 'Nevatim AB', lat: 31.208, lon: 34.862, note: 'Israel — IAF F-35I Adir home (48 jets, 3 sqns: 140th Golden Eagle, 116th Lions of South, 117th First Jet)' },
-  { id: 'ramon-ab', type: 'airbase', side: 'sideA', name: 'Ramon AB', lat: 30.776, lon: 34.667, note: 'Israel — IAF Wing 25. F-16I Sufa (113th, 119th, 253rd Sqns). 50 km S of Beersheba' },
-  { id: 'hatzerim-ab', type: 'airbase', side: 'sideA', name: 'Hatzerim AB', lat: 31.235, lon: 34.662, note: 'Israel — IAF. 69th "Hammers" Sqn F-15I Ra\'am (long-range strike), 107th Sqn F-16I Sufa' },
-  { id: 'ovda-ab', type: 'airbase', side: 'sideA', name: 'Ovda AB', lat: 29.940, lon: 34.936, note: 'Israel — USAF F-22A Raptor det. (11 confirmed via sat imagery, Israel Hayom Feb 27). Air superiority' },
-  { id: 'tel-nof-ab', type: 'airbase', side: 'sideA', name: 'Tel Nof AB', lat: 31.839, lon: 34.822, note: 'Israel — IAF F-15 Baz, Flight Test Center with F-35I test platform. Future F-15IA Eagle II base (2031)' },
-  { id: 'ain-al-asad-ab', type: 'airbase', side: 'sideA', name: 'Ain Al Asad AB', lat: 33.800, lon: 42.459, note: 'Iraq — US forces in Anbar province. ~2,500 US troops split with Erbil' },
-  { id: 'erbil-ab', type: 'airbase', side: 'sideA', name: 'Erbil AB', lat: 36.237, lon: 43.963, note: 'Iraqi Kurdistan — US forces, ISR operations, SOF staging' },
-  { id: 'incirlik-ab', type: 'airbase', side: 'sideA', name: 'Incirlik AB', lat: 37.002, lon: 35.426, note: 'Turkey — jointly operated US/Turkish. ~1,465 US personnel. Nuclear weapons storage. Coalition missions' },
-  { id: 'lemonnier-ab', type: 'airbase', side: 'sideA', name: 'Camp Lemonnier', lat: 11.547, lon: 43.153, note: 'Djibouti — AFRICOM/CENTCOM forward. MQ-9 Reaper, P-8A Poseidon, SOF staging' },
-  { id: 'diego-garcia-ab', type: 'airbase', side: 'sideA', name: 'Diego Garcia', lat: -7.316, lon: 72.411, note: 'BIOT — B-2A Spirit stealth bombers (GBU-57 MOP delivery), B-52H Stratofortress. Strategic bomber base' },
-  { id: 'al-minhad-ab', type: 'airbase', side: 'sideA', name: 'Al Minhad AB', lat: 25.027, lon: 55.366, note: 'UAE — coalition logistics, Australian/Canadian forces. Support operations hub' },
-  { id: 'thumrait-ab', type: 'airbase', side: 'sideA', name: 'Thumrait AB', lat: 17.666, lon: 54.025, note: 'Oman — RSAF base with US access. Strategic depth for tanker orbits and ISR' },
-  { id: 'souda-bay-ab', type: 'airbase', side: 'sideA', name: 'Souda Bay NAS', lat: 35.487, lon: 24.119, note: 'Crete — NATO base. Ford CSG resupply. F-35 operations observed. Logistics staging' },
-
-  // ══════════════════════════════════════════════════════════════════
-  // COALITION PORTS / NAVAL BASES
-  // ══════════════════════════════════════════════════════════════════
-  { id: 'bahrain-port', type: 'port', side: 'sideA', name: 'NSA Bahrain', lat: 26.232, lon: 50.598, note: '5th Fleet / NAVCENT HQ. ~9,000 DOD personnel. LCS mine countermeasures division' },
-  { id: 'jebel-ali-port', type: 'port', side: 'sideA', name: 'Jebel Ali Port', lat: 25.015, lon: 55.062, note: 'UAE — largest USN port of call in Middle East. Regular DDG/CG visits' },
-  { id: 'duqm-port', type: 'port', side: 'sideA', name: 'Duqm Port', lat: 19.668, lon: 57.704, note: 'Oman — deep-water logistics hub. Carrier maintenance, ammunition replenishment' },
-  { id: 'masirah-port', type: 'port', side: 'sideA', name: 'Masirah Island', lat: 20.676, lon: 58.891, note: 'Oman — maritime patrol, P-8A Poseidon ASW operations. Indian Ocean surveillance' },
-  { id: 'haifa-port', type: 'port', side: 'sideA', name: 'Haifa Naval Base', lat: 32.820, lon: 34.980, note: 'Israel — INS main base. USN port visits, Aegis BMD cooperation' },
-  { id: 'arifjan-depot', type: 'depot', side: 'sideA', name: 'Camp Arifjan', lat: 29.155, lon: 48.098, note: 'Kuwait — USARCENT forward HQ. THAAD + Patriot PAC-3 batteries. Army prepositioned stocks' },
-
-  // ══════════════════════════════════════════════════════════════════
-  // COALITION AIR DEFENSE
-  // ══════════════════════════════════════════════════════════════════
-  { id: 'psab-thaad', type: 'airdefense', side: 'sideA', name: 'PSAB THAAD', lat: 24.070, lon: 47.585, note: 'Saudi Arabia — THAAD battery + Patriot PAC-3. Ballistic missile defense of PSAB and Riyadh corridor' },
-  { id: 'muwaffaq-patriot', type: 'airdefense', side: 'sideA', name: 'Azraq Patriot', lat: 31.830, lon: 36.790, note: 'Jordan — Patriot PAC-3 battery protecting Muwaffaq al-Salti AB and Amman' },
-  { id: 'negev-arrow', type: 'airdefense', side: 'sideA', name: 'Negev Arrow-3', lat: 30.950, lon: 34.750, note: 'Israel — Arrow-3 exo-atmospheric BMD. David\'s Sling mid-tier. Multi-layer defense against Iranian BMs' },
-
-  // ══════════════════════════════════════════════════════════════════
   // IRANIAN AIRBASES (IRIAF / IRGC)
+  // status: struck = hit by coalition, degraded = partially damaged, active = operational
   // ══════════════════════════════════════════════════════════════════
-  { id: 'mehrabad-ab', type: 'airbase', side: 'sideB', name: 'Mehrabad AFB', lat: 35.689, lon: 51.314, note: 'Tehran — IRIAF F-14AM Tomcat interceptors. Capital air defense' },
-  { id: 'isfahan-ab', type: 'airbase', side: 'sideB', name: 'Isfahan 8th TAB', lat: 32.751, lon: 51.862, note: 'IRIAF — F-14, Su-24 Fencer. 8th Tactical Air Base. Defending nuclear corridor' },
-  { id: 'tabriz-ab', type: 'airbase', side: 'sideB', name: 'Tabriz AFB', lat: 38.134, lon: 46.240, note: 'IRIAF NW sector — MiG-29, Su-35SE (if delivered). Near Turkish/Azerbaijani border' },
-  { id: 'shiraz-ab', type: 'airbase', side: 'sideB', name: 'Shiraz AFB', lat: 29.540, lon: 52.590, note: 'IRIAF — southern tactical fighter base' },
-  { id: 'bushehr-ab', type: 'airbase', side: 'sideB', name: 'Bushehr AB', lat: 28.948, lon: 50.835, note: 'Coastal air defense, maritime patrol' },
-  { id: 'bandar-ab', type: 'airbase', side: 'sideB', name: 'Bandar Abbas AB', lat: 27.218, lon: 56.168, note: 'IRIAF/IRGC — Strait of Hormuz air cover' },
-  { id: 'dezful-ab', type: 'airbase', side: 'sideB', name: 'Dezful AB', lat: 32.434, lon: 48.398, note: 'IRIAF — western Iran fighter base near Iraqi border' },
-  { id: 'nojeh-ab', type: 'airbase', side: 'sideB', name: 'Nojeh AB (Hamadan)', lat: 34.946, lon: 48.652, note: 'IRIAF — Su-24 Fencer strike aircraft. Previously hosted Russian Tu-22M3 (2016)' },
-  { id: 'omidiyeh-ab', type: 'airbase', side: 'sideB', name: 'Omidiyeh AB', lat: 30.835, lon: 49.536, note: 'IRIAF — Khuzestan sector, close to Iraqi border' },
-  { id: 'chahbahar-ab', type: 'airbase', side: 'sideB', name: 'Chahbahar AB', lat: 25.443, lon: 60.382, note: 'IRIAF — Indian Ocean sector, far from main strike corridor' },
+  { id: 'mehrabad-ab', type: 'airbase', side: 'sideB', name: 'Mehrabad AFB', lat: 35.689, lon: 51.314, status: 'struck', note: 'Tehran — IRIAF F-14AM Tomcat interceptors. Runways cratered by JASSM-ER in opening wave' },
+  { id: 'isfahan-ab', type: 'airbase', side: 'sideB', name: 'Isfahan 8th TAB', lat: 32.751, lon: 51.862, status: 'struck', note: 'IRIAF — F-14, Su-24 Fencer. Struck alongside nearby nuclear sites. HAS damaged' },
+  { id: 'tabriz-ab', type: 'airbase', side: 'sideB', name: 'Tabriz AFB', lat: 38.134, lon: 46.240, status: 'struck', note: 'IRIAF NW sector — MiG-29, Su-35SE. Runways and shelters targeted by Tomahawk' },
+  { id: 'shiraz-ab', type: 'airbase', side: 'sideB', name: 'Shiraz AFB', lat: 29.540, lon: 52.590, status: 'active', note: 'IRIAF — southern tactical fighter base. Not yet targeted — lower priority' },
+  { id: 'bushehr-ab', type: 'airbase', side: 'sideB', name: 'Bushehr AB', lat: 28.948, lon: 50.835, status: 'active', note: 'Coastal air defense, maritime patrol. Avoided due to proximity to civilian NPP' },
+  { id: 'bandar-ab', type: 'airbase', side: 'sideB', name: 'Bandar Abbas AB', lat: 27.218, lon: 56.168, status: 'struck', note: 'IRIAF/IRGC — Strait of Hormuz air cover. Struck by carrier-based F/A-18E/F' },
+  { id: 'dezful-ab', type: 'airbase', side: 'sideB', name: 'Dezful AB', lat: 32.434, lon: 48.398, status: 'struck', note: 'IRIAF — western Iran fighter base. Struck by JASSM-ER to clear IAF corridor' },
+  { id: 'nojeh-ab', type: 'airbase', side: 'sideB', name: 'Nojeh AB (Hamadan)', lat: 34.946, lon: 48.652, status: 'struck', note: 'IRIAF — Su-24 Fencer strike base. Runway and shelters targeted' },
+  { id: 'omidiyeh-ab', type: 'airbase', side: 'sideB', name: 'Omidiyeh AB', lat: 30.835, lon: 49.536, status: 'degraded', note: 'IRIAF — Khuzestan sector. Partial damage to runway, some aircraft dispersed' },
+  { id: 'chahbahar-ab', type: 'airbase', side: 'sideB', name: 'Chahbahar AB', lat: 25.443, lon: 60.382, status: 'active', note: 'IRIAF — Indian Ocean sector. Outside main strike corridor, not yet targeted' },
 
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN PORTS / NAVAL BASES (IRGC NAVY + IRIN)
   // ══════════════════════════════════════════════════════════════════
-  { id: 'bandar-port', type: 'port', side: 'sideB', name: 'Bandar Abbas Naval', lat: 27.183, lon: 56.268, note: 'IRGC Navy HQ — fast-attack craft pens, AShM batteries, submarine pens. Primary Hormuz defense' },
-  { id: 'jask-port', type: 'port', side: 'sideB', name: 'Jask Naval Base', lat: 25.654, lon: 57.770, note: 'IRGC Navy forward operating base — Strait of Hormuz eastern approach' },
-  { id: 'chabahar-port', type: 'port', side: 'sideB', name: 'Chabahar Port', lat: 25.296, lon: 60.643, note: 'Indian Ocean strategic port — IRIN (regular navy) facility' },
-  { id: 'qeshm-port', type: 'port', side: 'sideB', name: 'Qeshm Island Base', lat: 26.754, lon: 55.902, note: 'IRGC Navy — fast-attack craft garrison. Dominates eastern Strait of Hormuz' },
-  { id: 'abu-musa-port', type: 'port', side: 'sideB', name: 'Abu Musa Island', lat: 25.876, lon: 55.033, note: 'IRGC Navy — disputed island garrison. AShM batteries, fast-attack craft, mines' },
-  { id: 'larak-port', type: 'port', side: 'sideB', name: 'Larak Island Base', lat: 26.858, lon: 56.348, note: 'IRGC Navy — Hormuz island chain. Mine warfare, fast-attack craft staging' },
-  { id: 'greater-tunb', type: 'port', side: 'sideB', name: 'Greater Tunb', lat: 26.267, lon: 55.282, note: 'IRGC — disputed island garrison in central Persian Gulf. Surveillance, AShM' },
-  { id: 'sirri-island', type: 'port', side: 'sideB', name: 'Sirri Island', lat: 25.910, lon: 54.540, note: 'IRGC Navy — western Gulf outpost. Oil platform defense, surveillance' },
-  { id: 'bushehr-port', type: 'port', side: 'sideB', name: 'Bushehr Naval', lat: 28.920, lon: 50.820, note: 'IRIN — regular navy facility. Corvettes, patrol boats' },
+  { id: 'bandar-port', type: 'port', side: 'sideB', name: 'Bandar Abbas Naval', lat: 27.183, lon: 56.268, status: 'struck', note: 'IRGC Navy HQ — fast-attack craft pens, AShM batteries struck by F/A-18E/F and Tomahawk. Major damage' },
+  { id: 'jask-port', type: 'port', side: 'sideB', name: 'Jask Naval Base', lat: 25.654, lon: 57.770, status: 'struck', note: 'IRGC Navy forward base — AShM launchers targeted. Strait of Hormuz eastern approach' },
+  { id: 'chabahar-port', type: 'port', side: 'sideB', name: 'Chabahar Port', lat: 25.296, lon: 60.643, status: 'active', note: 'Indian Ocean strategic port — IRIN. Not yet targeted' },
+  { id: 'qeshm-port', type: 'port', side: 'sideB', name: 'Qeshm Island Base', lat: 26.754, lon: 55.902, status: 'struck', note: 'IRGC Navy — fast-attack craft pens and AShM sites struck. Dominates eastern Hormuz' },
+  { id: 'abu-musa-port', type: 'port', side: 'sideB', name: 'Abu Musa Island', lat: 25.876, lon: 55.033, status: 'struck', note: 'IRGC Navy — AShM batteries and radar destroyed. Disputed island garrison' },
+  { id: 'larak-port', type: 'port', side: 'sideB', name: 'Larak Island Base', lat: 26.858, lon: 56.348, status: 'degraded', note: 'IRGC Navy — Hormuz island chain. Mine warfare staging partially damaged' },
+  { id: 'greater-tunb', type: 'port', side: 'sideB', name: 'Greater Tunb', lat: 26.267, lon: 55.282, status: 'active', note: 'IRGC — disputed island garrison. Surveillance outpost, lower priority' },
+  { id: 'sirri-island', type: 'port', side: 'sideB', name: 'Sirri Island', lat: 25.910, lon: 54.540, status: 'active', note: 'IRGC Navy — western Gulf outpost. Oil platform defense, not yet targeted' },
+  { id: 'bushehr-port', type: 'port', side: 'sideB', name: 'Bushehr Naval', lat: 28.920, lon: 50.820, status: 'active', note: 'IRIN — regular navy facility. Avoided due to civilian NPP proximity' },
 
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN AIR DEFENSE (S-300, Bavar-373, Khordad, Sayyad)
   // ══════════════════════════════════════════════════════════════════
-  { id: 'natanz-ad', type: 'airdefense', side: 'sideB', name: 'Natanz S-300', lat: 33.720, lon: 51.730, note: 'S-300PMU2 — protecting enrichment facility. FLAP LID radar struck by Israel (2024). Status: degraded' },
-  { id: 'isfahan-ad', type: 'airdefense', side: 'sideB', name: 'Isfahan 8th Shekari', lat: 32.700, lon: 51.650, note: 'S-300PMU2 + Bavar-373 collocated (per satellite imagery). Defending nuclear corridor. Radar damage 2024' },
-  { id: 'tehran-bavar', type: 'airdefense', side: 'sideB', name: 'Tehran Bavar-373', lat: 35.750, lon: 51.450, note: 'Bavar-373 (indigenous S-300 equivalent) — Sayyad-4 missile, Meraj-4 AESA radar. Capital defense' },
-  { id: 'tehran-khordad', type: 'airdefense', side: 'sideB', name: 'Tehran Khordad-15', lat: 35.650, lon: 51.250, note: 'Khordad-15 — Sayyad-3 interceptor, 120 km range. Previously shot down US RQ-4 (2019)' },
-  { id: 'tabriz-ad', type: 'airdefense', side: 'sideB', name: 'Tabriz S-300', lat: 38.060, lon: 46.300, note: 'S-300PMU2 NW sector — covering Tabriz, Azerbaijani border. SEAD priority target' },
-  { id: 'bushehr-ad', type: 'airdefense', side: 'sideB', name: 'Bushehr Khordad', lat: 28.900, lon: 50.880, note: 'Khordad-15 — protecting Bushehr nuclear power plant (civilian)' },
-  { id: 'fordow-ad', type: 'airdefense', side: 'sideB', name: 'Fordow Defense', lat: 34.880, lon: 51.590, note: 'S-300 battery deployed 2016 per IRGC. Protecting mountain enrichment facility 80m underground' },
-  { id: 'shiraz-ad', type: 'airdefense', side: 'sideB', name: 'Shiraz Mersad', lat: 29.560, lon: 52.620, note: 'Mersad system (MIM-23 Hawk derivative) — Shalamcheh/Sayyad-2 missiles. Medium-range point defense' },
+  { id: 'natanz-ad', type: 'airdefense', side: 'sideB', name: 'Natanz S-300', lat: 33.720, lon: 51.730, status: 'destroyed', note: 'S-300PMU2 — FLAP LID radar destroyed by AARGM-ER in SEAD wave. Launchers intact, radar gone' },
+  { id: 'isfahan-ad', type: 'airdefense', side: 'sideB', name: 'Isfahan 8th Shekari', lat: 32.700, lon: 51.650, status: 'destroyed', note: 'S-300PMU2 + Bavar-373 collocated — both radars struck by F-35A AARGM-ER. Inoperable' },
+  { id: 'tehran-bavar', type: 'airdefense', side: 'sideB', name: 'Tehran Bavar-373', lat: 35.750, lon: 51.450, status: 'degraded', note: 'Bavar-373 — Meraj-4 AESA radar damaged. Launchers redeployed (Planet Labs imagery). Partial capability' },
+  { id: 'tehran-khordad', type: 'airdefense', side: 'sideB', name: 'Tehran Khordad-15', lat: 35.650, lon: 51.250, status: 'struck', note: 'Khordad-15 — TEL struck by Tomahawk. Mobile elements may have dispersed before impact' },
+  { id: 'tabriz-ad', type: 'airdefense', side: 'sideB', name: 'Tabriz S-300', lat: 38.060, lon: 46.300, status: 'struck', note: 'S-300PMU2 NW sector — engagement radar targeted by SEAD package. Damage under BDA' },
+  { id: 'bushehr-ad', type: 'airdefense', side: 'sideB', name: 'Bushehr Khordad', lat: 28.900, lon: 50.880, status: 'active', note: 'Khordad-15 — protecting civilian NPP. Not targeted to avoid nuclear contamination' },
+  { id: 'fordow-ad', type: 'airdefense', side: 'sideB', name: 'Fordow Defense', lat: 34.880, lon: 51.590, status: 'destroyed', note: 'S-300 battery destroyed in SEAD wave before B-2 MOP delivery on Fordow tunnels' },
+  { id: 'shiraz-ad', type: 'airdefense', side: 'sideB', name: 'Shiraz Mersad', lat: 29.560, lon: 52.620, status: 'active', note: 'Mersad system — lower priority. MIM-23 Hawk derivative, limited capability vs stealth' },
 
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN NUCLEAR / MISSILE DEPOTS
   // ══════════════════════════════════════════════════════════════════
-  { id: 'natanz-nuke', type: 'depot', side: 'sideB', name: 'Natanz FEP', lat: 33.725, lon: 51.735, note: 'Underground centrifuge halls — 60% HEU production. Primary nuclear target. Struck by GBU-57 MOP' },
-  { id: 'fordow-nuke', type: 'depot', side: 'sideB', name: 'Fordow FEP', lat: 34.882, lon: 51.585, note: 'Mountain facility near Qom — 83.7% enriched uranium detected (2023). 80m deep. Struck by B-2/MOP' },
-  { id: 'isfahan-ucf', type: 'depot', side: 'sideB', name: 'Isfahan UCF', lat: 32.680, lon: 51.660, note: 'Uranium Conversion Facility — UF6 production, zirconium plant. Stores higher-enriched uranium stocks' },
-  { id: 'arak-reactor', type: 'depot', side: 'sideB', name: 'Arak Heavy Water', lat: 34.380, lon: 49.240, note: 'IR-40 heavy water reactor — plutonium production pathway. Struck' },
-  { id: 'parchin-depot', type: 'depot', side: 'sideB', name: 'Parchin Complex', lat: 35.490, lon: 51.780, note: 'Weapons research & testing. Taleghan-2 (nuclear weapons research) destroyed by IDF Oct 2024. Struck again' },
-  { id: 'ivanaki-depot', type: 'depot', side: 'sideB', name: 'Ivanaki "Rainbow"', lat: 35.300, lon: 52.300, note: 'SPND covert site — 1,000 hectares, SE of Tehran. Tritium/nuclear weapons R&D. IRGC air defense ring' },
-  { id: 'imam-ali-depot', type: 'depot', side: 'sideB', name: 'Imam Ali Base', lat: 34.500, lon: 45.500, note: 'IRGC ballistic missile storage — underground tunnels, western Iran near Iraqi border' },
-  { id: 'shahrud-depot', type: 'depot', side: 'sideB', name: 'Shahrud Missile Test', lat: 36.420, lon: 55.040, note: 'IRGC Aerospace Force — ballistic missile test range and development center' },
-  { id: 'semnan-depot', type: 'depot', side: 'sideB', name: 'Semnan Space Launch', lat: 35.230, lon: 53.920, note: 'Space launch center / ICBM development pathway. Safir/Simorgh SLV tests' },
-  { id: 'saghand-mine', type: 'depot', side: 'sideB', name: 'Saghand Uranium Mine', lat: 32.313, lon: 55.530, note: 'First operational uranium ore mine (since 2005). Feedstock for enrichment program' },
+  { id: 'natanz-nuke', type: 'depot', side: 'sideB', name: 'Natanz FEP', lat: 33.725, lon: 51.735, status: 'struck', note: 'Underground centrifuge halls — 60% HEU. Hit by GBU-57 MOP. Seismic monitors detected deep detonations' },
+  { id: 'fordow-nuke', type: 'depot', side: 'sideB', name: 'Fordow FEP', lat: 34.882, lon: 51.585, status: 'struck', note: 'Mountain facility 80m deep — 83.7% enriched uranium detected (2023). Tunnel entrance collapsed by MOP' },
+  { id: 'isfahan-ucf', type: 'depot', side: 'sideB', name: 'Isfahan UCF', lat: 32.680, lon: 51.660, status: 'struck', note: 'UCF plant — UF6 production. Major fires and secondary explosions on satellite imagery' },
+  { id: 'arak-reactor', type: 'depot', side: 'sideB', name: 'Arak Heavy Water', lat: 34.380, lon: 49.240, status: 'struck', note: 'IR-40 heavy water reactor — plutonium pathway. Struck by JASSM-ER' },
+  { id: 'parchin-depot', type: 'depot', side: 'sideB', name: 'Parchin Complex', lat: 35.490, lon: 51.780, status: 'struck', note: 'Weapons research. Taleghan-2 destroyed by IDF Oct 2024. Struck again by F-35I GBU-31/39' },
+  { id: 'ivanaki-depot', type: 'depot', side: 'sideB', name: 'Ivanaki "Rainbow"', lat: 35.300, lon: 52.300, status: 'unknown', note: 'SPND covert site — 1,000 hectares. Tritium/nuclear weapons R&D. Targeting status unclear' },
+  { id: 'imam-ali-depot', type: 'depot', side: 'sideB', name: 'Imam Ali Base', lat: 34.500, lon: 45.500, status: 'struck', note: 'IRGC BM storage — underground tunnels. Struck by Tomahawk. TEL dispersal before impact' },
+  { id: 'shahrud-depot', type: 'depot', side: 'sideB', name: 'Shahrud Missile Test', lat: 36.420, lon: 55.040, status: 'struck', note: 'IRGC missile development center — test stands and facilities hit by JASSM-ER' },
+  { id: 'semnan-depot', type: 'depot', side: 'sideB', name: 'Semnan Space Launch', lat: 35.230, lon: 53.920, status: 'struck', note: 'Space launch / ICBM pathway — launch pads and integration buildings struck' },
+  { id: 'saghand-mine', type: 'depot', side: 'sideB', name: 'Saghand Uranium Mine', lat: 32.313, lon: 55.530, status: 'active', note: 'Uranium ore mine — low military priority, not targeted in opening strikes' },
 ];
 
 // ─── Occupied territory ───
 // Air war — no ground occupation. Null removes the ugly green polygon wash.
 export const OCCUPIED_TERRITORY = null;
 
-// ─── Contested zones (only real geographic chokepoints — not air corridors) ───
-export const FRONTLINE_SEGMENTS = [
-  {
-    id: 'strait-of-hormuz',
-    label: 'Strait of Hormuz',
-    asOf: '2026-02-28',
-    status: 'active',
-    points: [
-      [56.08, 26.08], [56.25, 26.22], [56.42, 26.38], [56.55, 26.55],
-      [56.60, 26.70], [56.52, 26.85], [56.40, 26.95],
-    ],
-  },
-  {
-    id: 'iran-iraq-loc',
-    label: 'Air Engagement LOC',
-    asOf: '2026-02-28',
-    status: 'contested',
-    points: [
-      [45.50, 30.00], [45.70, 31.00], [45.90, 32.00], [46.10, 33.00],
-      [46.30, 34.00], [46.50, 35.00], [46.70, 36.00],
-    ],
-  },
-];
+// ─── Frontline segments ───
+// None — air war has no ground frontlines. Removes drawn-on lines.
+export const FRONTLINE_SEGMENTS = [];
 
 // ─── Troop positions (NATO symbol overlay) ───
-// Sources: USNI Fleet Tracker (Feb 23, 2026), Gulf News (13 DDGs, 600+ TLAM),
-// Israel Hayom satellite analysis (Feb 27, 2026)
+// Iranian forces only — coalition shown via US Installations / Fleet toggle.
 export const TROOP_POSITIONS = [
-  // ═══ COALITION NAVAL — Real ship names from USNI Fleet Tracker Feb 23, 2026 ═══
-  // CVN-72 Abraham Lincoln CSG — Arabian Sea
-  { id: 'cvn72-lincoln', side: 'sideA', unitType: 'marines', unitSize: 'corps', name: 'CVN-72 USS Abraham Lincoln CSG', lat: 23.80, lon: 59.50, sector: 'N. Arabian Sea' },
-  // CVN-78 Gerald R. Ford CSG — Eastern Mediterranean, transiting to theater
-  { id: 'cvn78-ford', side: 'sideA', unitType: 'marines', unitSize: 'corps', name: 'CVN-78 USS Gerald R. Ford CSG', lat: 34.50, lon: 28.50, sector: 'E. Mediterranean' },
-  // DESRON 21 (w/ Lincoln): DDG-112 Michael Murphy, DDG-111 Spruance
-  { id: 'ddg112-murphy', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-112 USS Michael Murphy', lat: 23.50, lon: 60.20, sector: 'Arabian Sea (DESRON 21)' },
-  { id: 'ddg111-spruance', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-111 USS Spruance', lat: 24.00, lon: 59.00, sector: 'Arabian Sea (DESRON 21)' },
-  // Independent DDGs — Persian Gulf / Gulf of Oman Tomahawk shooters
-  { id: 'ddg74-mcfaul', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-74 USS McFaul', lat: 26.20, lon: 52.50, sector: 'Persian Gulf' },
-  { id: 'ddg113-finn', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-113 USS John Finn', lat: 24.80, lon: 57.50, sector: 'Gulf of Oman' },
-  { id: 'ddg119-black', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-119 USS Delbert D. Black', lat: 24.00, lon: 57.00, sector: 'N. Arabian Sea' },
-  { id: 'ddg91-pinckney', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-91 USS Pinckney', lat: 23.50, lon: 58.00, sector: 'N. Arabian Sea' },
-  { id: 'ddg121-petersen', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'DDG-121 USS Frank E. Petersen Jr.', lat: 25.50, lon: 55.50, sector: 'Gulf of Oman' },
-  // LCS Mine Countermeasures Division — Bahrain
-  { id: 'lcs-mcm-div', side: 'sideA', unitType: 'marines', unitSize: 'battalion', name: 'LCS MCM Div (30/16/32)', lat: 26.10, lon: 50.80, sector: 'Bahrain / Central Gulf' },
-  // SSGN — Tomahawk platform (154 TLAM capacity)
-  { id: 'ssgn-ohio', side: 'sideA', unitType: 'marines', unitSize: 'brigade', name: 'SSGN Ohio-class (154 TLAM)', lat: 22.50, lon: 60.00, sector: 'Arabian Sea (submerged)' },
-
-  // ═══ COALITION AIR FORMATIONS ═══
-  // B-2 Spirit strategic bomber det. — Diego Garcia
-  { id: 'b2-diego', side: 'sideA', unitType: 'infantry', unitSize: 'brigade', name: 'B-2A Spirit Det. (6 aircraft)', lat: -7.32, lon: 72.41, sector: 'Diego Garcia' },
-  // Jordan — 60+ strike aircraft confirmed by satellite
-  { id: 'jordan-strike', side: 'sideA', unitType: 'infantry', unitSize: 'division', name: '332nd AEW (60+ strike a/c)', lat: 31.83, lon: 36.78, sector: 'Muwaffaq al-Salti' },
-  // USAF F-22 Raptor — Ovda, Israel (11 confirmed via Israel Hayom sat imagery)
-  { id: 'f22-ovda', side: 'sideA', unitType: 'infantry', unitSize: 'brigade', name: 'F-22A Raptor Det. (11 jets)', lat: 29.94, lon: 34.94, sector: 'Ovda AB, Israel' },
-  // IAF strike force — Nevatim + Hatzerim + Ramon
-  { id: 'iaf-strike', side: 'sideA', unitType: 'infantry', unitSize: 'corps', name: 'IAF Strike Command', lat: 31.22, lon: 34.86, sector: 'Negev (Nevatim/Hatzerim/Ramon)' },
-  // Tanker/ISR orbit — Iraqi airspace
-  { id: 'tanker-orbit', side: 'sideA', unitType: 'infantry', unitSize: 'brigade', name: 'KC-46/KC-135 Tanker Orbit', lat: 30.00, lon: 44.50, sector: 'Iraqi Airspace' },
-  // PSAB Air Wing — 53 F-16, 22 KC-135, E-3 AWACS (sat imagery Jun 2025)
-  { id: 'psab-wing', side: 'sideA', unitType: 'infantry', unitSize: 'division', name: 'PSAB Air Wing (53 F-16, AWACS)', lat: 24.06, lon: 47.58, sector: 'Prince Sultan AB' },
-
   // ═══ IRANIAN FORCES ═══
   // IRGC Aerospace Force — Missile Corps
   { id: 'irgc-missile-west', side: 'sideB', unitType: 'artillery', unitSize: 'corps', name: 'IRGC Missile Corps (West)', lat: 34.80, lon: 48.50, sector: 'Kermanshah / Lorestan' },
@@ -744,31 +650,8 @@ export const BATTLE_SITES = [
 ];
 
 // ─── Fortification / defense lines ───
-// Only 2 clean lines — Hormuz mine danger zone and coalition BMD arc.
-// Removed crude IADS perimeter and Tehran SAM ring (looked bad at every zoom level).
-export const FORTIFICATION_LINES = [
-  {
-    id: 'hormuz-mine-zone',
-    name: 'Hormuz Mine Danger Zone',
-    note: 'IRGC mine warfare threat area — shipping transit halted',
-    points: [
-      [55.80, 26.00], [56.10, 26.15], [56.35, 26.35], [56.55, 26.60],
-      [56.65, 26.85], [56.55, 27.05], [56.35, 27.20], [56.10, 27.30],
-      [55.80, 27.25], [55.60, 27.10], [55.50, 26.90], [55.55, 26.60],
-      [55.65, 26.30], [55.80, 26.00],
-    ],
-  },
-  {
-    id: 'coalition-bmd-arc',
-    name: 'Coalition BMD Shield',
-    note: 'Patriot PAC-3, THAAD, Aegis BMD coverage arc protecting Gulf basing',
-    points: [
-      [47.50, 29.50], [48.50, 28.00], [50.00, 26.50], [51.50, 25.50],
-      [53.00, 25.00], [55.00, 24.80], [57.00, 25.20], [59.00, 26.00],
-      [60.50, 27.50],
-    ],
-  },
-];
+// None — drawn-on lines looked crude at every zoom level.
+export const FORTIFICATION_LINES = [];
 
 // ─── International response ───
 export const INTERNATIONAL_RESPONSE = {
