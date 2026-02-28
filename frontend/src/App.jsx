@@ -1349,14 +1349,14 @@ function App() {
   // ─── Iran conflict live data (GDELT events, FIRMS satellite hotspots) ───
   const { hotspots: iranHotspots } = useIranConflictData(!!activeConflicts['iran-israel']);
   const ADDITIONAL_CONFLICTS = [
+    { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
+    { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
     { id: 'israel-gaza', label: 'Israel\u2013Gaza War', data: israelGazaData },
     { id: 'sudan', label: 'Sudan Civil War', data: sudanData },
     { id: 'myanmar', label: 'Myanmar Civil War', data: myanmarData },
     { id: 'yemen', label: 'Yemen / Houthi Crisis', data: yemenData },
     { id: 'ethiopia', label: 'Ethiopia Conflicts', data: ethiopiaData },
     { id: 'drc', label: 'Eastern Congo (M23)', data: drcData },
-    { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
-    { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
     { id: 'sahel', label: 'Sahel Insurgency', data: sahelData },
   ];
   const [showUSStates, setShowUSStates] = useState(false);
@@ -3112,6 +3112,11 @@ function App() {
         setAutoRotate(false);
         const c = CONFLICT_CENTERS[id];
         map.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 2000, essential: true });
+        // Auto-enable US Installations & Fleet for Iran conflict
+        if (id === 'iran-israel') {
+          setShowUSBases(true);
+          setShowCSGs(true);
+        }
         break; // only fly to the first newly-toggled conflict
       }
     }
@@ -3810,7 +3815,7 @@ function App() {
               )}
               {ADDITIONAL_CONFLICTS.map((c) => (
                 <div key={c.id}>
-                  <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
+                  <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); if (c.id === 'iran-israel') { setShowUSBases(false); setShowCSGs(false); } } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
                   {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { if (!conflictPanels[c.id]) closeCountryPanel(); setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] })); }}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
                 </div>
               ))}

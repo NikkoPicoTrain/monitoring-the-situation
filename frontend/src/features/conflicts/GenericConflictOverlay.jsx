@@ -106,16 +106,19 @@ const INFRA_SVG = {
   ),
 };
 
-function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick }) {
+function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }) {
   const isA = item.side === 'sideA';
   const color = isA ? sideAColor : sideBColor;
   const lightColor = isA ? `${sideAColor}88` : `${sideBColor}88`;
   const svgRenderer = INFRA_SVG[item.type];
   const statusClass = item.status ? `conflict-infra--${item.status}` : '';
+  const staggerDuration = (item.status === 'struck' ? 1.5 : item.status === 'degraded' ? 2.5 : 4) + ((index || 0) * 0.17) % 0.8;
+  const staggerDelay = ((index || 0) * 0.43) % 2.5;
   return (
     <div className={`conflict-infra conflict-infra--${item.type} ${statusClass} conflict-infra--clickable`}
       onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
-      title={`${item.name} \u2014 Click for details`}>
+      title={`${item.name} \u2014 Click for details`}
+      style={{ '--anim-duration': `${staggerDuration}s`, '--anim-delay': `${staggerDelay}s` }}>
       <span className="conflict-infra-icon conflict-infra-icon--svg">
         {svgRenderer ? svgRenderer(lightColor) : <svg viewBox="0 0 20 20" width="14" height="14"><circle cx="10" cy="10" r="5" fill={lightColor}/></svg>}
       </span>
@@ -180,17 +183,52 @@ function BattleIcon({ color }) {
   );
 }
 
-function BattleSiteMarker({ site, onClick, sideAName, sideBName }) {
+function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
   const isAResult = site.result?.toLowerCase().includes(sideAName?.toLowerCase()?.slice(0, 4)) || site.result?.toLowerCase().includes('captured');
   const isBResult = site.result?.toLowerCase().includes(sideBName?.toLowerCase()?.slice(0, 4)) || site.result?.toLowerCase().includes('resistance') || site.result?.toLowerCase().includes('victory');
   const resultClass = isAResult && !isBResult ? 'ru' : isBResult ? 'ua' : 'contested';
   const color = resultClass === 'ru' ? '#ff6b6b' : resultClass === 'ua' ? '#5baaff' : '#ffa500';
+  const baseDelay = ((index || 0) * 0.7) % 3;
+  const baseDuration = 2.8 + ((index || 0) * 0.3) % 1.2;
   return (
     <div className={`conflict-battle conflict-battle--${resultClass}`}
       onClick={(e) => { e.stopPropagation(); onClick?.(site); }}
-      title={`${site.name} \u2014 Click for details`}>
+      title={`${site.name} \u2014 Click for details`}
+      style={{ position: 'relative', '--anim-duration': `${baseDuration}s`, '--anim-delay': `${baseDelay}s` }}>
+      <div className="conflict-battle-ripple-container">
+        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}88`, '--ripple-duration': `${baseDuration}s`, '--ripple-delay': `${baseDelay}s` }} />
+        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}55`, '--ripple-duration': `${baseDuration + 0.4}s`, '--ripple-delay': `${baseDelay + baseDuration / 3}s` }} />
+        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}33`, '--ripple-duration': `${baseDuration + 0.8}s`, '--ripple-delay': `${baseDelay + (baseDuration * 2) / 3}s` }} />
+      </div>
       <span className="conflict-battle-icon conflict-battle-icon--svg"><BattleIcon color={color} /></span>
       <span className="conflict-battle-label">{site.name.replace(/^(Battle of |Siege of |Operation )/, '')}</span>
+    </div>
+  );
+}
+
+function ThreatRadiusCircle({ item, zoom, index }) {
+  if (item.type !== 'airdefense' || !item.rangeKm) return null;
+  const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
+  const radiusPx = Math.min(Math.max(item.rangeKm * pixelsPerKm, 20), 400);
+  const statusClass = item.status === 'destroyed' ? 'conflict-threat-radius--destroyed' :
+    item.status === 'active' ? 'conflict-threat-radius--active' :
+    item.status === 'degraded' ? 'conflict-threat-radius--degraded' : 'conflict-threat-radius--struck';
+  return (
+    <div className={`conflict-threat-radius ${statusClass}`}
+      style={{ width: radiusPx * 2, height: radiusPx * 2, '--threat-delay': `${(index || 0) * 0.6}s` }} />
+  );
+}
+
+function LiveOpsBanner({ summary }) {
+  const opName = summary.operationName;
+  if (!opName) return null;
+  const elapsed = summary.daysSince?.() || 0;
+  const hours = elapsed * 24;
+  return (
+    <div className="conflict-live-ops-banner">
+      <span className="conflict-live-ops-dot" />
+      <span className="conflict-live-ops-text">LIVE &mdash; {opName.toUpperCase()}</span>
+      <span className="conflict-live-ops-elapsed">H+{hours < 24 ? hours : `${elapsed}d`}</span>
     </div>
   );
 }
@@ -487,6 +525,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     TROOP_POSITIONS: troops = [],
     BATTLE_SITES: battles = [],
     FORTIFICATION_LINES: fortLines = [],
+    ATTACK_VECTORS: attackVectors = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
 
@@ -519,6 +558,18 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       })),
     };
   }, [fortLines]);
+
+  const attackVectorGeoJSON = useMemo(() => {
+    if (!attackVectors.length) return null;
+    return {
+      type: 'FeatureCollection',
+      features: attackVectors.map((av) => ({
+        type: 'Feature',
+        properties: { id: av.id, label: av.label, type: av.type },
+        geometry: { type: 'LineString', coordinates: av.coordinates },
+      })),
+    };
+  }, [attackVectors]);
 
   const sectorLabels = useMemo(() =>
     frontlines.map((seg) => {
@@ -602,10 +653,59 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
+      {/* Attack vector lines — animated strike paths */}
+      {attackVectorGeoJSON && (
+        <Source id={`${conflictId}-attack-vectors`} type="geojson" data={attackVectorGeoJSON}>
+          <Layer id={`${conflictId}-av-glow`} type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.08)', 'rgba(100, 180, 255, 0.08)'],
+              'line-width': 14, 'line-blur': 10,
+            }} />
+          <Layer id={`${conflictId}-av-dash`} type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': ['match', ['get', 'type'],
+                'ballistic-retaliation', 'rgba(255, 80, 50, 0.55)',
+                'cruise-missile', 'rgba(100, 200, 255, 0.50)',
+                'stealth-strike', 'rgba(180, 220, 255, 0.45)',
+                'bomber', 'rgba(140, 200, 255, 0.45)',
+                'naval-air', 'rgba(80, 160, 255, 0.50)',
+                'rgba(100, 180, 255, 0.45)'],
+              'line-width': 2, 'line-dasharray': [2, 4], 'line-opacity': 0.7,
+            }} />
+        </Source>
+      )}
+
+      {/* Attack vector arrowhead markers at target end */}
+      {visible && showDetail && attackVectors.map((av, idx) => {
+        const endCoord = av.coordinates[av.coordinates.length - 1];
+        const isRetaliation = av.type === 'ballistic-retaliation';
+        return (
+          <Marker key={`av-tip-${av.id}`} longitude={endCoord[0]} latitude={endCoord[1]} anchor="center">
+            <div className={`conflict-av-arrowhead ${isRetaliation ? 'conflict-av-arrowhead--hostile' : ''}`}
+              style={{ '--av-delay': `${idx * 0.5}s` }} title={av.label}>
+              <svg viewBox="0 0 16 16" width="14" height="14">
+                <polygon points="8,2 14,14 8,10 2,14"
+                  fill={isRetaliation ? 'rgba(255,80,50,0.7)' : 'rgba(100,200,255,0.7)'}
+                  stroke={isRetaliation ? '#ff4030' : '#66ccff'} strokeWidth="1" />
+              </svg>
+            </div>
+          </Marker>
+        );
+      })}
+
+      {/* Threat radius circles for air defense */}
+      {visible && showDetail && infra.filter(i => i.type === 'airdefense' && i.rangeKm && mv(i.lon, i.lat)).map((item, idx) => (
+        <Marker key={`threat-${item.id}`} longitude={item.lon} latitude={item.lat} anchor="center">
+          <ThreatRadiusCircle item={item} zoom={zoom} index={idx} />
+        </Marker>
+      ))}
+
       {/* Battle sites */}
-      {visible && showDetail && battles.filter(s => mv(s.lon, s.lat)).map((site) => (
+      {visible && showDetail && battles.filter(s => mv(s.lon, s.lat)).map((site, idx) => (
         <Marker key={site.id} longitude={site.lon} latitude={site.lat} anchor="center">
-          <BattleSiteMarker site={site} onClick={setSelectedBattle} sideAName={summary.sideA.shortName} sideBName={summary.sideB.shortName} />
+          <BattleSiteMarker site={site} onClick={setSelectedBattle} sideAName={summary.sideA.shortName} sideBName={summary.sideB.shortName} index={idx} />
         </Marker>
       ))}
 
@@ -638,9 +738,9 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       ))}
 
       {/* Military infrastructure */}
-      {visible && showDetail && infra.filter(i => mv(i.lon, i.lat)).map((item) => (
+      {visible && showDetail && infra.filter(i => mv(i.lon, i.lat)).map((item, idx) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
-          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} />
+          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} index={idx} />
         </Marker>
       ))}
 
@@ -678,6 +778,13 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
             sideAFlag={summary.sideA.flag}
             sideBFlag={summary.sideB.flag}
           />
+        </Marker>
+      )}
+
+      {/* LIVE OPERATIONS banner */}
+      {visible && summary.operationName && capitals[0] && (
+        <Marker longitude={capitals[0].lon + 4} latitude={capitals[0].lat + 3} anchor="center">
+          <LiveOpsBanner summary={summary} />
         </Marker>
       )}
 

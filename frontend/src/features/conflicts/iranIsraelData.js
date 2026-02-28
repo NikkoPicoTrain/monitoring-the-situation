@@ -19,6 +19,7 @@ export const IR_RED = '#da0000';
 export const CONFLICT_SUMMARY = {
   id: 'iran-israel',
   name: 'Operation Iron Resolve',
+  operationName: 'Operation Iron Resolve',
   started: '28 February 2026',
   startDate: new Date(2026, 1, 28, 18, 53, 0), // 18:53 UTC = 1:53 PM EST
   daysSince: () => {
@@ -126,14 +127,14 @@ export const MILITARY_INFRASTRUCTURE = [
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN AIR DEFENSE (S-300, Bavar-373, Khordad, Sayyad)
   // ══════════════════════════════════════════════════════════════════
-  { id: 'natanz-ad', type: 'airdefense', side: 'sideB', name: 'Natanz S-300', lat: 33.720, lon: 51.730, status: 'destroyed', note: 'S-300PMU2 — FLAP LID radar destroyed by AARGM-ER in SEAD wave. Launchers intact, radar gone' },
-  { id: 'isfahan-ad', type: 'airdefense', side: 'sideB', name: 'Isfahan 8th Shekari', lat: 32.700, lon: 51.650, status: 'destroyed', note: 'S-300PMU2 + Bavar-373 collocated — both radars struck by F-35A AARGM-ER. Inoperable' },
-  { id: 'tehran-bavar', type: 'airdefense', side: 'sideB', name: 'Tehran Bavar-373', lat: 35.750, lon: 51.450, status: 'degraded', note: 'Bavar-373 — Meraj-4 AESA radar damaged. Launchers redeployed (Planet Labs imagery). Partial capability' },
-  { id: 'tehran-khordad', type: 'airdefense', side: 'sideB', name: 'Tehran Khordad-15', lat: 35.650, lon: 51.250, status: 'struck', note: 'Khordad-15 — TEL struck by Tomahawk. Mobile elements may have dispersed before impact' },
-  { id: 'tabriz-ad', type: 'airdefense', side: 'sideB', name: 'Tabriz S-300', lat: 38.060, lon: 46.300, status: 'struck', note: 'S-300PMU2 NW sector — engagement radar targeted by SEAD package. Damage under BDA' },
-  { id: 'bushehr-ad', type: 'airdefense', side: 'sideB', name: 'Bushehr Khordad', lat: 28.900, lon: 50.880, status: 'active', note: 'Khordad-15 — protecting civilian NPP. Not targeted to avoid nuclear contamination' },
-  { id: 'fordow-ad', type: 'airdefense', side: 'sideB', name: 'Fordow Defense', lat: 34.880, lon: 51.590, status: 'destroyed', note: 'S-300 battery destroyed in SEAD wave before B-2 MOP delivery on Fordow tunnels' },
-  { id: 'shiraz-ad', type: 'airdefense', side: 'sideB', name: 'Shiraz Mersad', lat: 29.560, lon: 52.620, status: 'active', note: 'Mersad system — lower priority. MIM-23 Hawk derivative, limited capability vs stealth' },
+  { id: 'natanz-ad', type: 'airdefense', side: 'sideB', name: 'Natanz S-300', lat: 33.720, lon: 51.730, status: 'destroyed', rangeKm: 200, note: 'S-300PMU2 — FLAP LID radar destroyed by AARGM-ER in SEAD wave. Launchers intact, radar gone' },
+  { id: 'isfahan-ad', type: 'airdefense', side: 'sideB', name: 'Isfahan 8th Shekari', lat: 32.700, lon: 51.650, status: 'destroyed', rangeKm: 200, note: 'S-300PMU2 + Bavar-373 collocated — both radars struck by F-35A AARGM-ER. Inoperable' },
+  { id: 'tehran-bavar', type: 'airdefense', side: 'sideB', name: 'Tehran Bavar-373', lat: 35.750, lon: 51.450, status: 'degraded', rangeKm: 200, note: 'Bavar-373 — Meraj-4 AESA radar damaged. Launchers redeployed (Planet Labs imagery). Partial capability' },
+  { id: 'tehran-khordad', type: 'airdefense', side: 'sideB', name: 'Tehran Khordad-15', lat: 35.650, lon: 51.250, status: 'struck', rangeKm: 75, note: 'Khordad-15 — TEL struck by Tomahawk. Mobile elements may have dispersed before impact' },
+  { id: 'tabriz-ad', type: 'airdefense', side: 'sideB', name: 'Tabriz S-300', lat: 38.060, lon: 46.300, status: 'struck', rangeKm: 200, note: 'S-300PMU2 NW sector — engagement radar targeted by SEAD package. Damage under BDA' },
+  { id: 'bushehr-ad', type: 'airdefense', side: 'sideB', name: 'Bushehr Khordad', lat: 28.900, lon: 50.880, status: 'active', rangeKm: 75, note: 'Khordad-15 — protecting civilian NPP. Not targeted to avoid nuclear contamination' },
+  { id: 'fordow-ad', type: 'airdefense', side: 'sideB', name: 'Fordow Defense', lat: 34.880, lon: 51.590, status: 'destroyed', rangeKm: 200, note: 'S-300 battery destroyed in SEAD wave before B-2 MOP delivery on Fordow tunnels' },
+  { id: 'shiraz-ad', type: 'airdefense', side: 'sideB', name: 'Shiraz Mersad', lat: 29.560, lon: 52.620, status: 'active', rangeKm: 40, note: 'Mersad system — lower priority. MIM-23 Hawk derivative, limited capability vs stealth' },
 
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN NUCLEAR / MISSILE DEPOTS
@@ -652,6 +653,58 @@ export const BATTLE_SITES = [
 // ─── Fortification / defense lines ───
 // None — drawn-on lines looked crude at every zoom level.
 export const FORTIFICATION_LINES = [];
+
+// ─── Attack vectors (strike corridors) ───
+export const ATTACK_VECTORS = [
+  {
+    id: 'av-tomahawk-arabian',
+    name: 'Tomahawk Salvo — Arabian Sea',
+    type: 'cruise-missile',
+    from: [62.0, 22.5],   // DDGs/SSGN in Arabian Sea
+    to: [51.73, 33.72],   // Natanz
+    note: '800+ Tomahawk Block V from DDGs and SSGN Ohio — primary opening salvo targeting IADS and C2',
+  },
+  {
+    id: 'av-b2-diego',
+    name: 'B-2 Spirit — Diego Garcia',
+    type: 'stealth-bomber',
+    from: [72.41, -7.32],  // Diego Garcia
+    to: [51.59, 34.88],    // Fordow
+    note: 'B-2A stealth bombers carrying GBU-57 MOP bunker busters — targeting underground nuclear facilities',
+  },
+  {
+    id: 'av-iaf-f35',
+    name: 'IAF F-35I Adir Corridor',
+    type: 'stealth-strike',
+    from: [35.18, 31.25],  // Nevatim AB, Israel
+    to: [51.78, 35.49],    // Parchin
+    note: 'IAF F-35I package via Jordanian/Iraqi airspace — precision strike on nuclear and weapons research sites',
+  },
+  {
+    id: 'av-carrier-lincoln',
+    name: 'CSG Lincoln — Carrier Strike',
+    type: 'carrier-aviation',
+    from: [58.5, 23.0],    // USS Lincoln, Arabian Sea
+    to: [56.27, 27.19],    // Bandar Abbas
+    note: 'F/A-18E/F Super Hornets from CVN-72 — strikes on IRGC Navy HQ and Strait of Hormuz AShM sites',
+  },
+  {
+    id: 'av-b1b-jassm',
+    name: 'B-1B JASSM-ER Corridor',
+    type: 'cruise-missile',
+    from: [44.0, 33.5],    // Iraqi airspace stand-off launch point
+    to: [51.66, 32.68],    // Isfahan UCF
+    note: 'B-1B Lancers launching 288+ JASSM-ER stand-off cruise missiles from Iraqi airspace',
+  },
+  {
+    id: 'av-irgc-retaliation',
+    name: 'IRGC BM Retaliation',
+    type: 'ballistic-missile',
+    from: [48.50, 34.80],  // IRGC missile corps, Kermanshah
+    to: [51.32, 25.12],    // Al Udeid, Qatar
+    note: 'IRGC retaliatory ballistic missile salvo — Emad and Kheibar Shekan toward coalition bases in Gulf',
+  },
+];
 
 // ─── International response ───
 export const INTERNATIONAL_RESPONSE = {

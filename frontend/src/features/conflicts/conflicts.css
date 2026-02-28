@@ -192,6 +192,7 @@
   opacity: 0.85;
   transition: opacity 0.15s, transform 0.15s;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  position: relative;
 }
 
 .conflict-infra:hover {
@@ -1580,40 +1581,231 @@
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.3));
 }
 
-/* Status-based animations for infrastructure */
+/* ── Status-based visual hierarchy for infrastructure ── */
 
 .conflict-infra--struck {
-  animation: infra-struck-pulse 2s ease-in-out infinite;
+  animation: infra-struck-pulse var(--anim-duration, 1.5s) ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+}
+
+.conflict-infra--struck .conflict-infra-icon--svg svg {
+  filter: drop-shadow(0 0 4px rgba(255, 60, 40, 0.6));
 }
 
 .conflict-infra--destroyed {
-  opacity: 0.5;
-  filter: drop-shadow(0 0 4px rgba(255, 0, 0, 0.6)) grayscale(0.5);
+  opacity: 0.35;
+  filter: drop-shadow(0 0 3px rgba(255, 0, 0, 0.3)) grayscale(0.6);
+  position: relative;
+}
+
+.conflict-infra--destroyed::after {
+  content: '\2715';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 22px;
+  font-weight: 900;
+  color: rgba(255, 0, 0, 0.6);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  line-height: 1;
 }
 
 .conflict-infra--degraded {
-  animation: infra-degraded-pulse 3s ease-in-out infinite;
+  animation: infra-degraded-pulse var(--anim-duration, 2.5s) ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+}
+
+.conflict-infra--active {
+  filter: drop-shadow(0 0 5px rgba(68, 187, 68, 0.4));
+  animation: infra-active-glow var(--anim-duration, 4s) ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+}
+
+.conflict-infra--unknown {
+  opacity: 0.55;
+  filter: drop-shadow(0 0 3px rgba(136, 136, 136, 0.3));
+  animation: infra-unknown-flicker 3s ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
 }
 
 @keyframes infra-struck-pulse {
-  0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 60, 40, 0.3)); }
-  50% { filter: drop-shadow(0 0 10px rgba(255, 60, 40, 0.7)); }
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 60, 40, 0.3)); }
+  50% { filter: drop-shadow(0 0 16px rgba(255, 60, 40, 0.8)); }
 }
 
 @keyframes infra-degraded-pulse {
-  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 140, 0, 0.2)); }
-  50% { filter: drop-shadow(0 0 8px rgba(255, 140, 0, 0.5)); }
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 140, 0, 0.2)); opacity: 0.7; }
+  50% { filter: drop-shadow(0 0 12px rgba(255, 140, 0, 0.6)); opacity: 0.95; }
 }
 
-/* Battle site pulse animation */
+@keyframes infra-active-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(68, 187, 68, 0.25)); }
+  50% { filter: drop-shadow(0 0 8px rgba(68, 187, 68, 0.5)); }
+}
+
+@keyframes infra-unknown-flicker {
+  0%, 100% { opacity: 0.45; }
+  30% { opacity: 0.65; }
+  60% { opacity: 0.4; }
+  80% { opacity: 0.6; }
+}
+
+/* ── Battle site pulse + ripple animations ── */
 
 .conflict-battle {
-  animation: battle-pulse 2.5s ease-in-out infinite;
+  animation: battle-pulse var(--anim-duration, 2.5s) ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
 }
 
 @keyframes battle-pulse {
   0%, 100% { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
-  50% { filter: drop-shadow(0 0 12px rgba(255, 165, 0, 0.6)); }
+  50% { filter: drop-shadow(0 0 14px rgba(255, 165, 0, 0.7)); }
+}
+
+.conflict-battle-ripple-container {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.conflict-battle-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  margin-left: -4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ripple-color, rgba(255, 165, 0, 0.6));
+  animation: battle-ripple-expand var(--ripple-duration, 3s) ease-out infinite;
+  animation-delay: var(--ripple-delay, 0s);
+  opacity: 0;
+}
+
+@keyframes battle-ripple-expand {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(8); opacity: 0; }
+}
+
+/* ── Threat radius circles (SAM engagement zones) ── */
+
+.conflict-threat-radius {
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.conflict-threat-radius--active {
+  background: radial-gradient(circle, rgba(68, 187, 68, 0.08) 0%, rgba(68, 187, 68, 0.02) 60%, transparent 100%);
+  border: 1px solid rgba(68, 187, 68, 0.3);
+  animation: threat-pulse-active 4s ease-in-out infinite;
+  animation-delay: var(--threat-delay, 0s);
+}
+
+.conflict-threat-radius--degraded {
+  background: radial-gradient(circle, rgba(255, 140, 0, 0.06) 0%, rgba(255, 140, 0, 0.01) 60%, transparent 100%);
+  border: 1px dashed rgba(255, 140, 0, 0.25);
+  animation: threat-pulse-degraded 5s ease-in-out infinite;
+  animation-delay: var(--threat-delay, 0s);
+}
+
+.conflict-threat-radius--struck {
+  background: radial-gradient(circle, rgba(255, 68, 68, 0.04) 0%, transparent 70%);
+  border: 1px dashed rgba(255, 68, 68, 0.2);
+  animation: threat-pulse-struck 5s ease-in-out infinite;
+  animation-delay: var(--threat-delay, 0s);
+}
+
+.conflict-threat-radius--destroyed {
+  background: none;
+  border: 1px dashed rgba(255, 0, 0, 0.12);
+  opacity: 0.4;
+}
+
+@keyframes threat-pulse-active {
+  0%, 100% { border-color: rgba(68, 187, 68, 0.2); box-shadow: 0 0 15px rgba(68, 187, 68, 0.05); }
+  50% { border-color: rgba(68, 187, 68, 0.45); box-shadow: 0 0 30px rgba(68, 187, 68, 0.12); }
+}
+
+@keyframes threat-pulse-degraded {
+  0%, 100% { border-color: rgba(255, 140, 0, 0.15); }
+  50% { border-color: rgba(255, 140, 0, 0.35); }
+}
+
+@keyframes threat-pulse-struck {
+  0%, 100% { border-color: rgba(255, 68, 68, 0.12); }
+  50% { border-color: rgba(255, 68, 68, 0.25); }
+}
+
+/* ── Attack vector arrowhead markers ── */
+
+.conflict-av-arrowhead {
+  animation: av-arrowhead-pulse 2s ease-in-out infinite;
+  animation-delay: var(--av-delay, 0s);
+  filter: drop-shadow(0 0 6px rgba(100, 200, 255, 0.5));
+  pointer-events: none;
+}
+
+.conflict-av-arrowhead--hostile {
+  filter: drop-shadow(0 0 6px rgba(255, 80, 50, 0.5));
+}
+
+@keyframes av-arrowhead-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.3); }
+}
+
+/* ── LIVE OPERATIONS banner ── */
+
+.conflict-live-ops-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 10, 15, 0.9);
+  border: 1px solid rgba(255, 50, 50, 0.4);
+  border-radius: 6px;
+  padding: 6px 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 50, 50, 0.1);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.conflict-live-ops-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff3333;
+  box-shadow: 0 0 8px rgba(255, 50, 50, 0.6);
+  animation: live-ops-blink 1s step-end infinite;
+  flex-shrink: 0;
+}
+
+@keyframes live-ops-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+.conflict-live-ops-text {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ff5555;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  text-shadow: 0 0 6px rgba(255, 50, 50, 0.3);
+}
+
+.conflict-live-ops-elapsed {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  letter-spacing: 0.5px;
 }
 
 /* ── Infrastructure popup ── */
