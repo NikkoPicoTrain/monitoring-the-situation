@@ -657,7 +657,139 @@ function SCOTUSPanel({ onClose }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading }) {
+/* ── Mini Sparkline for inline trend display ── */
+function MiniSparkline({ values, width = 48, height = 16, color = '#4ecdc4' }) {
+  if (!values || values.length < 2) return null;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const pts = values.map((v, i) =>
+    `${((i / (values.length - 1)) * width).toFixed(1)},${(height - ((v - min) / range) * (height - 2) - 1).toFixed(1)}`
+  ).join(' ');
+  return (
+    <svg width={width} height={height} style={{ verticalAlign: 'middle', marginLeft: 4 }}>
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ── Collapsible section for US gov data ── */
+function CollapsibleGovSection({ title, icon, badge, children, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="cp-section">
+      <button
+        className="cp-gov-section-btn"
+        onClick={() => setOpen(o => !o)}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+          padding: '8px 10px', background: 'rgba(255,255,255,0.04)',
+          border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8,
+          color: '#eef2ff', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
+          fontFamily: 'inherit', transition: 'background 0.15s',
+        }}
+      >
+        {icon && <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>{icon}</span>}
+        <span style={{ flex: 1, textAlign: 'left' }}>{title}</span>
+        {badge && (
+          <span style={{
+            fontSize: '0.65rem', padding: '1px 6px', borderRadius: 4,
+            background: 'rgba(78,205,196,0.15)', color: '#4ecdc4', fontWeight: 700,
+          }}>{badge}</span>
+        )}
+        <svg
+          width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', opacity: 0.5 }}
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      {open && <div style={{ marginTop: 6 }}>{children}</div>}
+    </div>
+  );
+}
+
+/* ── Compact stat row for gov data ── */
+function GovStatRow({ label, value, unit, change, trend, color }) {
+  if (value == null) return null;
+  const display = typeof value === 'number' ? (Number.isInteger(value) ? value.toLocaleString() : value.toFixed(2)) : value;
+  const changeColor = change > 0 ? '#22c55e' : change < 0 ? '#ef4444' : 'rgba(255,255,255,0.4)';
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)',
+      fontSize: '0.72rem',
+    }}>
+      <span style={{ color: 'rgba(255,255,255,0.6)', flex: '0 0 auto', maxWidth: '45%' }}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        {trend && <MiniSparkline values={trend} color={color || '#4ecdc4'} />}
+        <span style={{ color: color || '#eef2ff', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+          {display}{unit || ''}
+        </span>
+        {change != null && (
+          <span style={{ color: changeColor, fontSize: '0.65rem', fontWeight: 500 }}>
+            {change > 0 ? '+' : ''}{typeof change === 'number' ? change.toFixed(2) : change}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Mini Yield Curve ── */
+function MiniYieldCurve({ curve, inverted }) {
+  if (!curve) return null;
+  const maturities = ['1 Mo', '3 Mo', '6 Mo', '1 Yr', '2 Yr', '3 Yr', '5 Yr', '7 Yr', '10 Yr', '20 Yr', '30 Yr'];
+  const values = maturities.map(m => curve[m]).filter(v => v != null);
+  if (values.length < 3) return null;
+  const W = 260, H = 50, PAD = 4;
+  const min = Math.min(...values) - 0.1;
+  const max = Math.max(...values) + 0.1;
+  const pts = values.map((v, i) =>
+    `${(PAD + (i / (values.length - 1)) * (W - PAD * 2)).toFixed(1)},${(PAD + (1 - (v - min) / (max - min)) * (H - PAD * 2)).toFixed(1)}`
+  ).join(' ');
+  return (
+    <div style={{ margin: '6px 0' }}>
+      <svg width={W} height={H} style={{ width: '100%', height: 'auto' }} viewBox={`0 0 ${W} ${H}`}>
+        <polyline points={pts} fill="none" stroke={inverted ? '#ef4444' : '#4ecdc4'} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        {values.map((v, i) => (
+          <circle key={i} cx={PAD + (i / (values.length - 1)) * (W - PAD * 2)} cy={PAD + (1 - (v - min) / (max - min)) * (H - PAD * 2)} r="2" fill={inverted ? '#ef4444' : '#4ecdc4'} opacity="0.7" />
+        ))}
+      </svg>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6rem', color: 'rgba(255,255,255,0.35)', padding: '0 4px' }}>
+        <span>1Mo</span><span>2Yr</span><span>10Yr</span><span>30Yr</span>
+      </div>
+    </div>
+  );
+}
+
+/* ── Recession Gauge ── */
+function RecessionGauge({ score, riskLevel }) {
+  if (score == null) return null;
+  const color = score >= 60 ? '#ff4444' : score >= 30 ? '#ffd700' : '#4ecdc4';
+  return (
+    <div style={{ margin: '4px 0' }}>
+      <div style={{
+        height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.06)',
+        overflow: 'hidden', position: 'relative',
+      }}>
+        <div style={{
+          width: `${Math.min(100, score)}%`, height: '100%', borderRadius: 4,
+          background: `linear-gradient(90deg, #4ecdc4, ${color})`,
+          transition: 'width 0.5s ease',
+        }} />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2, fontSize: '0.65rem' }}>
+        <span style={{ color: 'rgba(255,255,255,0.4)' }}>Low</span>
+        <span style={{ color, fontWeight: 600 }}>{score.toFixed(0)}% — {riskLevel}</span>
+        <span style={{ color: 'rgba(255,255,255,0.4)' }}>High</span>
+      </div>
+    </div>
+  );
+}
+
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
@@ -666,8 +798,33 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
-  const hasEconomic = !!(economicData && (economicData.policyRate != null || economicData.inflation != null));
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
+
+  // For US: merge live FRED/BLS data into economic popup so static values get overridden by live data
+  const mergedEconomicData = useMemo(() => {
+    if (!economicData) return economicData;
+    if (data?.name !== 'United States') return economicData;
+    const merged = { ...economicData };
+    if (fredData?.summary) {
+      if (fredData.summary.fedFundsRate != null) { merged.policyRate = fredData.summary.fedFundsRate; merged.policyRateDate = 'Live (FRED)'; }
+      if (fredData.summary.cpiLatest != null) { merged.inflation = fredData.summary.cpiLatest; merged.inflationDate = 'Live (FRED)'; }
+      if (fredData.summary.unemploymentRate != null) { merged.unemployment = fredData.summary.unemploymentRate; merged.unemploymentDate = 'Live (FRED)'; }
+    }
+    if (blsData?.summary) {
+      if (blsData.summary.inflationRate != null) { merged.inflation = blsData.summary.inflationRate; merged.inflationDate = 'Live (BLS)'; }
+      if (blsData.summary.unemploymentRate != null) { merged.unemployment = blsData.summary.unemploymentRate; merged.unemploymentDate = 'Live (BLS)'; }
+    }
+    if (treasuryData?.summary) {
+      if (treasuryData.summary.tenYearYield != null) { merged.bondYield10Y = treasuryData.summary.tenYearYield; merged.bondYieldDate = 'Live (Treasury)'; }
+    }
+    if (treasuryData?.debt?.totalDebt != null) {
+      merged.debtToGdp = null; // Will be shown in detail in Treasury section below
+    }
+    merged.liveSource = 'fred+bls+treasury';
+    return merged;
+  }, [economicData, fredData, blsData, treasuryData, data?.name]);
+
+  const hasEconomic = !!(mergedEconomicData && (mergedEconomicData.policyRate != null || mergedEconomicData.inflation != null));
 
   // Live-ticking local time — updates every 30 seconds
   const [localTimeDisplay, setLocalTimeDisplay] = useState({ time: '--', abbr: '' });
@@ -880,8 +1037,8 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               Economic Indicators
               {economicLoading && <span className="cp-econ-loading">Loading...</span>}
             </button>
-            {showEconomic && economicData && (
-              <EconomicPopup data={economicData} onClose={() => setShowEconomic(false)} excludeRef={econBtnRef} />
+            {showEconomic && mergedEconomicData && (
+              <EconomicPopup data={mergedEconomicData} onClose={() => setShowEconomic(false)} excludeRef={econBtnRef} />
             )}
           </div>
         )}
@@ -1171,6 +1328,265 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           <div className="cp-section">
             <div className="cp-loading-line" />
           </div>
+        )}
+
+        {/* ══════════ US Government Data (FRED/BLS/Treasury/Energy/Census/Recession) ══════════ */}
+        {!isScope && data.name === 'United States' && (
+          <>
+            {/* Recession Risk — always visible when available */}
+            {recessionData && (
+              <CollapsibleGovSection
+                title="Recession Risk"
+                icon="⚠"
+                badge={recessionData.index != null ? `${recessionData.index.toFixed(0)}%` : null}
+                defaultOpen={true}
+              >
+                <RecessionGauge score={recessionData.index} riskLevel={recessionData.riskLevel} />
+                {recessionData.components && recessionData.components.filter(c => c.available).slice(0, 5).map(c => (
+                  <GovStatRow
+                    key={c.id}
+                    label={c.name}
+                    value={c.score}
+                    unit="/100"
+                    color={c.score >= 60 ? '#ff4444' : c.score >= 30 ? '#ffd700' : '#4ecdc4'}
+                  />
+                ))}
+                {recessionData.interpretation?.warnings?.length > 0 && (
+                  <div style={{ marginTop: 4, fontSize: '0.65rem', color: '#ff6b6b', lineHeight: 1.4 }}>
+                    {recessionData.interpretation.warnings[0]}
+                  </div>
+                )}
+              </CollapsibleGovSection>
+            )}
+            {recessionLoading && !recessionData && (
+              <div className="cp-section"><div className="cp-loading-line" /></div>
+            )}
+
+            {/* FRED Macro Indicators */}
+            {fredData && (
+              <CollapsibleGovSection
+                title="FRED Macro Indicators"
+                icon="📊"
+                badge={fredData.summary?.stressLevel}
+              >
+                {fredData.summary?.fedFundsRate != null && (
+                  <GovStatRow label="Fed Funds Rate" value={fredData.summary.fedFundsRate} unit="%" color="#3b82f6"
+                    trend={fredData.series?.DFF?.trend} />
+                )}
+                {fredData.summary?.yieldSpread != null && (
+                  <GovStatRow
+                    label="2s10s Spread"
+                    value={fredData.summary.yieldSpread}
+                    unit="%"
+                    color={fredData.summary.yieldCurveInverted ? '#ef4444' : '#22c55e'}
+                  />
+                )}
+                {fredData.summary?.cpiLatest != null && (
+                  <GovStatRow label="CPI (YoY)" value={fredData.summary.cpiLatest} unit="%" color="#ef4444"
+                    trend={fredData.series?.CPIAUCSL?.trend} />
+                )}
+                {fredData.summary?.unemploymentRate != null && (
+                  <GovStatRow label="Unemployment" value={fredData.summary.unemploymentRate} unit="%"
+                    trend={fredData.series?.UNRATE?.trend} />
+                )}
+                {fredData.summary?.vix != null && (
+                  <GovStatRow label="VIX" value={fredData.summary.vix} color="#f59e0b"
+                    trend={fredData.series?.VIXCLS?.trend} />
+                )}
+                {fredData.series?.UMCSENT && (
+                  <GovStatRow label="Consumer Sentiment" value={fredData.series.UMCSENT.value} unit=""
+                    change={fredData.series.UMCSENT.change} trend={fredData.series.UMCSENT.trend} color="#f59e0b" />
+                )}
+                {fredData.series?.ICSA && (
+                  <GovStatRow label="Jobless Claims" value={fredData.series.ICSA.value} unit="k"
+                    change={fredData.series.ICSA.change} trend={fredData.series.ICSA.trend} color="#22c55e" />
+                )}
+                <div style={{ marginTop: 4, fontSize: '0.6rem', color: 'rgba(255,255,255,0.3)' }}>
+                  Source: Federal Reserve (FRED) &middot; {fredData.summary?.seriesCount || 0} series
+                </div>
+              </CollapsibleGovSection>
+            )}
+            {fredLoading && !fredData && (
+              <div className="cp-section"><div className="cp-loading-line" /></div>
+            )}
+
+            {/* BLS Jobs & Inflation */}
+            {blsData && (
+              <CollapsibleGovSection
+                title="Jobs & Inflation"
+                icon="💼"
+                badge={blsData.summary?.inflationRate != null ? `CPI ${blsData.summary.inflationRate.toFixed(1)}%` : null}
+              >
+                {blsData.summary?.nonfarmPayrolls != null && (
+                  <GovStatRow label="Nonfarm Payrolls" value={blsData.summary.nonfarmPayrolls} unit="k"
+                    change={blsData.summary.payrollsChange} color="#22c55e" />
+                )}
+                {blsData.summary?.unemploymentRate != null && (
+                  <GovStatRow label="Unemployment Rate" value={blsData.summary.unemploymentRate} unit="%" />
+                )}
+                {blsData.summary?.laborForceParticipation != null && (
+                  <GovStatRow label="Labor Participation" value={blsData.summary.laborForceParticipation} unit="%" />
+                )}
+                {blsData.summary?.inflationRate != null && (
+                  <GovStatRow label="CPI Inflation (YoY)" value={blsData.summary.inflationRate} unit="%"
+                    color={blsData.summary.inflationRate > 3 ? '#ef4444' : '#22c55e'} />
+                )}
+                {blsData.summary?.coreInflationRate != null && (
+                  <GovStatRow label="Core CPI (ex food/energy)" value={blsData.summary.coreInflationRate} unit="%"
+                    color={blsData.summary.coreInflationRate > 3 ? '#ef4444' : '#22c55e'} />
+                )}
+                {blsData.summary?.avgHourlyEarnings != null && (
+                  <GovStatRow label="Avg Hourly Earnings" value={blsData.summary.avgHourlyEarnings} unit="" prefix="$" />
+                )}
+                {/* CPI components breakdown */}
+                {blsData.cpiComponents && blsData.cpiComponents.length > 0 && (
+                  <div style={{ marginTop: 6 }}>
+                    <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.45)', marginBottom: 3, fontWeight: 600 }}>CPI Components</div>
+                    {blsData.cpiComponents.slice(0, 4).map(c => (
+                      <GovStatRow key={c.id} label={c.name} value={c.yoyPct} unit="% YoY"
+                        trend={c.trend} color={c.yoyPct > 3 ? '#ef4444' : '#22c55e'} />
+                    ))}
+                  </div>
+                )}
+                <div style={{ marginTop: 4, fontSize: '0.6rem', color: 'rgba(255,255,255,0.3)' }}>
+                  Source: Bureau of Labor Statistics
+                </div>
+              </CollapsibleGovSection>
+            )}
+            {blsLoading && !blsData && (
+              <div className="cp-section"><div className="cp-loading-line" /></div>
+            )}
+
+            {/* Treasury & Yield Curve */}
+            {treasuryData && (
+              <CollapsibleGovSection
+                title="Treasury & Debt"
+                icon="🏛"
+                badge={treasuryData.summary?.curveInverted ? 'INVERTED' : null}
+              >
+                {treasuryData.yieldCurve && (
+                  <>
+                    <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.5)', marginBottom: 2 }}>
+                      Yield Curve {treasuryData.summary?.curveInverted && (
+                        <span style={{ color: '#ef4444', fontWeight: 700, fontSize: '0.6rem' }}> INVERTED</span>
+                      )}
+                    </div>
+                    <MiniYieldCurve curve={treasuryData.yieldCurve.curve} inverted={treasuryData.summary?.curveInverted} />
+                    {treasuryData.summary?.spread2s10s != null && (
+                      <GovStatRow label="2s10s Spread" value={treasuryData.summary.spread2s10s} unit="bps"
+                        color={treasuryData.summary.spread2s10s < 0 ? '#ef4444' : '#22c55e'} />
+                    )}
+                    {treasuryData.summary?.tenYearYield != null && (
+                      <GovStatRow label="10Y Yield" value={treasuryData.summary.tenYearYield} unit="%"
+                        trend={treasuryData.yieldCurve.trend10yr} color="#3b82f6" />
+                    )}
+                    {treasuryData.summary?.twoYearYield != null && (
+                      <GovStatRow label="2Y Yield" value={treasuryData.summary.twoYearYield} unit="%"
+                        trend={treasuryData.yieldCurve.trend2yr} color="#a78bfa" />
+                    )}
+                  </>
+                )}
+                {treasuryData.debt && (
+                  <>
+                    <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.5)', marginTop: 6, marginBottom: 2 }}>National Debt</div>
+                    <GovStatRow label="Total Debt" value={treasuryData.debt.totalDebt} unit="T" color="#f59e0b" />
+                    <GovStatRow label="Public Debt" value={treasuryData.debt.publicDebt} unit="T" />
+                    {treasuryData.debt.dailyChangeBillions != null && (
+                      <GovStatRow label="Daily Change" value={treasuryData.debt.dailyChangeBillions} unit="B"
+                        color={treasuryData.debt.dailyChangeBillions > 0 ? '#ef4444' : '#22c55e'} />
+                    )}
+                  </>
+                )}
+                <div style={{ marginTop: 4, fontSize: '0.6rem', color: 'rgba(255,255,255,0.3)' }}>
+                  Source: Treasury.gov &middot; Fiscal Data API
+                </div>
+              </CollapsibleGovSection>
+            )}
+            {treasuryLoading && !treasuryData && (
+              <div className="cp-section"><div className="cp-loading-line" /></div>
+            )}
+
+            {/* EIA Energy Dashboard */}
+            {energyData && (
+              <CollapsibleGovSection
+                title="Energy"
+                icon="⚡"
+                badge={energyData.summary?.crudeInventoryChange != null
+                  ? `${energyData.summary.crudeInventoryChange > 0 ? '+' : ''}${energyData.summary.crudeInventoryChange.toFixed(1)}M bbl`
+                  : null}
+              >
+                {energyData.summary?.crudeInventory != null && (
+                  <GovStatRow label="Crude Inventory" value={energyData.summary.crudeInventory} unit="M bbl"
+                    change={energyData.summary.crudeInventoryChange} color="#f59e0b" />
+                )}
+                {energyData.summary?.crudeProduction != null && (
+                  <GovStatRow label="Crude Production" value={energyData.summary.crudeProduction} unit="M bpd" color="#f59e0b" />
+                )}
+                {energyData.summary?.sprLevel != null && (
+                  <GovStatRow label="SPR Level" value={energyData.summary.sprLevel} unit="M bbl" color="#ef4444" />
+                )}
+                {energyData.summary?.ngStorage != null && (
+                  <GovStatRow label="Natural Gas Storage" value={energyData.summary.ngStorage} unit="Bcf"
+                    change={energyData.summary.ngStorageChange} color="#3b82f6" />
+                )}
+                {/* Show a few individual series with trends */}
+                {energyData.petroleum && energyData.petroleum.slice(0, 2).map(s => (
+                  <GovStatRow key={s.key} label={s.name} value={s.value} unit={` ${s.unit}`}
+                    trend={s.trend} change={s.changePct} color="#f59e0b" />
+                ))}
+                <div style={{ marginTop: 4, fontSize: '0.6rem', color: 'rgba(255,255,255,0.3)' }}>
+                  Source: EIA Open Data API
+                </div>
+              </CollapsibleGovSection>
+            )}
+            {energyLoading && !energyData && (
+              <div className="cp-section"><div className="cp-loading-line" /></div>
+            )}
+
+            {/* Census Demographics */}
+            {censusData && (
+              <CollapsibleGovSection
+                title="Demographics"
+                icon="📋"
+                badge={censusData.vintage ? `ACS ${censusData.vintage}` : null}
+              >
+                {censusData.summary?.totalPopulation != null && (
+                  <GovStatRow label="Total US Population" value={(censusData.summary.totalPopulation / 1e6).toFixed(1)} unit="M" />
+                )}
+                {censusData.summary?.avgMedianIncome != null && (
+                  <GovStatRow label="Avg Median Income" value={`$${censusData.summary.avgMedianIncome.toLocaleString()}`} />
+                )}
+                {censusData.summary?.avgMedianAge != null && (
+                  <GovStatRow label="Avg Median Age" value={censusData.summary.avgMedianAge} />
+                )}
+                {censusData.summary?.totalInMigration != null && (
+                  <GovStatRow label="Interstate Migration" value={(censusData.summary.totalInMigration / 1e6).toFixed(2)} unit="M" />
+                )}
+                {censusData.summary?.topPopulation && (
+                  <div style={{ marginTop: 4 }}>
+                    <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.45)', marginBottom: 2, fontWeight: 600 }}>Top States by Pop.</div>
+                    {censusData.summary.topPopulation.slice(0, 3).map(s => (
+                      <GovStatRow key={s.abbr} label={`${s.name} (${s.abbr})`} value={(s.pop / 1e6).toFixed(1)} unit="M" />
+                    ))}
+                  </div>
+                )}
+                {censusData.summary?.topMigration && censusData.summary.topMigration.length > 0 && (
+                  <div style={{ marginTop: 4 }}>
+                    <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.45)', marginBottom: 2, fontWeight: 600 }}>Highest In-Migration</div>
+                    {censusData.summary.topMigration.slice(0, 3).map(s => (
+                      <GovStatRow key={s.abbr} label={`${s.name} (${s.abbr})`} value={s.rate} unit="%" color="#a78bfa" />
+                    ))}
+                  </div>
+                )}
+                <div style={{ marginTop: 4, fontSize: '0.6rem', color: 'rgba(255,255,255,0.3)' }}>
+                  Source: US Census Bureau — ACS {censusData.vintage || '5-Year'}
+                </div>
+              </CollapsibleGovSection>
+            )}
+            {censusLoading && !censusData && (
+              <div className="cp-section"><div className="cp-loading-line" /></div>
+            )}
+          </>
         )}
 
         {/* Prediction Markets */}

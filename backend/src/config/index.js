@@ -156,6 +156,30 @@ export const config = {
     },
   },
 
+  // FRED (Federal Reserve Economic Data)
+  fred: {
+    key: process.env.FRED_API_KEY || '',
+    baseUrl: 'https://api.stlouisfed.org/fred',
+  },
+
+  // BLS (Bureau of Labor Statistics)
+  bls: {
+    key: process.env.BLS_API_KEY || '',
+    baseUrl: 'https://api.bls.gov/publicAPI/v2',
+  },
+
+  // EIA (Energy Information Administration)
+  eia: {
+    key: process.env.EIA_API_KEY || '',
+    baseUrl: 'https://api.eia.gov/v2',
+  },
+
+  // Census Bureau (ACS Demographics & Migration)
+  census: {
+    key: process.env.CENSUS_API_KEY || '',
+    baseUrl: 'https://api.census.gov/data',
+  },
+
   /**
    * Validate critical configuration on startup.
    * Warns about missing optional keys; throws on broken values.

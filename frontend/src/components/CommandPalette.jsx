@@ -14,6 +14,16 @@ export const PANEL_INDEX = [
   { id: 'elections', label: 'Elections', keywords: 'election vote poll midterm senate governor', category: 'Panel' },
   { id: 'climate', label: 'Climate & Environment', keywords: 'climate warming temperature COP emissions carbon', category: 'Panel' },
   { id: 'nuclear', label: 'Nuclear Threats', keywords: 'nuclear weapon ICBM warhead proliferation', category: 'Panel' },
+  { id: 'fred', label: 'FRED Macro Dashboard', keywords: 'fred federal reserve interest rate yield curve GDP inflation economic macro', category: 'Panel' },
+  { id: 'earthquakes', label: 'Earthquake Monitor', keywords: 'earthquake seismic USGS magnitude tsunami tremor', category: 'Panel' },
+  { id: 'bls', label: 'BLS Jobs & Inflation', keywords: 'bls jobs employment unemployment CPI inflation payroll wages labor', category: 'Panel' },
+  { id: 'energy', label: 'EIA Energy Dashboard', keywords: 'eia energy oil gas petroleum crude inventory SPR electricity', category: 'Panel' },
+  { id: 'edgar', label: 'SEC EDGAR Insider Monitor', keywords: 'edgar SEC insider trading filing 8K form4 corporate', category: 'Panel' },
+  { id: 'treasury', label: 'Treasury & Sovereign Debt', keywords: 'treasury yield debt bond sovereign curve inversion fiscal', category: 'Panel' },
+  { id: 'food-security', label: 'Food Security Monitor', keywords: 'food security FAO price index hunger famine agriculture wheat', category: 'Panel' },
+  { id: 'recession-index', label: 'Recession & Stress Index', keywords: 'recession probability stress economic downturn indicator composite', category: 'Panel' },
+  { id: 'supply-chain', label: 'Supply Chain Vulnerability', keywords: 'supply chain chokepoint shipping risk Suez Hormuz trade corridor', category: 'Panel' },
+  { id: 'census', label: 'Census Demographics', keywords: 'census population demographics migration income housing education state ACS', category: 'Panel' },
 ];
 
 export const CONFLICT_INDEX = [

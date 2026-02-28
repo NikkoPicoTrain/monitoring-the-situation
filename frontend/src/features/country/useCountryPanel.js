@@ -49,6 +49,59 @@ export function useCountryPanel() {
   const [marketData, setMarketData] = useState(null);
   const [marketLoading, setMarketLoading] = useState(false);
 
+  // ── US Government Data (FRED, BLS, Treasury, Census, EIA, Recession) ──
+  const [fredData, setFredData] = useState(null);
+  const [fredLoading, setFredLoading] = useState(false);
+  const [blsData, setBlsData] = useState(null);
+  const [blsLoading, setBlsLoading] = useState(false);
+  const [treasuryData, setTreasuryData] = useState(null);
+  const [treasuryLoading, setTreasuryLoading] = useState(false);
+  const [censusData, setCensusData] = useState(null);
+  const [censusLoading, setCensusLoading] = useState(false);
+  const [energyData, setEnergyData] = useState(null);
+  const [energyLoading, setEnergyLoading] = useState(false);
+  const [recessionData, setRecessionData] = useState(null);
+  const [recessionLoading, setRecessionLoading] = useState(false);
+
+  const isUS = countryPanel.open && !countryPanel.data?.scope && countryPanel.data?.name === 'United States';
+
+  // Fetch US government data when US panel is open
+  useEffect(() => {
+    if (!isUS) {
+      setFredData(null); setBlsData(null); setTreasuryData(null);
+      setCensusData(null); setEnergyData(null); setRecessionData(null);
+      return;
+    }
+    let cancelled = false;
+    const fetchAll = async () => {
+      // Fetch all in parallel — each is independent
+      const endpoints = [
+        { url: '/api/fred', setData: setFredData, setLoading: setFredLoading },
+        { url: '/api/bls', setData: setBlsData, setLoading: setBlsLoading },
+        { url: '/api/treasury', setData: setTreasuryData, setLoading: setTreasuryLoading },
+        { url: '/api/census', setData: setCensusData, setLoading: setCensusLoading },
+        { url: '/api/energy', setData: setEnergyData, setLoading: setEnergyLoading },
+        { url: '/api/recession-index', setData: setRecessionData, setLoading: setRecessionLoading },
+      ];
+      endpoints.forEach(ep => ep.setLoading(true));
+      await Promise.allSettled(endpoints.map(async (ep) => {
+        try {
+          const res = await fetch(ep.url);
+          const json = await res.json();
+          if (!cancelled && json.success) ep.setData(json.data);
+        } catch (err) {
+          console.warn(`[useCountryPanel] Failed to fetch ${ep.url}:`, err.message);
+        } finally {
+          if (!cancelled) ep.setLoading(false);
+        }
+      }));
+    };
+    fetchAll();
+    // Refresh every 30 minutes
+    const interval = setInterval(fetchAll, 30 * 60 * 1000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [isUS]);
+
   // Fetch currency data when country data changes
   useEffect(() => {
     if (!countryPanel.open || !countryPanel.data?.currency?.code) {
@@ -524,6 +577,12 @@ export function useCountryPanel() {
     setApprovalData(null);
     setEconomicData(null);
     setMarketData(null);
+    setFredData(null);
+    setBlsData(null);
+    setTreasuryData(null);
+    setCensusData(null);
+    setEnergyData(null);
+    setRecessionData(null);
   };
 
   return {
@@ -536,6 +595,19 @@ export function useCountryPanel() {
     economicLoading,
     marketData,
     marketLoading,
+    // US government data
+    fredData,
+    fredLoading,
+    blsData,
+    blsLoading,
+    treasuryData,
+    treasuryLoading,
+    censusData,
+    censusLoading,
+    energyData,
+    energyLoading,
+    recessionData,
+    recessionLoading,
     openCountryPanel,
     openStatePanel,
     openProvincePanel,
