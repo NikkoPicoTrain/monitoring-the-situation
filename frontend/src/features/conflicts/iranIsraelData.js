@@ -700,6 +700,41 @@ export const ATTACK_VECTORS = [
     coordinates: [[48.50, 34.80], [51.32, 25.12]],  // Kermanshah → Al Udeid
     note: 'IRGC retaliatory ballistic missile salvo — Emad and Kheibar Shekan toward coalition bases in Gulf',
   },
+  {
+    id: 'av-b52-calcm',
+    label: 'B-52H CALCM — Al Udeid',
+    type: 'bomber',
+    coordinates: [[51.32, 25.12], [50.0, 29.5], [52.0, 33.7]],  // Al Udeid → waypoint → central Iran
+    note: 'B-52H Stratofortress launching CALCM and JDAM from stand-off range over the Persian Gulf',
+  },
+  {
+    id: 'av-slcm-gulf',
+    label: 'SSN SLCM — Persian Gulf',
+    type: 'cruise-missile',
+    coordinates: [[52.0, 26.5], [51.73, 33.72]],  // Persian Gulf → Natanz
+    note: 'Virginia-class SSN Tomahawk submarine-launched cruise missiles from Persian Gulf station',
+  },
+  {
+    id: 'av-irgc-bm-israel',
+    label: 'IRGC BM — Toward Israel',
+    type: 'ballistic-retaliation',
+    coordinates: [[52.0, 33.5], [42.0, 33.0], [34.78, 32.08]],  // Central Iran → Iraq → Tel Aviv
+    note: 'IRGC Fattah-2 HGV and Kheibar Shekan salvo toward Israel — Arrow-3 engagement',
+  },
+  {
+    id: 'av-shahed-swarm',
+    label: 'Shahed-136 Drone Swarm',
+    type: 'cruise-missile',
+    coordinates: [[48.35, 33.90], [44.5, 33.0], [47.99, 29.38]],  // W. Iran → Iraq → Kuwait
+    note: '200+ Shahed-136 one-way attack drones targeting coalition bases in Iraq and Gulf states',
+  },
+  {
+    id: 'av-f15e-jordan',
+    label: 'F-15E — Muwaffaq al-Salti',
+    type: 'stealth-strike',
+    coordinates: [[36.78, 32.35], [42.0, 33.5], [51.73, 33.72]],  // Jordan → Iraq → Natanz
+    note: 'F-15E Strike Eagles from Muwaffaq al-Salti AB Jordan — deep strike with GBU-28',
+  },
 ];
 
 // ─── International response ───
@@ -735,5 +770,81 @@ export const CONTESTED_ZONES = [
       [55.0, 26.3],
       [55.5, 26.8],
     ],
+  },
+];
+
+// ─── Exclusion zones (declared military zones) ───
+export const EXCLUSION_ZONES = [
+  {
+    id: 'maritime-exclusion-pg',
+    name: 'Maritime Exclusion Zone',
+    type: 'maritime',
+    label: 'MARITIME EXCLUSION',
+    note: 'Coalition-declared maritime exclusion zone — all non-coalition shipping warned to divert',
+    coordinates: [
+      [49.0, 28.5], [56.5, 28.5], [57.5, 26.0], [56.5, 24.5],
+      [54.0, 24.0], [50.0, 24.5], [49.0, 26.5], [49.0, 28.5],
+    ],
+  },
+  {
+    id: 'no-fly-zone-iran',
+    name: 'No-Fly Zone — Iran',
+    type: 'nofly',
+    label: 'NO-FLY ZONE',
+    note: 'Coalition-enforced no-fly zone over Iranian territory — all non-coalition aircraft prohibited',
+    coordinates: [
+      [44.0, 39.8], [48.5, 39.8], [55.0, 38.0], [61.0, 37.0],
+      [63.0, 34.0], [63.0, 27.0], [57.5, 25.3], [54.0, 24.8],
+      [50.5, 25.5], [48.5, 27.5], [45.0, 31.0], [44.0, 35.5],
+      [44.0, 39.8],
+    ],
+  },
+];
+
+// ─── CAP orbits (airborne command / refueling / ISR patterns) ───
+export const CAP_ORBITS = [
+  { id: 'awacs-e3-iraq', name: 'E-3 AWACS', type: 'awacs', center: [44.5, 33.0], radiusKm: 120, note: 'Air battle management over Iraq' },
+  { id: 'tanker-kc46-saudi', name: 'KC-46 Tanker', type: 'tanker', center: [46.0, 27.5], radiusKm: 150, note: 'Aerial refueling — sustaining deep-strike sorties' },
+  { id: 'e2d-arabian', name: 'E-2D Hawkeye', type: 'awacs', center: [59.0, 22.0], radiusKm: 100, note: 'Carrier AEW&C — CSG Lincoln coordination' },
+  { id: 'reaper-isr', name: 'MQ-9 Reaper ISR', type: 'isr', center: [52.5, 33.0], radiusKm: 60, note: 'Persistent ISR over central Iran' },
+];
+
+// ─── Proxy threat activation markers ───
+export const PROXY_THREATS = [
+  {
+    id: 'proxy-hezbollah',
+    name: 'Hezbollah',
+    subtitle: '150,000+ rockets',
+    lat: 33.85, lon: 35.5,
+    threatTarget: [34.78, 32.08],
+    status: 'standby',
+    note: 'Hezbollah declares solidarity — IDF Northern Command at highest alert. No launches yet.',
+  },
+  {
+    id: 'proxy-houthi',
+    name: 'Houthi Forces',
+    subtitle: 'AShBM Threat',
+    lat: 15.35, lon: 44.21,
+    threatTarget: [42.5, 14.5],
+    status: 'active',
+    note: 'Anti-ship ballistic missiles launched toward coalition vessels in Red Sea / Bab el-Mandeb',
+  },
+  {
+    id: 'proxy-iraqi-militia',
+    name: 'Iraqi Shia Militias',
+    subtitle: 'Rocket/drone attacks',
+    lat: 33.3, lon: 44.4,
+    threatTarget: [47.99, 29.38],
+    status: 'active',
+    note: 'IRGC-backed militia rocket and drone attacks on coalition bases in Iraq',
+  },
+  {
+    id: 'proxy-hamas',
+    name: 'Hamas — Gaza',
+    subtitle: 'Rocket standby',
+    lat: 31.5, lon: 34.47,
+    threatTarget: [34.78, 31.8],
+    status: 'standby',
+    note: 'Hamas monitoring situation — potential rocket attacks on southern Israel',
   },
 ];

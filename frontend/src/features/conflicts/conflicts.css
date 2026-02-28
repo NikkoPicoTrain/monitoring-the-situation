@@ -2835,3 +2835,533 @@
   0%, 100% { opacity: 0.6; }
   50% { opacity: 1; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   THREATCON PANEL — DEFCON-style threat indicator
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-threatcon {
+  background: rgba(8, 10, 18, 0.92);
+  border: 1px solid rgba(255, 50, 50, 0.2);
+  border-radius: 6px;
+  padding: 8px 12px;
+  min-width: 170px;
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+.conflict-threatcon-label {
+  font-size: 8px;
+  font-weight: 800;
+  color: rgba(255, 80, 50, 0.6);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.conflict-threatcon-level {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  margin: 2px 0;
+}
+
+.conflict-threatcon--delta {
+  color: #ff3333;
+  text-shadow: 0 0 12px rgba(255, 50, 50, 0.5), 0 0 4px rgba(255, 50, 50, 0.3);
+  animation: threatcon-pulse 2s ease-in-out infinite;
+}
+
+@keyframes threatcon-pulse {
+  0%, 100% { opacity: 0.85; text-shadow: 0 0 8px rgba(255, 50, 50, 0.3); }
+  50% { opacity: 1; text-shadow: 0 0 16px rgba(255, 50, 50, 0.6), 0 0 4px rgba(255, 50, 50, 0.4); }
+}
+
+.conflict-threatcon-bar {
+  display: flex;
+  gap: 3px;
+  margin: 6px 0 4px;
+}
+
+.conflict-threatcon-segment {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.conflict-threatcon-segment--active:nth-child(1) { background: #44bb44; }
+.conflict-threatcon-segment--active:nth-child(2) { background: #ffcc00; }
+.conflict-threatcon-segment--active:nth-child(3) { background: #ff8c00; }
+.conflict-threatcon-segment--active:nth-child(4) { background: #ff3333; animation: threatcon-bar-pulse 1.5s ease-in-out infinite; }
+.conflict-threatcon-segment--active:nth-child(5) { background: #ff3333; animation: threatcon-bar-pulse 1.5s ease-in-out infinite 0.2s; }
+
+@keyframes threatcon-bar-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.conflict-threatcon-desc {
+  font-size: 7px;
+  font-weight: 600;
+  color: rgba(255, 80, 50, 0.5);
+  letter-spacing: 0.5px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PHASE TRACKER — operation phase progress
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-phase-tracker {
+  background: rgba(8, 10, 18, 0.92);
+  border: 1px solid rgba(100, 200, 255, 0.12);
+  border-radius: 6px;
+  padding: 8px 12px;
+  min-width: 170px;
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+.conflict-phase-tracker-title {
+  font-size: 8px;
+  font-weight: 800;
+  color: rgba(100, 200, 255, 0.6);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.conflict-phase-tracker-phases {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+.conflict-phase-tracker-phase {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.conflict-phase-tracker-phase-label {
+  font-size: 8px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.25);
+  padding: 2px 4px;
+  border-radius: 2px;
+  letter-spacing: 0.3px;
+  transition: color 0.3s, background 0.3s;
+}
+
+.conflict-phase-tracker-phase--complete .conflict-phase-tracker-phase-label {
+  color: rgba(100, 200, 255, 0.5);
+  background: rgba(100, 200, 255, 0.06);
+}
+
+.conflict-phase-tracker-phase--active .conflict-phase-tracker-phase-label {
+  color: #fff;
+  background: rgba(255, 80, 50, 0.25);
+  border: 1px solid rgba(255, 80, 50, 0.4);
+  animation: phase-active-pulse 2s ease-in-out infinite;
+}
+
+@keyframes phase-active-pulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(255, 80, 50, 0.2); }
+  50% { box-shadow: 0 0 10px rgba(255, 80, 50, 0.4); }
+}
+
+.conflict-phase-tracker-arrow {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.15);
+  margin: 0 1px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   FORCE READINESS — asset counts panel
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-force-readiness {
+  background: rgba(8, 10, 18, 0.92);
+  border: 1px solid rgba(100, 200, 255, 0.12);
+  border-radius: 6px;
+  padding: 8px 12px;
+  min-width: 170px;
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  background-image:
+    linear-gradient(rgba(100, 200, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(100, 200, 255, 0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.conflict-force-readiness-title {
+  font-size: 8px;
+  font-weight: 800;
+  color: rgba(100, 200, 255, 0.6);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(100, 200, 255, 0.1);
+}
+
+.conflict-force-readiness-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  font-size: 9px;
+}
+
+.conflict-force-readiness-row span:first-child {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 8px;
+  letter-spacing: 0.3px;
+}
+
+.conflict-force-readiness-row span:last-child {
+  font-weight: 700;
+  color: rgba(100, 200, 255, 0.9);
+  text-shadow: 0 0 6px rgba(100, 200, 255, 0.3);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CASUALTY TRACKER — fog-of-war estimates
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-casualty-tracker {
+  background: rgba(8, 10, 18, 0.92);
+  border: 1px solid rgba(255, 80, 50, 0.12);
+  border-radius: 6px;
+  padding: 8px 12px;
+  min-width: 170px;
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+.conflict-casualty-tracker-title {
+  font-size: 8px;
+  font-weight: 800;
+  color: rgba(255, 80, 50, 0.6);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.conflict-casualty-tracker-fog {
+  font-size: 6px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1px 4px;
+  border-radius: 2px;
+  letter-spacing: 1px;
+  animation: fog-pulse 3s ease-in-out infinite;
+}
+
+@keyframes fog-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+.conflict-casualty-tracker-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  font-size: 9px;
+}
+
+.conflict-casualty-tracker-row span:first-child {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 8px;
+}
+
+.conflict-casualty-tracker-row span:last-child {
+  font-weight: 700;
+  color: rgba(255, 160, 100, 0.9);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   IMPACT DETONATION RINGS — pulsing concentric at strike endpoints
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-impact-ring-container {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  pointer-events: none;
+}
+
+.conflict-impact-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  margin-left: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 140, 40, 0.6);
+  opacity: 0;
+  animation: impact-ring-expand 3.5s ease-out infinite;
+}
+
+.conflict-impact-ring--2 { animation-delay: 1.2s; }
+.conflict-impact-ring--3 { animation-delay: 2.4s; }
+
+@keyframes impact-ring-expand {
+  0% { transform: scale(1); opacity: 0.7; border-color: rgba(255, 200, 60, 0.8); }
+  50% { border-color: rgba(255, 100, 40, 0.5); }
+  100% { transform: scale(6); opacity: 0; border-color: rgba(255, 60, 30, 0.2); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PROXY THREAT MARKERS — warning triangles for regional proxies
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-proxy-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  animation: proxy-pulse 3s ease-in-out infinite;
+}
+
+.conflict-proxy-marker--active {
+  animation: proxy-active-pulse 1.5s ease-in-out infinite;
+}
+
+.conflict-proxy-marker-label {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 8px;
+  font-weight: 800;
+  color: rgba(255, 120, 30, 0.9);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 120, 30, 0.3);
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.conflict-proxy-marker-subtitle {
+  font-size: 7px;
+  font-weight: 600;
+  color: rgba(255, 160, 80, 0.6);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+@keyframes proxy-pulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes proxy-active-pulse {
+  0%, 100% { opacity: 0.7; filter: drop-shadow(0 0 4px rgba(255, 80, 30, 0.3)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 10px rgba(255, 80, 30, 0.6)); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CAP ORBIT LABELS — dashed patrol circle labels
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-cap-label {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+}
+
+.conflict-cap-label--awacs { color: rgba(100, 255, 200, 0.7); }
+.conflict-cap-label--tanker { color: rgba(255, 220, 100, 0.7); }
+.conflict-cap-label--isr { color: rgba(180, 220, 255, 0.6); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   EXCLUSION ZONE LABELS
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-exclusion-label {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: exclusion-label-pulse 4s ease-in-out infinite;
+}
+
+.conflict-exclusion-label--maritime {
+  color: rgba(255, 60, 40, 0.6);
+  text-shadow: 0 0 6px rgba(255, 60, 40, 0.3), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+.conflict-exclusion-label--nofly {
+  color: rgba(100, 150, 255, 0.6);
+  text-shadow: 0 0 6px rgba(100, 150, 255, 0.3), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+@keyframes exclusion-label-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CRT SCANLINE — sweeping line across HUD panels
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-sitrep-hud,
+.conflict-threatcon,
+.conflict-phase-tracker,
+.conflict-force-readiness,
+.conflict-casualty-tracker {
+  position: relative;
+  overflow: hidden;
+}
+
+.conflict-sitrep-hud::after,
+.conflict-threatcon::after,
+.conflict-phase-tracker::after,
+.conflict-force-readiness::after,
+.conflict-casualty-tracker::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(100, 200, 255, 0.06) 20%,
+    rgba(100, 200, 255, 0.12) 50%,
+    rgba(100, 200, 255, 0.06) 80%,
+    transparent 100%
+  );
+  animation: crt-scanline 4s linear infinite;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes crt-scanline {
+  0% { transform: translateY(-10px); }
+  100% { transform: translateY(120px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CLASSIFIED WATERMARK on SITREP
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-sitrep-hud::before {
+  content: 'CLASSIFIED';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-20deg);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: rgba(255, 50, 50, 0.04);
+  text-transform: uppercase;
+  pointer-events: none;
+  z-index: 0;
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ALERT BORDER on HUD container
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-hud-container {
+  animation: hud-alert-border 3s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@keyframes hud-alert-border {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 50, 50, 0); }
+  50% { box-shadow: 0 0 15px 1px rgba(255, 50, 50, 0.15); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ENHANCED LIVE OPS BANNER
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-live-ops-classified {
+  font-size: 7px;
+  font-weight: 800;
+  color: rgba(255, 50, 50, 0.5);
+  letter-spacing: 1px;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 50, 50, 0.2);
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  animation: classified-blink 3s ease-in-out infinite;
+}
+
+@keyframes classified-blink {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
+}
+
+.conflict-live-ops-phase {
+  font-size: 8px;
+  font-weight: 700;
+  color: rgba(100, 200, 255, 0.7);
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ENHANCED NEWS TICKER — BREAKING flash + alert mode
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-news-ticker--alert {
+  background: linear-gradient(90deg,
+    rgba(255, 30, 20, 0.1) 0%,
+    rgba(8, 10, 18, 0.88) 20%,
+    rgba(8, 10, 18, 0.88) 80%,
+    rgba(255, 30, 20, 0.1) 100%
+  );
+  border-top-color: rgba(255, 50, 50, 0.5);
+}
+
+.conflict-news-ticker-breaking {
+  font-size: 8px;
+  font-weight: 900;
+  color: #ff3333;
+  background: rgba(255, 50, 50, 0.2);
+  border: 1px solid rgba(255, 50, 50, 0.4);
+  border-radius: 3px;
+  padding: 1px 5px;
+  letter-spacing: 1px;
+  margin-right: 4px;
+  animation: breaking-flash 0.8s step-end infinite;
+}
+
+@keyframes breaking-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   GRID OVERLAY — military-style coordinate grid on SITREP
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-sitrep-hud {
+  background-image:
+    linear-gradient(rgba(100, 200, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(100, 200, 255, 0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+}

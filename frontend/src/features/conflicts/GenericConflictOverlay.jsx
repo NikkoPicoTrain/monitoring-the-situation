@@ -7,7 +7,7 @@
  */
 import { useState, useMemo, useCallback, useEffect, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
-import { geoInterpolate } from 'd3-geo';
+import { geoInterpolate, geoCircle } from 'd3-geo';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
 
@@ -322,8 +322,10 @@ function LiveOpsBanner({ summary }) {
   }, [summary.startDate]);
   return (
     <div className="conflict-live-ops-banner">
+      <span className="conflict-live-ops-classified">TOP SECRET // SCI</span>
       <span className="conflict-live-ops-dot" />
       <span className="conflict-live-ops-text">LIVE &mdash; {opName.toUpperCase()}</span>
+      <span className="conflict-live-ops-phase">PHASE: DEEP STRIKE</span>
       <span className="conflict-live-ops-elapsed">{elapsed}</span>
     </div>
   );
@@ -344,15 +346,18 @@ function NewsTicker({ liveNews, timeline }) {
       source: 'TIMELINE',
       time: t.date,
       type: t.severity >= 5 ? 'flash' : 'timeline',
+      breaking: t.severity >= 5,
     }));
     return [...newsItems, ...timelineItems].slice(0, 12);
   }, [liveNews, timeline]);
   if (!items.length) return null;
+  const hasBreaking = items.some(i => i.breaking);
   return (
-    <div className="conflict-news-ticker">
+    <div className={`conflict-news-ticker ${hasBreaking ? 'conflict-news-ticker--alert' : ''}`}>
       <div className="conflict-news-ticker-track">
         {items.concat(items).map((item, i) => (
           <span key={i} className={`conflict-news-ticker-item ${item.type === 'flash' ? 'conflict-news-ticker-item--flash' : ''}`}>
+            {item.breaking && <span className="conflict-news-ticker-breaking">BREAKING</span>}
             <span className="conflict-news-ticker-source">{item.source}</span>
             {item.text}
             <span className="conflict-news-ticker-sep">&bull;</span>
@@ -382,12 +387,118 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated }) {
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">IADS DEGRADED</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{adDown}/{adTotal}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">NUCLEAR SITES</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{nukeHit}/{nukeTotal}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">SORTIES</span><span className="conflict-sitrep-value">{Math.floor(hours * 50)}+</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">THREATCON</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">DELTA</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">OIL (BRT)</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">$120+/bbl</span></div>
       {liveCount > 0 && (
         <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">LIVE FEEDS</span><span className="conflict-sitrep-value">{liveCount}</span></div>
       )}
       {updatedAt && (
         <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPDATED</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
       )}
+    </div>
+  );
+}
+
+/* ─── THREATCON Panel ─── */
+function ThreatConPanel({ summary }) {
+  if (!summary?.operationName) return null;
+  return (
+    <div className="conflict-threatcon">
+      <div className="conflict-threatcon-label">THREATCON</div>
+      <div className="conflict-threatcon-level conflict-threatcon--delta">DELTA</div>
+      <div className="conflict-threatcon-bar">
+        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
+        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
+        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
+        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
+        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
+      </div>
+      <div className="conflict-threatcon-desc">MAXIMUM — ATTACK IN PROGRESS</div>
+    </div>
+  );
+}
+
+/* ─── Phase Tracker ─── */
+function PhaseTracker({ summary }) {
+  if (!summary?.startDate) return null;
+  const phases = [
+    { id: 'sead', label: 'SEAD/DEAD', startH: 0, endH: 1.5 },
+    { id: 'deep-strike', label: 'DEEP STRIKE', startH: 0.75, endH: null },
+    { id: 'naval', label: 'NAVAL OPS', startH: 2, endH: null },
+    { id: 'bda', label: 'BDA/RESTRIKE', startH: 3, endH: null },
+  ];
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const tick = () => setElapsed((Date.now() - summary.startDate.getTime()) / 3600000);
+    tick();
+    const id = setInterval(tick, 10000);
+    return () => clearInterval(id);
+  }, [summary.startDate]);
+  return (
+    <div className="conflict-phase-tracker">
+      <div className="conflict-phase-tracker-title">OP PHASES</div>
+      <div className="conflict-phase-tracker-phases">
+        {phases.map((p, i) => {
+          const active = elapsed >= p.startH && (p.endH === null || elapsed < p.endH);
+          const complete = p.endH !== null && elapsed >= p.endH;
+          return (
+            <div key={p.id} className={`conflict-phase-tracker-phase ${active ? 'conflict-phase-tracker-phase--active' : ''} ${complete ? 'conflict-phase-tracker-phase--complete' : ''}`}>
+              <span className="conflict-phase-tracker-phase-label">{p.label}</span>
+              {i < phases.length - 1 && <span className="conflict-phase-tracker-arrow">&rsaquo;</span>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Force Readiness Panel ─── */
+function ForceReadiness({ infra, equipment }) {
+  if (!equipment) return null;
+  const adTotal = infra.filter(i => i.type === 'airdefense').length;
+  const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
+  const iadsPct = adTotal > 0 ? Math.round((adDown / adTotal) * 100) : 0;
+  const coalitionAircraft = (equipment?.sideA?.deployed || [])
+    .filter(e => /F-35|F-15|F-16|F\/A-18|B-2|B-1|B-52/.test(e.type))
+    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
+  const missilesTotal = (equipment?.sideA?.deployed || [])
+    .filter(e => /Tomahawk|JASSM|MOP/.test(e.type))
+    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
+  return (
+    <div className="conflict-force-readiness">
+      <div className="conflict-force-readiness-title">FORCE STATUS</div>
+      <div className="conflict-force-readiness-row"><span>A/C DEPLOYED</span><span>{coalitionAircraft}+</span></div>
+      <div className="conflict-force-readiness-row"><span>MISSILES</span><span>{missilesTotal.toLocaleString()}+</span></div>
+      <div className="conflict-force-readiness-row"><span>IADS SUPPR</span><span className="conflict-sitrep-value--crit">{iadsPct}%</span></div>
+    </div>
+  );
+}
+
+/* ─── Casualty Tracker ─── */
+function CasualtyTracker({ casualties }) {
+  if (!casualties) return null;
+  return (
+    <div className="conflict-casualty-tracker">
+      <div className="conflict-casualty-tracker-title">CASUALTIES <span className="conflict-casualty-tracker-fog">FOG OF WAR</span></div>
+      <div className="conflict-casualty-tracker-row"><span>COALITION</span><span>{casualties.sideA?.killed?.low || 0}&ndash;{casualties.sideA?.killed?.high || '?'} KIA</span></div>
+      <div className="conflict-casualty-tracker-row"><span>IRAN MIL</span><span>{casualties.sideB?.killed?.low || 0}&ndash;{casualties.sideB?.killed?.high || '?'} KIA</span></div>
+      <div className="conflict-casualty-tracker-row"><span>CIVILIAN</span><span className="conflict-sitrep-value--warn">{casualties.civilian?.killed?.low || 0}&ndash;{casualties.civilian?.killed?.high || '?'}</span></div>
+    </div>
+  );
+}
+
+/* ─── Proxy Threat Marker ─── */
+function ProxyThreatMarker({ threat }) {
+  return (
+    <div className={`conflict-proxy-marker conflict-proxy-marker--${threat.status}`} title={threat.note}>
+      <svg viewBox="0 0 24 24" width="24" height="24">
+        <path d="M12 2L22 20H2Z" fill="none" stroke={threat.status === 'active' ? '#ff4422' : '#ff9944'} strokeWidth="2.5" />
+        <text x="12" y="17" textAnchor="middle" fill={threat.status === 'active' ? '#ff4422' : '#ff9944'} fontSize="12" fontWeight="900">!</text>
+      </svg>
+      <span className="conflict-proxy-marker-label">{threat.name}</span>
+      {threat.subtitle && <span className="conflict-proxy-marker-subtitle">{threat.subtitle}</span>}
     </div>
   );
 }
@@ -686,6 +797,11 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     FORTIFICATION_LINES: fortLines = [],
     ATTACK_VECTORS: attackVectors = [],
     CONTESTED_ZONES: contestedZones = [],
+    EXCLUSION_ZONES: exclusionZones = [],
+    CAP_ORBITS: capOrbits = [],
+    PROXY_THREATS: proxyThreats = [],
+    CASUALTIES: casualties = null,
+    EQUIPMENT: equipment = null,
     WAR_TIMELINE: warTimeline = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
@@ -760,6 +876,53 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       })),
     };
   }, [contestedZones]);
+
+  const exclusionZoneGeoJSON = useMemo(() => {
+    if (!exclusionZones.length) return null;
+    return {
+      type: 'FeatureCollection',
+      features: exclusionZones.map((zone) => ({
+        type: 'Feature',
+        properties: { id: zone.id, name: zone.name, type: zone.type, label: zone.label },
+        geometry: { type: 'Polygon', coordinates: [zone.coordinates] },
+      })),
+    };
+  }, [exclusionZones]);
+
+  const capOrbitGeoJSON = useMemo(() => {
+    if (!capOrbits.length) return null;
+    return {
+      type: 'FeatureCollection',
+      features: capOrbits.map((orbit) => {
+        const circle = geoCircle()
+          .center(orbit.center)
+          .radius(orbit.radiusKm / 111.32)
+          .precision(5);
+        const ring = circle().coordinates[0];
+        return {
+          type: 'Feature',
+          properties: { id: orbit.id, name: orbit.name, type: orbit.type },
+          geometry: { type: 'LineString', coordinates: ring },
+        };
+      }),
+    };
+  }, [capOrbits]);
+
+  const proxyThreatArcGeoJSON = useMemo(() => {
+    if (!proxyThreats.length) return null;
+    return {
+      type: 'FeatureCollection',
+      features: proxyThreats.filter(p => p.threatTarget).map((proxy) => {
+        const interp = geoInterpolate([proxy.lon, proxy.lat], proxy.threatTarget);
+        const coords = Array.from({ length: 20 }, (_, i) => interp(i / 19));
+        return {
+          type: 'Feature',
+          properties: { id: proxy.id, status: proxy.status },
+          geometry: { type: 'LineString', coordinates: coords },
+        };
+      }),
+    };
+  }, [proxyThreats]);
 
   const sectorLabels = useMemo(() =>
     frontlines.map((seg) => {
@@ -918,6 +1081,98 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         );
       })}
 
+      {/* Exclusion zones — maritime + no-fly */}
+      {exclusionZoneGeoJSON && (
+        <Source id={`${conflictId}-exclusion-zones`} type="geojson" data={exclusionZoneGeoJSON}>
+          <Layer id={`${conflictId}-excl-maritime-fill`} type="fill"
+            layout={{ visibility }}
+            filter={['==', ['get', 'type'], 'maritime']}
+            paint={{ 'fill-color': 'rgba(255, 30, 20, 0.05)', 'fill-outline-color': 'rgba(255, 30, 20, 0.3)' }} />
+          <Layer id={`${conflictId}-excl-maritime-border`} type="line"
+            layout={{ visibility }}
+            filter={['==', ['get', 'type'], 'maritime']}
+            paint={{ 'line-color': 'rgba(255, 30, 20, 0.4)', 'line-width': 1.5, 'line-dasharray': [8, 4] }} />
+          <Layer id={`${conflictId}-excl-nofly-fill`} type="fill"
+            layout={{ visibility }}
+            filter={['==', ['get', 'type'], 'nofly']}
+            paint={{ 'fill-color': 'rgba(60, 120, 255, 0.03)', 'fill-outline-color': 'rgba(60, 120, 255, 0.2)' }} />
+          <Layer id={`${conflictId}-excl-nofly-border`} type="line"
+            layout={{ visibility }}
+            filter={['==', ['get', 'type'], 'nofly']}
+            paint={{ 'line-color': 'rgba(60, 120, 255, 0.3)', 'line-width': 1, 'line-dasharray': [4, 8] }} />
+        </Source>
+      )}
+
+      {/* Exclusion zone labels */}
+      {visible && exclusionZones.map((zone) => {
+        const center = zone.coordinates.reduce((acc, c) => [acc[0] + c[0], acc[1] + c[1]], [0, 0]);
+        const len = zone.coordinates.length - 1;
+        return (
+          <Marker key={`excl-${zone.id}`} longitude={center[0] / len} latitude={center[1] / len} anchor="center">
+            <span className={`conflict-exclusion-label conflict-exclusion-label--${zone.type}`}>{zone.label}</span>
+          </Marker>
+        );
+      })}
+
+      {/* CAP orbit patterns — dashed circles for AWACS, tankers, ISR */}
+      {capOrbitGeoJSON && zoom >= 4 && (
+        <Source id={`${conflictId}-cap-orbits`} type="geojson" data={capOrbitGeoJSON}>
+          <Layer id={`${conflictId}-cap-orbit-line`} type="line"
+            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': ['match', ['get', 'type'],
+                'awacs', 'rgba(100, 255, 200, 0.35)',
+                'tanker', 'rgba(255, 220, 100, 0.35)',
+                'rgba(180, 220, 255, 0.3)'],
+              'line-width': 1.5,
+              'line-dasharray': [6, 4],
+            }} />
+        </Source>
+      )}
+
+      {/* CAP orbit labels */}
+      {visible && zoom >= 5 && capOrbits.map((orbit) => (
+        <Marker key={`cap-${orbit.id}`} longitude={orbit.center[0]} latitude={orbit.center[1]} anchor="center">
+          <span className={`conflict-cap-label conflict-cap-label--${orbit.type}`}>{orbit.name}</span>
+        </Marker>
+      ))}
+
+      {/* Proxy threat arcs — dashed lines from proxy positions to targets */}
+      {proxyThreatArcGeoJSON && (
+        <Source id={`${conflictId}-proxy-arcs`} type="geojson" data={proxyThreatArcGeoJSON}>
+          <Layer id={`${conflictId}-proxy-arc-line`} type="line"
+            layout={{ visibility, 'line-cap': 'round' }}
+            paint={{
+              'line-color': ['match', ['get', 'status'],
+                'active', 'rgba(255, 80, 30, 0.35)',
+                'rgba(255, 160, 60, 0.2)'],
+              'line-width': 1.5,
+              'line-dasharray': [4, 6],
+            }} />
+        </Source>
+      )}
+
+      {/* Proxy threat markers */}
+      {visible && proxyThreats.map((proxy) => (
+        <Marker key={`proxy-${proxy.id}`} longitude={proxy.lon} latitude={proxy.lat} anchor="center">
+          <ProxyThreatMarker threat={proxy} />
+        </Marker>
+      ))}
+
+      {/* Impact detonation rings at attack vector endpoints */}
+      {visible && attackVectors.map((av) => {
+        const endpoint = av.coordinates[av.coordinates.length - 1];
+        return (
+          <Marker key={`impact-${av.id}`} longitude={endpoint[0]} latitude={endpoint[1]} anchor="center">
+            <div className="conflict-impact-ring-container">
+              <div className="conflict-impact-ring conflict-impact-ring--1" />
+              <div className="conflict-impact-ring conflict-impact-ring--2" />
+              <div className="conflict-impact-ring conflict-impact-ring--3" />
+            </div>
+          </Marker>
+        );
+      })}
+
       {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
       {visible && attackVectorArcs.map((av, avIdx) => {
         const pts = interpolateAlongPath(av.arcCoordinates, 3);
@@ -1029,7 +1284,11 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
           <LiveOpsBanner summary={summary} />
+          <ThreatConPanel summary={summary} />
+          <PhaseTracker summary={summary} />
           <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} />
+          <ForceReadiness infra={infra} equipment={equipment} />
+          <CasualtyTracker casualties={casualties} />
         </div>
       )}
 
