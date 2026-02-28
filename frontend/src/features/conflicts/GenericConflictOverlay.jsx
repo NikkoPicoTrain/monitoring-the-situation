@@ -5,10 +5,88 @@
  *
  * Expects a `conflictData` prop with a standardized shape.
  */
-import { useState, useMemo, useCallback, memo } from 'react';
+import { useState, useMemo, useCallback, useEffect, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
+
+/* ─── Attack vector icon SVGs ─── */
+const AV_ICONS = {
+  'cruise-missile': (color) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+      <path d="M22 12 L14 8 L14 10.5 L4 10.5 L2 12 L4 13.5 L14 13.5 L14 16 Z" fill={color} opacity="0.85" />
+      <path d="M6 10.5 L4 8 L4 10.5" fill={color} opacity="0.6" />
+      <path d="M6 13.5 L4 16 L4 13.5" fill={color} opacity="0.6" />
+    </svg>
+  ),
+  'bomber': (color) => (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+      <path d="M12 3 L14 8 L22 11 L22 13 L14 11 L14 18 L16 20 L16 21 L12 19.5 L8 21 L8 20 L10 18 L10 11 L2 13 L2 11 L10 8 Z" fill={color} opacity="0.85" />
+    </svg>
+  ),
+  'stealth-strike': (color) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+      <path d="M12 2 L15 10 L23 12 L15 14 L12 22 L9 14 L1 12 L9 10 Z" fill={color} opacity="0.8" />
+      <path d="M12 6 L13.5 10.5 L18 12 L13.5 13.5 L12 18 L10.5 13.5 L6 12 L10.5 10.5 Z" fill="rgba(255,255,255,0.3)" />
+    </svg>
+  ),
+  'naval-air': (color) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+      <path d="M12 4 L14 9 L20 11 L20 13 L14 11.5 L14 17 L16 19 L16 20 L12 18.5 L8 20 L8 19 L10 17 L10 11.5 L4 13 L4 11 L10 9 Z" fill={color} opacity="0.85" />
+      <line x1="3" y1="22" x2="21" y2="22" stroke={color} strokeWidth="1.5" opacity="0.4" />
+      <line x1="5" y1="20" x2="19" y2="20" stroke={color} strokeWidth="1" opacity="0.3" />
+    </svg>
+  ),
+  'ballistic-retaliation': (color) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+      <path d="M12 2 L14 10 L12 22 L10 10 Z" fill={color} opacity="0.85" />
+      <path d="M8 16 L12 14 L16 16 L12 22 Z" fill={color} opacity="0.6" />
+      <ellipse cx="12" cy="22" rx="3" ry="1.5" fill="rgba(255,100,50,0.4)" />
+      <path d="M10 22 Q12 18 14 22" stroke="rgba(255,200,50,0.6)" strokeWidth="1" fill="none" />
+    </svg>
+  ),
+};
+
+/* ─── Path interpolation helper ─── */
+function interpolateAlongPath(coordinates, numPoints) {
+  if (coordinates.length < 2) return [];
+  // Calculate total path length
+  let totalLen = 0;
+  const segLens = [];
+  for (let i = 1; i < coordinates.length; i++) {
+    const dx = coordinates[i][0] - coordinates[i - 1][0];
+    const dy = coordinates[i][1] - coordinates[i - 1][1];
+    const len = Math.sqrt(dx * dx + dy * dy);
+    segLens.push(len);
+    totalLen += len;
+  }
+  if (totalLen === 0) return [];
+  const points = [];
+  for (let p = 0; p < numPoints; p++) {
+    const t = p / (numPoints - 1);
+    let targetDist = t * totalLen;
+    let accumulated = 0;
+    for (let i = 0; i < segLens.length; i++) {
+      if (accumulated + segLens[i] >= targetDist) {
+        const segT = (targetDist - accumulated) / segLens[i];
+        points.push([
+          coordinates[i][0] + segT * (coordinates[i + 1][0] - coordinates[i][0]),
+          coordinates[i][1] + segT * (coordinates[i + 1][1] - coordinates[i][1]),
+        ]);
+        break;
+      }
+      accumulated += segLens[i];
+    }
+  }
+  return points;
+}
+
+/* ─── Heading calculation for rotation ─── */
+function getHeading(from, to) {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  return (Math.atan2(dx, dy) * 180) / Math.PI;
+}
 
 const ZOOM_SHOW_DETAIL = 4;
 const ZOOM_SHOW_LABELS = 5;
@@ -229,6 +307,28 @@ function LiveOpsBanner({ summary }) {
       <span className="conflict-live-ops-dot" />
       <span className="conflict-live-ops-text">LIVE &mdash; {opName.toUpperCase()}</span>
       <span className="conflict-live-ops-elapsed">H+{hours < 24 ? hours : `${elapsed}d`}</span>
+    </div>
+  );
+}
+
+/* ─── SITREP HUD ─── */
+function SitrepHUD({ summary, infra, battles }) {
+  if (!summary?.operationName) return null;
+  const totalInfra = infra.length;
+  const struck = infra.filter(i => i.status === 'struck' || i.status === 'destroyed').length;
+  const adTotal = infra.filter(i => i.type === 'airdefense').length;
+  const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
+  const nukeHit = infra.filter(i => i.type === 'depot' && (i.status === 'struck' || i.status === 'destroyed')).length;
+  const nukeTotal = infra.filter(i => i.type === 'depot').length;
+  const hours = summary.hoursSince?.() || 0;
+  return (
+    <div className="conflict-sitrep-hud">
+      <div className="conflict-sitrep-title">SITREP</div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">TARGETS HIT</span><span className="conflict-sitrep-value">{struck}/{totalInfra}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">IADS DEGRADED</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{adDown}/{adTotal}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">NUCLEAR SITES</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{nukeHit}/{nukeTotal}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ELAPSED</span><span className="conflict-sitrep-value">H+{hours}</span></div>
     </div>
   );
 }
@@ -659,8 +759,8 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
           <Layer id={`${conflictId}-av-glow`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.08)', 'rgba(100, 180, 255, 0.08)'],
-              'line-width': 14, 'line-blur': 10,
+              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.12)', 'rgba(100, 180, 255, 0.12)'],
+              'line-width': 18, 'line-blur': 12,
             }} />
           <Layer id={`${conflictId}-av-dash`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
@@ -677,19 +777,54 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Source>
       )}
 
-      {/* Attack vector arrowhead markers at target end */}
+      {/* Attack vector — origin icons (plane/missile/ship at launch point) */}
+      {visible && showDetail && attackVectors.map((av, idx) => {
+        const startCoord = av.coordinates[0];
+        const nextCoord = av.coordinates[1] || av.coordinates[0];
+        const heading = getHeading(startCoord, nextCoord);
+        const isRetaliation = av.type === 'ballistic-retaliation';
+        const color = isRetaliation ? '#ff6040' : '#66ccff';
+        const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
+        return (
+          <Marker key={`av-origin-${av.id}`} longitude={startCoord[0]} latitude={startCoord[1]} anchor="center">
+            <div className={`conflict-av-origin ${isRetaliation ? 'conflict-av-origin--hostile' : ''}`}
+              style={{ '--av-delay': `${idx * 0.7}s`, transform: `rotate(${heading}deg)` }}
+              title={`${av.label} — launch point`}>
+              {iconFn(color)}
+            </div>
+          </Marker>
+        );
+      })}
+
+      {/* Attack vector — traveling pulse dots along each path */}
+      {visible && showDetail && attackVectors.map((av, avIdx) => {
+        const pts = interpolateAlongPath(av.coordinates, 8);
+        const isRetaliation = av.type === 'ballistic-retaliation';
+        const color = isRetaliation ? 'rgba(255,80,50,0.8)' : 'rgba(100,200,255,0.8)';
+        const cycleDuration = 4 + avIdx * 0.5;
+        return pts.map((pt, ptIdx) => (
+          <Marker key={`av-dot-${av.id}-${ptIdx}`} longitude={pt[0]} latitude={pt[1]} anchor="center">
+            <div className={`conflict-av-traveler ${isRetaliation ? 'conflict-av-traveler--hostile' : ''}`}
+              style={{
+                '--traveler-color': color,
+                '--traveler-duration': `${cycleDuration}s`,
+                '--traveler-delay': `${(ptIdx / pts.length) * cycleDuration + avIdx * 0.8}s`,
+              }} />
+          </Marker>
+        ));
+      })}
+
+      {/* Attack vector — impact flash at target end */}
       {visible && showDetail && attackVectors.map((av, idx) => {
         const endCoord = av.coordinates[av.coordinates.length - 1];
         const isRetaliation = av.type === 'ballistic-retaliation';
         return (
-          <Marker key={`av-tip-${av.id}`} longitude={endCoord[0]} latitude={endCoord[1]} anchor="center">
-            <div className={`conflict-av-arrowhead ${isRetaliation ? 'conflict-av-arrowhead--hostile' : ''}`}
-              style={{ '--av-delay': `${idx * 0.5}s` }} title={av.label}>
-              <svg viewBox="0 0 16 16" width="14" height="14">
-                <polygon points="8,2 14,14 8,10 2,14"
-                  fill={isRetaliation ? 'rgba(255,80,50,0.7)' : 'rgba(100,200,255,0.7)'}
-                  stroke={isRetaliation ? '#ff4030' : '#66ccff'} strokeWidth="1" />
-              </svg>
+          <Marker key={`av-impact-${av.id}`} longitude={endCoord[0]} latitude={endCoord[1]} anchor="center">
+            <div className={`conflict-av-impact ${isRetaliation ? 'conflict-av-impact--hostile' : ''}`}
+              style={{ '--impact-delay': `${idx * 1.2}s` }}>
+              <div className="conflict-av-impact-ring" />
+              <div className="conflict-av-impact-ring conflict-av-impact-ring--2" />
+              <div className="conflict-av-impact-core" />
             </div>
           </Marker>
         );
@@ -785,6 +920,13 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && capitals[0] && (
         <Marker longitude={capitals[0].lon + 4} latitude={capitals[0].lat + 3} anchor="center">
           <LiveOpsBanner summary={summary} />
+        </Marker>
+      )}
+
+      {/* SITREP HUD */}
+      {visible && summary.operationName && capitals[0] && (
+        <Marker longitude={capitals[0].lon + 4} latitude={capitals[0].lat + 1.5} anchor="center">
+          <SitrepHUD summary={summary} infra={infra} battles={battles} />
         </Marker>
       )}
 
