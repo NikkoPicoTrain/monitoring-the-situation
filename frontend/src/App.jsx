@@ -56,6 +56,7 @@ import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
 import useConflictData from './hooks/useConflictData';
+import useIranConflictData from './hooks/useIranConflictData';
 import { generateTroopIcons } from './features/conflicts/troopIcons';
 
 import { getCountryFillColor } from './features/country/countryColors';
@@ -1345,6 +1346,8 @@ function App() {
   const [conflictPanels, setConflictPanels] = useState({});
   const [conflictTroops, setConflictTroops] = useState({});
   const [conflictLegends, setConflictLegends] = useState({});
+  // ─── Iran conflict live data (GDELT events, FIRMS satellite hotspots) ───
+  const { hotspots: iranHotspots } = useIranConflictData(!!activeConflicts['iran-israel']);
   const ADDITIONAL_CONFLICTS = [
     { id: 'israel-gaza', label: 'Israel\u2013Gaza War', data: israelGazaData },
     { id: 'sudan', label: 'Sudan Civil War', data: sudanData },
@@ -1352,7 +1355,7 @@ function App() {
     { id: 'yemen', label: 'Yemen / Houthi Crisis', data: yemenData },
     { id: 'ethiopia', label: 'Ethiopia Conflicts', data: ethiopiaData },
     { id: 'drc', label: 'Eastern Congo (M23)', data: drcData },
-    { id: 'iran-israel', label: 'Twelve Day War', data: iranIsraelData },
+    { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
     { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
     { id: 'sahel', label: 'Sahel Insurgency', data: sahelData },
   ];
@@ -3100,7 +3103,7 @@ function App() {
       'yemen': { lat: 15.0, lon: 44.2 },
       'ethiopia': { lat: 9.0, lon: 38.7 },
       'drc': { lat: -2.5, lon: 28.8 },
-      'iran-israel': { lat: 32.0, lon: 48.0 },
+      'iran-israel': { lat: 32.5, lon: 53.0 },
       'india-pakistan': { lat: 33.5, lon: 74.5 },
       'sahel': { lat: 14.0, lon: -2.0 },
     };
@@ -5512,6 +5515,31 @@ function App() {
               }}
             />
           ))}
+
+          {/* ══════════ Iran Conflict FIRMS Satellite Heatmap ══════════ */}
+          {!!activeConflicts['iran-israel'] && iranHotspots?.geojson?.features?.length > 0 && (
+            <Source id="iran-conflict-heat-source" type="geojson" data={iranHotspots.geojson}>
+              <Layer
+                id="iran-conflict-heat"
+                type="heatmap"
+                paint={{
+                  'heatmap-weight': ['interpolate', ['linear'], ['get', 'intensity'], 0, 0, 10, 1],
+                  'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 0.4, 4, 0.8, 8, 1.5],
+                  'heatmap-color': [
+                    'interpolate', ['linear'], ['heatmap-density'],
+                    0, 'rgba(255,60,40,0)',
+                    0.2, 'rgba(255,40,20,0.15)',
+                    0.4, 'rgba(255,60,0,0.3)',
+                    0.6, 'rgba(255,100,0,0.45)',
+                    0.8, 'rgba(255,160,40,0.55)',
+                    1, 'rgba(255,220,100,0.65)',
+                  ],
+                  'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 8, 4, 18, 8, 35],
+                  'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 8, 0.3],
+                }}
+              />
+            </Source>
+          )}
 
           {/* ══════════ Protest / Unrest Heatmap ══════════ */}
           <ProtestHeatmap

@@ -73,14 +73,14 @@ const CONFLICT_FEEDS = {
     ],
   },
   'iran-israel': {
-    label: 'Twelve Day War & Iran Escalation',
+    label: 'Iran War (Active)',
     queries: [
-      'Iran Israel war nuclear strikes aftermath',
-      'Iran protests uprising regime crisis 2026',
-      'Iran Israel ceasefire nuclear program',
-      'US military buildup Iran Persian Gulf',
-      'US Navy carrier group Iran strait Hormuz',
-      'Iran military escalation US forces Middle East',
+      'US Iran military strikes airstrikes 2026',
+      'Israel Iran air campaign nuclear sites',
+      'Iran IRGC retaliation ballistic missiles drones',
+      'Strait Hormuz Iran navy blockade oil shipping',
+      'US CENTCOM Iran military operations carrier',
+      'Iran air defense strikes coalition casualties',
     ],
   },
   'india-pakistan': {

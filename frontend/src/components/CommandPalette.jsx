@@ -29,7 +29,7 @@ export const PANEL_INDEX = [
 export const CONFLICT_INDEX = [
   { id: 'ukraine-russia', label: 'Russia-Ukraine War', keywords: 'Ukraine Russia Putin Zelensky Donbas Crimea' },
   { id: 'israel-gaza', label: 'Israel-Gaza War', keywords: 'Israel Gaza Hamas Palestine ceasefire' },
-  { id: 'iran-israel', label: 'Twelve Day War', keywords: 'Iran Israel nuclear strikes IRGC protests twelve day war' },
+  { id: 'iran-israel', label: 'Iran War (Active)', keywords: 'Iran Israel US war airstrikes nuclear IRGC Hormuz CENTCOM carrier B-2 F-35 operation iron resolve' },
   { id: 'india-pakistan', label: 'India-Pakistan Crisis', keywords: 'India Pakistan Kashmir Sindoor nuclear' },
   { id: 'sahel', label: 'Sahel Insurgency', keywords: 'Sahel Mali Burkina Faso Niger JNIM terrorism' },
   { id: 'sudan', label: 'Sudan Civil War', keywords: 'Sudan SAF RSF Darfur Khartoum' },
