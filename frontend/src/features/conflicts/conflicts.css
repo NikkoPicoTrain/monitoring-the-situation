@@ -2525,18 +2525,14 @@
 
 .conflict-av-traveler-icon {
   pointer-events: none;
-  filter: drop-shadow(0 0 6px rgba(100, 200, 255, 0.9))
-          drop-shadow(0 0 14px rgba(100, 200, 255, 0.5))
-          drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
+  filter: drop-shadow(0 0 4px rgba(100, 200, 255, 0.7));
   animation: av-icon-travel var(--traveler-duration, 5s) ease-in-out infinite;
   animation-delay: var(--traveler-delay, 0s);
   opacity: 0;
 }
 
 .conflict-av-traveler-icon--hostile {
-  filter: drop-shadow(0 0 6px rgba(255, 80, 50, 0.9))
-          drop-shadow(0 0 14px rgba(255, 80, 50, 0.5))
-          drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
+  filter: drop-shadow(0 0 4px rgba(255, 80, 50, 0.7));
 }
 
 @keyframes av-icon-travel {
@@ -2638,6 +2634,92 @@
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Consolidated SITREP header (title + inline threatcon) */
+.conflict-sitrep-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(100, 200, 255, 0.12);
+}
+
+.conflict-sitrep-header .conflict-sitrep-title {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.conflict-sitrep-threatcon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.conflict-sitrep-threatcon-label {
+  font-size: 6px;
+  font-weight: 800;
+  color: rgba(255, 80, 50, 0.5);
+  letter-spacing: 1px;
+}
+
+.conflict-sitrep-threatcon-level {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ff3333;
+  letter-spacing: 2px;
+  text-shadow: 0 0 8px rgba(255, 50, 50, 0.4);
+  animation: threatcon-pulse 2s ease-in-out infinite;
+}
+
+.conflict-sitrep-threatcon-bar {
+  display: flex;
+  gap: 2px;
+}
+
+.conflict-sitrep-threatcon-bar i {
+  display: block;
+  width: 8px;
+  height: 3px;
+  border-radius: 1px;
+  font-style: normal;
+}
+
+.conflict-sitrep-threatcon-bar i:nth-child(1) { background: #44bb44; }
+.conflict-sitrep-threatcon-bar i:nth-child(2) { background: #ffcc00; }
+.conflict-sitrep-threatcon-bar i:nth-child(3) { background: #ff8c00; }
+.conflict-sitrep-threatcon-bar i:nth-child(4) { background: #ff3333; animation: threatcon-bar-pulse 1.5s ease-in-out infinite; }
+.conflict-sitrep-threatcon-bar i:nth-child(5) { background: #ff3333; animation: threatcon-bar-pulse 1.5s ease-in-out infinite 0.2s; }
+
+/* Sitrep divider */
+.conflict-sitrep-divider {
+  height: 1px;
+  background: rgba(100, 200, 255, 0.08);
+  margin: 4px 0;
+}
+
+/* Inline phase tracker inside sitrep */
+.conflict-sitrep-phases {
+  display: flex;
+  align-items: center;
+  font-size: 8px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.2);
+  letter-spacing: 0.3px;
+  padding: 3px 0;
+}
+
+.conflict-sitrep-phase--complete {
+  color: rgba(100, 200, 255, 0.5);
+}
+
+.conflict-sitrep-phase--active {
+  color: #fff;
+  text-shadow: 0 0 6px rgba(255, 80, 50, 0.4);
+  animation: phase-active-pulse 2s ease-in-out infinite;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -2840,193 +2922,81 @@
    THREATCON PANEL — DEFCON-style threat indicator
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-threatcon {
-  background: rgba(8, 10, 18, 0.92);
-  border: 1px solid rgba(255, 50, 50, 0.2);
-  border-radius: 6px;
-  padding: 8px 12px;
-  min-width: 170px;
-  backdrop-filter: blur(12px);
-  pointer-events: none;
-  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
-}
-
-.conflict-threatcon-label {
-  font-size: 8px;
-  font-weight: 800;
-  color: rgba(255, 80, 50, 0.6);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-
-.conflict-threatcon-level {
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: 4px;
-  margin: 2px 0;
-}
-
-.conflict-threatcon--delta {
-  color: #ff3333;
-  text-shadow: 0 0 12px rgba(255, 50, 50, 0.5), 0 0 4px rgba(255, 50, 50, 0.3);
-  animation: threatcon-pulse 2s ease-in-out infinite;
-}
+/* (THREATCON, PHASE TRACKER, FORCE READINESS panels merged into SITREP — see consolidated sitrep styles above) */
 
 @keyframes threatcon-pulse {
   0%, 100% { opacity: 0.85; text-shadow: 0 0 8px rgba(255, 50, 50, 0.3); }
   50% { opacity: 1; text-shadow: 0 0 16px rgba(255, 50, 50, 0.6), 0 0 4px rgba(255, 50, 50, 0.4); }
 }
 
-.conflict-threatcon-bar {
-  display: flex;
-  gap: 3px;
-  margin: 6px 0 4px;
-}
-
-.conflict-threatcon-segment {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.conflict-threatcon-segment--active:nth-child(1) { background: #44bb44; }
-.conflict-threatcon-segment--active:nth-child(2) { background: #ffcc00; }
-.conflict-threatcon-segment--active:nth-child(3) { background: #ff8c00; }
-.conflict-threatcon-segment--active:nth-child(4) { background: #ff3333; animation: threatcon-bar-pulse 1.5s ease-in-out infinite; }
-.conflict-threatcon-segment--active:nth-child(5) { background: #ff3333; animation: threatcon-bar-pulse 1.5s ease-in-out infinite 0.2s; }
-
 @keyframes threatcon-bar-pulse {
   0%, 100% { opacity: 0.6; }
   50% { opacity: 1; }
 }
 
-.conflict-threatcon-desc {
-  font-size: 7px;
-  font-weight: 600;
-  color: rgba(255, 80, 50, 0.5);
-  letter-spacing: 0.5px;
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   PHASE TRACKER — operation phase progress
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-phase-tracker {
-  background: rgba(8, 10, 18, 0.92);
-  border: 1px solid rgba(100, 200, 255, 0.12);
-  border-radius: 6px;
-  padding: 8px 12px;
-  min-width: 170px;
-  backdrop-filter: blur(12px);
-  pointer-events: none;
-  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
-}
-
-.conflict-phase-tracker-title {
-  font-size: 8px;
-  font-weight: 800;
-  color: rgba(100, 200, 255, 0.6);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.conflict-phase-tracker-phases {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-wrap: wrap;
-}
-
-.conflict-phase-tracker-phase {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.conflict-phase-tracker-phase-label {
-  font-size: 8px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.25);
-  padding: 2px 4px;
-  border-radius: 2px;
-  letter-spacing: 0.3px;
-  transition: color 0.3s, background 0.3s;
-}
-
-.conflict-phase-tracker-phase--complete .conflict-phase-tracker-phase-label {
-  color: rgba(100, 200, 255, 0.5);
-  background: rgba(100, 200, 255, 0.06);
-}
-
-.conflict-phase-tracker-phase--active .conflict-phase-tracker-phase-label {
-  color: #fff;
-  background: rgba(255, 80, 50, 0.25);
-  border: 1px solid rgba(255, 80, 50, 0.4);
-  animation: phase-active-pulse 2s ease-in-out infinite;
-}
-
 @keyframes phase-active-pulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(255, 80, 50, 0.2); }
-  50% { box-shadow: 0 0 10px rgba(255, 80, 50, 0.4); }
-}
-
-.conflict-phase-tracker-arrow {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.15);
-  margin: 0 1px;
+  0%, 100% { text-shadow: 0 0 4px rgba(255, 80, 50, 0.2); }
+  50% { text-shadow: 0 0 10px rgba(255, 80, 50, 0.5); }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   FORCE READINESS — asset counts panel
+   CARRIER GROUP MARKERS — naval force icons
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-force-readiness {
-  background: rgba(8, 10, 18, 0.92);
-  border: 1px solid rgba(100, 200, 255, 0.12);
-  border-radius: 6px;
-  padding: 8px 12px;
-  min-width: 170px;
-  backdrop-filter: blur(12px);
-  pointer-events: none;
-  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
-  background-image:
-    linear-gradient(rgba(100, 200, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(100, 200, 255, 0.02) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-.conflict-force-readiness-title {
-  font-size: 8px;
-  font-weight: 800;
-  color: rgba(100, 200, 255, 0.6);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid rgba(100, 200, 255, 0.1);
-}
-
-.conflict-force-readiness-row {
+.conflict-carrier-marker {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: center;
-  padding: 2px 0;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.conflict-carrier-svg {
+  filter: drop-shadow(0 0 3px rgba(100, 200, 255, 0.5));
+}
+
+.conflict-carrier-label {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  font-size: 7px;
+  font-weight: 800;
+  color: rgba(100, 200, 255, 0.65);
+  letter-spacing: 1px;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(100, 200, 255, 0.2);
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TARGET RETICLE — crosshair at strike endpoints
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-target-reticle {
+  pointer-events: none;
+  animation: reticle-pulse 3s ease-in-out infinite;
+  opacity: 0.6;
+}
+
+@keyframes reticle-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.15); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MIF COUNTER — missiles in flight on live ops banner
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-live-ops-mif {
   font-size: 9px;
+  font-weight: 800;
+  color: rgba(255, 180, 50, 0.9);
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 4px rgba(255, 180, 50, 0.3);
+  animation: mif-pulse 2s ease-in-out infinite;
 }
 
-.conflict-force-readiness-row span:first-child {
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.4);
-  font-size: 8px;
-  letter-spacing: 0.3px;
-}
-
-.conflict-force-readiness-row span:last-child {
-  font-weight: 700;
-  color: rgba(100, 200, 255, 0.9);
-  text-shadow: 0 0 6px rgba(100, 200, 255, 0.3);
+@keyframes mif-pulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -3097,18 +3067,12 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 .conflict-sitrep-hud,
-.conflict-threatcon,
-.conflict-phase-tracker,
-.conflict-force-readiness,
 .conflict-casualty-tracker {
   position: relative;
   overflow: hidden;
 }
 
 .conflict-sitrep-hud::after,
-.conflict-threatcon::after,
-.conflict-phase-tracker::after,
-.conflict-force-readiness::after,
 .conflict-casualty-tracker::after {
   content: '';
   position: absolute;

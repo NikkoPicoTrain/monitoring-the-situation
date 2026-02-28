@@ -848,3 +848,39 @@ export const PROXY_THREATS = [
     note: 'Hamas monitoring situation — potential rocket attacks on southern Israel',
   },
 ];
+
+// ─── Carrier strike groups and naval task forces ───
+export const CARRIER_GROUPS = [
+  {
+    id: 'csg-lincoln',
+    name: 'CSG LINCOLN',
+    fullName: 'USS Abraham Lincoln (CVN-72) CSG',
+    lat: 23.0, lon: 58.5,
+    type: 'carrier',
+    note: 'Carrier Strike Group 3 — F/A-18E/F, E-2D, CG-52 escorts, 3x DDG',
+  },
+  {
+    id: 'csg-eisenhower',
+    name: 'CSG IKE',
+    fullName: 'USS Dwight D. Eisenhower (CVN-69) CSG',
+    lat: 21.5, lon: 62.0,
+    type: 'carrier',
+    note: 'Carrier Strike Group 2 — Arabian Sea reserve, Tomahawk strike capability',
+  },
+  {
+    id: 'ssgn-ohio',
+    name: 'SSGN OHIO',
+    fullName: 'USS Ohio (SSGN-726)',
+    lat: 22.0, lon: 60.0,
+    type: 'submarine',
+    note: 'Guided-missile submarine — 154 Tomahawk TLAM tubes, covert strike platform',
+  },
+  {
+    id: 'ess-bataan',
+    name: 'ESG BATAAN',
+    fullName: 'USS Bataan (LHD-5) ESG',
+    lat: 25.8, lon: 52.5,
+    type: 'amphibious',
+    note: 'Expeditionary Strike Group — 26th MEU embarked, MV-22 Osprey, AH-1Z',
+  },
+];

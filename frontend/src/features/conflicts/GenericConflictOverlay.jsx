@@ -14,7 +14,7 @@ import ConflictFlag from './ConflictFlag';
 /* ─── Attack vector icon SVGs — high-res white silhouettes ─── */
 const AV_ICONS = {
   // Tomahawk / JASSM cruise missile — sleek body, swept wings, turbofan intake
-  'cruise-missile': (_, size = 38) => (
+  'cruise-missile': (_, size = 22) => (
     <svg viewBox="0 0 64 64" width={size} height={size}>
       {/* Exhaust plume */}
       <ellipse cx="10" cy="32" rx="5" ry="3" fill="rgba(255,180,60,0.5)" />
@@ -35,7 +35,7 @@ const AV_ICONS = {
     </svg>
   ),
   // B-2 Spirit flying wing — iconic boomerang shape
-  'bomber': (_, size = 44) => (
+  'bomber': (_, size = 28) => (
     <svg viewBox="0 0 64 64" width={size} height={size}>
       {/* Engine glow */}
       <ellipse cx="28" cy="30" rx="1.5" ry="1" fill="rgba(255,180,60,0.3)" />
@@ -54,7 +54,7 @@ const AV_ICONS = {
     </svg>
   ),
   // F-35 Lightning II — stealthy angular shape with twin tails
-  'stealth-strike': (_, size = 40) => (
+  'stealth-strike': (_, size = 24) => (
     <svg viewBox="0 0 64 64" width={size} height={size}>
       {/* Afterburner */}
       <ellipse cx="10" cy="32" rx="4" ry="2.5" fill="rgba(255,160,40,0.45)" />
@@ -78,7 +78,7 @@ const AV_ICONS = {
     </svg>
   ),
   // F/A-18 Super Hornet — carrier-based, wider wings, twin engines
-  'naval-air': (_, size = 38) => (
+  'naval-air': (_, size = 22) => (
     <svg viewBox="0 0 64 64" width={size} height={size}>
       {/* Twin afterburners */}
       <ellipse cx="10" cy="30" rx="3" ry="1.8" fill="rgba(255,160,40,0.4)" />
@@ -102,7 +102,7 @@ const AV_ICONS = {
     </svg>
   ),
   // Shahab / Emad ballistic missile — tall rocket with pointed warhead and fiery exhaust
-  'ballistic-retaliation': (_, size = 42) => (
+  'ballistic-retaliation': (_, size = 26) => (
     <svg viewBox="0 0 64 64" width={size} height={size}>
       {/* Main exhaust plume */}
       <path d="M8 32 L14 27 L12 32 L14 37 Z" fill="rgba(255,120,20,0.6)" />
@@ -378,6 +378,7 @@ function LiveOpsBanner({ summary }) {
   const opName = summary.operationName;
   if (!opName) return null;
   const [elapsed, setElapsed] = useState('');
+  const [mif, setMif] = useState(0);
   useEffect(() => {
     const update = () => {
       const start = summary.startDate;
@@ -387,6 +388,10 @@ function LiveOpsBanner({ summary }) {
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
       setElapsed(h < 24 ? `H+${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `D+${Math.floor(h / 24)} ${String(h % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+      // Simulate missiles in flight — varies with a pseudo-random wobble
+      const base = 30 + Math.floor(h * 12);
+      const wobble = Math.floor(Math.sin(diff / 7000) * 8 + Math.cos(diff / 3000) * 5);
+      setMif(Math.min(200, Math.max(12, base + wobble)));
     };
     update();
     const id = setInterval(update, 1000);
@@ -398,6 +403,7 @@ function LiveOpsBanner({ summary }) {
       <span className="conflict-live-ops-dot" />
       <span className="conflict-live-ops-text">LIVE &mdash; {opName.toUpperCase()}</span>
       <span className="conflict-live-ops-phase">PHASE: DEEP STRIKE</span>
+      <span className="conflict-live-ops-mif">MIF: {mif}</span>
       <span className="conflict-live-ops-elapsed">{elapsed}</span>
     </div>
   );
@@ -440,8 +446,8 @@ function NewsTicker({ liveNews, timeline }) {
   );
 }
 
-/* ─── SITREP HUD ─── */
-function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated }) {
+/* ─── SITREP HUD (consolidated — includes threatcon, force status, phase tracker) ─── */
+function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipment }) {
   if (!summary?.operationName) return null;
   const totalInfra = infra.length;
   const struck = infra.filter(i => i.status === 'struck' || i.status === 'destroyed').length;
@@ -449,22 +455,63 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated }) {
   const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
   const nukeHit = infra.filter(i => i.type === 'depot' && (i.status === 'struck' || i.status === 'destroyed')).length;
   const nukeTotal = infra.filter(i => i.type === 'depot').length;
-  const liveCount = (liveNews || []).length;
   const hours = summary.hoursSince?.() || 0;
   const updatedAt = liveDataUpdated ? new Date(liveDataUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  // Force readiness data
+  const coalitionAircraft = (equipment?.sideA?.deployed || [])
+    .filter(e => /F-35|F-15|F-16|F\/A-18|B-2|B-1|B-52/.test(e.type))
+    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
+  const missilesTotal = (equipment?.sideA?.deployed || [])
+    .filter(e => /Tomahawk|JASSM|MOP/.test(e.type))
+    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
+  // Phase tracker
+  const phases = [
+    { id: 'sead', label: 'SEAD', startH: 0, endH: 1.5 },
+    { id: 'deep-strike', label: 'DEEP', startH: 0.75, endH: null },
+    { id: 'naval', label: 'NAV', startH: 2, endH: null },
+    { id: 'bda', label: 'BDA', startH: 3, endH: null },
+  ];
+  const [phaseElapsed, setPhaseElapsed] = useState(0);
+  useEffect(() => {
+    if (!summary.startDate) return;
+    const tick = () => setPhaseElapsed((Date.now() - summary.startDate.getTime()) / 3600000);
+    tick();
+    const id = setInterval(tick, 10000);
+    return () => clearInterval(id);
+  }, [summary.startDate]);
   return (
     <div className="conflict-sitrep-hud">
-      <div className="conflict-sitrep-title">SITREP</div>
+      <div className="conflict-sitrep-header">
+        <div className="conflict-sitrep-title">SITREP</div>
+        <div className="conflict-sitrep-threatcon">
+          <span className="conflict-sitrep-threatcon-label">THREATCON</span>
+          <span className="conflict-sitrep-threatcon-level">DELTA</span>
+          <span className="conflict-sitrep-threatcon-bar">
+            <i /><i /><i /><i /><i />
+          </span>
+        </div>
+      </div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">TARGETS HIT</span><span className="conflict-sitrep-value">{struck}/{totalInfra}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">IADS DEGRADED</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{adDown}/{adTotal}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">NUCLEAR SITES</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{nukeHit}/{nukeTotal}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
+      <div className="conflict-sitrep-divider" />
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">A/C DEPLOYED</span><span className="conflict-sitrep-value">{coalitionAircraft}+</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">MISSILES</span><span className="conflict-sitrep-value">{missilesTotal.toLocaleString()}+</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">SORTIES</span><span className="conflict-sitrep-value">{Math.floor(hours * 50)}+</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">THREATCON</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">DELTA</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">OIL (BRT)</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">$120+/bbl</span></div>
-      {liveCount > 0 && (
-        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">LIVE FEEDS</span><span className="conflict-sitrep-value">{liveCount}</span></div>
-      )}
+      <div className="conflict-sitrep-divider" />
+      <div className="conflict-sitrep-phases">
+        {phases.map((p, i) => {
+          const active = phaseElapsed >= p.startH && (p.endH === null || phaseElapsed < p.endH);
+          const complete = p.endH !== null && phaseElapsed >= p.endH;
+          return (
+            <span key={p.id} className={`conflict-sitrep-phase ${active ? 'conflict-sitrep-phase--active' : ''} ${complete ? 'conflict-sitrep-phase--complete' : ''}`}>
+              {p.label}{i < phases.length - 1 ? ' \u203a ' : ''}
+            </span>
+          );
+        })}
+      </div>
       {updatedAt && (
         <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPDATED</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
       )}
@@ -472,78 +519,52 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated }) {
   );
 }
 
-/* ─── THREATCON Panel ─── */
-function ThreatConPanel({ summary }) {
-  if (!summary?.operationName) return null;
+/* ─── Carrier Group Marker ─── */
+function CarrierGroupMarker({ group }) {
+  const isSub = group.type === 'submarine';
+  const isAmphibious = group.type === 'amphibious';
   return (
-    <div className="conflict-threatcon">
-      <div className="conflict-threatcon-label">THREATCON</div>
-      <div className="conflict-threatcon-level conflict-threatcon--delta">DELTA</div>
-      <div className="conflict-threatcon-bar">
-        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
-        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
-        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
-        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
-        <span className="conflict-threatcon-segment conflict-threatcon-segment--active" />
-      </div>
-      <div className="conflict-threatcon-desc">MAXIMUM — ATTACK IN PROGRESS</div>
+    <div className="conflict-carrier-marker" title={group.fullName}>
+      <svg viewBox="0 0 48 20" width={isSub ? 30 : 36} height={isSub ? 13 : 15} className="conflict-carrier-svg">
+        {isSub ? (
+          <>
+            <path d="M4 10 Q10 4 24 4 Q38 4 44 10 Q38 15 24 16 Q10 15 4 10Z" fill="none" stroke="rgba(100,200,255,0.7)" strokeWidth="1.2" />
+            <line x1="22" y1="2" x2="22" y2="5" stroke="rgba(100,200,255,0.5)" strokeWidth="0.8" />
+            <rect x="20" y="1" width="4" height="2" rx="1" fill="rgba(100,200,255,0.4)" />
+          </>
+        ) : isAmphibious ? (
+          <>
+            <path d="M2 14 L4 14 L5 8 L43 8 L44 14 L46 15 L2 15Z" fill="none" stroke="rgba(100,200,255,0.7)" strokeWidth="1.2" />
+            <rect x="8" y="4" width="12" height="4" rx="1" fill="none" stroke="rgba(100,200,255,0.5)" strokeWidth="0.8" />
+            <line x1="14" y1="1" x2="14" y2="4" stroke="rgba(100,200,255,0.4)" strokeWidth="0.8" />
+          </>
+        ) : (
+          <>
+            <path d="M2 13 L4 13 L5 9 L43 9 L44 13 L46 14 L2 14Z" fill="none" stroke="rgba(100,200,255,0.7)" strokeWidth="1.2" />
+            <line x1="5" y1="9" x2="43" y2="9" stroke="rgba(100,200,255,0.3)" strokeWidth="0.5" />
+            <rect x="30" y="4" width="6" height="5" rx="1" fill="none" stroke="rgba(100,200,255,0.5)" strokeWidth="0.8" />
+            <line x1="33" y1="1" x2="33" y2="4" stroke="rgba(100,200,255,0.4)" strokeWidth="0.8" />
+            <line x1="10" y1="7" x2="18" y2="7" stroke="rgba(100,200,255,0.3)" strokeWidth="0.4" />
+          </>
+        )}
+      </svg>
+      <span className="conflict-carrier-label">{group.name}</span>
     </div>
   );
 }
 
-/* ─── Phase Tracker ─── */
-function PhaseTracker({ summary }) {
-  if (!summary?.startDate) return null;
-  const phases = [
-    { id: 'sead', label: 'SEAD/DEAD', startH: 0, endH: 1.5 },
-    { id: 'deep-strike', label: 'DEEP STRIKE', startH: 0.75, endH: null },
-    { id: 'naval', label: 'NAVAL OPS', startH: 2, endH: null },
-    { id: 'bda', label: 'BDA/RESTRIKE', startH: 3, endH: null },
-  ];
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    const tick = () => setElapsed((Date.now() - summary.startDate.getTime()) / 3600000);
-    tick();
-    const id = setInterval(tick, 10000);
-    return () => clearInterval(id);
-  }, [summary.startDate]);
+/* ─── Target Reticle ─── */
+function TargetReticle() {
   return (
-    <div className="conflict-phase-tracker">
-      <div className="conflict-phase-tracker-title">OP PHASES</div>
-      <div className="conflict-phase-tracker-phases">
-        {phases.map((p, i) => {
-          const active = elapsed >= p.startH && (p.endH === null || elapsed < p.endH);
-          const complete = p.endH !== null && elapsed >= p.endH;
-          return (
-            <div key={p.id} className={`conflict-phase-tracker-phase ${active ? 'conflict-phase-tracker-phase--active' : ''} ${complete ? 'conflict-phase-tracker-phase--complete' : ''}`}>
-              <span className="conflict-phase-tracker-phase-label">{p.label}</span>
-              {i < phases.length - 1 && <span className="conflict-phase-tracker-arrow">&rsaquo;</span>}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ─── Force Readiness Panel ─── */
-function ForceReadiness({ infra, equipment }) {
-  if (!equipment) return null;
-  const adTotal = infra.filter(i => i.type === 'airdefense').length;
-  const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
-  const iadsPct = adTotal > 0 ? Math.round((adDown / adTotal) * 100) : 0;
-  const coalitionAircraft = (equipment?.sideA?.deployed || [])
-    .filter(e => /F-35|F-15|F-16|F\/A-18|B-2|B-1|B-52/.test(e.type))
-    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
-  const missilesTotal = (equipment?.sideA?.deployed || [])
-    .filter(e => /Tomahawk|JASSM|MOP/.test(e.type))
-    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
-  return (
-    <div className="conflict-force-readiness">
-      <div className="conflict-force-readiness-title">FORCE STATUS</div>
-      <div className="conflict-force-readiness-row"><span>A/C DEPLOYED</span><span>{coalitionAircraft}+</span></div>
-      <div className="conflict-force-readiness-row"><span>MISSILES</span><span>{missilesTotal.toLocaleString()}+</span></div>
-      <div className="conflict-force-readiness-row"><span>IADS SUPPR</span><span className="conflict-sitrep-value--crit">{iadsPct}%</span></div>
+    <div className="conflict-target-reticle">
+      <svg viewBox="0 0 32 32" width={20} height={20}>
+        <circle cx="16" cy="16" r="10" fill="none" stroke="rgba(255,80,50,0.35)" strokeWidth="0.8" />
+        <circle cx="16" cy="16" r="5" fill="none" stroke="rgba(255,80,50,0.25)" strokeWidth="0.6" />
+        <line x1="16" y1="2" x2="16" y2="10" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
+        <line x1="16" y1="22" x2="16" y2="30" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
+        <line x1="2" y1="16" x2="10" y2="16" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
+        <line x1="22" y1="16" x2="30" y2="16" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
+      </svg>
     </div>
   );
 }
@@ -859,6 +880,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     CASUALTIES: casualties = null,
     EQUIPMENT: equipment = null,
     WAR_TIMELINE: warTimeline = [],
+    CARRIER_GROUPS: carrierGroups = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
 
@@ -1022,9 +1044,9 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
           <Layer id={`${conflictId}-av-glow`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.08)', 'rgba(100, 180, 255, 0.08)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 12, 5, 22, 8, 35],
-              'line-blur': ['interpolate', ['linear'], ['zoom'], 2, 8, 5, 14, 8, 22],
+              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.12)', 'rgba(100, 180, 255, 0.12)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 4, 5, 6, 8, 8],
+              'line-blur': ['interpolate', ['linear'], ['zoom'], 2, 3, 5, 5, 8, 6],
             }} />
           {/* Solid thin core line */}
           <Layer id={`${conflictId}-av-core`} type="line"
@@ -1037,22 +1059,22 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
                 'bomber', 'rgba(140, 200, 255, 0.28)',
                 'naval-air', 'rgba(80, 160, 255, 0.30)',
                 'rgba(100, 180, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 5, 2.5, 8, 4],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 1.5, 8, 2],
             }} />
           {/* Fine dashed overlay for directionality */}
           <Layer id={`${conflictId}-av-dash`} type="line"
             layout={{ visibility, 'line-cap': 'butt', 'line-join': 'round' }}
             paint={{
               'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 100, 60, 0.5)',
-                'cruise-missile', 'rgba(120, 210, 255, 0.45)',
-                'stealth-strike', 'rgba(200, 230, 255, 0.40)',
-                'bomber', 'rgba(160, 210, 255, 0.40)',
-                'naval-air', 'rgba(100, 180, 255, 0.45)',
-                'rgba(120, 200, 255, 0.40)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 1.5, 8, 2],
+                'ballistic-retaliation', 'rgba(255, 100, 60, 0.4)',
+                'cruise-missile', 'rgba(120, 210, 255, 0.35)',
+                'stealth-strike', 'rgba(200, 230, 255, 0.30)',
+                'bomber', 'rgba(160, 210, 255, 0.30)',
+                'naval-air', 'rgba(100, 180, 255, 0.35)',
+                'rgba(120, 200, 255, 0.30)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 5, 1, 8, 1.5],
               'line-dasharray': [4, 6],
-              'line-opacity': 0.8,
+              'line-opacity': 0.7,
             }} />
         </Source>
       )}
@@ -1110,6 +1132,23 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
           </Marker>
         ));
       })}
+
+      {/* Target reticles at coalition strike endpoints */}
+      {visible && attackVectors.filter(av => av.type !== 'ballistic-retaliation').map(av => {
+        const target = av.coordinates[av.coordinates.length - 1];
+        return (
+          <Marker key={`reticle-${av.id}`} longitude={target[0]} latitude={target[1]} anchor="center">
+            <TargetReticle />
+          </Marker>
+        );
+      })}
+
+      {/* Carrier strike group markers */}
+      {visible && carrierGroups.map(group => (
+        <Marker key={`carrier-${group.id}`} longitude={group.lon} latitude={group.lat} anchor="center">
+          <CarrierGroupMarker group={group} />
+        </Marker>
+      ))}
 
       {/* Threat radius circles for air defense — only at zoom >= 6 to reduce clutter */}
       {visible && zoom >= 6 && infra.filter(i => i.type === 'airdefense' && i.rangeKm && mv(i.lon, i.lat)).map((item, idx) => (
@@ -1201,10 +1240,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
           <LiveOpsBanner summary={summary} />
-          <ThreatConPanel summary={summary} />
-          <PhaseTracker summary={summary} />
-          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} />
-          <ForceReadiness infra={infra} equipment={equipment} />
+          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} />
           <CasualtyTracker casualties={casualties} />
         </div>
       )}
