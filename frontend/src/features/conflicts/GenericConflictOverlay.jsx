@@ -295,19 +295,66 @@ function ThreatRadiusCircle({ item, zoom, index }) {
 function LiveOpsBanner({ summary }) {
   const opName = summary.operationName;
   if (!opName) return null;
-  const elapsed = summary.daysSince?.() || 0;
-  const hours = elapsed * 24;
+  const [elapsed, setElapsed] = useState('');
+  useEffect(() => {
+    const update = () => {
+      const start = summary.startDate;
+      if (!start) return;
+      const diff = Math.max(0, Date.now() - start.getTime());
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setElapsed(h < 24 ? `H+${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `D+${Math.floor(h / 24)} ${String(h % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+    };
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [summary.startDate]);
   return (
     <div className="conflict-live-ops-banner">
       <span className="conflict-live-ops-dot" />
       <span className="conflict-live-ops-text">LIVE &mdash; {opName.toUpperCase()}</span>
-      <span className="conflict-live-ops-elapsed">H+{hours < 24 ? hours : `${elapsed}d`}</span>
+      <span className="conflict-live-ops-elapsed">{elapsed}</span>
+    </div>
+  );
+}
+
+/* ─── Scrolling news ticker ─── */
+function NewsTicker({ liveNews, timeline }) {
+  // Combine live news headlines with timeline events, most recent first
+  const items = useMemo(() => {
+    const newsItems = (liveNews || []).slice(0, 8).map(n => ({
+      text: n.title || n.headline || n.name,
+      source: n.source || n.domain || 'GDELT',
+      time: n.publishedAt || n.seendate || n.date,
+      type: 'news',
+    }));
+    const timelineItems = (timeline || []).slice(-6).reverse().map(t => ({
+      text: t.event,
+      source: 'TIMELINE',
+      time: t.date,
+      type: t.severity >= 5 ? 'flash' : 'timeline',
+    }));
+    return [...newsItems, ...timelineItems].slice(0, 12);
+  }, [liveNews, timeline]);
+  if (!items.length) return null;
+  return (
+    <div className="conflict-news-ticker">
+      <div className="conflict-news-ticker-track">
+        {items.concat(items).map((item, i) => (
+          <span key={i} className={`conflict-news-ticker-item ${item.type === 'flash' ? 'conflict-news-ticker-item--flash' : ''}`}>
+            <span className="conflict-news-ticker-source">{item.source}</span>
+            {item.text}
+            <span className="conflict-news-ticker-sep">&bull;</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
 
 /* ─── SITREP HUD ─── */
-function SitrepHUD({ summary, infra, battles }) {
+function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated }) {
   if (!summary?.operationName) return null;
   const totalInfra = infra.length;
   const struck = infra.filter(i => i.status === 'struck' || i.status === 'destroyed').length;
@@ -315,7 +362,9 @@ function SitrepHUD({ summary, infra, battles }) {
   const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
   const nukeHit = infra.filter(i => i.type === 'depot' && (i.status === 'struck' || i.status === 'destroyed')).length;
   const nukeTotal = infra.filter(i => i.type === 'depot').length;
+  const liveCount = (liveNews || []).length;
   const hours = summary.hoursSince?.() || 0;
+  const updatedAt = liveDataUpdated ? new Date(liveDataUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
   return (
     <div className="conflict-sitrep-hud">
       <div className="conflict-sitrep-title">SITREP</div>
@@ -323,7 +372,12 @@ function SitrepHUD({ summary, infra, battles }) {
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">IADS DEGRADED</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{adDown}/{adTotal}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">NUCLEAR SITES</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{nukeHit}/{nukeTotal}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ELAPSED</span><span className="conflict-sitrep-value">H+{hours}</span></div>
+      {liveCount > 0 && (
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">LIVE FEEDS</span><span className="conflict-sitrep-value">{liveCount}</span></div>
+      )}
+      {updatedAt && (
+        <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPDATED</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
+      )}
     </div>
   );
 }
@@ -602,7 +656,7 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
 
 /* ─── Main overlay ─── */
 
-function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle }) {
+function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null }) {
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
   const [selectedInfra, setSelectedInfra] = useState(null);
@@ -621,6 +675,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     BATTLE_SITES: battles = [],
     FORTIFICATION_LINES: fortLines = [],
     ATTACK_VECTORS: attackVectors = [],
+    WAR_TIMELINE: warTimeline = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
 
@@ -893,11 +948,18 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       )}
 
-      {/* LIVE OPERATIONS banner — fixed top-right of map viewport */}
+      {/* LIVE OPERATIONS HUD — fixed top-right of map viewport */}
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
           <LiveOpsBanner summary={summary} />
-          <SitrepHUD summary={summary} infra={infra} battles={battles} />
+          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} />
+        </div>
+      )}
+
+      {/* Scrolling news ticker — fixed bottom of map viewport */}
+      {visible && summary.operationName && (
+        <div className="conflict-ticker-container">
+          <NewsTicker liveNews={liveNews} timeline={warTimeline} />
         </div>
       )}
 
