@@ -7,49 +7,121 @@
  */
 import { useState, useMemo, useCallback, useEffect, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
-import { geoInterpolate, geoCircle } from 'd3-geo';
+import { geoInterpolate } from 'd3-geo';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
 
-/* ─── Attack vector icon SVGs — white silhouettes with dark outline ─── */
+/* ─── Attack vector icon SVGs — high-res white silhouettes ─── */
 const AV_ICONS = {
-  // Cruise missile — elongated dart with small tail fins
-  'cruise-missile': (_, size = 22) => (
-    <svg viewBox="0 0 24 24" width={size} height={size}>
-      <path d="M20 12 L15 9 L15 10.5 L5 10.5 L3 12 L5 13.5 L15 13.5 L15 15 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <path d="M6 10.5 L4 8.5" stroke="#fff" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
-      <path d="M6 13.5 L4 15.5" stroke="#fff" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
+  // Tomahawk / JASSM cruise missile — sleek body, swept wings, turbofan intake
+  'cruise-missile': (_, size = 38) => (
+    <svg viewBox="0 0 64 64" width={size} height={size}>
+      {/* Exhaust plume */}
+      <ellipse cx="10" cy="32" rx="5" ry="3" fill="rgba(255,180,60,0.5)" />
+      <ellipse cx="8" cy="32" rx="3" ry="1.8" fill="rgba(255,220,120,0.4)" />
+      {/* Fuselage */}
+      <path d="M56 32 L50 28 L18 28 L12 30 L12 34 L18 36 L50 36 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
+      {/* Nose cone */}
+      <path d="M56 32 L50 28 L50 36 Z" fill="#e8e8e8" stroke="rgba(0,0,0,0.4)" strokeWidth="0.5" />
+      {/* Main wings */}
+      <path d="M34 28 L28 20 L26 20 L30 28" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <path d="M34 36 L28 44 L26 44 L30 36" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      {/* Tail fins */}
+      <path d="M16 28 L13 22 L11 23 L14 28" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      <path d="M16 36 L13 42 L11 41 L14 36" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      {/* Engine intake */}
+      <ellipse cx="22" cy="37" rx="2" ry="1.2" fill="rgba(80,80,80,0.5)" />
     </svg>
   ),
-  // B-2 flying wing — distinctive triangular delta shape
-  'bomber': (_, size = 26) => (
-    <svg viewBox="0 0 24 24" width={size} height={size}>
-      <path d="M12 3 L22 14 L20 15 L14 12 L14 19 L16 21 L12 20 L8 21 L10 19 L10 12 L4 15 L2 14 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+  // B-2 Spirit flying wing — iconic boomerang shape
+  'bomber': (_, size = 44) => (
+    <svg viewBox="0 0 64 64" width={size} height={size}>
+      {/* Engine glow */}
+      <ellipse cx="28" cy="30" rx="1.5" ry="1" fill="rgba(255,180,60,0.3)" />
+      <ellipse cx="28" cy="34" rx="1.5" ry="1" fill="rgba(255,180,60,0.3)" />
+      {/* Main flying wing body */}
+      <path d="M48 32 L56 22 L52 18 L34 24 L20 22 L14 26 L10 28 L10 30 L22 30 L22 34 L10 34 L10 36 L14 38 L20 42 L34 40 L52 46 L56 42 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
+      {/* Cockpit windows */}
+      <path d="M42 30 L46 30 L48 32 L46 34 L42 34 Z" fill="rgba(100,180,255,0.3)" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
+      {/* Wing panel lines */}
+      <line x1="34" y1="26" x2="20" y2="24" stroke="rgba(0,0,0,0.15)" strokeWidth="0.4" />
+      <line x1="34" y1="38" x2="20" y2="40" stroke="rgba(0,0,0,0.15)" strokeWidth="0.4" />
+      {/* Engine nacelle details */}
+      <rect x="26" y="29" width="4" height="2" rx="0.5" fill="rgba(180,180,180,0.4)" />
+      <rect x="26" y="33" width="4" height="2" rx="0.5" fill="rgba(180,180,180,0.4)" />
     </svg>
   ),
-  // F-35 stealth fighter — pointed nose, swept wings, twin tails
-  'stealth-strike': (_, size = 24) => (
-    <svg viewBox="0 0 24 24" width={size} height={size}>
-      <path d="M12 2 L13.5 8 L21 12 L21 13 L14 11.5 L14 18 L16 20 L16 21 L12 19.5 L8 21 L8 20 L10 18 L10 11.5 L3 13 L3 12 L10.5 8 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+  // F-35 Lightning II — stealthy angular shape with twin tails
+  'stealth-strike': (_, size = 40) => (
+    <svg viewBox="0 0 64 64" width={size} height={size}>
+      {/* Afterburner */}
+      <ellipse cx="10" cy="32" rx="4" ry="2.5" fill="rgba(255,160,40,0.45)" />
+      <ellipse cx="8" cy="32" rx="2.5" ry="1.5" fill="rgba(255,220,100,0.35)" />
+      {/* Fuselage */}
+      <path d="M54 32 L48 27 L20 27 L14 30 L12 32 L14 34 L20 37 L48 37 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
+      {/* Nose */}
+      <path d="M54 32 L48 27 L48 37 Z" fill="#e0e0e0" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      {/* Canopy */}
+      <path d="M46 29 L42 29 L40 31 L42 33 L46 33 Z" fill="rgba(100,200,255,0.25)" stroke="rgba(100,200,255,0.4)" strokeWidth="0.5" />
+      {/* Main wings — swept back */}
+      <path d="M36 27 L32 16 L28 16 L28 18 L34 27" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <path d="M36 37 L32 48 L28 48 L28 46 L34 37" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      {/* Horizontal stabilizers */}
+      <path d="M18 27 L16 21 L14 22 L16 27" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      <path d="M18 37 L16 43 L14 42 L16 37" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      {/* Twin vertical tails */}
+      <path d="M17 28 L15 24 L14 25 L16 28" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
+      <path d="M17 36 L15 40 L14 39 L16 36" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
     </svg>
   ),
-  // Carrier-based fighter — similar to stealth but compact
-  'naval-air': (_, size = 22) => (
-    <svg viewBox="0 0 24 24" width={size} height={size}>
-      <path d="M12 3 L13.5 8.5 L20 11.5 L20 12.5 L13.5 11 L13.5 17 L15.5 19 L15.5 20 L12 18.5 L8.5 20 L8.5 19 L10.5 17 L10.5 11 L4 12.5 L4 11.5 L10.5 8.5 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+  // F/A-18 Super Hornet — carrier-based, wider wings, twin engines
+  'naval-air': (_, size = 38) => (
+    <svg viewBox="0 0 64 64" width={size} height={size}>
+      {/* Twin afterburners */}
+      <ellipse cx="10" cy="30" rx="3" ry="1.8" fill="rgba(255,160,40,0.4)" />
+      <ellipse cx="10" cy="34" rx="3" ry="1.8" fill="rgba(255,160,40,0.4)" />
+      {/* Fuselage */}
+      <path d="M52 32 L46 27 L18 27 L14 30 L12 32 L14 34 L18 37 L46 37 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
+      {/* Nose radome */}
+      <path d="M52 32 L46 27 L46 37 Z" fill="#d8d8d8" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      {/* Canopy */}
+      <ellipse cx="42" cy="31" rx="3" ry="1.5" fill="rgba(100,200,255,0.25)" stroke="rgba(100,200,255,0.4)" strokeWidth="0.5" />
+      {/* Wings — slightly less swept than F-35 */}
+      <path d="M34 27 L28 16 L24 16 L26 18 L32 27" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <path d="M34 37 L28 48 L24 48 L26 46 L32 37" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      {/* Twin tails — canted outward */}
+      <path d="M17 28 L14 22 L12 23 L16 28" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
+      <path d="M17 36 L14 42 L12 41 L16 36" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
+      {/* Wing pylons (weapon hardpoints) */}
+      <rect x="30" y="19" width="1.5" height="3" rx="0.3" fill="rgba(200,200,200,0.5)" />
+      <rect x="30" y="42" width="1.5" height="3" rx="0.3" fill="rgba(200,200,200,0.5)" />
     </svg>
   ),
-  // Ballistic missile — tall pointed rocket with exhaust
-  'ballistic-retaliation': (_, size = 24) => (
-    <svg viewBox="0 0 24 24" width={size} height={size}>
-      <path d="M12 2 L14 10 L14 16 L16 19 L16 20 L12 18 L8 20 L8 19 L10 16 L10 10 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <ellipse cx="12" cy="21" rx="2.5" ry="1.5" fill="rgba(255,160,50,0.7)" />
-      <ellipse cx="12" cy="22" rx="1.5" ry="1" fill="rgba(255,220,100,0.5)" />
+  // Shahab / Emad ballistic missile — tall rocket with pointed warhead and fiery exhaust
+  'ballistic-retaliation': (_, size = 42) => (
+    <svg viewBox="0 0 64 64" width={size} height={size}>
+      {/* Main exhaust plume */}
+      <path d="M8 32 L14 27 L12 32 L14 37 Z" fill="rgba(255,120,20,0.6)" />
+      <path d="M4 32 L10 29 L8 32 L10 35 Z" fill="rgba(255,200,60,0.4)" />
+      <ellipse cx="5" cy="32" rx="4" ry="3" fill="rgba(255,100,20,0.25)" />
+      {/* Rocket body */}
+      <path d="M56 32 L52 27 L20 27 L14 30 L14 34 L20 37 L52 37 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
+      {/* Warhead cone */}
+      <path d="M56 32 L52 27 L52 37 Z" fill="#e0e0e0" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      {/* Body bands / stage separations */}
+      <rect x="34" y="27" width="1.5" height="10" fill="rgba(0,0,0,0.12)" />
+      <rect x="26" y="27" width="1.5" height="10" fill="rgba(0,0,0,0.12)" />
+      {/* Stabilizer fins */}
+      <path d="M18 27 L16 20 L14 21 L16 27" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <path d="M18 37 L16 44 L14 43 L16 37" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <path d="M18 32 L14 32 L16 28" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
+      {/* Nozzle */}
+      <rect x="14" y="29" width="3" height="6" rx="1" fill="rgba(120,120,120,0.4)" />
     </svg>
   ),
 };
@@ -489,20 +561,6 @@ function CasualtyTracker({ casualties }) {
   );
 }
 
-/* ─── Proxy Threat Marker ─── */
-function ProxyThreatMarker({ threat }) {
-  return (
-    <div className={`conflict-proxy-marker conflict-proxy-marker--${threat.status}`} title={threat.note}>
-      <svg viewBox="0 0 24 24" width="24" height="24">
-        <path d="M12 2L22 20H2Z" fill="none" stroke={threat.status === 'active' ? '#ff4422' : '#ff9944'} strokeWidth="2.5" />
-        <text x="12" y="17" textAnchor="middle" fill={threat.status === 'active' ? '#ff4422' : '#ff9944'} fontSize="12" fontWeight="900">!</text>
-      </svg>
-      <span className="conflict-proxy-marker-label">{threat.name}</span>
-      {threat.subtitle && <span className="conflict-proxy-marker-subtitle">{threat.subtitle}</span>}
-    </div>
-  );
-}
-
 const UNIT_TYPE_LABELS = { infantry: 'Infantry', mechanized: 'Mechanized Infantry', armor: 'Armor / Tanks', artillery: 'Artillery', marines: 'Marines' };
 const UNIT_SIZE_LABELS = { battalion: 'Battalion (~300–1,000)', regiment: 'Regiment (~1,000–3,000)', brigade: 'Brigade (~3,000–5,000)', division: 'Division (~10,000–20,000)', corps: 'Corps (~20,000–40,000)' };
 
@@ -797,8 +855,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     FORTIFICATION_LINES: fortLines = [],
     ATTACK_VECTORS: attackVectors = [],
     CONTESTED_ZONES: contestedZones = [],
-    EXCLUSION_ZONES: exclusionZones = [],
-    CAP_ORBITS: capOrbits = [],
     PROXY_THREATS: proxyThreats = [],
     CASUALTIES: casualties = null,
     EQUIPMENT: equipment = null,
@@ -876,53 +932,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       })),
     };
   }, [contestedZones]);
-
-  const exclusionZoneGeoJSON = useMemo(() => {
-    if (!exclusionZones.length) return null;
-    return {
-      type: 'FeatureCollection',
-      features: exclusionZones.map((zone) => ({
-        type: 'Feature',
-        properties: { id: zone.id, name: zone.name, type: zone.type, label: zone.label },
-        geometry: { type: 'Polygon', coordinates: [zone.coordinates] },
-      })),
-    };
-  }, [exclusionZones]);
-
-  const capOrbitGeoJSON = useMemo(() => {
-    if (!capOrbits.length) return null;
-    return {
-      type: 'FeatureCollection',
-      features: capOrbits.map((orbit) => {
-        const circle = geoCircle()
-          .center(orbit.center)
-          .radius(orbit.radiusKm / 111.32)
-          .precision(5);
-        const ring = circle().coordinates[0];
-        return {
-          type: 'Feature',
-          properties: { id: orbit.id, name: orbit.name, type: orbit.type },
-          geometry: { type: 'LineString', coordinates: ring },
-        };
-      }),
-    };
-  }, [capOrbits]);
-
-  const proxyThreatArcGeoJSON = useMemo(() => {
-    if (!proxyThreats.length) return null;
-    return {
-      type: 'FeatureCollection',
-      features: proxyThreats.filter(p => p.threatTarget).map((proxy) => {
-        const interp = geoInterpolate([proxy.lon, proxy.lat], proxy.threatTarget);
-        const coords = Array.from({ length: 20 }, (_, i) => interp(i / 19));
-        return {
-          type: 'Feature',
-          properties: { id: proxy.id, status: proxy.status },
-          geometry: { type: 'LineString', coordinates: coords },
-        };
-      }),
-    };
-  }, [proxyThreats]);
 
   const sectorLabels = useMemo(() =>
     frontlines.map((seg) => {
@@ -1081,114 +1090,22 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         );
       })}
 
-      {/* Exclusion zones — maritime + no-fly */}
-      {exclusionZoneGeoJSON && (
-        <Source id={`${conflictId}-exclusion-zones`} type="geojson" data={exclusionZoneGeoJSON}>
-          <Layer id={`${conflictId}-excl-maritime-fill`} type="fill"
-            layout={{ visibility }}
-            filter={['==', ['get', 'type'], 'maritime']}
-            paint={{ 'fill-color': 'rgba(255, 30, 20, 0.05)', 'fill-outline-color': 'rgba(255, 30, 20, 0.3)' }} />
-          <Layer id={`${conflictId}-excl-maritime-border`} type="line"
-            layout={{ visibility }}
-            filter={['==', ['get', 'type'], 'maritime']}
-            paint={{ 'line-color': 'rgba(255, 30, 20, 0.4)', 'line-width': 1.5, 'line-dasharray': [8, 4] }} />
-          <Layer id={`${conflictId}-excl-nofly-fill`} type="fill"
-            layout={{ visibility }}
-            filter={['==', ['get', 'type'], 'nofly']}
-            paint={{ 'fill-color': 'rgba(60, 120, 255, 0.03)', 'fill-outline-color': 'rgba(60, 120, 255, 0.2)' }} />
-          <Layer id={`${conflictId}-excl-nofly-border`} type="line"
-            layout={{ visibility }}
-            filter={['==', ['get', 'type'], 'nofly']}
-            paint={{ 'line-color': 'rgba(60, 120, 255, 0.3)', 'line-width': 1, 'line-dasharray': [4, 8] }} />
-        </Source>
-      )}
-
-      {/* Exclusion zone labels */}
-      {visible && exclusionZones.map((zone) => {
-        const center = zone.coordinates.reduce((acc, c) => [acc[0] + c[0], acc[1] + c[1]], [0, 0]);
-        const len = zone.coordinates.length - 1;
-        return (
-          <Marker key={`excl-${zone.id}`} longitude={center[0] / len} latitude={center[1] / len} anchor="center">
-            <span className={`conflict-exclusion-label conflict-exclusion-label--${zone.type}`}>{zone.label}</span>
-          </Marker>
-        );
-      })}
-
-      {/* CAP orbit patterns — dashed circles for AWACS, tankers, ISR */}
-      {capOrbitGeoJSON && zoom >= 4 && (
-        <Source id={`${conflictId}-cap-orbits`} type="geojson" data={capOrbitGeoJSON}>
-          <Layer id={`${conflictId}-cap-orbit-line`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'awacs', 'rgba(100, 255, 200, 0.35)',
-                'tanker', 'rgba(255, 220, 100, 0.35)',
-                'rgba(180, 220, 255, 0.3)'],
-              'line-width': 1.5,
-              'line-dasharray': [6, 4],
-            }} />
-        </Source>
-      )}
-
-      {/* CAP orbit labels */}
-      {visible && zoom >= 5 && capOrbits.map((orbit) => (
-        <Marker key={`cap-${orbit.id}`} longitude={orbit.center[0]} latitude={orbit.center[1]} anchor="center">
-          <span className={`conflict-cap-label conflict-cap-label--${orbit.type}`}>{orbit.name}</span>
-        </Marker>
-      ))}
-
-      {/* Proxy threat arcs — dashed lines from proxy positions to targets */}
-      {proxyThreatArcGeoJSON && (
-        <Source id={`${conflictId}-proxy-arcs`} type="geojson" data={proxyThreatArcGeoJSON}>
-          <Layer id={`${conflictId}-proxy-arc-line`} type="line"
-            layout={{ visibility, 'line-cap': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'status'],
-                'active', 'rgba(255, 80, 30, 0.35)',
-                'rgba(255, 160, 60, 0.2)'],
-              'line-width': 1.5,
-              'line-dasharray': [4, 6],
-            }} />
-        </Source>
-      )}
-
-      {/* Proxy threat markers */}
-      {visible && proxyThreats.map((proxy) => (
-        <Marker key={`proxy-${proxy.id}`} longitude={proxy.lon} latitude={proxy.lat} anchor="center">
-          <ProxyThreatMarker threat={proxy} />
-        </Marker>
-      ))}
-
-      {/* Impact detonation rings at attack vector endpoints */}
-      {visible && attackVectors.map((av) => {
-        const endpoint = av.coordinates[av.coordinates.length - 1];
-        return (
-          <Marker key={`impact-${av.id}`} longitude={endpoint[0]} latitude={endpoint[1]} anchor="center">
-            <div className="conflict-impact-ring-container">
-              <div className="conflict-impact-ring conflict-impact-ring--1" />
-              <div className="conflict-impact-ring conflict-impact-ring--2" />
-              <div className="conflict-impact-ring conflict-impact-ring--3" />
-            </div>
-          </Marker>
-        );
-      })}
-
       {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
       {visible && attackVectorArcs.map((av, avIdx) => {
-        const pts = interpolateAlongPath(av.arcCoordinates, 3);
+        const pts = interpolateAlongPath(av.arcCoordinates, 2);
         const isRetaliation = av.type === 'ballistic-retaliation';
         const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
-        const cycleDuration = 5 + avIdx * 0.4;
+        const cycleDuration = 6 + avIdx * 0.5;
         return pts.map((pt, ptIdx) => (
           <Marker key={`av-icon-${av.id}-${ptIdx}`} longitude={pt.lon} latitude={pt.lat} anchor="center">
             <div className={`conflict-av-traveler-icon ${isRetaliation ? 'conflict-av-traveler-icon--hostile' : ''}`}
               style={{
                 '--traveler-duration': `${cycleDuration}s`,
-                '--traveler-delay': `${(ptIdx / 3) * cycleDuration + avIdx * 0.9}s`,
+                '--traveler-delay': `${(ptIdx / 2) * cycleDuration + avIdx * 1.1}s`,
                 transform: `rotate(${pt.heading}deg)`,
               }}
               title={av.label}>
-              {iconFn(null, 26)}
+              {iconFn(null, undefined)}
             </div>
           </Marker>
         ));
