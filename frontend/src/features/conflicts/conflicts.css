@@ -1689,8 +1689,8 @@
 }
 
 @keyframes battle-ripple-expand {
-  0% { transform: scale(1); opacity: 0.7; }
-  100% { transform: scale(8); opacity: 0; }
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(4); opacity: 0; }
 }
 
 /* ── Threat radius circles (SAM engagement zones) ── */
@@ -2517,125 +2517,66 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   ATTACK VECTOR — ORIGIN ICONS (plane/missile/ship at launch)
+   ATTACK VECTOR — TRAVELING ICONS (plane/missile/rocket SVGs)
+   Fade in/out sequentially along path to simulate movement
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-av-origin {
+.conflict-av-traveler-icon {
   pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(100, 200, 255, 0.6));
-  animation: av-origin-bob 3s ease-in-out infinite;
-  animation-delay: var(--av-delay, 0s);
-}
-
-.conflict-av-origin--hostile {
-  filter: drop-shadow(0 0 8px rgba(255, 80, 50, 0.6));
-}
-
-@keyframes av-origin-bob {
-  0%, 100% { opacity: 0.7; transform: rotate(var(--heading, 0deg)) scale(1); }
-  50% { opacity: 1; transform: rotate(var(--heading, 0deg)) scale(1.15); }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   ATTACK VECTOR — TRAVELING PULSE DOTS
-   Sequential wave of light flowing origin → target along each path
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-av-traveler {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--traveler-color, rgba(100, 200, 255, 0.8));
-  box-shadow:
-    0 0 6px var(--traveler-color, rgba(100, 200, 255, 0.6)),
-    0 0 14px var(--traveler-color, rgba(100, 200, 255, 0.3));
-  pointer-events: none;
-  animation: av-traveler-pulse var(--traveler-duration, 4s) ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(100, 200, 255, 0.7))
+          drop-shadow(0 0 4px rgba(100, 200, 255, 0.4));
+  animation: av-icon-travel var(--traveler-duration, 5s) ease-in-out infinite;
   animation-delay: var(--traveler-delay, 0s);
   opacity: 0;
 }
 
-.conflict-av-traveler--hostile {
-  box-shadow:
-    0 0 6px rgba(255, 80, 50, 0.6),
-    0 0 14px rgba(255, 80, 50, 0.3);
+.conflict-av-traveler-icon--hostile {
+  filter: drop-shadow(0 0 10px rgba(255, 80, 50, 0.7))
+          drop-shadow(0 0 4px rgba(255, 80, 50, 0.4));
 }
 
-@keyframes av-traveler-pulse {
-  0%   { opacity: 0; transform: scale(0.3); }
-  8%   { opacity: 1; transform: scale(1.5); }
-  16%  { opacity: 0.6; transform: scale(1); }
-  24%  { opacity: 0; transform: scale(0.3); }
-  100% { opacity: 0; transform: scale(0.3); }
+@keyframes av-icon-travel {
+  0%   { opacity: 0; }
+  8%   { opacity: 0.95; }
+  28%  { opacity: 0.8; }
+  38%  { opacity: 0; }
+  100% { opacity: 0; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   ATTACK VECTOR — IMPACT FLASH at target
-   Expanding ring + bright core at strike destination
+   ATTACK VECTOR — PATH LABELS (at midpoint of each corridor)
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-av-impact {
-  position: relative;
-  width: 30px;
-  height: 30px;
+.conflict-av-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(100, 200, 255, 0.65);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 1px 3px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
   pointer-events: none;
+  padding-bottom: 4px;
 }
 
-.conflict-av-impact-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(100, 200, 255, 0.5);
-  animation: av-impact-expand 3.5s ease-out infinite;
-  animation-delay: var(--impact-delay, 0s);
-  opacity: 0;
+.conflict-av-label--hostile {
+  color: rgba(255, 100, 60, 0.65);
 }
 
-.conflict-av-impact-ring--2 {
-  animation-delay: calc(var(--impact-delay, 0s) + 0.6s);
-  border-color: rgba(100, 200, 255, 0.3);
-}
+/* ═══════════════════════════════════════════════════════════════════
+   HUD CONTAINER — fixed position overlay (top-right of map)
+   ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-av-impact--hostile .conflict-av-impact-ring {
-  border-color: rgba(255, 80, 50, 0.5);
-}
-
-.conflict-av-impact--hostile .conflict-av-impact-ring--2 {
-  border-color: rgba(255, 80, 50, 0.3);
-}
-
-.conflict-av-impact-core {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgba(255, 255, 200, 0.8);
-  box-shadow: 0 0 10px rgba(255, 200, 100, 0.6), 0 0 20px rgba(255, 150, 50, 0.3);
-  animation: av-impact-core-flash 3.5s ease-out infinite;
-  animation-delay: var(--impact-delay, 0s);
-  opacity: 0;
-}
-
-.conflict-av-impact--hostile .conflict-av-impact-core {
-  background: rgba(255, 150, 100, 0.9);
-  box-shadow: 0 0 10px rgba(255, 100, 50, 0.6), 0 0 20px rgba(255, 50, 30, 0.4);
-}
-
-@keyframes av-impact-expand {
-  0% { transform: scale(0.3); opacity: 0.8; }
-  40% { transform: scale(2.5); opacity: 0.3; }
-  100% { transform: scale(4); opacity: 0; }
-}
-
-@keyframes av-impact-core-flash {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-  5% { opacity: 1; transform: translate(-50%, -50%) scale(1.8); }
-  15% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
-  40% { opacity: 0.3; transform: translate(-50%, -50%) scale(0.8); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+.conflict-hud-container {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -2644,7 +2585,7 @@
 
 .conflict-sitrep-hud {
   background: rgba(8, 10, 18, 0.92);
-  border: 1px solid rgba(100, 200, 255, 0.2);
+  border: 1px solid rgba(100, 200, 255, 0.15);
   border-radius: 6px;
   padding: 10px 14px;
   min-width: 170px;
@@ -2669,11 +2610,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
   padding: 2px 0;
 }
 
 .conflict-sitrep-label {
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.4);
   letter-spacing: 0.5px;
