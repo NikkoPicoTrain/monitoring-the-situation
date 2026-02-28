@@ -7,6 +7,7 @@
  */
 import { useState, useMemo, useCallback, useEffect, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
+import { geoInterpolate } from 'd3-geo';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
 
@@ -709,17 +710,34 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     };
   }, [fortLines]);
 
+  // Generate smooth great-circle arc coordinates for attack vectors
+  const attackVectorArcs = useMemo(() => {
+    return attackVectors.map((av) => {
+      const arcCoords = [];
+      for (let i = 0; i < av.coordinates.length - 1; i++) {
+        const start = av.coordinates[i];
+        const end = av.coordinates[i + 1];
+        const interp = geoInterpolate(start, end);
+        const nPts = 40;
+        for (let t = 0; t <= nPts; t++) {
+          arcCoords.push(interp(t / nPts));
+        }
+      }
+      return { ...av, arcCoordinates: arcCoords };
+    });
+  }, [attackVectors]);
+
   const attackVectorGeoJSON = useMemo(() => {
-    if (!attackVectors.length) return null;
+    if (!attackVectorArcs.length) return null;
     return {
       type: 'FeatureCollection',
-      features: attackVectors.map((av) => ({
+      features: attackVectorArcs.map((av) => ({
         type: 'Feature',
         properties: { id: av.id, label: av.label, type: av.type },
-        geometry: { type: 'LineString', coordinates: av.coordinates },
+        geometry: { type: 'LineString', coordinates: av.arcCoordinates },
       })),
     };
-  }, [attackVectors]);
+  }, [attackVectorArcs]);
 
   const sectorLabels = useMemo(() =>
     frontlines.map((seg) => {
@@ -803,33 +821,51 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Attack vector lines — animated strike paths */}
+      {/* Attack vector great-circle arcs — smooth curved flight paths */}
       {attackVectorGeoJSON && (
         <Source id={`${conflictId}-attack-vectors`} type="geojson" data={attackVectorGeoJSON}>
+          {/* Wide soft glow */}
           <Layer id={`${conflictId}-av-glow`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.12)', 'rgba(100, 180, 255, 0.12)'],
-              'line-width': 18, 'line-blur': 12,
+              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.08)', 'rgba(100, 180, 255, 0.08)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 12, 5, 22, 8, 35],
+              'line-blur': ['interpolate', ['linear'], ['zoom'], 2, 8, 5, 14, 8, 22],
             }} />
-          <Layer id={`${conflictId}-av-dash`} type="line"
+          {/* Solid thin core line */}
+          <Layer id={`${conflictId}-av-core`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
               'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 80, 50, 0.55)',
-                'cruise-missile', 'rgba(100, 200, 255, 0.50)',
-                'stealth-strike', 'rgba(180, 220, 255, 0.45)',
-                'bomber', 'rgba(140, 200, 255, 0.45)',
-                'naval-air', 'rgba(80, 160, 255, 0.50)',
-                'rgba(100, 180, 255, 0.45)'],
-              'line-width': 2, 'line-dasharray': [2, 4], 'line-opacity': 0.7,
+                'ballistic-retaliation', 'rgba(255, 80, 50, 0.35)',
+                'cruise-missile', 'rgba(100, 200, 255, 0.30)',
+                'stealth-strike', 'rgba(180, 220, 255, 0.28)',
+                'bomber', 'rgba(140, 200, 255, 0.28)',
+                'naval-air', 'rgba(80, 160, 255, 0.30)',
+                'rgba(100, 180, 255, 0.30)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 5, 2.5, 8, 4],
+            }} />
+          {/* Fine dashed overlay for directionality */}
+          <Layer id={`${conflictId}-av-dash`} type="line"
+            layout={{ visibility, 'line-cap': 'butt', 'line-join': 'round' }}
+            paint={{
+              'line-color': ['match', ['get', 'type'],
+                'ballistic-retaliation', 'rgba(255, 100, 60, 0.5)',
+                'cruise-missile', 'rgba(120, 210, 255, 0.45)',
+                'stealth-strike', 'rgba(200, 230, 255, 0.40)',
+                'bomber', 'rgba(160, 210, 255, 0.40)',
+                'naval-air', 'rgba(100, 180, 255, 0.45)',
+                'rgba(120, 200, 255, 0.40)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 1.5, 8, 2],
+              'line-dasharray': [4, 6],
+              'line-opacity': 0.8,
             }} />
         </Source>
       )}
 
-      {/* Attack vector — animated plane/missile/rocket icons traveling along each path */}
-      {visible && attackVectors.map((av, avIdx) => {
-        const pts = interpolateAlongPath(av.coordinates, 3);
+      {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
+      {visible && attackVectorArcs.map((av, avIdx) => {
+        const pts = interpolateAlongPath(av.arcCoordinates, 3);
         const isRetaliation = av.type === 'ballistic-retaliation';
         const color = isRetaliation ? '#ff6040' : '#66ccff';
         const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
@@ -847,19 +883,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
             </div>
           </Marker>
         ));
-      })}
-
-      {/* Attack vector — label at midpoint of each path */}
-      {visible && showDetail && attackVectors.map((av) => {
-        const mid = av.coordinates[Math.floor(av.coordinates.length / 2)];
-        const isRetaliation = av.type === 'ballistic-retaliation';
-        return (
-          <Marker key={`av-label-${av.id}`} longitude={mid[0]} latitude={mid[1]} anchor="bottom">
-            <div className={`conflict-av-label ${isRetaliation ? 'conflict-av-label--hostile' : ''}`}>
-              {av.label}
-            </div>
-          </Marker>
-        );
       })}
 
       {/* Threat radius circles for air defense — only at zoom >= 6 to reduce clutter */}

@@ -4724,7 +4724,7 @@ function App() {
         )}
 
         {/* News Ticker */}
-        <NewsTicker items={feed} visible={showNewsTicker} />
+        <NewsTicker items={feed} visible={showNewsTicker && !activeConflicts['iran-israel']} />
 
         {/* Global Status Bar — removed, time moved to navbar */}
 

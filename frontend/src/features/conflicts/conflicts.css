@@ -2544,27 +2544,6 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   ATTACK VECTOR — PATH LABELS (at midpoint of each corridor)
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-av-label {
-  font-size: 9px;
-  font-weight: 700;
-  color: rgba(100, 200, 255, 0.65);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 1px 3px rgba(0, 0, 0, 0.7);
-  white-space: nowrap;
-  pointer-events: none;
-  padding-bottom: 4px;
-}
-
-.conflict-av-label--hostile {
-  color: rgba(255, 100, 60, 0.65);
-}
-
-/* ═══════════════════════════════════════════════════════════════════
    HUD CONTAINER — fixed position overlay (top-right of map)
    ═══════════════════════════════════════════════════════════════════ */
 

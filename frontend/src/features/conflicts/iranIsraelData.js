@@ -655,47 +655,49 @@ export const BATTLE_SITES = [
 export const FORTIFICATION_LINES = [];
 
 // ─── Attack vectors (strike corridors) ───
+// Coordinates are start/end (or start/waypoints/end) — great-circle arcs
+// are generated automatically in the overlay using d3-geo geoInterpolate.
 export const ATTACK_VECTORS = [
   {
     id: 'av-tomahawk-arabian',
     label: 'Tomahawk Salvo — Arabian Sea',
     type: 'cruise-missile',
-    coordinates: [[62.0, 22.5], [57.0, 27.0], [51.73, 33.72]],
+    coordinates: [[62.0, 22.5], [51.73, 33.72]],   // Arabian Sea → Natanz
     note: '800+ Tomahawk Block V from DDGs and SSGN Ohio — primary opening salvo targeting IADS and C2',
   },
   {
     id: 'av-b2-diego',
     label: 'B-2 Spirit — Diego Garcia',
     type: 'bomber',
-    coordinates: [[72.41, -7.32], [63.0, 15.0], [55.0, 28.0], [51.59, 34.88]],
+    coordinates: [[72.41, -7.32], [60.0, 20.0], [51.59, 34.88]],  // Diego Garcia → Arabian Sea waypoint → Fordow
     note: 'B-2A stealth bombers carrying GBU-57 MOP bunker busters — targeting underground nuclear facilities',
   },
   {
     id: 'av-iaf-f35',
     label: 'IAF F-35I Adir Corridor',
     type: 'stealth-strike',
-    coordinates: [[35.18, 31.25], [40.0, 33.0], [45.0, 34.5], [51.78, 35.49]],
+    coordinates: [[35.18, 31.25], [42.0, 33.5], [51.78, 35.49]],  // Nevatim → Iraqi airspace → Parchin
     note: 'IAF F-35I package via Jordanian/Iraqi airspace — precision strike on nuclear and weapons research sites',
   },
   {
     id: 'av-carrier-lincoln',
     label: 'CSG Lincoln — Carrier Strike',
     type: 'naval-air',
-    coordinates: [[58.5, 23.0], [57.5, 25.0], [56.27, 27.19]],
+    coordinates: [[58.5, 23.0], [56.27, 27.19]],   // Arabian Sea → Bandar Abbas
     note: 'F/A-18E/F Super Hornets from CVN-72 — strikes on IRGC Navy HQ and Strait of Hormuz AShM sites',
   },
   {
     id: 'av-b1b-jassm',
     label: 'B-1B JASSM-ER Corridor',
     type: 'cruise-missile',
-    coordinates: [[44.0, 33.5], [47.5, 33.0], [51.66, 32.68]],
+    coordinates: [[44.0, 33.5], [51.66, 32.68]],    // Iraqi airspace → Isfahan UCF
     note: 'B-1B Lancers launching 288+ JASSM-ER stand-off cruise missiles from Iraqi airspace',
   },
   {
     id: 'av-irgc-retaliation',
     label: 'IRGC BM Retaliation',
     type: 'ballistic-retaliation',
-    coordinates: [[48.50, 34.80], [49.5, 30.0], [51.32, 25.12]],
+    coordinates: [[48.50, 34.80], [51.32, 25.12]],  // Kermanshah → Al Udeid
     note: 'IRGC retaliatory ballistic missile salvo — Emad and Kheibar Shekan toward coalition bases in Gulf',
   },
 ];
