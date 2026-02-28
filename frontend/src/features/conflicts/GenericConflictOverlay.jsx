@@ -11,36 +11,45 @@ import { geoInterpolate } from 'd3-geo';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
 
-/* ─── Attack vector icon SVGs — used at origin AND as traveling icons ─── */
+/* ─── Attack vector icon SVGs — white silhouettes with dark outline ─── */
 const AV_ICONS = {
-  'cruise-missile': (color, size = 20) => (
-    <svg viewBox="0 0 32 32" width={size} height={size} fill="none">
-      <path d="M28 16 L20 11 L20 14 L6 14 L3 16 L6 18 L20 18 L20 21 Z" fill={color} opacity="0.9" />
-      <path d="M8 14 L5 10 L5 14" fill={color} opacity="0.5" />
-      <path d="M8 18 L5 22 L5 18" fill={color} opacity="0.5" />
+  // Cruise missile — elongated dart with small tail fins
+  'cruise-missile': (_, size = 22) => (
+    <svg viewBox="0 0 24 24" width={size} height={size}>
+      <path d="M20 12 L15 9 L15 10.5 L5 10.5 L3 12 L5 13.5 L15 13.5 L15 15 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <path d="M6 10.5 L4 8.5" stroke="#fff" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
+      <path d="M6 13.5 L4 15.5" stroke="#fff" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
     </svg>
   ),
-  'bomber': (color, size = 24) => (
-    <svg viewBox="0 0 32 32" width={size} height={size} fill="none">
-      <path d="M16 3 L18.5 10 L30 14 L30 16 L18.5 13.5 L18.5 24 L21 26.5 L21 28 L16 26 L11 28 L11 26.5 L13.5 24 L13.5 13.5 L2 16 L2 14 L13.5 10 Z" fill={color} opacity="0.9" />
+  // B-2 flying wing — distinctive triangular delta shape
+  'bomber': (_, size = 26) => (
+    <svg viewBox="0 0 24 24" width={size} height={size}>
+      <path d="M12 3 L22 14 L20 15 L14 12 L14 19 L16 21 L12 20 L8 21 L10 19 L10 12 L4 15 L2 14 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
     </svg>
   ),
-  'stealth-strike': (color, size = 22) => (
-    <svg viewBox="0 0 32 32" width={size} height={size} fill="none">
-      <path d="M16 2 L19 12 L30 16 L19 20 L16 30 L13 20 L2 16 L13 12 Z" fill={color} opacity="0.85" />
-      <path d="M16 7 L18 13 L24 16 L18 19 L16 25 L14 19 L8 16 L14 13 Z" fill="rgba(255,255,255,0.2)" />
+  // F-35 stealth fighter — pointed nose, swept wings, twin tails
+  'stealth-strike': (_, size = 24) => (
+    <svg viewBox="0 0 24 24" width={size} height={size}>
+      <path d="M12 2 L13.5 8 L21 12 L21 13 L14 11.5 L14 18 L16 20 L16 21 L12 19.5 L8 21 L8 20 L10 18 L10 11.5 L3 13 L3 12 L10.5 8 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
     </svg>
   ),
-  'naval-air': (color, size = 22) => (
-    <svg viewBox="0 0 32 32" width={size} height={size} fill="none">
-      <path d="M16 4 L18.5 11 L26 14 L26 16 L18.5 14 L18.5 23 L21 25.5 L21 27 L16 25 L11 27 L11 25.5 L13.5 23 L13.5 14 L6 16 L6 14 L13.5 11 Z" fill={color} opacity="0.9" />
+  // Carrier-based fighter — similar to stealth but compact
+  'naval-air': (_, size = 22) => (
+    <svg viewBox="0 0 24 24" width={size} height={size}>
+      <path d="M12 3 L13.5 8.5 L20 11.5 L20 12.5 L13.5 11 L13.5 17 L15.5 19 L15.5 20 L12 18.5 L8.5 20 L8.5 19 L10.5 17 L10.5 11 L4 12.5 L4 11.5 L10.5 8.5 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
     </svg>
   ),
-  'ballistic-retaliation': (color, size = 22) => (
-    <svg viewBox="0 0 32 32" width={size} height={size} fill="none">
-      <path d="M16 2 L18.5 14 L16 30 L13.5 14 Z" fill={color} opacity="0.9" />
-      <path d="M11 20 L16 17 L21 20 L16 30 Z" fill={color} opacity="0.5" />
-      <ellipse cx="16" cy="30" rx="4" ry="2" fill="rgba(255,100,50,0.5)" />
+  // Ballistic missile — tall pointed rocket with exhaust
+  'ballistic-retaliation': (_, size = 24) => (
+    <svg viewBox="0 0 24 24" width={size} height={size}>
+      <path d="M12 2 L14 10 L14 16 L16 19 L16 20 L12 18 L8 20 L8 19 L10 16 L10 10 Z"
+        fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
+      <ellipse cx="12" cy="21" rx="2.5" ry="1.5" fill="rgba(255,160,50,0.7)" />
+      <ellipse cx="12" cy="22" rx="1.5" ry="1" fill="rgba(255,220,100,0.5)" />
     </svg>
   ),
 };
@@ -676,6 +685,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     BATTLE_SITES: battles = [],
     FORTIFICATION_LINES: fortLines = [],
     ATTACK_VECTORS: attackVectors = [],
+    CONTESTED_ZONES: contestedZones = [],
     WAR_TIMELINE: warTimeline = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
@@ -738,6 +748,18 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       })),
     };
   }, [attackVectorArcs]);
+
+  const contestedZoneGeoJSON = useMemo(() => {
+    if (!contestedZones.length) return null;
+    return {
+      type: 'FeatureCollection',
+      features: contestedZones.map((zone) => ({
+        type: 'Feature',
+        properties: { id: zone.id, name: zone.name, label: zone.label },
+        geometry: { type: 'Polygon', coordinates: [zone.coordinates] },
+      })),
+    };
+  }, [contestedZones]);
 
   const sectorLabels = useMemo(() =>
     frontlines.map((seg) => {
@@ -863,11 +885,43 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Source>
       )}
 
+      {/* Contested zones — pulsing semi-transparent overlays */}
+      {contestedZoneGeoJSON && (
+        <Source id={`${conflictId}-contested-zones`} type="geojson" data={contestedZoneGeoJSON}>
+          <Layer id={`${conflictId}-contested-fill`} type="fill"
+            layout={{ visibility }}
+            paint={{
+              'fill-color': 'rgba(255, 50, 30, 0.08)',
+              'fill-outline-color': 'rgba(255, 50, 30, 0.4)',
+            }} />
+          <Layer id={`${conflictId}-contested-border`} type="line"
+            layout={{ visibility }}
+            paint={{
+              'line-color': 'rgba(255, 50, 30, 0.5)',
+              'line-width': 2,
+              'line-dasharray': [6, 4],
+            }} />
+        </Source>
+      )}
+
+      {/* Contested zone labels */}
+      {visible && contestedZones.map((zone) => {
+        const center = zone.coordinates.reduce(
+          (acc, c) => [acc[0] + c[0], acc[1] + c[1]],
+          [0, 0]
+        );
+        const len = zone.coordinates.length - 1; // -1 because last == first in polygon
+        return (
+          <Marker key={`contested-${zone.id}`} longitude={center[0] / len} latitude={center[1] / len} anchor="center">
+            <span className="conflict-contested-label">{zone.label}</span>
+          </Marker>
+        );
+      })}
+
       {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
       {visible && attackVectorArcs.map((av, avIdx) => {
         const pts = interpolateAlongPath(av.arcCoordinates, 3);
         const isRetaliation = av.type === 'ballistic-retaliation';
-        const color = isRetaliation ? '#ff6040' : '#66ccff';
         const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
         const cycleDuration = 5 + avIdx * 0.4;
         return pts.map((pt, ptIdx) => (
@@ -879,7 +933,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
                 transform: `rotate(${pt.heading}deg)`,
               }}
               title={av.label}>
-              {iconFn(color, 26)}
+              {iconFn(null, 26)}
             </div>
           </Marker>
         ));

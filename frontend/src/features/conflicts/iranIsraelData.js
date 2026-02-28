@@ -717,3 +717,23 @@ export const INTERNATIONAL_RESPONSE = {
   globalProtests: 'Anti-war protests reported in Tehran, Baghdad, Beirut, London, Berlin, and other major cities',
   asOf: '28 February 2026 (first hours)',
 };
+
+// ─── Contested zones (strategic chokepoints under threat) ───
+export const CONTESTED_ZONES = [
+  {
+    id: 'hormuz-strait',
+    name: 'Strait of Hormuz',
+    label: 'CONTESTED',
+    note: 'Critical oil transit chokepoint — IRGC Navy deploying fast-attack craft, mines, and AShM batteries',
+    coordinates: [
+      [55.5, 26.8],
+      [56.8, 26.8],
+      [57.1, 26.2],
+      [56.7, 25.6],
+      [56.0, 25.4],
+      [55.2, 25.8],
+      [55.0, 26.3],
+      [55.5, 26.8],
+    ],
+  },
+];

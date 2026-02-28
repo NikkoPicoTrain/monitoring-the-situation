@@ -886,6 +886,7 @@
 .conflict-battle-icon {
   font-size: 28px;
   line-height: 1;
+  position: relative;
 }
 
 .conflict-battle-icon--svg {
@@ -1584,6 +1585,7 @@
 /* ── Status-based visual hierarchy for infrastructure ── */
 
 .conflict-infra--struck {
+  position: relative;
   animation: infra-struck-pulse var(--anim-duration, 1.5s) ease-in-out infinite;
   animation-delay: var(--anim-delay, 0s);
 }
@@ -2523,16 +2525,18 @@
 
 .conflict-av-traveler-icon {
   pointer-events: none;
-  filter: drop-shadow(0 0 10px rgba(100, 200, 255, 0.7))
-          drop-shadow(0 0 4px rgba(100, 200, 255, 0.4));
+  filter: drop-shadow(0 0 6px rgba(100, 200, 255, 0.9))
+          drop-shadow(0 0 14px rgba(100, 200, 255, 0.5))
+          drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
   animation: av-icon-travel var(--traveler-duration, 5s) ease-in-out infinite;
   animation-delay: var(--traveler-delay, 0s);
   opacity: 0;
 }
 
 .conflict-av-traveler-icon--hostile {
-  filter: drop-shadow(0 0 10px rgba(255, 80, 50, 0.7))
-          drop-shadow(0 0 4px rgba(255, 80, 50, 0.4));
+  filter: drop-shadow(0 0 6px rgba(255, 80, 50, 0.9))
+          drop-shadow(0 0 14px rgba(255, 80, 50, 0.5))
+          drop-shadow(0 0 2px rgba(255, 255, 255, 0.6));
 }
 
 @keyframes av-icon-travel {
@@ -2704,4 +2708,130 @@
 @keyframes ticker-scroll {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SMOKE / FIRE EFFECTS — rising wisps on struck & destroyed infra
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-infra--struck::before,
+.conflict-infra--destroyed::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(80, 80, 80, 0.7) 0%, rgba(40, 40, 40, 0.3) 60%, transparent 100%);
+  animation: smoke-rise 2.5s ease-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.conflict-infra--struck::before {
+  background: radial-gradient(circle, rgba(255, 120, 40, 0.6) 0%, rgba(100, 60, 30, 0.4) 40%, rgba(60, 60, 60, 0.3) 70%, transparent 100%);
+  width: 8px;
+  height: 8px;
+}
+
+@keyframes smoke-rise {
+  0% {
+    opacity: 0.8;
+    transform: translateX(-50%) translateY(0) scale(0.6);
+  }
+  30% {
+    opacity: 0.6;
+    transform: translateX(calc(-50% + 3px)) translateY(-10px) scale(1);
+  }
+  60% {
+    opacity: 0.3;
+    transform: translateX(calc(-50% - 2px)) translateY(-20px) scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(-50% + 1px)) translateY(-30px) scale(1.5);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RADAR SWEEP — rotating wedge on active air defense threat circles
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-threat-radius--active {
+  position: relative;
+  overflow: hidden;
+}
+
+.conflict-threat-radius--active::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(68, 220, 68, 0.18) 0deg,
+    rgba(68, 220, 68, 0.06) 30deg,
+    transparent 60deg,
+    transparent 360deg
+  );
+  animation: radar-sweep 4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   BATTLE FLASH — brief explosion flicker on battle site icons
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-battle-icon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 220, 100, 0.8) 0%, rgba(255, 140, 40, 0.4) 40%, transparent 70%);
+  animation: battle-flash 4s ease-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes battle-flash {
+  0%, 90%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  93% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.2); }
+  95% { opacity: 0.5; transform: translate(-50%, -50%) scale(1.5); }
+  97% { opacity: 0.2; transform: translate(-50%, -50%) scale(1.8); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONTESTED ZONE — pulsing semi-transparent overlay
+   ═══════════════════════════════════════════════════════════════════ */
+
+.conflict-contested-label {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255, 60, 40, 0.8);
+  text-shadow: 0 0 8px rgba(255, 60, 40, 0.4), 0 0 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  animation: contested-label-pulse 3s ease-in-out infinite;
+}
+
+@keyframes contested-label-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
 }
