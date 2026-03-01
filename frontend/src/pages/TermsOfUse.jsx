@@ -29,7 +29,7 @@ export default function TermsOfUse({ onClose }) {
               We operate the website <a href="https://monitr.xyz">https://monitr.xyz</a> (the &ldquo;<strong>Site</strong>&rdquo;), as well as any other related products and services that refer or link to these legal terms (the &ldquo;<strong>Legal Terms</strong>&rdquo;) (collectively, the &ldquo;<strong>Services</strong>&rdquo;).
             </p>
             <p>
-              You can contact us by email at <a href="mailto:thesituationmonitoring@gmail.com">thesituationmonitoring@gmail.com</a>.
+              You can contact us by email at <a href="mailto:situation@monitr.xyz">situation@monitr.xyz</a>.
             </p>
             <p>
               These Legal Terms constitute a legally binding agreement made between you, whether personally or on behalf of an entity (&ldquo;<strong>you</strong>&rdquo;), and monitr, concerning your access to and use of the Services. You agree that by accessing the Services, you have read, understood, and agreed to be bound by all of these Legal Terms. IF YOU DO NOT AGREE WITH ALL OF THESE LEGAL TERMS, THEN YOU ARE EXPRESSLY PROHIBITED FROM USING THE SERVICES AND YOU MUST DISCONTINUE USE IMMEDIATELY.
@@ -109,7 +109,7 @@ export default function TermsOfUse({ onClose }) {
               Except as set out in this section or elsewhere in our Legal Terms, no part of the Services and no Content or Marks may be copied, reproduced, aggregated, republished, uploaded, posted, publicly displayed, encoded, translated, transmitted, distributed, sold, licensed, or otherwise exploited for any commercial purpose whatsoever, without our express prior written permission.
             </p>
             <p>
-              If you wish to make any use of the Services, Content, or Marks other than as set out in this section or elsewhere in our Legal Terms, please address your request to: <a href="mailto:thesituationmonitoring@gmail.com">thesituationmonitoring@gmail.com</a>. If we ever grant you the permission to post, reproduce, or publicly display any part of our Services or Content, you must identify us as the owners or licensors of the Services, Content, or Marks and ensure that any copyright or proprietary notice appears or is visible on posting, reproducing, or displaying our Content.
+              If you wish to make any use of the Services, Content, or Marks other than as set out in this section or elsewhere in our Legal Terms, please address your request to: <a href="mailto:situation@monitr.xyz">situation@monitr.xyz</a>. If we ever grant you the permission to post, reproduce, or publicly display any part of our Services or Content, you must identify us as the owners or licensors of the Services, Content, or Marks and ensure that any copyright or proprietary notice appears or is visible on posting, reproducing, or displaying our Content.
             </p>
             <p>We reserve all rights not expressly granted to you in and to the Services, Content, and Marks.</p>
             <p>Any breach of these Intellectual Property Rights will constitute a material breach of our Legal Terms and your right to use our Services will terminate immediately.</p>
@@ -439,7 +439,7 @@ export default function TermsOfUse({ onClose }) {
             <ul className="terms-contact-list">
               <li><strong>Company:</strong> monitr</li>
               <li><strong>Location:</strong> United States</li>
-              <li><strong>Email:</strong> <a href="mailto:thesituationmonitoring@gmail.com">thesituationmonitoring@gmail.com</a></li>
+              <li><strong>Email:</strong> <a href="mailto:situation@monitr.xyz">situation@monitr.xyz</a></li>
             </ul>
           </section>
         </div>
