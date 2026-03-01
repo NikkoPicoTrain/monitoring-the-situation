@@ -460,6 +460,21 @@
   gap: 6px;
 }
 
+.page-panel-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: rgba(100, 200, 255, 0.85);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.page-panel-link:hover {
+  color: rgba(100, 200, 255, 1);
+}
+
 .navbar-music-wrap {
   position: relative;
   display: inline-flex;

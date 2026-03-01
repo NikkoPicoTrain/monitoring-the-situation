@@ -37,6 +37,7 @@ import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
 import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfUse from './pages/TermsOfUse';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
 import * as israelGazaData from './features/conflicts/israelGazaData';
@@ -1063,6 +1064,7 @@ function App({ initialPath }) {
   const [theme, setTheme] = useState(getStoredTheme);
   const [activePage, setActivePage] = useState(null);
   const [showPrivacy, setShowPrivacy] = useState(initialPath === '/privacy');
+  const [showTerms, setShowTerms] = useState(initialPath === '/terms');
   const [showAccount, setShowAccount] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(getInitialNavCollapsed);
 
@@ -2898,12 +2900,24 @@ function App({ initialPath }) {
       setShowAccount(false);
       return;
     }
+    if (pageId === 'terms') {
+      setShowTerms(true);
+      window.history.pushState(null, '', '/terms');
+      setActivePage(null);
+      setShowAccount(false);
+      return;
+    }
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
   };
 
   const handleClosePrivacy = () => {
     setShowPrivacy(false);
+    window.history.pushState(null, '', '/');
+  };
+
+  const handleCloseTerms = () => {
+    setShowTerms(false);
     window.history.pushState(null, '', '/');
   };
 
@@ -6001,8 +6015,9 @@ function App({ initialPath }) {
       </div>
     </div>
     </div>
-    <PagePanel pageId={activePage} onClose={() => setActivePage(null)} />
+    <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />
     {showPrivacy && <PrivacyPolicy onClose={handleClosePrivacy} />}
+    {showTerms && <TermsOfUse onClose={handleCloseTerms} />}
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
     {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
     {chatOpen && (

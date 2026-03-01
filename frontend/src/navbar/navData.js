@@ -109,6 +109,13 @@ export const NAV_PAGES = [
           'No analytics sent until explicitly enabled',
         ],
       },
+      {
+        title: 'Legal',
+        items: [
+          'Privacy Policy',
+          'Terms of Use',
+        ],
+      },
     ],
   },
 ];
