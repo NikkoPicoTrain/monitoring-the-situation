@@ -118,4 +118,25 @@ export const NAV_PAGES = [
       },
     ],
   },
+  {
+    id: 'terms',
+    label: 'Terms',
+    summary: 'Our terms of use and legal agreements.',
+    sections: [
+      {
+        title: 'Key points',
+        items: [
+          'Governs your use of monitr.xyz and related services',
+          'You agree by accessing or using the Services',
+        ],
+      },
+      {
+        title: 'Legal',
+        items: [
+          'Terms of Use',
+          'Privacy Policy',
+        ],
+      },
+    ],
+  },
 ];
