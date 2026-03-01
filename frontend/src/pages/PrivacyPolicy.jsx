@@ -218,7 +218,7 @@ export default function PrivacyPolicy({ onClose }) {
         </div>
 
         <div className="privacy-modal-footer">
-          <span>&copy; {new Date().getFullYear()} Monitr. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} monitr All rights reserved.</span>
         </div>
       </div>
     </div>
