@@ -93,7 +93,8 @@ export const NAV_PAGES = [
   {
     id: 'privacy',
     label: 'Privacy',
-    summary: 'High-level privacy and data handling notes.',
+    summary: 'Our privacy policy and data handling practices.',
+    href: '/privacy',
     sections: [
       {
         title: 'Data sources',

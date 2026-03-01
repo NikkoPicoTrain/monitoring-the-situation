@@ -11,9 +11,10 @@ function getLocalTzAbbr() {
   } catch { return 'LOCAL'; }
 }
 
-const NAV_ITEMS = NAV_PAGES.map(({ id, label }) => ({
+const NAV_ITEMS = NAV_PAGES.map(({ id, label, href }) => ({
   id,
   label,
+  ...(href && { href }),
 }));
 
 function Navbar({
@@ -135,6 +136,20 @@ function Navbar({
 
         <nav className="navbar-links" aria-label="Site">
           {NAV_ITEMS.map((item) => {
+            if (item.href) {
+              return (
+                <a
+                  key={item.id}
+                  className="navbar-link"
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={item.label}
+                >
+                  <span className="navbar-link-label">{item.label}</span>
+                </a>
+              );
+            }
             const isActive = activePage === item.id;
             return (
               <button
