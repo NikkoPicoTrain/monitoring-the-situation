@@ -36,6 +36,8 @@ import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import TermsOfUse from './pages/TermsOfUse';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
 import * as israelGazaData from './features/conflicts/israelGazaData';
@@ -56,6 +58,7 @@ import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
 import useConflictData from './hooks/useConflictData';
+import useIranConflictData from './hooks/useIranConflictData';
 import { generateTroopIcons } from './features/conflicts/troopIcons';
 
 import { getCountryFillColor } from './features/country/countryColors';
@@ -1050,7 +1053,7 @@ const getInitialVisualLayers = () => {
   return VISUAL_LAYER_DEFAULTS;
 };
 
-function App() {
+function App({ initialPath }) {
   const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
   const { t, lang, setLang, languages: supportedLanguages } = useI18n();
 
@@ -1060,6 +1063,8 @@ function App() {
   const [selectedHotspotId, setSelectedHotspotId] = useState(null);
   const [theme, setTheme] = useState(getStoredTheme);
   const [activePage, setActivePage] = useState(null);
+  const [showPrivacy, setShowPrivacy] = useState(initialPath === '/privacy');
+  const [showTerms, setShowTerms] = useState(initialPath === '/terms');
   const [showAccount, setShowAccount] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(getInitialNavCollapsed);
 
@@ -1345,15 +1350,17 @@ function App() {
   const [conflictPanels, setConflictPanels] = useState({});
   const [conflictTroops, setConflictTroops] = useState({});
   const [conflictLegends, setConflictLegends] = useState({});
+  // ─── Iran conflict live data (GDELT events, FIRMS satellite hotspots, news) ───
+  const { hotspots: iranHotspots, events: iranLiveEvents, news: iranLiveNews, lastUpdated: iranDataUpdated } = useIranConflictData(!!activeConflicts['iran-israel']);
   const ADDITIONAL_CONFLICTS = [
+    { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
+    { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
     { id: 'israel-gaza', label: 'Israel\u2013Gaza War', data: israelGazaData },
     { id: 'sudan', label: 'Sudan Civil War', data: sudanData },
     { id: 'myanmar', label: 'Myanmar Civil War', data: myanmarData },
     { id: 'yemen', label: 'Yemen / Houthi Crisis', data: yemenData },
     { id: 'ethiopia', label: 'Ethiopia Conflicts', data: ethiopiaData },
     { id: 'drc', label: 'Eastern Congo (M23)', data: drcData },
-    { id: 'iran-israel', label: 'Twelve Day War', data: iranIsraelData },
-    { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
     { id: 'sahel', label: 'Sahel Insurgency', data: sahelData },
   ];
   const [showUSStates, setShowUSStates] = useState(false);
@@ -2886,8 +2893,32 @@ function App() {
   }, []);
 
   const handleNavigate = (pageId) => {
+    if (pageId === 'privacy') {
+      setShowPrivacy(true);
+      window.history.pushState(null, '', '/privacy');
+      setActivePage(null);
+      setShowAccount(false);
+      return;
+    }
+    if (pageId === 'terms') {
+      setShowTerms(true);
+      window.history.pushState(null, '', '/terms');
+      setActivePage(null);
+      setShowAccount(false);
+      return;
+    }
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
+  };
+
+  const handleClosePrivacy = () => {
+    setShowPrivacy(false);
+    window.history.pushState(null, '', '/');
+  };
+
+  const handleCloseTerms = () => {
+    setShowTerms(false);
+    window.history.pushState(null, '', '/');
   };
 
   const handleToggleNav = () => {
@@ -3100,7 +3131,7 @@ function App() {
       'yemen': { lat: 15.0, lon: 44.2 },
       'ethiopia': { lat: 9.0, lon: 38.7 },
       'drc': { lat: -2.5, lon: 28.8 },
-      'iran-israel': { lat: 32.0, lon: 48.0 },
+      'iran-israel': { lat: 32.5, lon: 53.0 },
       'india-pakistan': { lat: 33.5, lon: 74.5 },
       'sahel': { lat: 14.0, lon: -2.0 },
     };
@@ -3109,6 +3140,11 @@ function App() {
         setAutoRotate(false);
         const c = CONFLICT_CENTERS[id];
         map.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 2000, essential: true });
+        // Auto-enable US Installations & Fleet for Iran conflict
+        if (id === 'iran-israel') {
+          setShowUSBases(true);
+          setShowCSGs(true);
+        }
         break; // only fly to the first newly-toggled conflict
       }
     }
@@ -3807,7 +3843,7 @@ function App() {
               )}
               {ADDITIONAL_CONFLICTS.map((c) => (
                 <div key={c.id}>
-                  <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
+                  <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); if (c.id === 'iran-israel') { setShowUSBases(false); setShowCSGs(false); } } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
                   {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { if (!conflictPanels[c.id]) closeCountryPanel(); setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] })); }}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
                 </div>
               ))}
@@ -4716,7 +4752,7 @@ function App() {
         )}
 
         {/* News Ticker */}
-        <NewsTicker items={feed} visible={showNewsTicker} />
+        <NewsTicker items={feed} visible={showNewsTicker && !activeConflicts['iran-israel']} />
 
         {/* Global Status Bar — removed, time moved to navbar */}
 
@@ -5510,8 +5546,34 @@ function App() {
                   setConflictPanels(prev => ({ ...prev, [conflict.id]: true }));
                 }
               }}
+              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated } : {})}
             />
           ))}
+
+          {/* ══════════ Iran Conflict FIRMS Satellite Heatmap ══════════ */}
+          {!!activeConflicts['iran-israel'] && iranHotspots?.geojson?.features?.length > 0 && (
+            <Source id="iran-conflict-heat-source" type="geojson" data={iranHotspots.geojson}>
+              <Layer
+                id="iran-conflict-heat"
+                type="heatmap"
+                paint={{
+                  'heatmap-weight': ['interpolate', ['linear'], ['get', 'intensity'], 0, 0, 10, 1],
+                  'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 0, 0.4, 4, 0.8, 8, 1.5],
+                  'heatmap-color': [
+                    'interpolate', ['linear'], ['heatmap-density'],
+                    0, 'rgba(255,60,40,0)',
+                    0.2, 'rgba(255,40,20,0.15)',
+                    0.4, 'rgba(255,60,0,0.3)',
+                    0.6, 'rgba(255,100,0,0.45)',
+                    0.8, 'rgba(255,160,40,0.55)',
+                    1, 'rgba(255,220,100,0.65)',
+                  ],
+                  'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 0, 8, 4, 18, 8, 35],
+                  'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.5, 8, 0.3],
+                }}
+              />
+            </Source>
+          )}
 
           {/* ══════════ Protest / Unrest Heatmap ══════════ */}
           <ProtestHeatmap
@@ -5953,7 +6015,9 @@ function App() {
       </div>
     </div>
     </div>
-    <PagePanel pageId={activePage} onClose={() => setActivePage(null)} />
+    <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />
+    {showPrivacy && <PrivacyPolicy onClose={handleClosePrivacy} />}
+    {showTerms && <TermsOfUse onClose={handleCloseTerms} />}
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
     {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
     {chatOpen && (

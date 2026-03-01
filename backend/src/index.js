@@ -46,6 +46,7 @@ import { nuclearService } from './services/nuclear.service.js';
 import { aitechService } from './services/aitech.service.js';
 import { emergingNewsService } from './services/emergingNews.service.js';
 import { firmsService } from './services/firms.service.js';
+import { iranConflictService } from './services/iranConflict.service.js';
 import { fredService } from './services/fred.service.js';
 import { earthquakeService } from './services/earthquake.service.js';
 import { blsService } from './services/bls.service.js';
@@ -99,6 +100,7 @@ const WORKERS = [
   { name: 'content',          fn: () => aggregationService.getCombinedFeed({ refresh: true }), intervalMs: config.polling.news,    delayMs: 0 },
   { name: 'conflict',         fn: () => conflictService.getLiveData(),                         intervalMs: 30 * 60_000,            delayMs: 0 },
   { name: 'firms-hotspots',   fn: () => firmsService.getHotspots(),                           intervalMs: 60 * 60_000,            delayMs: 5_000 },
+  { name: 'iran-conflict',   fn: () => iranConflictService.getCombinedData(),                intervalMs: 30 * 60_000,            delayMs: 7_000 },
   { name: 'tariff',           fn: () => tariffService.getLiveData(),                           intervalMs: 15 * 60_000,            delayMs: 0 },
   { name: 'world-leaders',    fn: () => wikidataService.getWorldLeaders(),                     intervalMs: 24 * 60 * 60_000,       delayMs: 0 },
   { name: 'ucdp',             fn: () => ucdpService.getActiveConflicts(),                      intervalMs: 24 * 60 * 60_000,       delayMs: 0 },

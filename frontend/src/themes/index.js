@@ -104,7 +104,6 @@ export function getStoredTheme() {
     const validated = validateThemeId(stored);
     if (validated) return validated;
   }
-  if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light-analytic';
   return 'cyber-control-room';
 }
 

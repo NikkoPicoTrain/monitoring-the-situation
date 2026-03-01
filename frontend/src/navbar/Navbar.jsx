@@ -452,7 +452,12 @@ function Navbar({
   );
 }
 
-export function PagePanel({ pageId, onClose }) {
+const LEGAL_LINKS = {
+  'Privacy Policy': 'privacy',
+  'Terms of Use': 'terms',
+};
+
+export function PagePanel({ pageId, onClose, onNavigate }) {
   const page = NAV_PAGES.find((entry) => entry.id === pageId);
   if (!page) return null;
 
@@ -472,9 +477,23 @@ export function PagePanel({ pageId, onClose }) {
           <div key={section.title} className="page-panel-section">
             <div className="page-panel-section-title">{section.title}</div>
             <ul className="page-panel-list">
-              {section.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
+              {section.items.map((item) => {
+                const linkTarget = LEGAL_LINKS[item];
+                if (linkTarget && onNavigate) {
+                  return (
+                    <li key={item}>
+                      <button
+                        type="button"
+                        className="page-panel-link"
+                        onClick={() => { onClose(); onNavigate(linkTarget); }}
+                      >
+                        {item}
+                      </button>
+                    </li>
+                  );
+                }
+                return <li key={item}>{item}</li>;
+              })}
             </ul>
           </div>
         ))}
