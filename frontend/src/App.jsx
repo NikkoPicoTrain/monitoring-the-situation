@@ -36,6 +36,7 @@ import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
 import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
 import * as israelGazaData from './features/conflicts/israelGazaData';
@@ -1051,7 +1052,7 @@ const getInitialVisualLayers = () => {
   return VISUAL_LAYER_DEFAULTS;
 };
 
-function App() {
+function App({ initialPath }) {
   const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
   const { t, lang, setLang, languages: supportedLanguages } = useI18n();
 
@@ -1061,6 +1062,7 @@ function App() {
   const [selectedHotspotId, setSelectedHotspotId] = useState(null);
   const [theme, setTheme] = useState(getStoredTheme);
   const [activePage, setActivePage] = useState(null);
+  const [showPrivacy, setShowPrivacy] = useState(initialPath === '/privacy');
   const [showAccount, setShowAccount] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(getInitialNavCollapsed);
 
@@ -2889,8 +2891,20 @@ function App() {
   }, []);
 
   const handleNavigate = (pageId) => {
+    if (pageId === 'privacy') {
+      setShowPrivacy(true);
+      window.history.pushState(null, '', '/privacy');
+      setActivePage(null);
+      setShowAccount(false);
+      return;
+    }
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
+  };
+
+  const handleClosePrivacy = () => {
+    setShowPrivacy(false);
+    window.history.pushState(null, '', '/');
   };
 
   const handleToggleNav = () => {
@@ -5988,6 +6002,7 @@ function App() {
     </div>
     </div>
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} />
+    {showPrivacy && <PrivacyPolicy onClose={handleClosePrivacy} />}
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
     {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
     {chatOpen && (

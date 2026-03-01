@@ -1,15 +1,23 @@
+import { useEffect } from 'react';
 import './privacyPolicy.css';
 
-export default function PrivacyPolicy() {
-  return (
-    <div className="privacy-page">
-      <div className="privacy-container">
-        <header className="privacy-header">
-          <a href="/" className="privacy-logo">monitr</a>
-        </header>
+export default function PrivacyPolicy({ onClose }) {
+  // Close on Escape key
+  useEffect(() => {
+    const handler = (e) => { if (e.key === 'Escape') onClose?.(); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [onClose]);
 
-        <article className="privacy-content">
+  return (
+    <div className="privacy-overlay" onClick={onClose}>
+      <div className="privacy-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="privacy-modal-header">
           <h1>Privacy Policy</h1>
+          <button className="privacy-modal-close" onClick={onClose} aria-label="Close">&times;</button>
+        </div>
+
+        <div className="privacy-modal-body">
           <p className="privacy-updated">Last Updated: February 25th, 2026</p>
 
           <section>
@@ -207,12 +215,11 @@ export default function PrivacyPolicy() {
               <strong>Important:</strong> This template is provided for general informational purposes and should be reviewed by qualified legal counsel to ensure compliance with applicable laws.
             </p>
           </aside>
-        </article>
+        </div>
 
-        <footer className="privacy-footer">
+        <div className="privacy-modal-footer">
           <span>&copy; {new Date().getFullYear()} Monitr. All rights reserved.</span>
-          <a href="/">Back to Monitr</a>
-        </footer>
+        </div>
       </div>
     </div>
   );
