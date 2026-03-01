@@ -1,16 +1,15 @@
 /**
  * Stability Service
  * Aggregates global protest/unrest, military movement, and political instability data
- * Sources: GDELT Project (free, no API key), Google News RSS
+ * Sources: GDELT GKG theme queries (primary), 3-tier news fallback, UCDP GED (conflicts)
  */
 
 import { cacheService } from './cache.service.js';
-import Parser from 'rss-parser';
-
-const parser = new Parser({ timeout: 10000, maxRedirects: 3 });
+import { fetchGDELT as fetchGDELTDirect } from './gdelt.client.js';
+import { fetchNews as newsFetch } from './news.client.js';
+import { ucdpService } from './ucdp.service.js';
 
 const CACHE_TTL = 600; // 10 minutes
-const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc';
 
 // ─── Country → lat/lon centroid lookup (ISO alpha-2) ───
 const COUNTRY_COORDS = {
@@ -49,43 +48,18 @@ const COUNTRY_COORDS = {
   ZW: [-19.02, 29.15],
 };
 
-// ─── Google News RSS search ───
-async function fetchGoogleNewsRSS(query, maxItems = 30) {
+// ─── GDELT stability fetch: theme query first, 3-tier text fallback ───
+async function fetchStabilityData(themeQuery, textFallback, maxRecords = 150, timespan = '30d') {
   try {
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en&gl=US&ceid=US:en`;
-    const feed = await parser.parseURL(url);
-    return (feed.items || []).slice(0, maxItems).map((item) => ({
-      title: item.title || '',
-      link: item.link || '',
-      pubDate: item.pubDate || item.isoDate || '',
-      source: (item.title || '').split(' - ').pop()?.trim() || 'Google News',
-    }));
-  } catch (err) {
-    console.warn(`[Stability] RSS fetch failed for "${query}":`, err.message);
-    return [];
-  }
+    const themed = await fetchGDELTDirect(themeQuery, { maxRecords, timespan, caller: 'Stability' });
+    if (themed.length > 0) return themed;
+  } catch { /* theme query failed, fall through */ }
+  return newsFetch(textFallback, { maxResults: maxRecords, timespan, caller: 'Stability' });
 }
 
-// ─── GDELT Doc API fetch ───
-async function fetchGDELT(query, maxRecords = 75, timespan = '7d') {
-  try {
-    const url = `${GDELT_BASE}?query=${encodeURIComponent(query)}&mode=ArtList&maxrecords=${maxRecords}&timespan=${timespan}&format=json`;
-    const resp = await fetch(url, { signal: AbortSignal.timeout(12000) });
-    if (!resp.ok) throw new Error(`GDELT HTTP ${resp.status}`);
-    const data = await resp.json();
-    return (data.articles || []).map((a) => ({
-      title: a.title || '',
-      url: a.url || '',
-      source: a.domain || '',
-      date: a.seendate || '',
-      sourcecountry: a.sourcecountry || '',
-      language: a.language || '',
-      image: a.socialimage || '',
-    }));
-  } catch (err) {
-    console.warn(`[Stability] GDELT fetch failed for "${query}":`, err.message);
-    return [];
-  }
+// ─── Fleet-specific fetch (unchanged — uses vessel name queries via 3-tier) ───
+async function fetchFleetNews(query, maxRecords = 15, timespan = '30d') {
+  return newsFetch(query, { maxResults: maxRecords, timespan, caller: 'Stability' });
 }
 
 // ─── Resolve country code from GDELT sourcecountry field ───
@@ -109,15 +83,66 @@ function resolveCountryCode(sourcecountry) {
   return FIPS_TO_ISO[sc] || (sc.length === 2 && COUNTRY_COORDS[sc] ? sc : null);
 }
 
+// ─── Map UCDP country names → ISO alpha-2 ───
+const COUNTRY_NAME_TO_ISO = {
+  'Afghanistan': 'AF', 'Albania': 'AL', 'Algeria': 'DZ', 'Argentina': 'AR',
+  'Armenia': 'AM', 'Australia': 'AU', 'Austria': 'AT', 'Azerbaijan': 'AZ',
+  'Bangladesh': 'BD', 'Belarus': 'BY', 'Belgium': 'BE', 'Bolivia': 'BO',
+  'Bosnia-Herzegovina': 'BA', 'Brazil': 'BR', 'Bulgaria': 'BG', 'Myanmar (Burma)': 'MM',
+  'Cambodia (Kampuchea)': 'KH', 'Cameroon': 'CM', 'Canada': 'CA',
+  'Central African Republic': 'CF', 'Chad': 'TD', 'Chile': 'CL', 'China': 'CN',
+  'Colombia': 'CO', 'Congo, DRC': 'CD', 'DR Congo (Zaire)': 'CD', 'Congo': 'CG',
+  'Croatia': 'HR', 'Cuba': 'CU', 'Czech Republic': 'CZ', 'Denmark': 'DK',
+  'Ecuador': 'EC', 'Egypt': 'EG', 'El Salvador': 'SV', 'Eritrea': 'ER',
+  'Estonia': 'EE', 'Ethiopia': 'ET', 'Finland': 'FI', 'France': 'FR',
+  'Georgia': 'GE', 'Germany': 'DE', 'Greece': 'GR', 'Guatemala': 'GT',
+  'Guinea': 'GN', 'Haiti': 'HT', 'Honduras': 'HN', 'Hungary': 'HU',
+  'India': 'IN', 'Indonesia': 'ID', 'Iran': 'IR', 'Iraq': 'IQ', 'Ireland': 'IE',
+  'Israel': 'IL', 'Italy': 'IT', 'Japan': 'JP', 'Jordan': 'JO', 'Kazakhstan': 'KZ',
+  'Kenya': 'KE', 'Korea, North': 'KP', 'North Korea': 'KP', 'Korea, South': 'KR',
+  'South Korea': 'KR', 'Kuwait': 'KW', 'Kyrgyzstan': 'KG', 'Laos': 'LA',
+  'Latvia': 'LV', 'Lebanon': 'LB', 'Libya': 'LY', 'Lithuania': 'LT',
+  'Madagascar': 'MG', 'Malawi': 'MW', 'Malaysia': 'MY', 'Mali': 'ML',
+  'Mexico': 'MX', 'Moldova': 'MD', 'Mongolia': 'MN', 'Morocco': 'MA',
+  'Mozambique': 'MZ', 'Nepal': 'NP', 'Netherlands': 'NL', 'New Zealand': 'NZ',
+  'Nicaragua': 'NI', 'Niger': 'NE', 'Nigeria': 'NG', 'Norway': 'NO',
+  'Pakistan': 'PK', 'Palestine': 'PS', 'Panama': 'PA', 'Paraguay': 'PY',
+  'Peru': 'PE', 'Philippines': 'PH', 'Poland': 'PL', 'Portugal': 'PT',
+  'Romania': 'RO', 'Russia (Soviet Union)': 'RU', 'Russia': 'RU', 'Rwanda': 'RW',
+  'Saudi Arabia': 'SA', 'Senegal': 'SN', 'Serbia': 'RS', 'Sierra Leone': 'SL',
+  'Singapore': 'SG', 'Slovakia': 'SK', 'Slovenia': 'SI', 'Somalia': 'SO',
+  'South Africa': 'ZA', 'South Sudan': 'SS', 'Spain': 'ES', 'Sri Lanka': 'LK',
+  'Sudan': 'SD', 'Sweden': 'SE', 'Switzerland': 'CH', 'Syria': 'SY',
+  'Taiwan': 'TW', 'Tajikistan': 'TJ', 'Tanzania': 'TZ', 'Thailand': 'TH',
+  'Tunisia': 'TN', 'Turkey (Ottoman Empire)': 'TR', 'Turkey': 'TR',
+  'Turkmenistan': 'TM', 'Uganda': 'UG',
+  'Ukraine': 'UA', 'United Arab Emirates': 'AE',
+  'United Kingdom': 'GB', 'United States of America': 'US', 'United States': 'US',
+  'Uruguay': 'UY', 'Uzbekistan': 'UZ', 'Venezuela': 'VE', 'Vietnam': 'VN',
+  'Yemen (North Yemen)': 'YE', 'Yemen': 'YE', 'Zambia': 'ZM', 'Zimbabwe': 'ZW',
+  'Burkina Faso': 'BF', 'Ivory Coast': 'CI', 'Cote d\'Ivoire': 'CI',
+  'Ghana': 'GH', 'Togo': 'TG', 'Benin': 'BJ',
+};
+
+function findCountryCode(name) {
+  if (!name) return null;
+  // Direct lookup
+  if (COUNTRY_NAME_TO_ISO[name]) return COUNTRY_NAME_TO_ISO[name];
+  // Fuzzy: check if any key is contained in the name or vice versa
+  const lower = name.toLowerCase();
+  for (const [key, code] of Object.entries(COUNTRY_NAME_TO_ISO)) {
+    if (key.toLowerCase() === lower) return code;
+  }
+  return null;
+}
+
 // ─── Build protest / unrest data ───
 async function fetchProtestData() {
-  const [gdeltArticles, rssArticles] = await Promise.allSettled([
-    fetchGDELT('protest OR unrest OR demonstration OR riot OR strike action', 100, '14d'),
-    fetchGoogleNewsRSS('protest unrest demonstration worldwide', 40),
-  ]);
-
-  const articles = gdeltArticles.status === 'fulfilled' ? gdeltArticles.value : [];
-  const rss = rssArticles.status === 'fulfilled' ? rssArticles.value : [];
+  const articles = await fetchStabilityData(
+    'theme:PROTEST sourcelang:english',
+    'protest OR unrest OR demonstration OR riot OR strike action',
+    150, '30d'
+  );
 
   // Aggregate by country from GDELT
   const countryHeat = {};
@@ -138,7 +163,7 @@ async function fetchProtestData() {
     }
   }
 
-  // Convert to heatmap points
+  // Convert to heatmap points with raw counts (no intensity scoring)
   const heatmapPoints = Object.entries(countryHeat).map(([code, data]) => {
     const [lat, lon] = COUNTRY_COORDS[code];
     return {
@@ -146,7 +171,6 @@ async function fetchProtestData() {
       countryCode: code,
       lat,
       lon,
-      intensity: Math.min(10, Math.max(1, Math.round(data.count / 3))),
       count: data.count,
       articles: data.articles,
     };
@@ -155,29 +179,36 @@ async function fetchProtestData() {
   return {
     heatmapPoints,
     totalArticles: articles.length,
-    newsHeadlines: rss.slice(0, 20),
+    dataSource: 'GDELT GKG (theme:PROTEST)',
     lastUpdated: new Date().toISOString(),
   };
 }
 
-// ─── Build military movement data ───
+// ─── Build military movement data (GDELT + UCDP) ───
 async function fetchMilitaryData() {
-  const [gdeltArticles, rssArticles] = await Promise.allSettled([
-    fetchGDELT('military deployment OR troop movement OR naval exercise OR military buildup OR military drill', 100, '14d'),
-    fetchGoogleNewsRSS('military movement deployment exercise buildup', 40),
+  // Fetch GDELT theme articles and UCDP conflict events in parallel
+  const [gdeltResult, ucdpResult] = await Promise.allSettled([
+    fetchStabilityData(
+      'theme:MILITARY sourcelang:english',
+      'military deployment OR troop movement OR naval exercise OR military buildup OR military drill',
+      150, '30d'
+    ),
+    ucdpService.getRecentEvents({ limit: 200 }),
   ]);
 
-  const articles = gdeltArticles.status === 'fulfilled' ? gdeltArticles.value : [];
-  const rss = rssArticles.status === 'fulfilled' ? rssArticles.value : [];
+  const articles = gdeltResult.status === 'fulfilled' ? gdeltResult.value : [];
+  const ucdpData = ucdpResult.status === 'fulfilled' ? ucdpResult.value : null;
+  const ucdpEvents = ucdpData?.events || [];
 
+  // Aggregate GDELT articles by country
   const countryMil = {};
   for (const article of articles) {
     const code = resolveCountryCode(article.sourcecountry);
     if (!code || !COUNTRY_COORDS[code]) continue;
     if (!countryMil[code]) {
-      countryMil[code] = { count: 0, articles: [] };
+      countryMil[code] = { gdeltCount: 0, articles: [], ucdpEvents: [], totalFatalities: 0 };
     }
-    countryMil[code].count++;
+    countryMil[code].gdeltCount++;
     if (countryMil[code].articles.length < 5) {
       countryMil[code].articles.push({
         title: article.title,
@@ -188,16 +219,41 @@ async function fetchMilitaryData() {
     }
   }
 
+  // Merge UCDP events by country (uses ISO country names → need code mapping)
+  for (const evt of ucdpEvents) {
+    // UCDP provides country name; find matching ISO code from COUNTRY_COORDS
+    const code = findCountryCode(evt.country);
+    if (!code || !COUNTRY_COORDS[code]) continue;
+    if (!countryMil[code]) {
+      countryMil[code] = { gdeltCount: 0, articles: [], ucdpEvents: [], totalFatalities: 0 };
+    }
+    countryMil[code].ucdpEvents.push({
+      date: evt.date,
+      type: evt.type,
+      sideA: evt.sideA,
+      sideB: evt.sideB,
+      deaths: evt.deathsBest,
+      location: evt.location,
+      source: 'UCDP GED',
+    });
+    countryMil[code].totalFatalities += evt.deathsBest || 0;
+  }
+
   const indicators = Object.entries(countryMil).map(([code, data]) => {
     const [lat, lon] = COUNTRY_COORDS[code];
-    const severity = data.count > 15 ? 'critical' : data.count > 8 ? 'high' : data.count > 3 ? 'elevated' : 'low';
+    const ucdpEventCount = data.ucdpEvents.length;
+    const hasUCDP = ucdpEventCount > 0;
     return {
       id: `mil-${code}`,
       countryCode: code,
       lat,
       lon,
-      count: data.count,
-      severity,
+      count: data.gdeltCount + ucdpEventCount,
+      gdeltArticleCount: data.gdeltCount,
+      ucdpEventCount,
+      totalFatalities: data.totalFatalities,
+      dataSource: hasUCDP ? 'UCDP+GDELT' : 'GDELT',
+      events: data.ucdpEvents.slice(0, 10),
       articles: data.articles,
     };
   });
@@ -205,20 +261,19 @@ async function fetchMilitaryData() {
   return {
     indicators,
     totalArticles: articles.length,
-    newsHeadlines: rss.slice(0, 20),
+    totalUcdpEvents: ucdpEvents.length,
+    dataSource: 'GDELT GKG (theme:MILITARY) + UCDP GED',
     lastUpdated: new Date().toISOString(),
   };
 }
 
 // ─── Build instability alerts ───
 async function fetchInstabilityData() {
-  const [gdeltArticles, rssArticles] = await Promise.allSettled([
-    fetchGDELT('assassination OR coup OR regime change OR political crisis OR martial law OR political instability', 100, '14d'),
-    fetchGoogleNewsRSS('assassination coup regime change political crisis', 40),
-  ]);
-
-  const articles = gdeltArticles.status === 'fulfilled' ? gdeltArticles.value : [];
-  const rss = rssArticles.status === 'fulfilled' ? rssArticles.value : [];
+  const articles = await fetchStabilityData(
+    '(theme:COUP OR theme:POLITICAL_TURMOIL) sourcelang:english',
+    'assassination OR coup OR regime change OR political crisis OR martial law OR political instability',
+    150, '30d'
+  );
 
   const countryAlerts = {};
   for (const article of articles) {
@@ -238,26 +293,13 @@ async function fetchInstabilityData() {
     }
   }
 
-  // Classify alert type based on article text
-  function classifyAlert(articles) {
-    const text = articles.map((a) => a.title).join(' ').toLowerCase();
-    if (text.includes('assassinat')) return 'assassination';
-    if (text.includes('coup')) return 'coup';
-    if (text.includes('martial law')) return 'martial_law';
-    if (text.includes('regime')) return 'regime_change';
-    return 'political_crisis';
-  }
-
   const alerts = Object.entries(countryAlerts).map(([code, data]) => {
     const [lat, lon] = COUNTRY_COORDS[code];
-    const severity = data.count > 12 ? 'critical' : data.count > 6 ? 'high' : data.count > 2 ? 'elevated' : 'moderate';
     return {
       id: `alert-${code}`,
       countryCode: code,
       lat,
       lon,
-      type: classifyAlert(data.articles),
-      severity,
       count: data.count,
       articles: data.articles,
     };
@@ -269,7 +311,120 @@ async function fetchInstabilityData() {
   return {
     alerts,
     totalArticles: articles.length,
-    newsHeadlines: rss.slice(0, 20),
+    dataSource: 'GDELT GKG (theme:COUP/POLITICAL_TURMOIL)',
+    lastUpdated: new Date().toISOString(),
+  };
+}
+
+// ─── Region coordinates for fleet position matching ───
+const FLEET_REGIONS = {
+  'mediterranean': { lat: 35.00, lon: 18.00 },
+  'persian gulf': { lat: 26.00, lon: 52.00 },
+  'arabian gulf': { lat: 26.00, lon: 52.00 },
+  'arabian sea': { lat: 18.00, lon: 64.00 },
+  'red sea': { lat: 20.00, lon: 38.50 },
+  'south china sea': { lat: 14.00, lon: 114.00 },
+  'western pacific': { lat: 25.00, lon: 140.00 },
+  'west pacific': { lat: 25.00, lon: 140.00 },
+  'indian ocean': { lat: -5.00, lon: 73.00 },
+  'atlantic': { lat: 35.00, lon: -40.00 },
+  'pacific ocean': { lat: 20.00, lon: -150.00 },
+  'gulf of aden': { lat: 12.50, lon: 45.00 },
+  'east china sea': { lat: 28.00, lon: 125.00 },
+  'sea of japan': { lat: 40.00, lon: 135.00 },
+  'philippine sea': { lat: 18.00, lon: 132.00 },
+  'baltic': { lat: 58.00, lon: 19.00 },
+  'north sea': { lat: 57.00, lon: 3.00 },
+  'arctic': { lat: 72.00, lon: 10.00 },
+  'strait of hormuz': { lat: 26.50, lon: 56.30 },
+  'taiwan strait': { lat: 24.50, lon: 119.50 },
+  'black sea': { lat: 43.00, lon: 35.00 },
+  'suez': { lat: 30.50, lon: 32.30 },
+  'horn of africa': { lat: 11.00, lon: 49.00 },
+  'bab el-mandeb': { lat: 12.60, lon: 43.30 },
+  'north atlantic': { lat: 50.00, lon: -30.00 },
+  'coral sea': { lat: -18.00, lon: 155.00 },
+  'yellow sea': { lat: 35.00, lon: 124.00 },
+  'norfolk': { lat: 36.95, lon: -76.33 },
+  'san diego': { lat: 32.68, lon: -117.23 },
+  'yokosuka': { lat: 35.28, lon: 139.67 },
+  'hawaii': { lat: 21.35, lon: -157.97 },
+  'guam': { lat: 13.45, lon: 144.65 },
+  'bahrain': { lat: 26.23, lon: 50.62 },
+};
+
+// Fleet assets to track — name variants for GDELT search
+const FLEET_SEARCH_TERMS = [
+  { id: 'csg-cvn78', queries: ['"Gerald Ford" carrier', '"CVN-78"'] },
+  { id: 'csg-cvn77', queries: ['"George H.W. Bush" carrier', '"CVN-77"'] },
+  { id: 'csg-cvn75', queries: ['"Harry Truman" carrier', '"CVN-75"'] },
+  { id: 'csg-cvn69', queries: ['"Eisenhower" carrier', '"CVN-69"'] },
+  { id: 'csg-cvn72', queries: ['"Abraham Lincoln" carrier', '"CVN-72"'] },
+  { id: 'csg-cvn71', queries: ['"Theodore Roosevelt" carrier', '"CVN-71"'] },
+  { id: 'csg-cvn70', queries: ['"Carl Vinson" carrier', '"CVN-70"'] },
+  { id: 'csg-cvn73', queries: ['"George Washington" carrier CVN', '"CVN-73"'] },
+  { id: 'csg-cvn68', queries: ['"USS Nimitz" carrier', '"CVN-68"'] },
+  { id: 'arg-lha6', queries: ['"USS America" amphibious', '"LHA-6"'] },
+  { id: 'arg-lhd1', queries: ['"USS Wasp" amphibious', '"LHD-1"'] },
+  { id: 'arg-lhd5', queries: ['"USS Bataan" amphibious', '"LHD-5"'] },
+  { id: 'arg-lhd2', queries: ['"USS Essex" amphibious', '"LHD-2"'] },
+  { id: 'arg-lhd8', queries: ['"Makin Island" amphibious', '"LHD-8"'] },
+  { id: 'ssgn-727', queries: ['"USS Michigan" submarine', '"SSGN-727"'] },
+];
+
+// Extract the best matching region from article titles
+function matchRegion(articles) {
+  const text = articles.map((a) => a.title).join(' ').toLowerCase();
+  let bestMatch = null;
+  let bestIdx = Infinity;
+  for (const [region, coords] of Object.entries(FLEET_REGIONS)) {
+    const idx = text.indexOf(region);
+    if (idx !== -1 && idx < bestIdx) {
+      bestIdx = idx;
+      bestMatch = { region, ...coords };
+    }
+  }
+  return bestMatch;
+}
+
+// ─── Build fleet position data from GDELT ───
+async function fetchFleetPositions() {
+  const positions = {};
+
+  // Query GDELT for each fleet asset (batch with concurrency limit)
+  const batchSize = 5;
+  for (let i = 0; i < FLEET_SEARCH_TERMS.length; i += batchSize) {
+    const batch = FLEET_SEARCH_TERMS.slice(i, i + batchSize);
+    const results = await Promise.allSettled(
+      batch.map(async (asset) => {
+        const query = asset.queries.join(' OR ');
+        const articles = await fetchFleetNews(query, 15, '30d');
+        if (articles.length === 0) return null;
+
+        const regionMatch = matchRegion(articles);
+        return {
+          id: asset.id,
+          articles: articles.slice(0, 5).map((a) => ({
+            title: a.title,
+            url: a.url,
+            date: a.date,
+            source: a.source,
+          })),
+          ...(regionMatch ? { lat: regionMatch.lat, lon: regionMatch.lon, region: regionMatch.region } : {}),
+        };
+      })
+    );
+
+    for (const result of results) {
+      if (result.status === 'fulfilled' && result.value) {
+        positions[result.value.id] = result.value;
+      }
+    }
+  }
+
+  return {
+    positions,
+    dataSource: 'News (3-tier) fleet tracking',
     lastUpdated: new Date().toISOString(),
   };
 }
@@ -307,21 +462,34 @@ export const stabilityService = {
     return data;
   },
 
+  async getFleetPositions() {
+    const cacheKey = 'stability:fleet';
+    const cached = await cacheService.get(cacheKey);
+    if (cached) return cached;
+
+    const data = await fetchFleetPositions();
+    await cacheService.set(cacheKey, data, CACHE_TTL);
+    return data;
+  },
+
   async getCombinedData() {
     const cacheKey = 'stability:combined';
     const cached = await cacheService.get(cacheKey);
     if (cached) return cached;
 
-    const [protests, military, instability] = await Promise.allSettled([
+    const [protests, military, instability, fleet] = await Promise.allSettled([
       this.getProtestData(),
       this.getMilitaryData(),
       this.getInstabilityData(),
+      this.getFleetPositions(),
     ]);
 
     const data = {
-      protests: protests.status === 'fulfilled' ? protests.value : { heatmapPoints: [], newsHeadlines: [], totalArticles: 0 },
-      military: military.status === 'fulfilled' ? military.value : { indicators: [], newsHeadlines: [], totalArticles: 0 },
-      instability: instability.status === 'fulfilled' ? instability.value : { alerts: [], newsHeadlines: [], totalArticles: 0 },
+      protests: protests.status === 'fulfilled' ? protests.value : { heatmapPoints: [], totalArticles: 0 },
+      military: military.status === 'fulfilled' ? military.value : { indicators: [], totalArticles: 0 },
+      instability: instability.status === 'fulfilled' ? instability.value : { alerts: [], totalArticles: 0 },
+      fleet: fleet.status === 'fulfilled' ? fleet.value : { positions: {} },
+      dataSource: 'GDELT GKG + UCDP GED',
       lastUpdated: new Date().toISOString(),
     };
 

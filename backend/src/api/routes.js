@@ -13,6 +13,7 @@ import { wsHandler } from '../services/websocket.service.js';
 import { stocksService } from '../services/stocks.service.js';
 import { polymarketService } from '../services/polymarket.service.js';
 import { conflictService } from '../services/conflict.service.js';
+import { conflictNewsService } from '../services/conflictNews.service.js';
 import { tariffService } from '../services/tariff.service.js';
 import { worldBankService } from '../services/worldbank.service.js';
 import { wikidataService } from '../services/wikidata.service.js';
@@ -39,6 +40,25 @@ import { infrastructureService } from '../services/infrastructure.service.js';
 import { demographicService } from '../services/demographic.service.js';
 import { credibilityService } from '../services/credibility.service.js';
 import { leadershipService } from '../services/leadership.service.js';
+import { healthService } from '../services/health.service.js';
+import { timeseriesService } from '../services/timeseries.service.js';
+import { climateService } from '../services/climate.service.js';
+import { nuclearService } from '../services/nuclear.service.js';
+import { aitechService } from '../services/aitech.service.js';
+import { emergingNewsService } from '../services/emergingNews.service.js';
+import { deepStateService } from '../services/deepstate.service.js';
+import { firmsService } from '../services/firms.service.js';
+import { uaTroopsService } from '../services/uaTroops.service.js';
+import { fredService } from '../services/fred.service.js';
+import { earthquakeService } from '../services/earthquake.service.js';
+import { blsService } from '../services/bls.service.js';
+import { eiaService } from '../services/eia.service.js';
+import { edgarService } from '../services/edgar.service.js';
+import { treasuryService } from '../services/treasury.service.js';
+import { foodSecurityService } from '../services/foodSecurity.service.js';
+import { recessionIndexService } from '../services/recessionIndex.service.js';
+import { supplyChainService } from '../services/supplyChain.service.js';
+import { censusService } from '../services/census.service.js';
 
 const router = Router();
 
@@ -407,6 +427,163 @@ router.get('/conflict/news', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/conflict/frontline
+ * Get live frontline data from DeepStateMap (occupied/liberated/gray zones, units, attack dirs)
+ */
+router.get('/conflict/frontline', async (req, res) => {
+  try {
+    const data = await deepStateService.getFrontlineData();
+    if (!data) {
+      return res.status(503).json({ success: false, error: 'Frontline data temporarily unavailable' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Frontline error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch frontline data' });
+  }
+});
+
+/**
+ * GET /api/conflict/hotspots
+ * Get live satellite thermal anomaly data from NASA FIRMS
+ * Shows fires, explosions, and thermal hotspots in the Ukraine conflict zone
+ */
+router.get('/conflict/hotspots', async (req, res) => {
+  try {
+    const data = await firmsService.getHotspots();
+    if (!data) {
+      return res.status(503).json({ success: false, error: 'Satellite data unavailable (NASA_FIRMS_MAP_KEY may not be set)' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] FIRMS hotspots error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch satellite data' });
+  }
+});
+
+/**
+ * GET /api/conflict/ua-troops
+ * Get Ukrainian troop positions (from backend-managed JSON file)
+ */
+router.get('/conflict/ua-troops', async (req, res) => {
+  try {
+    const data = uaTroopsService.getUkrainianTroops();
+    if (!data || data.length === 0) {
+      return res.status(503).json({ success: false, error: 'UA troop data unavailable' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] UA troops error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch UA troop positions' });
+  }
+});
+
+// ===========================================
+// CONFLICT NEWS (Per-conflict live news feeds)
+// ===========================================
+
+/**
+ * GET /api/conflict-news
+ * Get news for all tracked conflicts
+ * Query params:
+ *   - limit: articles per conflict (default 10)
+ */
+router.get('/conflict-news', async (req, res) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit || '10', 10), 30);
+    const data = await conflictNewsService.getAllConflictNews(limit);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Conflict news error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch conflict news' });
+  }
+});
+
+/**
+ * GET /api/conflict-news/sources
+ * List available conflict news feeds
+ */
+router.get('/conflict-news/sources', (req, res) => {
+  const sources = conflictNewsService.getAvailableConflicts();
+  res.json({ success: true, data: sources });
+});
+
+/**
+ * GET /api/conflict-news/:conflictId
+ * Get news for a specific conflict
+ * Query params:
+ *   - limit: max articles (default 20)
+ */
+router.get('/conflict-news/:conflictId', async (req, res) => {
+  try {
+    const { conflictId } = req.params;
+    const limit = Math.min(parseInt(req.query.limit || '20', 10), 50);
+    const data = await conflictNewsService.getNewsByConflict(conflictId, limit);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error(`[API] Conflict news error (${req.params.conflictId}):`, error);
+    res.status(500).json({ success: false, error: 'Failed to fetch conflict news' });
+  }
+});
+
+// ===========================================
+// EMERGING NEWS (Cross-cutting development capture)
+// ===========================================
+
+/**
+ * GET /api/emerging
+ * Get all emerging development watches and their captured news
+ */
+router.get('/emerging', async (req, res) => {
+  try {
+    const data = await emergingNewsService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Emerging news error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch emerging news' });
+  }
+});
+
+/**
+ * GET /api/emerging/watches
+ * List all configured emerging watches
+ */
+router.get('/emerging/watches', (req, res) => {
+  const watches = emergingNewsService.getAvailableWatches();
+  res.json({ success: true, data: watches });
+});
+
+/**
+ * GET /api/emerging/conflict/:conflictId
+ * Get emerging news for a specific conflict
+ */
+router.get('/emerging/conflict/:conflictId', async (req, res) => {
+  try {
+    const { conflictId } = req.params;
+    const data = await emergingNewsService.getByConflict(conflictId);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error(`[API] Emerging news error (${req.params.conflictId}):`, error);
+    res.status(500).json({ success: false, error: 'Failed to fetch emerging news' });
+  }
+});
+
+/**
+ * GET /api/emerging/category/:category
+ * Get emerging news by category (military-deployment, tech-warfare, etc.)
+ */
+router.get('/emerging/category/:category', async (req, res) => {
+  try {
+    const { category } = req.params;
+    const data = await emergingNewsService.getByCategory(category);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error(`[API] Emerging news error (${req.params.category}):`, error);
+    res.status(500).json({ success: false, error: 'Failed to fetch emerging news' });
+  }
+});
+
 // ===========================================
 // TARIFF DATA (US trade policy live stats)
 // ===========================================
@@ -437,13 +614,35 @@ router.get('/tariffs/news', async (req, res) => {
     const data = await tariffService.getTariffNews(limit);
     res.json({
       success: true,
-      count: data.items.length,
+      count: data.articles?.length || 0,
       data,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
     console.error('[API] Tariff news error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch tariff news' });
+  }
+});
+
+/**
+ * GET /api/tariffs/federal-register
+ * Get tariff-related presidential documents from Federal Register API.
+ * Free, no API key required. Tracks executive orders, proclamations,
+ * and other presidential documents related to tariffs/trade policy.
+ * Source: federalregister.gov (official US government data)
+ */
+router.get('/tariffs/federal-register', async (req, res) => {
+  try {
+    const data = await tariffService.getFederalRegisterDocs();
+    res.json({
+      success: true,
+      count: data.total,
+      data,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('[API] Federal Register error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Federal Register data' });
   }
 });
 
@@ -601,8 +800,17 @@ router.get('/predictions', async (req, res) => {
       ? kalshiResults.value.slice(0, maxResults).map(m => ({ ...m, source: 'kalshi' }))
       : [];
 
+    // Filter out bracket/margin-of-victory style markets (safety net)
+    function hasBracketOutcomes(market) {
+      if (!market.outcomes || market.outcomes.length === 0) return false;
+      const pat = [/[≥≤><]\s*\d/, /\d+%?\s*[-–—]\s*\d+%/, /\bor more\b/i, /\bor fewer\b/i, /\bor less\b/i, /\bmargin\b/i];
+      const hits = market.outcomes.filter(o => pat.some(p => p.test((o.name || '').toString()))).length;
+      return hits >= Math.max(1, Math.ceil(market.outcomes.length / 3));
+    }
+
     // Merge both lists, sort by volume descending
     const combined = [...polymarkets, ...kalshiMarkets]
+      .filter(m => !hasBracketOutcomes(m))
       .sort((a, b) => (b.volume || 0) - (a.volume || 0))
       .slice(0, maxResults * 2);
 
@@ -706,6 +914,28 @@ router.get('/elections/live/:state', async (req, res) => {
 });
 
 // ===========================================
+// ELECTION MODEL (Free Multi-Source Ensemble)
+// ===========================================
+
+/**
+ * GET /api/elections/model
+ * Full ensemble model output: per-race probabilities averaged from
+ * prediction markets (Polymarket + Kalshi + PredictIt), Wikipedia polls,
+ * VoteHub generic ballot, Cook PVI fundamentals, and Metaculus forecasts.
+ * 100% free APIs — no keys required.
+ */
+router.get('/elections/model', async (req, res) => {
+  try {
+    const { default: electionModelService } = await import('../services/electionModel.service.js');
+    const data = await electionModelService.computeModel();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Election model error:', error);
+    res.status(500).json({ success: false, error: 'Failed to compute election model' });
+  }
+});
+
+// ===========================================
 // GOOGLE CIVIC INFORMATION
 // ===========================================
 
@@ -789,6 +1019,117 @@ router.get('/fec/expenditures/:state', async (req, res) => {
 });
 
 // ===========================================
+// ELECTION NEWS (GDELT-powered)
+// ===========================================
+
+/**
+ * GET /api/elections/news
+ * Top election news articles from GDELT (free, no auth)
+ */
+router.get('/elections/news', async (req, res) => {
+  try {
+    const { default: electionNewsService } = await import('../services/electionNews.service.js');
+    const data = await electionNewsService.getTopElectionNews();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Election news error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch election news' });
+  }
+});
+
+/**
+ * GET /api/elections/news/:state
+ * State-specific election news + tone analysis
+ */
+router.get('/elections/news/:state', async (req, res) => {
+  try {
+    const { default: electionNewsService } = await import('../services/electionNews.service.js');
+    const data = await electionNewsService.getStateElectionNews(req.params.state);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] State election news error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch state election news' });
+  }
+});
+
+/**
+ * GET /api/elections/battleground
+ * Battleground state news coverage overview
+ */
+router.get('/elections/battleground', async (req, res) => {
+  try {
+    const { default: electionNewsService } = await import('../services/electionNews.service.js');
+    const data = await electionNewsService.getBattlegroundOverview();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Battleground overview error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch battleground data' });
+  }
+});
+
+// ===========================================
+// WORLD ELECTIONS (International)
+// ===========================================
+
+/**
+ * GET /api/elections/world/:country
+ * Combined market odds + news for an international election
+ */
+router.get('/elections/world/:country', async (req, res) => {
+  try {
+    const { country } = req.params;
+    const countryCode = country.toUpperCase();
+    const { default: worldElectionLiveService } = await import('../services/worldElectionLive.service.js');
+    const data = await worldElectionLiveService.getCountryData(countryCode);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] World election error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch world election data' });
+  }
+});
+
+// ===========================================
+// CONGRESS.GOV LEGISLATIVE DATA
+// ===========================================
+
+/**
+ * GET /api/congress/overview
+ * Recent bills and votes from 119th Congress
+ */
+router.get('/congress/overview', async (req, res) => {
+  try {
+    const { default: congressService } = await import('../services/congress.service.js');
+    if (!congressService.isConfigured) {
+      return res.json({ success: true, data: { configured: false }, timestamp: new Date().toISOString() });
+    }
+    const data = await congressService.getLegislativeOverview();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Congress overview error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch legislative data' });
+  }
+});
+
+/**
+ * GET /api/congress/votes
+ * Recent Senate/House roll-call votes
+ */
+router.get('/congress/votes', async (req, res) => {
+  try {
+    const { default: congressService } = await import('../services/congress.service.js');
+    if (!congressService.isConfigured) {
+      return res.json({ success: true, data: [], configured: false, timestamp: new Date().toISOString() });
+    }
+    const chamber = req.query.chamber || 'senate';
+    const data = await congressService.getRecentVotes(chamber);
+    res.json({ success: true, data, configured: true, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Congress votes error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch vote data' });
+  }
+});
+
+// ===========================================
 // STABILITY DATA (Protests, Military, Instability)
 // ===========================================
 
@@ -799,10 +1140,10 @@ router.get('/fec/expenditures/:state', async (req, res) => {
 router.get('/stability', async (req, res) => {
   try {
     const data = await stabilityService.getCombinedData();
-    res.json({ success: true, data, timestamp: new Date().toISOString() });
+    if (!res.headersSent) res.json({ success: true, data, timestamp: new Date().toISOString() });
   } catch (error) {
     console.error('[API] Stability error:', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch stability data' });
+    if (!res.headersSent) res.status(500).json({ success: false, error: 'Failed to fetch stability data' });
   }
 });
 
@@ -831,6 +1172,20 @@ router.get('/stability/military', async (req, res) => {
   } catch (error) {
     console.error('[API] Military data error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch military data' });
+  }
+});
+
+/**
+ * GET /api/stability/fleet
+ * US fleet asset positions (CSGs, ARGs, SSGNs) updated from GDELT news
+ */
+router.get('/stability/fleet', async (req, res) => {
+  try {
+    const data = await stabilityService.getFleetPositions();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Fleet positions error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch fleet positions' });
   }
 });
 
@@ -1031,9 +1386,11 @@ router.get('/risk', async (req, res) => {
 router.get('/tension', async (req, res) => {
   try {
     const data = await tensionIndexService.getGlobalTension();
+    if (res.headersSent) return;
     res.json({ success: true, data, timestamp: new Date().toISOString() });
   } catch (error) {
     console.error('[API] Tension error:', error);
+    if (res.headersSent) return;
     res.status(500).json({ success: false, error: 'Failed to fetch tension index' });
   }
 });
@@ -1211,6 +1568,270 @@ router.get('/leadership', async (req, res) => {
   } catch (error) {
     console.error('[API] Leadership error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch leadership data' });
+  }
+});
+
+/**
+ * GET /api/health-data
+ * Health & pandemic monitoring data (WHO outbreaks + health news)
+ */
+router.get('/health-data', async (req, res) => {
+  try {
+    const data = await healthService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Health error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch health data' });
+  }
+});
+
+/**
+ * GET /api/timeseries/:metric
+ * Historical time-series data for a metric
+ */
+router.get('/timeseries/:metric', async (req, res) => {
+  try {
+    const { metric } = req.params;
+    const { range = '30d' } = req.query;
+    const data = await timeseriesService.getHistory(metric, range);
+    res.json({ success: true, data, metric, range, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Timeseries error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch timeseries data' });
+  }
+});
+
+// ===========================================
+// CLIMATE & ENVIRONMENT
+// ===========================================
+
+/**
+ * GET /api/climate
+ * Climate & environment monitoring data (extreme weather + policy + emissions news)
+ */
+router.get('/climate', async (req, res) => {
+  try {
+    const data = await climateService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Climate error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch climate data' });
+  }
+});
+
+// ===========================================
+// NUCLEAR THREAT
+// ===========================================
+
+/**
+ * GET /api/nuclear
+ * Nuclear threat monitoring (risk score + nuclear states + news)
+ */
+router.get('/nuclear', async (req, res) => {
+  try {
+    const data = await nuclearService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Nuclear error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch nuclear data' });
+  }
+});
+
+// ===========================================
+// AI & TECHNOLOGY REGULATION
+// ===========================================
+
+/**
+ * GET /api/aitech
+ * AI & technology regulation monitoring (regulation + disinformation + crypto + breakthroughs)
+ */
+router.get('/aitech', async (req, res) => {
+  try {
+    const data = await aitechService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] AITech error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch AI/tech data' });
+  }
+});
+
+// ===========================================
+// FRED ECONOMIC DATA
+// ===========================================
+
+/**
+ * GET /api/fred
+ * Federal Reserve Economic Data dashboard (yields, CPI, jobs, stress)
+ */
+router.get('/fred', async (req, res) => {
+  try {
+    const data = await fredService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] FRED error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch FRED data' });
+  }
+});
+
+// ===========================================
+// USGS EARTHQUAKES
+// ===========================================
+
+/**
+ * GET /api/earthquakes
+ * Real-time earthquake data from USGS (all M2.5+ past 24h, M4.5+ past 7d)
+ */
+router.get('/earthquakes', async (req, res) => {
+  try {
+    const data = await earthquakeService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Earthquake error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch earthquake data' });
+  }
+});
+
+// ===========================================
+// BLS EMPLOYMENT & INFLATION
+// ===========================================
+
+/**
+ * GET /api/bls
+ * Bureau of Labor Statistics — employment, CPI, wages
+ */
+router.get('/bls', async (req, res) => {
+  try {
+    const data = await blsService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] BLS error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch BLS data' });
+  }
+});
+
+// ===========================================
+// EIA ENERGY DATA
+// ===========================================
+
+/**
+ * GET /api/energy
+ * EIA energy data — oil inventories, gas storage, production, generation
+ */
+router.get('/energy', async (req, res) => {
+  try {
+    const data = await eiaService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] EIA error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch energy data' });
+  }
+});
+
+// ===========================================
+// SEC EDGAR FILINGS
+// ===========================================
+
+/**
+ * GET /api/edgar
+ * SEC EDGAR — insider trading, material events, geopolitical filings
+ */
+router.get('/edgar', async (req, res) => {
+  try {
+    const data = await edgarService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] EDGAR error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch EDGAR data' });
+  }
+});
+
+// ===========================================
+// US TREASURY
+// ===========================================
+
+/**
+ * GET /api/treasury
+ * Treasury yields, yield curve, national debt, fiscal data
+ */
+router.get('/treasury', async (req, res) => {
+  try {
+    const data = await treasuryService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Treasury error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Treasury data' });
+  }
+});
+
+// ===========================================
+// FOOD SECURITY
+// ===========================================
+
+/**
+ * GET /api/food-security
+ * FAO food price index, vulnerability assessment, agricultural data
+ */
+router.get('/food-security', async (req, res) => {
+  try {
+    const data = await foodSecurityService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Food security error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch food security data' });
+  }
+});
+
+// ===========================================
+// RECESSION INDEX
+// ===========================================
+
+/**
+ * GET /api/recession-index
+ * Composite recession probability score (0-100)
+ */
+router.get('/recession-index', async (req, res) => {
+  try {
+    const data = await recessionIndexService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Recession index error:', error);
+    res.status(500).json({ success: false, error: 'Failed to compute recession index' });
+  }
+});
+
+// ===========================================
+// SUPPLY CHAIN RISK
+// ===========================================
+
+/**
+ * GET /api/supply-chain
+ * Supply chain vulnerability assessment — chokepoint risk scores
+ */
+router.get('/supply-chain', async (req, res) => {
+  try {
+    const data = await supplyChainService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Supply chain error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch supply chain data' });
+  }
+});
+
+// ===========================================
+// CENSUS DEMOGRAPHICS & MIGRATION
+// ===========================================
+
+/**
+ * GET /api/census
+ * State-level demographics, income, housing, education, migration
+ */
+router.get('/census', async (req, res) => {
+  try {
+    const data = await censusService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Census error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Census data' });
   }
 });
 

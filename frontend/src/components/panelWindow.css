@@ -39,8 +39,7 @@
   border: 1px solid var(--glass-border);
   border-top: 1px solid var(--glass-border-accent);
   box-shadow: var(--glass-shadow-glow);
-  resize: both;
-  min-width: 320px;
+  min-width: 250px;
   min-height: 200px;
   max-width: calc(100vw - 40px);
   max-height: calc(100vh - 80px);
@@ -79,12 +78,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
+  padding: 5px 8px;
   background: rgba(255, 255, 255, 0.03);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
   gap: 8px;
-  min-height: 28px;
+  min-height: 34px;
   user-select: none;
 }
 
@@ -109,7 +108,7 @@
 
 .pw-controls {
   display: flex;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
@@ -117,22 +116,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 26px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: 5px;
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 .pw-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   color: var(--color-text-primary);
 }
+.pw-btn--close {
+  margin-left: 2px;
+}
 .pw-btn--close:hover {
-  background: rgba(255, 60, 60, 0.25);
+  background: rgba(255, 60, 60, 0.3);
   color: #ff6b6b;
 }
 
@@ -143,6 +145,17 @@
   position: relative;
   min-height: 0;
 }
+
+/* ── Resize handles (all edges and corners, floating mode only) ── */
+.pw-resize { position: absolute; z-index: 11; }
+.pw-resize-n { top: -3px; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.pw-resize-s { bottom: -3px; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.pw-resize-e { right: -3px; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.pw-resize-w { left: -3px; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.pw-resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 12; }
+.pw-resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; cursor: nesw-resize; z-index: 12; }
+.pw-resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; cursor: nwse-resize; z-index: 12; }
+.pw-resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; cursor: nesw-resize; z-index: 12; }
 
 /* ═══════════════════════════════════════════════════════════
    Overrides: strip inner panel positioning when windowed
@@ -180,6 +193,9 @@
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .pw-content .pm-panel {
@@ -284,13 +300,36 @@
   -webkit-backdrop-filter: none;
 }
 
+.pw-content .ct-panel {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  z-index: auto;
+  border-radius: 0;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.pw-content .chat-panel {
+  height: 100%;
+  max-height: none;
+  padding: 8px;
+}
+
 /* ═══════════════════════════════════════════════════════════
    Minimized Tray — bar at bottom showing minimized windows
    ═══════════════════════════════════════════════════════════ */
 
 .pw-minimized-tray {
   position: fixed;
-  bottom: 32px; /* just above GlobalStatusBar (28px) + small gap */
+  bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -322,7 +361,17 @@
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
+  cursor: grab;
+  user-select: none;
+  transition: background 0.15s, color 0.15s, transform 0.15s, opacity 0.15s;
+}
+.pw-tray-chip:active {
+  cursor: grabbing;
+}
+.pw-tray-chip--dragging {
+  opacity: 0.6;
+  transform: scale(1.05);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
 }
 .pw-tray-chip:hover {
   background: rgba(255, 255, 255, 0.08);

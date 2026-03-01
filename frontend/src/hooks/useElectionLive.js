@@ -1,20 +1,23 @@
 /**
  * useElectionLive Hook
- * Fetches live election data from the backend (market-derived ratings + FEC data).
+ * Fetches live prediction market odds from the backend (Polymarket + Kalshi + PredictIt).
  * Merges with static fallback data from electionData.js.
- * Auto-refreshes every 5 minutes for a live feel.
+ * Auto-refreshes every 60 seconds for a live feel.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { API_BASE } from '../services/apiBase';
 import { getStateElectionData, SENATE_RACES, GOVERNOR_RACES } from '../features/elections/electionData';
+import { API_URL } from '../services/api';
 
-const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutes
-const FETCH_TIMEOUT = 20000;
+const REFRESH_INTERVAL = 60 * 1000; // 1 minute — market odds update frequently
+const FETCH_TIMEOUT = 15000; // 15s — markets-only fetch is fast
+const RETRY_DELAY = 5000;
+const MAX_RETRIES = 2;
 
 export function useElectionLive(stateName) {
   const [liveData, setLiveData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const isMounted = useRef(true);
   const fetchedGlobal = useRef(false);
@@ -25,13 +28,13 @@ export function useElectionLive(stateName) {
     return () => { isMounted.current = false; };
   }, []);
 
-  const fetchLiveData = useCallback(async () => {
+  const fetchLiveData = useCallback(async (retryCount = 0) => {
     setLoading(true);
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
-      const response = await fetch(`${API_BASE}/api/elections/live`, {
+      const response = await fetch(`${API_URL}/api/elections/live`, {
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -42,15 +45,30 @@ export function useElectionLive(stateName) {
       if (!isMounted.current) return;
 
       if (result.success && result.data) {
+        const mr = result.data.marketRatings || {};
+        // If the response has no market ratings and we haven't retried yet,
+        // the model may still be computing — retry after a short delay.
+        if (Object.keys(mr).length === 0 && retryCount < MAX_RETRIES) {
+          console.log(`[useElectionLive] Empty ratings, retrying in ${RETRY_DELAY / 1000}s (${retryCount + 1}/${MAX_RETRIES})...`);
+          setTimeout(() => { if (isMounted.current) fetchLiveData(retryCount + 1); }, RETRY_DELAY);
+          return;
+        }
         globalCache.current = result.data;
         fetchedGlobal.current = true;
         setLiveData(result.data);
+        setHasLoaded(true);
         setLastUpdated(new Date());
       }
     } catch (err) {
       if (!isMounted.current) return;
-      // Keep showing stale data on error
-      console.warn('[useElectionLive] Fetch failed:', err.message);
+      // Retry on timeout/network errors — model may still be computing on first load
+      if (retryCount < MAX_RETRIES) {
+        console.log(`[useElectionLive] Fetch failed (${err.message}), retrying in ${RETRY_DELAY / 1000}s (${retryCount + 1}/${MAX_RETRIES})...`);
+        setTimeout(() => { if (isMounted.current) fetchLiveData(retryCount + 1); }, RETRY_DELAY);
+        return;
+      }
+      console.warn('[useElectionLive] Fetch failed after retries:', err.message);
+      if (isMounted.current) setHasLoaded(true);
     } finally {
       if (isMounted.current) setLoading(false);
     }
@@ -70,113 +88,133 @@ export function useElectionLive(stateName) {
   }, [fetchLiveData]);
 
   /**
-   * Merge static election data with live data for a specific state.
-   * Live market-derived ratings override static ratings.
-   * FEC fundraising supplements static fundraising data.
+   * Merge static election data with live market odds.
+   * Market data overrides static probabilities when available.
    */
   const getStateData = useCallback((state) => {
     const staticData = getStateElectionData(state);
     if (!liveData) return { ...staticData, live: null };
 
     const marketRatings = liveData.marketRatings || {};
-    const fecData = liveData.fecData || {};
 
-    // Merge Senate data
-    let senate = staticData.senate;
-    const senateKey = `${state}:senate`;
-    const senateLive = marketRatings[senateKey];
-    if (senate && senateLive) {
-      senate = {
-        ...senate,
-        liveRating: senateLive.derivedRating,
-        dWinProb: senateLive.dWinProb,
-        rWinProb: senateLive.rWinProb,
-        marketUrl: senateLive.marketUrl,
-        marketSource: senateLive.marketSource,
-        marketVolume: senateLive.marketVolume,
-        marketOutcomes: senateLive.outcomes,
+    // Helper: merge live general election market data into a race object
+    const mergeMarketData = (race, liveRace) => {
+      if (!race || !liveRace) return race;
+      return {
+        ...race,
+        liveRating: liveRace.derivedRating,
+        dWinProb: liveRace.dWinProb,
+        rWinProb: liveRace.rWinProb,
+        iWinProb: liveRace.iWinProb || null,
+        independentCandidate: liveRace.independentCandidate || null,
+        candidateOutcomes: liveRace.candidateOutcomes || null,
+        marketUrl: liveRace.marketUrl,
+        marketSource: liveRace.marketSource,
+        marketVolume: liveRace.marketVolume,
+        marketOutcomes: liveRace.outcomes,
+        _fundamentalsOnly: false,
       };
-    }
-
-    // Merge Governor data
-    let governor = staticData.governor;
-    const govKey = `${state}:governor`;
-    const govLive = marketRatings[govKey];
-    if (governor && govLive) {
-      governor = {
-        ...governor,
-        liveRating: govLive.derivedRating,
-        dWinProb: govLive.dWinProb,
-        rWinProb: govLive.rWinProb,
-        marketUrl: govLive.marketUrl,
-        marketSource: govLive.marketSource,
-        marketVolume: govLive.marketVolume,
-        marketOutcomes: govLive.outcomes,
-      };
-    }
-
-    // Merge House district data
-    let houseDistricts = staticData.houseDistricts || [];
-    if (houseDistricts.length > 0) {
-      houseDistricts = houseDistricts.map(d => {
-        const distKey = `${state}:house:${d.code}`;
-        const distLive = marketRatings[distKey];
-        if (!distLive) return d;
-        return {
-          ...d,
-          liveRating: distLive.derivedRating,
-          dWinProb: distLive.dWinProb,
-          rWinProb: distLive.rWinProb,
-          marketUrl: distLive.marketUrl,
-          marketSource: distLive.marketSource,
-          marketVolume: distLive.marketVolume,
-          marketOutcomes: distLive.outcomes,
-        };
-      });
-    }
-
-    // Merge independent expenditure data for this state
-    const stateCodeMap = {
-      'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR',
-      'California': 'CA', 'Colorado': 'CO', 'Connecticut': 'CT', 'Delaware': 'DE',
-      'Florida': 'FL', 'Georgia': 'GA', 'Hawaii': 'HI', 'Idaho': 'ID',
-      'Illinois': 'IL', 'Indiana': 'IN', 'Iowa': 'IA', 'Kansas': 'KS',
-      'Kentucky': 'KY', 'Louisiana': 'LA', 'Maine': 'ME', 'Maryland': 'MD',
-      'Massachusetts': 'MA', 'Michigan': 'MI', 'Minnesota': 'MN', 'Mississippi': 'MS',
-      'Missouri': 'MO', 'Montana': 'MT', 'Nebraska': 'NE', 'Nevada': 'NV',
-      'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY',
-      'North Carolina': 'NC', 'North Dakota': 'ND', 'Ohio': 'OH', 'Oklahoma': 'OK',
-      'Oregon': 'OR', 'Pennsylvania': 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC',
-      'South Dakota': 'SD', 'Tennessee': 'TN', 'Texas': 'TX', 'Utah': 'UT',
-      'Vermont': 'VT', 'Virginia': 'VA', 'Washington': 'WA', 'West Virginia': 'WV',
-      'Wisconsin': 'WI', 'Wyoming': 'WY',
     };
-    const sc = stateCodeMap[state] || '';
-    const ieData = (liveData.independentExpenditures || {})[sc] || null;
+
+    // Helper: merge live primary market data into a race object
+    const mergePrimaryMarketData = (race, raceType, state) => {
+      if (!race) return race;
+      const rPrimary = marketRatings[`${state}:${raceType}:primary:R`];
+      const dPrimary = marketRatings[`${state}:${raceType}:primary:D`];
+      if (!rPrimary && !dPrimary) return race;
+      return {
+        ...race,
+        livePrimaryR: rPrimary || null,
+        livePrimaryD: dPrimary || null,
+      };
+    };
+
+    let senate = mergeMarketData(staticData.senate, marketRatings[`${state}:senate`]);
+    senate = mergePrimaryMarketData(senate, 'senate', state);
+    let governor = mergeMarketData(staticData.governor, marketRatings[`${state}:governor`]);
+    governor = mergePrimaryMarketData(governor, 'governor', state);
+
+    let houseDistricts = staticData.houseDistricts || [];
+    houseDistricts = houseDistricts.map(d => {
+      const distLive = marketRatings[`${state}:house:${d.code}`];
+      return distLive ? mergeMarketData(d, distLive) : d;
+    });
 
     return {
       ...staticData,
       senate,
       governor,
       houseDistricts,
-      independentExpenditures: ieData,
-      upcomingElections: liveData.upcomingElections || [],
       live: {
         timestamp: liveData.timestamp,
-        fecConfigured: liveData.fecConfigured,
-        civicConfigured: liveData.civicConfigured,
         marketCount: liveData.marketCount,
+        racesMatched: liveData.racesMatched,
       },
     };
   }, [liveData]);
 
+  // Also fetch election news from GDELT
+  const [newsData, setNewsData] = useState(null);
+  const newsCache = useRef(null);
+
+  const fetchElectionNews = useCallback(async () => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+
+      const response = await fetch(`${API_URL}/api/elections/news`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      if (!response.ok) return;
+      const result = await response.json();
+      if (!isMounted.current) return;
+      if (result.success && result.data) {
+        newsCache.current = result.data;
+        setNewsData(result.data);
+      }
+    } catch (err) {
+      // Keep stale news on error
+    }
+  }, []);
+
+  // Fetch state-specific election news
+  const fetchStateNews = useCallback(async (state) => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+
+      const response = await fetch(`${API_URL}/api/elections/news/${encodeURIComponent(state)}`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      if (!response.ok) return null;
+      const result = await response.json();
+      return result.success ? result.data : null;
+    } catch (err) {
+      return null;
+    }
+  }, []);
+
+  // Fetch news on mount
+  useEffect(() => {
+    if (!newsCache.current) fetchElectionNews();
+    const newsInterval = setInterval(fetchElectionNews, 10 * 60 * 1000);
+    return () => clearInterval(newsInterval);
+  }, [fetchElectionNews]);
+
   return {
     liveData,
     loading,
+    hasLoaded,
     lastUpdated,
     refresh: fetchLiveData,
     getStateData,
     isLive: !!liveData && Object.keys(liveData.marketRatings || {}).length > 0,
+    newsData,
+    fetchStateNews,
   };
 }
 

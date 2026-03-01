@@ -14,14 +14,15 @@
 
 import { createContext, useState, useEffect, useCallback } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { auth } from '../firebase/config.js';
+import { httpsCallable } from 'firebase/functions';
+import { auth, functions, initError } from '../firebase/config.js';
 import {
   signInWithGoogle,
   signInAsGuest,
   upgradeAnonymousToGoogle,
   signOut,
 } from '../firebase/auth.js';
-import { subscribeToUserProfile } from '../firebase/firestore.js';
+import { subscribeToUserProfile, deleteAccount } from '../firebase/firestore.js';
 
 export const AuthContext = createContext(null);
 
@@ -33,9 +34,24 @@ export function AuthProvider({ children }) {
 
   // Listen to Firebase Auth state changes
   useEffect(() => {
-    const unsubAuth = onAuthStateChanged(auth, (firebaseUser) => {
+    if (!auth) {
+      setError(initError?.message || 'Firebase failed to initialize. Check VITE_FIREBASE_* env vars.');
+      setLoading(false);
+      return;
+    }
+
+    const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       setLoading(false);
+
+      // Ensure Firestore profile exists for this user
+      if (firebaseUser && functions) {
+        try {
+          await httpsCallable(functions, 'ensureProfile')();
+        } catch (err) {
+          console.warn('[Auth] ensureProfile failed:', err.message);
+        }
+      }
     });
 
     return () => unsubAuth();
@@ -51,11 +67,33 @@ export function AuthProvider({ children }) {
     // SECURITY: Real-time listener ensures we always have the latest
     // role, subscription_status, and banned_flag. If an admin bans
     // a user, the profile update propagates immediately.
-    const unsubProfile = subscribeToUserProfile(user.uid, (profileData) => {
-      setProfile(profileData);
-    });
+    const unsubProfile = subscribeToUserProfile(
+      user.uid,
+      (profileData) => {
+        setProfile(profileData);
+      },
+      (profileError) => {
+        console.warn('[Auth] Profile listener failed:', profileError);
+        // Profile stays null — user is still authenticated via Firebase Auth
+        // but role/subscription checks will be unavailable
+      },
+    );
 
     return () => unsubProfile();
+  }, [user]);
+
+  // Delete anonymous profile on tab close so the Guest_ name stays
+  // in chat but the profile is removed. expireGuests is the safety net
+  // if this doesn't fire (e.g., browser crash).
+  useEffect(() => {
+    if (!user?.isAnonymous) return;
+
+    const cleanup = () => {
+      deleteAccount().catch(() => {});
+    };
+
+    window.addEventListener('beforeunload', cleanup);
+    return () => window.removeEventListener('beforeunload', cleanup);
   }, [user]);
 
   const handleSignInWithGoogle = useCallback(async () => {

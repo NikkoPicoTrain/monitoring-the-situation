@@ -1,8 +1,10 @@
 /**
- * useTariffData — fetches live US tariff news and updates from backend
+ * useTariffData — fetches live US tariff news, Federal Register documents,
+ * and rate overrides from the backend.
  *
  * Provides:
- *   - news: latest tariff-related news articles
+ *   - news: latest tariff-related news articles (GDELT)
+ *   - federalRegister: official presidential documents on tariffs (free API)
  *   - overrides: any live tariff rate changes detected since static baseline
  *   - loading / error states
  *   - lastUpdated timestamp
@@ -18,10 +20,12 @@ const REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes
 
 export default function useTariffData(enabled = true) {
   const [news, setNews] = useState([]);
+  const [federalRegister, setFederalRegister] = useState({ documents: [], total: 0 });
   const [overrides, setOverrides] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [dataSources, setDataSources] = useState([]);
   const intervalRef = useRef(null);
 
   const fetchData = useCallback(async () => {
@@ -32,8 +36,10 @@ export default function useTariffData(enabled = true) {
     try {
       const res = await api.getTariffLive();
       if (res.success && res.data) {
-        setNews(res.data.news || []);
+        setNews(res.data.articles || res.data.news || []);
         setOverrides(res.data.overrides || {});
+        setFederalRegister(res.data.federalRegister || { documents: [], total: 0 });
+        setDataSources(res.data.dataSources || ['GDELT Doc API']);
         setLastUpdated(res.data.fetchedAt || new Date().toISOString());
       }
     } catch (err) {
@@ -60,10 +66,12 @@ export default function useTariffData(enabled = true) {
 
   return {
     news,
+    federalRegister,
     overrides,
     loading,
     error,
     lastUpdated,
+    dataSources,
     refetch: fetchData,
   };
 }

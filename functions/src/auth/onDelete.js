@@ -7,8 +7,10 @@
  * 3. Subscription record
  * 4. Rate limit records
  *
- * Messages are NOT deleted — they are anonymized (sender_id set to
- * '[deleted]') to preserve chat history integrity while removing PII.
+ * Messages are NOT deleted — for real users they are anonymized
+ * (sender_id set to '[deleted]') to preserve chat history while
+ * removing PII. Anonymous users keep their Guest_ display name in
+ * chat since it contains no PII.
  */
 
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -57,6 +59,15 @@ export async function deleteAccount(request) {
 async function cleanupUserData(uid) {
   const batch = db.batch();
 
+  // Read the user doc before deleting to check if anonymous
+  const userDoc = await db.collection('users').doc(uid).get();
+  const isAnonymous = userDoc.exists && userDoc.data().is_anonymous === true;
+
+  // 0. Release username reservation
+  if (userDoc.exists && userDoc.data().display_name_lower) {
+    batch.delete(db.collection('usernames').doc(userDoc.data().display_name_lower));
+  }
+
   // 1. Delete user document
   batch.delete(db.collection('users').doc(uid));
 
@@ -82,12 +93,13 @@ async function cleanupUserData(uid) {
 
   await batch.commit();
 
-  // 5. Anonymize messages (separate operation since messages are in subcollections)
-  // SECURITY: We anonymize rather than delete to preserve chat context.
-  // This removes PII while keeping the conversation readable.
-  await anonymizeUserMessages(uid);
+  // 5. Anonymize messages only for real users — anonymous Guest_ names
+  // contain no PII so we keep them visible in chat history.
+  if (!isAnonymous) {
+    await anonymizeUserMessages(uid);
+  }
 
-  console.log(`[Auth] Cleaned up data for deleted user ${uid}`);
+  console.log(`[Auth] Cleaned up data for deleted user ${uid} (anonymous: ${isAnonymous})`);
 }
 
 /**

@@ -1,6 +1,6 @@
-import { API_BASE } from './apiBase';
-
-const API_URL = API_BASE;
+// In dev, use empty string so requests go through the Vite proxy (avoids CORS/IPv6 issues).
+// In production, VITE_API_URL should point to the backend origin.
+export const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
 
 export const api = {
   async fetch(endpoint) {
@@ -26,6 +26,13 @@ export const api = {
   getConflictLosses: () => api.fetch('/conflict/losses'),
   getConflictLossesHistory: (days = 30) => api.fetch(`/conflict/losses/history?days=${days}`),
   getConflictNews: (limit = 30) => api.fetch(`/conflict/news?limit=${limit}`),
+  getConflictFrontline: () => api.fetch('/conflict/frontline'),
+  getConflictHotspots: () => api.fetch('/conflict/hotspots'),
+  getConflictUATroops: () => api.fetch('/conflict/ua-troops'),
+
+  // Per-conflict news (all tracked conflicts)
+  getConflictNewsByType: (conflictId, limit = 20) => api.fetch(`/conflict-news/${conflictId}?limit=${limit}`),
+  getAllConflictNews: (limit = 10) => api.fetch(`/conflict-news?limit=${limit}`),
 
   // Tariffs (US trade policy live data)
   getTariffLive: () => api.fetch('/tariffs'),
@@ -53,6 +60,13 @@ export const api = {
   getProtestData: () => api.fetch('/stability/protests'),
   getMilitaryData: () => api.fetch('/stability/military'),
   getInstabilityData: () => api.fetch('/stability/instability'),
+  getFleetPositions: () => api.fetch('/stability/fleet'),
+
+  // Emerging news (cross-cutting development capture)
+  getEmergingNews: () => api.fetch('/emerging'),
+  getEmergingWatches: () => api.fetch('/emerging/watches'),
+  getEmergingByConflict: (conflictId) => api.fetch(`/emerging/conflict/${conflictId}`),
+  getEmergingByCategory: (category) => api.fetch(`/emerging/category/${category}`),
 
 };
 

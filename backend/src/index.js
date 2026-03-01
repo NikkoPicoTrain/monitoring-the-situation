@@ -1,5 +1,5 @@
 /**
- * Monitored Backend
+ * monitr backend
  * Main entry point
  */
 
@@ -19,6 +19,7 @@ import { wikidataService } from './services/wikidata.service.js';
 import { ucdpService } from './services/ucdp.service.js';
 import { wsHandler } from './services/websocket.service.js';
 import { electionLiveService } from './services/electionLive.service.js';
+import { electionNewsService } from './services/electionNews.service.js';
 import { stabilityService } from './services/stability.service.js';
 import { disastersService } from './services/disasters.service.js';
 import { cyberService } from './services/cyber.service.js';
@@ -38,10 +39,116 @@ import { infrastructureService } from './services/infrastructure.service.js';
 import { demographicService } from './services/demographic.service.js';
 import { credibilityService } from './services/credibility.service.js';
 import { leadershipService } from './services/leadership.service.js';
+import { healthService } from './services/health.service.js';
+import { timeseriesService } from './services/timeseries.service.js';
+import { climateService } from './services/climate.service.js';
+import { nuclearService } from './services/nuclear.service.js';
+import { aitechService } from './services/aitech.service.js';
+import { emergingNewsService } from './services/emergingNews.service.js';
+import { firmsService } from './services/firms.service.js';
+import { fredService } from './services/fred.service.js';
+import { earthquakeService } from './services/earthquake.service.js';
+import { blsService } from './services/bls.service.js';
+import { eiaService } from './services/eia.service.js';
+import { edgarService } from './services/edgar.service.js';
+import { treasuryService } from './services/treasury.service.js';
+import { foodSecurityService } from './services/foodSecurity.service.js';
+import { recessionIndexService } from './services/recessionIndex.service.js';
+import { supplyChainService } from './services/supplyChain.service.js';
+import { censusService } from './services/census.service.js';
 import apiRoutes from './api/routes.js';
 
 const app = express();
 const server = createServer(app);
+
+// ===========================================
+// CONSTANTS
+// ===========================================
+
+const SHUTDOWN_TIMEOUT_MS = 15_000;
+const NETWORK_PROBE_INTERVAL_MS = 60_000;
+const NETWORK_PROBE_TIMEOUT_MS = 5_000;
+const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_JSON_BODY = '1mb';
+
+// ===========================================
+// WORKER REGISTRY
+// ===========================================
+
+/**
+ * Data-driven worker definitions. Each entry describes a background task:
+ *   name       – human-readable label for logs
+ *   fn         – async function to call
+ *   intervalMs – refresh interval in milliseconds
+ *   delayMs    – staggered startup delay (0 = immediate)
+ *
+ * In dev mode, intervals are multiplied by DEV_INTERVAL_MULT to reduce
+ * request volume. Set WORKER_INTERVAL_MULT in .env to override (e.g. "1"
+ * for production parity, "4" for extra-quiet dev).
+ */
+const DEV_INTERVAL_MULT = config.isDev
+  ? parseFloat(process.env.WORKER_INTERVAL_MULT || '3')
+  : parseFloat(process.env.WORKER_INTERVAL_MULT || '1');
+
+if (DEV_INTERVAL_MULT !== 1) {
+  console.log(`[Workers] Interval multiplier: ${DEV_INTERVAL_MULT}x (${config.isDev ? 'dev' : 'prod'})`);
+}
+
+const WORKERS = [
+  // ── Tier 0: Core content (immediate startup) ──
+  { name: 'content',          fn: () => aggregationService.getCombinedFeed({ refresh: true }), intervalMs: config.polling.news,    delayMs: 0 },
+  { name: 'conflict',         fn: () => conflictService.getLiveData(),                         intervalMs: 30 * 60_000,            delayMs: 0 },
+  { name: 'firms-hotspots',   fn: () => firmsService.getHotspots(),                           intervalMs: 60 * 60_000,            delayMs: 5_000 },
+  { name: 'tariff',           fn: () => tariffService.getLiveData(),                           intervalMs: 15 * 60_000,            delayMs: 0 },
+  { name: 'world-leaders',    fn: () => wikidataService.getWorldLeaders(),                     intervalMs: 24 * 60 * 60_000,       delayMs: 0 },
+  { name: 'ucdp',             fn: () => ucdpService.getActiveConflicts(),                      intervalMs: 24 * 60 * 60_000,       delayMs: 0 },
+
+  // ── Tier 1: Delayed startup (avoid contention) ──
+  { name: 'worldbank',        fn: () => worldBankService.preloadCountries(PRELOAD_COUNTRIES),  intervalMs: 24 * 60 * 60_000,       delayMs: 10_000 },
+  { name: 'election-news',    fn: async () => { await electionNewsService.getTopElectionNews(); await electionNewsService.getBattlegroundOverview(); }, intervalMs: 10 * 60_000, delayMs: 20_000 },
+  { name: 'disasters',        fn: () => disastersService.getCombinedData(),                    intervalMs: 10 * 60_000,            delayMs: 25_000 },
+  { name: 'cyber',            fn: () => cyberService.getCombinedData(),                        intervalMs: 10 * 60_000,            delayMs: 28_000 },
+  { name: 'election-live',    fn: () => electionLiveService.getLiveData(),                     intervalMs: 15 * 60_000,            delayMs: 30_000 },
+  { name: 'refugees',         fn: () => refugeeService.getCombinedData(),                      intervalMs: 60 * 60_000,            delayMs: 30_000 },
+  { name: 'court',            fn: () => courtService.getCombinedData(),                        intervalMs: 15 * 60_000,            delayMs: 32_000 },
+  { name: 'commodities',      fn: () => commoditiesService.getCombinedData(),                  intervalMs: 5 * 60_000,             delayMs: 34_000 },
+  { name: 'stability',        fn: () => stabilityService.getCombinedData(),                    intervalMs: 15 * 60_000,            delayMs: 35_000 },
+  { name: 'metaculus',        fn: () => metaculusService.getCombinedData(),                    intervalMs: 15 * 60_000,            delayMs: 36_000 },
+  { name: 'sanctions',        fn: () => sanctionsService.getCombinedData(),                    intervalMs: 15 * 60_000,            delayMs: 38_000 },
+  { name: 'shipping',         fn: () => shippingService.getCombinedData(),                     intervalMs: 15 * 60_000,            delayMs: 40_000 },
+  { name: 'risk-scores',      fn: () => countryRiskService.getCountryRiskScores(),             intervalMs: 30 * 60_000,            delayMs: 45_000 },
+  { name: 'tension-index',    fn: () => tensionIndexService.getGlobalTension(),                intervalMs: 15 * 60_000,            delayMs: 48_000 },
+  { name: 'briefing',         fn: () => briefingService.getGlobalBriefing(),                   intervalMs: 10 * 60_000,            delayMs: 55_000 },
+
+  // ── Tier 2: Phase 2 services ──
+  { name: 'narrative',        fn: () => narrativeService.getCombinedData(),                    intervalMs: 10 * 60_000,            delayMs: 58_000 },
+  { name: 'regime',           fn: () => regimeService.getCombinedData(),                       intervalMs: 30 * 60_000,            delayMs: 62_000 },
+  { name: 'alliance',         fn: () => allianceService.getCombinedData(),                     intervalMs: 60 * 60_000,            delayMs: 65_000 },
+  { name: 'infrastructure',   fn: () => infrastructureService.getCombinedData(),               intervalMs: 15 * 60_000,            delayMs: 68_000 },
+  { name: 'demographic',      fn: () => demographicService.getCombinedData(),                  intervalMs: 24 * 60 * 60_000,       delayMs: 72_000 },
+  { name: 'credibility',      fn: () => credibilityService.getCombinedData(),                  intervalMs: 10 * 60_000,            delayMs: 75_000 },
+  { name: 'leadership',       fn: () => leadershipService.getCombinedData(),                   intervalMs: 60 * 60_000,            delayMs: 78_000 },
+  { name: 'health',           fn: () => healthService.getCombinedData(),                       intervalMs: 30 * 60_000,            delayMs: 82_000 },
+  { name: 'climate',          fn: () => climateService.getCombinedData(),                      intervalMs: 30 * 60_000,            delayMs: 85_000 },
+  { name: 'nuclear',          fn: () => nuclearService.getCombinedData(),                      intervalMs: 30 * 60_000,            delayMs: 88_000 },
+  { name: 'aitech',           fn: () => aitechService.getCombinedData(),                       intervalMs: 30 * 60_000,            delayMs: 91_000 },
+  { name: 'emerging-news',    fn: () => emergingNewsService.getCombinedData(),                 intervalMs: 10 * 60_000,            delayMs: 94_000 },
+
+  // ── Tier 3: Open Data features ──
+  { name: 'fred',             fn: () => fredService.getCombinedData(),                         intervalMs: 30 * 60_000,            delayMs: 97_000 },
+  { name: 'earthquakes',      fn: () => earthquakeService.getCombinedData(),                   intervalMs: 5 * 60_000,             delayMs: 100_000 },
+  { name: 'bls',              fn: () => blsService.getCombinedData(),                          intervalMs: 6 * 60 * 60_000,        delayMs: 106_000 },
+  { name: 'eia-energy',       fn: () => eiaService.getCombinedData(),                          intervalMs: 30 * 60_000,            delayMs: 109_000 },
+  { name: 'edgar',            fn: () => edgarService.getCombinedData(),                        intervalMs: 15 * 60_000,            delayMs: 112_000 },
+  { name: 'treasury',         fn: () => treasuryService.getCombinedData(),                     intervalMs: 60 * 60_000,            delayMs: 115_000 },
+  { name: 'food-security',    fn: () => foodSecurityService.getCombinedData(),                 intervalMs: 6 * 60 * 60_000,        delayMs: 118_000 },
+  { name: 'recession-index',  fn: () => recessionIndexService.getCombinedData(),               intervalMs: 60 * 60_000,            delayMs: 125_000 },
+  { name: 'supply-chain',     fn: () => supplyChainService.getCombinedData(),                  intervalMs: 30 * 60_000,            delayMs: 128_000 },
+  { name: 'census',           fn: () => censusService.getCombinedData(),                      intervalMs: 24 * 60 * 60_000,       delayMs: 131_000 },
+];
+
+// Runtime state for each worker
+const workerState = new Map(); // name → { intervalId, timeoutId, lastRun, lastError, running }
 
 // ===========================================
 // MIDDLEWARE
@@ -50,7 +157,29 @@ const server = createServer(app);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(config.cors));
 app.use(compression());
-app.use(express.json());
+app.use(express.json({ limit: MAX_JSON_BODY }));
+
+// Request timeout — prevent slow clients from holding connections forever
+app.use((req, res, next) => {
+  req.setTimeout(REQUEST_TIMEOUT_MS);
+  res.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    if (!res.headersSent) {
+      res.status(408).json({ error: 'Request timeout' });
+    }
+  });
+  next();
+});
+
+// In-flight request tracking for graceful shutdown
+let inFlightRequests = 0;
+app.use((req, res, next) => {
+  inFlightRequests++;
+  let counted = true;
+  const done = () => { if (counted) { counted = false; inFlightRequests--; } };
+  res.on('finish', done);
+  res.on('close', done);
+  next();
+});
 
 // Request logging
 app.use((req, res, next) => {
@@ -72,7 +201,7 @@ app.use('/api', apiRoutes);
 
 app.get('/', (req, res) => {
   res.json({
-    name: 'Monitored API',
+    name: 'monitr api',
     version: '1.0.0',
     endpoints: {
       feed: '/api/feed',
@@ -100,6 +229,7 @@ app.get('/', (req, res) => {
       tension: '/api/tension',
       arbitrage: '/api/arbitrage',
       briefing: '/api/briefing',
+      emerging: '/api/emerging',
       narrative: '/api/narrative',
       regime: '/api/regime',
       alliance: '/api/alliance',
@@ -108,6 +238,16 @@ app.get('/', (req, res) => {
       credibility: '/api/credibility',
       leadership: '/api/leadership',
       search: '/api/search',
+      fred: '/api/fred',
+      earthquakes: '/api/earthquakes',
+      bls: '/api/bls',
+      energy: '/api/energy',
+      edgar: '/api/edgar',
+      treasury: '/api/treasury',
+      foodSecurity: '/api/food-security',
+      recessionIndex: '/api/recession-index',
+      supplyChain: '/api/supply-chain',
+      census: '/api/census',
       health: '/health',
     },
     websocket: '/ws',
@@ -117,12 +257,30 @@ app.get('/', (req, res) => {
 app.get('/health', async (req, res) => {
   const redisHealth = await cacheService.health();
   const isHealthy = redisHealth.status === 'healthy';
-  
+  const mem = process.memoryUsage();
+
+  // Worker summary
+  const workers = {};
+  for (const [name, state] of workerState) {
+    workers[name] = {
+      running: state.running,
+      lastRun: state.lastRun,
+      lastError: state.lastError,
+    };
+  }
+
   res.status(isHealthy ? 200 : 503).json({
     status: isHealthy ? 'healthy' : 'unhealthy',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
+    memory: {
+      rss: Math.round(mem.rss / 1024 / 1024),
+      heapUsed: Math.round(mem.heapUsed / 1024 / 1024),
+      heapTotal: Math.round(mem.heapTotal / 1024 / 1024),
+    },
+    inFlightRequests,
     redis: redisHealth,
+    workers,
   });
 });
 
@@ -134,6 +292,7 @@ app.use((req, res) => {
 // Error handler
 app.use((err, req, res, next) => {
   console.error('[Error]', err);
+  if (res.headersSent) return next(err);
   res.status(500).json({
     error: 'Internal server error',
     message: config.isDev ? err.message : undefined,
@@ -141,339 +300,141 @@ app.use((err, req, res, next) => {
 });
 
 // ===========================================
-// BACKGROUND REFRESH
+// NETWORK CONNECTIVITY
 // ===========================================
 
-let refreshInterval = null;
-let conflictRefreshInterval = null;
-let tariffRefreshInterval = null;
-let leadersRefreshInterval = null;
-let economicRefreshInterval = null;
-let ucdpRefreshInterval = null;
-let electionRefreshInterval = null;
-let stabilityRefreshInterval = null;
-let disasterRefreshInterval = null;
-let cyberRefreshInterval = null;
-let refugeeRefreshInterval = null;
-let courtRefreshInterval = null;
-let commoditiesRefreshInterval = null;
-let metaculusRefreshInterval = null;
-let sanctionsRefreshInterval = null;
-let shippingRefreshInterval = null;
-let riskRefreshInterval = null;
-let tensionRefreshInterval = null;
-let briefingRefreshInterval = null;
-let narrativeRefreshInterval = null;
-let regimeRefreshInterval = null;
-let allianceRefreshInterval = null;
-let infrastructureRefreshInterval = null;
-let demographicRefreshInterval = null;
-let credibilityRefreshInterval = null;
-let leadershipRefreshInterval = null;
+let _networkOnline = false;
+let _networkCheckInterval = null;
+
+async function checkNetworkConnectivity() {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), NETWORK_PROBE_TIMEOUT_MS);
+    const resp = await fetch('https://dns.google/resolve?name=example.com&type=A', {
+      signal: controller.signal,
+      headers: { 'Accept': 'application/json' },
+    });
+    clearTimeout(timeout);
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
+// ===========================================
+// BACKGROUND WORKERS (data-driven)
+// ===========================================
+
+function runWorker(worker) {
+  const state = workerState.get(worker.name);
+  if (state.running) return; // skip if previous run still in progress
+
+  state.running = true;
+  worker.fn()
+    .then(() => {
+      state.lastRun = new Date().toISOString();
+      state.lastError = null;
+    })
+    .catch((err) => {
+      state.lastError = err.message;
+      console.error(`[Worker:${worker.name}] Error: ${err.message}`);
+    })
+    .finally(() => {
+      state.running = false;
+    });
+}
 
 function startBackgroundRefresh() {
-  // Initial fetch
-  console.log('[Worker] Starting initial content fetch...');
-  aggregationService.getCombinedFeed({ refresh: true }).catch(console.error);
+  console.log(`[Worker] Starting ${WORKERS.length} background workers...`);
 
-  // Initial conflict data fetch
-  console.log('[Worker] Starting initial conflict data fetch...');
-  conflictService.getLiveData().catch(console.error);
+  for (const worker of WORKERS) {
+    const state = { intervalId: null, timeoutId: null, lastRun: null, lastError: null, running: false };
+    workerState.set(worker.name, state);
 
-  // Initial tariff data fetch
-  console.log('[Worker] Starting initial tariff data fetch...');
-  tariffService.getLiveData().catch(console.error);
+    const effectiveInterval = Math.round(worker.intervalMs * DEV_INTERVAL_MULT);
+    const effectiveDelay = Math.round(worker.delayMs * DEV_INTERVAL_MULT);
 
-  // Initial world leaders fetch (Wikidata)
-  console.log('[Worker] Starting initial world leaders fetch...');
-  wikidataService.getWorldLeaders().catch(console.error);
+    if (worker.delayMs === 0) {
+      // Immediate start
+      console.log(`[Worker] Starting ${worker.name} (every ${effectiveInterval / 1000}s)`);
+      runWorker(worker);
+    } else {
+      // Delayed start
+      state.timeoutId = setTimeout(() => {
+        console.log(`[Worker] Starting ${worker.name} (every ${effectiveInterval / 1000}s)`);
+        runWorker(worker);
+        state.timeoutId = null;
+      }, effectiveDelay);
+    }
 
-  // Initial UCDP conflict events fetch
-  console.log('[Worker] Starting initial UCDP conflict events fetch...');
-  ucdpService.getActiveConflicts().catch(console.error);
+    // Periodic refresh
+    state.intervalId = setInterval(() => runWorker(worker), effectiveInterval);
+  }
 
-  // Pre-warm World Bank economic data for major countries (delayed to avoid startup contention)
-  setTimeout(() => {
-    console.log('[Worker] Pre-warming World Bank economic data...');
-    worldBankService.preloadCountries(PRELOAD_COUNTRIES).catch(console.error);
-  }, 10000);
+  // Timeseries snapshots — piggyback on tension index refresh
+  const SNAPSHOT_POLL_MS = 15 * 60_000;
+  const snapshotState = { intervalId: null, timeoutId: null, lastRun: null, lastError: null, running: false };
+  workerState.set('timeseries-snapshot', snapshotState);
+  snapshotState.intervalId = setInterval(async () => {
+    if (snapshotState.running) return;
+    snapshotState.running = true;
+    try {
+      const tension = await tensionIndexService.getGlobalTension();
+      await timeseriesService.snapshot({
+        tensionIndex: tension?.index,
+        activeConflictCount: tension?.summary?.totalConflicts,
+        conflictIntensities: tension?.activeConflicts?.reduce((acc, c) => {
+          acc[c.id] = c.intensity;
+          return acc;
+        }, {}),
+      });
+      snapshotState.lastRun = new Date().toISOString();
+      snapshotState.lastError = null;
+    } catch (err) {
+      snapshotState.lastError = err.message;
+      console.error('[Worker:timeseries-snapshot] Error:', err.message);
+    } finally {
+      snapshotState.running = false;
+    }
+  }, SNAPSHOT_POLL_MS);
 
-  // Periodic refresh — news content
-  refreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing content...');
-    aggregationService.getCombinedFeed({ refresh: true }).catch(console.error);
-  }, config.polling.news);
+  console.log(`[Worker] All ${WORKERS.length} workers registered`);
+}
 
-  // Periodic refresh — conflict data (every 30 min)
-  const CONFLICT_POLL_MS = 30 * 60 * 1000;
-  conflictRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing conflict data...');
-    conflictService.getLiveData().catch(console.error);
-  }, CONFLICT_POLL_MS);
+async function startBackgroundRefreshWhenReady() {
+  _networkOnline = await checkNetworkConnectivity();
 
-  // Periodic refresh — tariff data (every 15 min)
-  const TARIFF_POLL_MS = 15 * 60 * 1000;
-  tariffRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing tariff data...');
-    tariffService.getLiveData().catch(console.error);
-  }, TARIFF_POLL_MS);
+  if (!_networkOnline) {
+    console.warn('===========================================');
+    console.warn('  [Network] No internet access detected');
+    console.warn('  All external API calls will be skipped');
+    console.warn('  Retrying connectivity every 60s...');
+    console.warn('  Server is still running with cached/mock data');
+    console.warn('===========================================');
 
-  // Periodic refresh — world leaders (every 24 hours)
-  const LEADERS_POLL_MS = 24 * 60 * 60 * 1000;
-  leadersRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing world leaders data...');
-    wikidataService.getWorldLeaders().catch(console.error);
-  }, LEADERS_POLL_MS);
+    // Pre-compute election model even offline — fundamentals (Cook PVI) are
+    // embedded and don't require network.  This ensures the frontend always
+    // has at least fundamentals-based probabilities on first load.
+    console.log('[Worker] Pre-computing election model (offline, fundamentals only)...');
+    electionLiveService.getLiveData().catch(err => {
+      console.warn('[Worker] Offline election pre-compute incomplete:', err.message);
+    });
 
-  // Periodic refresh — World Bank economic data (every 24 hours)
-  const ECONOMIC_POLL_MS = 24 * 60 * 60 * 1000;
-  economicRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing World Bank economic data...');
-    worldBankService.preloadCountries(PRELOAD_COUNTRIES).catch(console.error);
-  }, ECONOMIC_POLL_MS);
+    _networkCheckInterval = setInterval(async () => {
+      const online = await checkNetworkConnectivity();
+      if (online && !_networkOnline) {
+        _networkOnline = true;
+        console.log('[Network] Internet access restored — starting data fetches');
+        clearInterval(_networkCheckInterval);
+        _networkCheckInterval = null;
+        startBackgroundRefresh();
+      }
+    }, NETWORK_PROBE_INTERVAL_MS);
+    return;
+  }
 
-  // Periodic refresh — UCDP conflict events (every 24 hours)
-  const UCDP_POLL_MS = 24 * 60 * 60 * 1000;
-  ucdpRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing UCDP conflict events...');
-    ucdpService.getActiveConflicts().catch(console.error);
-  }, UCDP_POLL_MS);
-
-  // Initial election live data fetch (delayed to let market services warm up)
-  setTimeout(() => {
-    console.log('[Worker] Starting initial election live data fetch...');
-    electionLiveService.getLiveData().catch(console.error);
-  }, 15000);
-
-  // Periodic refresh — election live data (every 15 min)
-  const ELECTION_POLL_MS = 15 * 60 * 1000;
-  electionRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing election live data...');
-    electionLiveService.getLiveData().catch(console.error);
-  }, ELECTION_POLL_MS);
-
-  // Initial stability data fetch (delayed to avoid startup contention)
-  setTimeout(() => {
-    console.log('[Worker] Starting initial stability data fetch...');
-    stabilityService.getCombinedData().catch(console.error);
-  }, 20000);
-
-  // Periodic refresh — stability data (every 15 min)
-  const STABILITY_POLL_MS = 15 * 60 * 1000;
-  stabilityRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing stability data...');
-    stabilityService.getCombinedData().catch(console.error);
-  }, STABILITY_POLL_MS);
-
-  // ── New service workers (staggered startup to avoid contention) ──
-
-  // Disasters — every 10 minutes (NASA EONET + ReliefWeb)
-  setTimeout(() => {
-    console.log('[Worker] Starting initial disasters fetch...');
-    disastersService.getCombinedData().catch(console.error);
-  }, 25000);
-  const DISASTER_POLL_MS = 10 * 60 * 1000;
-  disasterRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing disaster data...');
-    disastersService.getCombinedData().catch(console.error);
-  }, DISASTER_POLL_MS);
-
-  // Cyber — every 10 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial cyber fetch...');
-    cyberService.getCombinedData().catch(console.error);
-  }, 28000);
-  const CYBER_POLL_MS = 10 * 60 * 1000;
-  cyberRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing cyber data...');
-    cyberService.getCombinedData().catch(console.error);
-  }, CYBER_POLL_MS);
-
-  // Refugees — every 1 hour
-  setTimeout(() => {
-    console.log('[Worker] Starting initial refugee data fetch...');
-    refugeeService.getCombinedData().catch(console.error);
-  }, 30000);
-  const REFUGEE_POLL_MS = 60 * 60 * 1000;
-  refugeeRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing refugee data...');
-    refugeeService.getCombinedData().catch(console.error);
-  }, REFUGEE_POLL_MS);
-
-  // Court — every 15 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial court data fetch...');
-    courtService.getCombinedData().catch(console.error);
-  }, 32000);
-  const COURT_POLL_MS = 15 * 60 * 1000;
-  courtRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing court data...');
-    courtService.getCombinedData().catch(console.error);
-  }, COURT_POLL_MS);
-
-  // Commodities — every 5 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial commodities fetch...');
-    commoditiesService.getCombinedData().catch(console.error);
-  }, 34000);
-  const COMMODITIES_POLL_MS = 5 * 60 * 1000;
-  commoditiesRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing commodity data...');
-    commoditiesService.getCombinedData().catch(console.error);
-  }, COMMODITIES_POLL_MS);
-
-  // Metaculus — every 15 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial Metaculus fetch...');
-    metaculusService.getCombinedData().catch(console.error);
-  }, 36000);
-  const METACULUS_POLL_MS = 15 * 60 * 1000;
-  metaculusRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing Metaculus data...');
-    metaculusService.getCombinedData().catch(console.error);
-  }, METACULUS_POLL_MS);
-
-  // Sanctions — every 15 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial sanctions fetch...');
-    sanctionsService.getCombinedData().catch(console.error);
-  }, 38000);
-  const SANCTIONS_POLL_MS = 15 * 60 * 1000;
-  sanctionsRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing sanctions data...');
-    sanctionsService.getCombinedData().catch(console.error);
-  }, SANCTIONS_POLL_MS);
-
-  // Shipping — every 15 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial shipping fetch...');
-    shippingService.getCombinedData().catch(console.error);
-  }, 40000);
-  const SHIPPING_POLL_MS = 15 * 60 * 1000;
-  shippingRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing shipping data...');
-    shippingService.getCombinedData().catch(console.error);
-  }, SHIPPING_POLL_MS);
-
-  // Country risk scores — every 30 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial risk score computation...');
-    countryRiskService.getCountryRiskScores().catch(console.error);
-  }, 45000);
-  const RISK_POLL_MS = 30 * 60 * 1000;
-  riskRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing risk scores...');
-    countryRiskService.getCountryRiskScores().catch(console.error);
-  }, RISK_POLL_MS);
-
-  // Global tension index — every 15 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial tension index computation...');
-    tensionIndexService.getGlobalTension().catch(console.error);
-  }, 48000);
-  const TENSION_POLL_MS = 15 * 60 * 1000;
-  tensionRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing tension index...');
-    tensionIndexService.getGlobalTension().catch(console.error);
-  }, TENSION_POLL_MS);
-
-  // Briefing — every 10 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial briefing generation...');
-    briefingService.getGlobalBriefing().catch(console.error);
-  }, 55000);
-  const BRIEFING_POLL_MS = 10 * 60 * 1000;
-  briefingRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing global briefing...');
-    briefingService.getGlobalBriefing().catch(console.error);
-  }, BRIEFING_POLL_MS);
-
-  // ── New Phase 2 services (staggered startup) ──
-
-  // Narrative & Sentiment — every 10 minutes (GDELT Tone)
-  setTimeout(() => {
-    console.log('[Worker] Starting initial narrative tracking...');
-    narrativeService.getCombinedData().catch(console.error);
-  }, 58000);
-  const NARRATIVE_POLL_MS = 10 * 60 * 1000;
-  narrativeRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing narrative data...');
-    narrativeService.getCombinedData().catch(console.error);
-  }, NARRATIVE_POLL_MS);
-
-  // Regime Stability — every 30 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial regime stability computation...');
-    regimeService.getCombinedData().catch(console.error);
-  }, 62000);
-  const REGIME_POLL_MS = 30 * 60 * 1000;
-  regimeRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing regime data...');
-    regimeService.getCombinedData().catch(console.error);
-  }, REGIME_POLL_MS);
-
-  // Alliance Network — every 1 hour
-  setTimeout(() => {
-    console.log('[Worker] Starting initial alliance network analysis...');
-    allianceService.getCombinedData().catch(console.error);
-  }, 65000);
-  const ALLIANCE_POLL_MS = 60 * 60 * 1000;
-  allianceRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing alliance data...');
-    allianceService.getCombinedData().catch(console.error);
-  }, ALLIANCE_POLL_MS);
-
-  // Infrastructure Vulnerability — every 15 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial infrastructure monitoring...');
-    infrastructureService.getCombinedData().catch(console.error);
-  }, 68000);
-  const INFRA_POLL_MS = 15 * 60 * 1000;
-  infrastructureRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing infrastructure data...');
-    infrastructureService.getCombinedData().catch(console.error);
-  }, INFRA_POLL_MS);
-
-  // Demographic Risk — every 24 hours (World Bank data is slow-moving)
-  setTimeout(() => {
-    console.log('[Worker] Starting initial demographic risk analysis...');
-    demographicService.getCombinedData().catch(console.error);
-  }, 72000);
-  const DEMOGRAPHIC_POLL_MS = 24 * 60 * 60 * 1000;
-  demographicRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing demographic data...');
-    demographicService.getCombinedData().catch(console.error);
-  }, DEMOGRAPHIC_POLL_MS);
-
-  // Source Credibility — every 10 minutes
-  setTimeout(() => {
-    console.log('[Worker] Starting initial credibility analysis...');
-    credibilityService.getCombinedData().catch(console.error);
-  }, 75000);
-  const CREDIBILITY_POLL_MS = 10 * 60 * 1000;
-  credibilityRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing credibility data...');
-    credibilityService.getCombinedData().catch(console.error);
-  }, CREDIBILITY_POLL_MS);
-
-  // Leadership Intelligence — every 1 hour
-  setTimeout(() => {
-    console.log('[Worker] Starting initial leadership intelligence...');
-    leadershipService.getCombinedData().catch(console.error);
-  }, 78000);
-  const LEADERSHIP_POLL_MS = 60 * 60 * 1000;
-  leadershipRefreshInterval = setInterval(() => {
-    console.log('[Worker] Refreshing leadership data...');
-    leadershipService.getCombinedData().catch(console.error);
-  }, LEADERSHIP_POLL_MS);
-
-  console.log(`[Worker] Background refresh every ${config.polling.news / 1000}s`);
-  console.log(`[Worker] Conflict data refresh every ${CONFLICT_POLL_MS / 1000}s`);
-  console.log(`[Worker] Tariff data refresh every ${TARIFF_POLL_MS / 1000}s`);
-  console.log(`[Worker] World leaders refresh every ${LEADERS_POLL_MS / 1000}s`);
-  console.log(`[Worker] Economic data refresh every ${ECONOMIC_POLL_MS / 1000}s`);
-  console.log(`[Worker] UCDP conflict data refresh every ${UCDP_POLL_MS / 1000}s`);
-  console.log(`[Worker] New services: disasters(${DISASTER_POLL_MS/1000}s) cyber(${CYBER_POLL_MS/1000}s) commodities(${COMMODITIES_POLL_MS/1000}s) tensions(${TENSION_POLL_MS/1000}s)`);
+  console.log('[Network] Internet access confirmed');
+  startBackgroundRefresh();
 }
 
 // ===========================================
@@ -482,8 +443,12 @@ function startBackgroundRefresh() {
 
 async function start() {
   console.log('===========================================');
-  console.log('  Monitored API - Starting...');
+  console.log('  monitr api - Starting...');
+  console.log(`  Node ${process.version} | PID ${process.pid}`);
   console.log('===========================================');
+
+  // Validate critical config
+  config.validate();
 
   // Connect to Redis
   console.log('[Startup] Connecting to Redis...');
@@ -496,8 +461,8 @@ async function start() {
   console.log('[Startup] Initializing WebSocket...');
   wsHandler.initialize(server);
 
-  // Start background content refresh
-  startBackgroundRefresh();
+  // Start background content refresh (checks network first)
+  startBackgroundRefreshWhenReady();
 
   // Start HTTP server
   server.listen(config.port, () => {
@@ -515,37 +480,34 @@ async function start() {
 // GRACEFUL SHUTDOWN
 // ===========================================
 
+let _shuttingDown = false;
+
 async function shutdown(signal) {
+  if (_shuttingDown) return; // prevent double-shutdown
+  _shuttingDown = true;
+
   console.log(`\n[Shutdown] Received ${signal}...`);
 
+  // Stop accepting new connections
   server.close(() => console.log('[Shutdown] HTTP server closed'));
-  
-  if (refreshInterval) clearInterval(refreshInterval);
-  if (conflictRefreshInterval) clearInterval(conflictRefreshInterval);
-  if (tariffRefreshInterval) clearInterval(tariffRefreshInterval);
-  if (leadersRefreshInterval) clearInterval(leadersRefreshInterval);
-  if (economicRefreshInterval) clearInterval(economicRefreshInterval);
-  if (ucdpRefreshInterval) clearInterval(ucdpRefreshInterval);
-  if (electionRefreshInterval) clearInterval(electionRefreshInterval);
-  if (stabilityRefreshInterval) clearInterval(stabilityRefreshInterval);
-  if (disasterRefreshInterval) clearInterval(disasterRefreshInterval);
-  if (cyberRefreshInterval) clearInterval(cyberRefreshInterval);
-  if (refugeeRefreshInterval) clearInterval(refugeeRefreshInterval);
-  if (courtRefreshInterval) clearInterval(courtRefreshInterval);
-  if (commoditiesRefreshInterval) clearInterval(commoditiesRefreshInterval);
-  if (metaculusRefreshInterval) clearInterval(metaculusRefreshInterval);
-  if (sanctionsRefreshInterval) clearInterval(sanctionsRefreshInterval);
-  if (shippingRefreshInterval) clearInterval(shippingRefreshInterval);
-  if (riskRefreshInterval) clearInterval(riskRefreshInterval);
-  if (tensionRefreshInterval) clearInterval(tensionRefreshInterval);
-  if (briefingRefreshInterval) clearInterval(briefingRefreshInterval);
-  if (narrativeRefreshInterval) clearInterval(narrativeRefreshInterval);
-  if (regimeRefreshInterval) clearInterval(regimeRefreshInterval);
-  if (allianceRefreshInterval) clearInterval(allianceRefreshInterval);
-  if (infrastructureRefreshInterval) clearInterval(infrastructureRefreshInterval);
-  if (demographicRefreshInterval) clearInterval(demographicRefreshInterval);
-  if (credibilityRefreshInterval) clearInterval(credibilityRefreshInterval);
-  if (leadershipRefreshInterval) clearInterval(leadershipRefreshInterval);
+
+  // Clear all worker intervals and pending timeouts
+  for (const [name, state] of workerState) {
+    if (state.intervalId) clearInterval(state.intervalId);
+    if (state.timeoutId) clearTimeout(state.timeoutId);
+  }
+  if (_networkCheckInterval) clearInterval(_networkCheckInterval);
+
+  // Wait for in-flight requests to drain (up to SHUTDOWN_TIMEOUT_MS)
+  const drainStart = Date.now();
+  while (inFlightRequests > 0 && (Date.now() - drainStart) < SHUTDOWN_TIMEOUT_MS) {
+    console.log(`[Shutdown] Waiting for ${inFlightRequests} in-flight requests...`);
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  if (inFlightRequests > 0) {
+    console.warn(`[Shutdown] Forcing shutdown with ${inFlightRequests} requests still in-flight`);
+  }
+
   wsHandler.shutdown();
   await cacheService.disconnect();
 
@@ -555,6 +517,11 @@ async function shutdown(signal) {
 
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
+
+// Catch unhandled rejections so they don't silently crash the process
+process.on('unhandledRejection', (reason) => {
+  console.error('[Fatal] Unhandled promise rejection:', reason);
+});
 
 start().catch((error) => {
   console.error('[Fatal]', error);

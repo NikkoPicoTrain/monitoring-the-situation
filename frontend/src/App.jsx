@@ -12,6 +12,7 @@ import CAPITAL_COORDS from './capitalCoords';
 import US_STATE_INFO from './usStateInfo';
 import CA_PROVINCE_INFO from './caProvinceInfo';
 import POPULATION_POINTS from './populationData';
+import { WATER_CANALS } from './waterFeatures';
 import { useFeed } from './hooks/useFeed';
 import { useFlights } from './hooks/useFlights';
 import NewsFeed, { NewsItem } from './features/news/NewsFeed';
@@ -24,39 +25,58 @@ import { TariffPanel } from './features/tariffs/TariffPanel';
 import { getUniversalRate, getTariffColor, getTariffColorLight, TARIFF_LEGEND } from './features/tariffs/tariffData';
 import { timeAgo } from './utils/time';
 import Navbar, { PagePanel } from './navbar/Navbar';
-import FrontlineOverlay from './features/frontline/FrontlineOverlay';
 import { useStarfield } from './StarfieldCanvas';
 import EarthOverlay from './EarthOverlay';
 import { useSettings } from './hooks/useSettings';
 import { getStoredTheme, applyTheme } from './themes/index.js';
 import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
+import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
+import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
-import { CONFLICT_SUMMARY } from './features/conflicts/conflictData';
+import { CONFLICT_SUMMARY, COAT_OF_ARMS } from './features/conflicts/conflictData';
+import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
+import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
+import * as israelGazaData from './features/conflicts/israelGazaData';
+import * as sudanData from './features/conflicts/sudanData';
+import * as myanmarData from './features/conflicts/myanmarData';
+import * as yemenData from './features/conflicts/yemenData';
+import * as ethiopiaData from './features/conflicts/ethiopiaData';
+import * as drcData from './features/conflicts/drcData';
+import * as iranIsraelData from './features/conflicts/iranIsraelData';
+import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
+import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
 import { getElectionColor, hasElectionRaces, RATING_COLORS } from './features/elections/electionData';
+import WorldElectionPanel from './features/elections/WorldElectionPanel';
+import { WORLD_ELECTIONS } from './features/elections/worldElectionData';
 import ProtestHeatmap from './features/stability/ProtestHeatmap';
 import MilitaryOverlay from './features/stability/MilitaryOverlay';
 import StabilityPanel from './features/stability/StabilityPanel';
 import { useStability } from './hooks/useStability';
+import useConflictData from './hooks/useConflictData';
+import { generateTroopIcons } from './features/conflicts/troopIcons';
+
 import { getCountryFillColor } from './features/country/countryColors';
 import { WindowManagerProvider } from './hooks/useWindowManager.jsx';
 import PanelWindow from './components/PanelWindow';
 import MinimizedTray from './components/MinimizedTray';
 import AccountPanel from './components/AccountPanel';
 import GlobalStatusBar from './components/GlobalStatusBar';
+import NewsTicker from './components/NewsTicker';
 import { useDisasters } from './hooks/useDisasters';
 import { useCyber } from './hooks/useCyber';
+import { useHealth } from './hooks/useHealth';
 import { useCommodities } from './hooks/useCommodities';
 import { useShipping } from './hooks/useShipping';
 import { useTension } from './hooks/useTension';
 import { useBriefing } from './hooks/useBriefing';
 import { useCountryRisk } from './hooks/useCountryRisk';
 import { useRefugees } from './hooks/useRefugees';
-import { DisasterPanel } from './features/disasters/DisasterPanel';
 import DisasterOverlay from './features/disasters/DisasterOverlay';
 import { CyberPanel } from './features/cyber/CyberPanel';
+import { HealthPanel } from './features/health/HealthPanel';
 import { CommoditiesPanel } from './features/commodities/CommoditiesPanel';
 import { RefugeePanel } from './features/refugees/RefugeePanel';
 import { ShippingPanel } from './features/shipping/ShippingPanel';
@@ -67,14 +87,10 @@ import { TensionPanel } from './features/tension/TensionPanel';
 import { BriefingPanel } from './features/briefing/BriefingPanel';
 import { CourtPanel } from './features/court/CourtPanel';
 import { SanctionsPanel } from './features/sanctions/SanctionsPanel';
-import { MetaculusPanel } from './features/metaculus/MetaculusPanel';
-import { ArbitragePanel } from './features/arbitrage/ArbitragePanel';
 import { CountryRiskPanel } from './features/risk/CountryRiskPanel';
 import { WatchlistPanel } from './features/watchlist/WatchlistPanel';
 import { useCourt } from './hooks/useCourt';
 import { useSanctions } from './hooks/useSanctions';
-import { useMetaculus } from './hooks/useMetaculus';
-import { useArbitrage } from './hooks/useArbitrage';
 import { useNarrative } from './hooks/useNarrative';
 import { useRegime } from './hooks/useRegime';
 import { useAlliance } from './hooks/useAlliance';
@@ -89,7 +105,41 @@ import { InfrastructurePanel } from './features/infrastructure/InfrastructurePan
 import { DemographicPanel } from './features/demographic/DemographicPanel';
 import { CredibilityPanel } from './features/credibility/CredibilityPanel';
 import { LeadershipPanel } from './features/leadership/LeadershipPanel';
+import LiveVideoFeed from './features/livefeed/LiveVideoFeed';
 import { TimelineNavigator } from './components/TimelineNavigator';
+import { useI18n } from './i18n/I18nContext';
+import IN_STATE_INFO from './indiaStateInfo';
+import RU_OBLAST_INFO from './ruOblastInfo';
+import UK_NATION_INFO from './ukNationInfo';
+import { useIndiaStates } from './hooks/useIndiaStates';
+import { useRussianOblasts } from './hooks/useRussianOblasts';
+import { useUKNations } from './hooks/useUKNations';
+import { useMultiPanel } from './hooks/useMultiPanel';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { OnboardingTour } from './components/OnboardingTour';
+import { FreshnessIndicator } from './components/FreshnessIndicator';
+import { CommandPalette, PANEL_INDEX, CONFLICT_INDEX, COUNTRY_INDEX } from './components/CommandPalette';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { ClimatePanel } from './features/climate/ClimatePanel';
+import { NuclearPanel } from './features/nuclear/NuclearPanel';
+import { AITechPanel } from './features/aitech/AITechPanel';
+import { useClimate } from './hooks/useClimate';
+import { useNuclear } from './hooks/useNuclear';
+import { useAiTech } from './hooks/useAiTech';
+// FRED, BLS, Treasury, RecessionIndex, Census — data now fetched inside useCountryPanel (US country panel)
+import { useEarthquakes } from './hooks/useEarthquakes';
+import { useEnergy } from './hooks/useEnergy';
+import { useEdgar } from './hooks/useEdgar';
+import { useFoodSecurity } from './hooks/useFoodSecurity';
+import { useSupplyChain } from './hooks/useSupplyChain';
+import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
+import EarthquakeOverlay from './features/earthquakes/EarthquakeOverlay';
+import { EnergyPanel } from './features/energy/EnergyPanel';
+import { EdgarPanel } from './features/edgar/EdgarPanel';
+import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
+import { SupplyChainPanel } from './features/supply-chain/SupplyChainPanel';
+import { useDeepLink } from './hooks/useDeepLink';
+import { useNotifications } from './hooks/useNotifications';
 
 // Fix polygons for MapLibre rendering:
 // 1. Clamp latitudes to ±85 (Mercator can't handle ±90)
@@ -307,11 +357,30 @@ const AMBIGUOUS_NAMES = new Set([
   'peru', 'fiji', 'laos', 'iran', 'iraq', 'israel', 'congo',
 ]);
 
-// Build a word-boundary regex for a name; for ambiguous names also check
-// that the surrounding context looks geographic/political.
+// Words that commonly cause false-positive matches for country names.
+// Maps country name (lowercase) → regex that EXCLUDES the match.
+// If the exclusion regex matches the text, skip the country match.
+const FALSE_POSITIVE_EXCLUSIONS = {
+  'oman': /\b(woman|women|roman|ottoman|yeoman|omani(?:a)?s?\b(?!.*\b(?:muscat|sultan)))/i,
+  'turkey': /\b(turkey(?:\s+(?:breast|leg|dinner|sandwich|recipe|thanksgiving|stuffing|cranberry|giblet|roast|carve)))/i,
+  'iran': /\b(iran(?:ting|dom|ge|ium)|(?:(?:out)?ran|veteran|durango?))\b/i,
+  'niger': /\b(nigeria)/i,
+  'guinea': /\b(guinea\s+pig)/i,
+  'chad': /\b(chad(?:\s+(?:smith|johnson|michael|ochocinco|kroeger)))/i,
+  'jordan': /\b(michael\s+jordan|jordan(?:\s+(?:peele|peterson|spieth|brand|sneaker|shoe)))/i,
+  'georgia': /\b(georgia(?:\s+(?:peach|bulldog|tech|o'keeffe)))/i,
+  'mali': /\b(somali|animal|normal|anomal)/i,
+  'cuba': /\b(cuba(?:\s+(?:gooding|libre)))/i,
+  'panama': /\b(panama(?:\s+(?:hat|jack)))/i,
+  'malta': /\b(malta(?:se))/i,
+  'togo': /\b(togos|together)/i,
+};
+
+// Build a word-boundary regex for a name; uses \b for strict whole-word matching
 function buildMatchRegex(name) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?:^|[\\s,.()"'])${escaped}(?=[\\s,.()"']|$)`, 'i');
+  // Use strict word boundaries (\b) to prevent substring matches like Woman→Oman
+  return new RegExp(`\\b${escaped}\\b`, 'i');
 }
 
 function deriveHotspots(items) {
@@ -326,12 +395,17 @@ function deriveHotspots(items) {
     const textLower = text.toLowerCase();
     buckets.forEach(bucket => {
       if (!bucket.regex) return;
-      // Word-boundary match to avoid substring false positives
+      // Strict word-boundary match to avoid substring false positives
       if (!bucket.regex.test(text)) return;
+
+      // Check for known false-positive patterns (turkey recipes, Woman, etc.)
+      const exclusion = FALSE_POSITIVE_EXCLUSIONS[bucket.match];
+      if (exclusion && exclusion.test(text)) return;
+
       // For ambiguous names, require at least one geographic context word nearby
       if (AMBIGUOUS_NAMES.has(bucket.match)) {
         const ctx = textLower;
-        const hasContext = /\b(government|president|minister|military|troops|war|conflict|crisis|protest|election|capital|border|region|province|state of|country|nation|attack|bomb|strike|sanction|embassy|diplomat|foreign|amid|unrest)\b/.test(ctx);
+        const hasContext = /\b(government|president|prime\s+minister|minister|military|troops|war|conflict|crisis|protest|election|capital|border|region|province|state of|country|nation|attack|bomb|strike|sanction|embassy|diplomat|foreign|amid|unrest|ceasefire|treaty|nuclear|regime|coup|dictator|parliament|congress|senate|geopolitical|defense|army|navy|airforce|missile|terrorism|insurgent)\b/.test(ctx);
         if (!hasContext) return;
       }
       bucket.items.push(item);
@@ -598,21 +672,34 @@ const THEMES = [
   { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
   { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#8080ff' },
   { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
+  { id: 'dune', label: 'Dune', swatch: '#e0a020' },
+  { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
+  { id: 'terra', label: 'Terra', swatch: '#30c050' },
 ];
 
 // Chat Panel Component (sidebar inline)
 function ChatPanel({ chatId }) {
-  const { messages, loading, error, sending, send } = useChat(chatId || 'global');
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin, isMod } = useAuth();
+  const { messages, loading, error, sending, send, cooldownLeft } = useChat(chatId || 'global');
   const [draft, setDraft] = useState('');
   const messagesEndRef = useRef(null);
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [adminAction, setAdminAction] = useState(null);
+  const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [adminFeedback, setAdminFeedback] = useState(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterWords, setFilterWords] = useState([]);
+  const [filterDraft, setFilterDraft] = useState('');
+  const [filterLoading, setFilterLoading] = useState(false);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   const handleSend = async () => {
-    if (!draft.trim() || sending) return;
+    if (!draft.trim() || sending || cooldownLeft > 0) return;
     const text = draft;
     setDraft('');
     await send(text);
@@ -625,18 +712,201 @@ function ChatPanel({ chatId }) {
     }
   };
 
-  if (!isAuthenticated) {
-    return (
-      <div className="chat-panel">
-        <div className="chat-login-prompt">
-          <p>Sign in to join the chat</p>
-        </div>
-      </div>
-    );
-  }
+  // Auto-dismiss admin feedback after 4 seconds
+  useEffect(() => {
+    if (!adminFeedback) return;
+    const t = setTimeout(() => setAdminFeedback(null), 4000);
+    return () => clearTimeout(t);
+  }, [adminFeedback]);
+
+  const showFeedback = (ok, msg) => setAdminFeedback({ ok, msg });
+
+  const friendlyError = (err, fallback) => {
+    const msg = err?.message || '';
+    if (msg === 'INTERNAL' || err?.code === 'functions/internal') {
+      return `${fallback} — deploy functions first: firebase deploy --only functions`;
+    }
+    if (msg === 'NOT_FOUND' || err?.code === 'functions/not-found') {
+      return `${fallback} — function not found, redeploy functions`;
+    }
+    return msg || fallback;
+  };
+
+  const handleClearChat = async () => {
+    if (!confirmClear) { setConfirmClear(true); return; }
+    setClearing(true);
+    try {
+      const result = await clearChat({ chatId: chatId || 'global' });
+      if (result.data?.success) {
+        showFeedback(true, `Cleared ${result.data.deleted || 0} messages`);
+      } else {
+        showFeedback(false, result.data?.error || 'Clear failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Clear failed'));
+    } finally {
+      setClearing(false);
+      setConfirmClear(false);
+    }
+  };
+
+  const handleAdminAction = async (action, targetUserId) => {
+    // Delete requires a confirmation step
+    if (action === 'delete_account' && confirmDelete !== targetUserId) {
+      setConfirmDelete(targetUserId);
+      return;
+    }
+
+    setAdminAction({ action, targetUserId });
+    setActiveMenu(null);
+    setConfirmDelete(null);
+    try {
+      let result;
+      if (action === 'ban') {
+        result = await banUser({ targetUserId, banned: true, reason: 'Banned by admin via chat' });
+      } else if (action === 'shadowban') {
+        result = await shadowbanUser({ targetUserId, shadowbanned: true, reason: 'Shadowbanned via chat' });
+      } else if (action === 'make_mod') {
+        result = await setUserRole({ targetUserId, role: 'mod' });
+      } else if (action === 'make_admin') {
+        result = await setUserRole({ targetUserId, role: 'admin' });
+      } else if (action === 'demote') {
+        result = await setUserRole({ targetUserId, role: 'user' });
+      } else if (action === 'mute') {
+        result = await muteUser({ targetUserId, muted: true, duration: 30, reason: 'Muted by admin via chat' });
+      } else if (action === 'delete_account') {
+        result = await adminDeleteUser({ targetUserId });
+      }
+      if (result?.data?.success) {
+        showFeedback(true, result.data.message || `${action} succeeded`);
+      } else {
+        showFeedback(false, result?.data?.error || `${action} failed`);
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, `${action} failed`));
+    } finally {
+      setAdminAction(null);
+    }
+  };
+
+  const loadFilterWords = async () => {
+    setFilterLoading(true);
+    try {
+      const result = await adminFilterWords({ action: 'list' });
+      if (result.data?.success) setFilterWords(result.data.words || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to load filters'));
+    } finally {
+      setFilterLoading(false);
+    }
+  };
+
+  const handleAddFilter = async () => {
+    if (!filterDraft.trim()) return;
+    try {
+      const result = await adminFilterWords({ action: 'add', word: filterDraft.trim() });
+      if (result.data?.success) {
+        setFilterWords(result.data.words || []);
+        setFilterDraft('');
+      } else {
+        showFeedback(false, result.data?.error || 'Failed to add filter');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to add filter'));
+    }
+  };
+
+  const handleRemoveFilter = async (word) => {
+    try {
+      const result = await adminFilterWords({ action: 'remove', word });
+      if (result.data?.success) setFilterWords(result.data.words || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to remove filter'));
+    }
+  };
+
+  const handleToggleFilter = () => {
+    const next = !filterOpen;
+    setFilterOpen(next);
+    if (next) loadFilterWords();
+  };
 
   return (
     <div className="chat-panel">
+      {/* Admin toolbar */}
+      {isAdmin && (
+        <div className="chat-admin-bar">
+          <span className="chat-admin-badge">Admin</span>
+          <button
+            type="button"
+            className={`chat-admin-btn ${confirmClear ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleClearChat}
+            disabled={clearing}
+            title="Delete all messages in this chat"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+            </svg>
+            {clearing ? 'Clearing...' : confirmClear ? 'Confirm clear' : 'Clear chat'}
+          </button>
+          {confirmClear && !clearing && (
+            <button
+              type="button"
+              className="chat-admin-btn"
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancel
+            </button>
+          )}
+          <button
+            type="button"
+            className={`chat-admin-btn ${filterOpen ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleToggleFilter}
+            title="Manage word filters"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            Filters
+          </button>
+        </div>
+      )}
+
+      {/* Filter words panel */}
+      {filterOpen && isAdmin && (
+        <div className="chat-filter-panel">
+          <div className="chat-filter-input-row">
+            <input
+              type="text"
+              className="chat-filter-input"
+              placeholder="Add word to filter..."
+              value={filterDraft}
+              onChange={(e) => setFilterDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleAddFilter(); }}
+              maxLength={50}
+            />
+            <button type="button" className="chat-admin-btn" onClick={handleAddFilter} disabled={!filterDraft.trim()}>Add</button>
+          </div>
+          <div className="chat-filter-tags">
+            {filterLoading && <span className="chat-filter-hint">Loading...</span>}
+            {!filterLoading && filterWords.length === 0 && <span className="chat-filter-hint">No filter words set</span>}
+            {filterWords.map((w) => (
+              <span key={w} className="chat-filter-tag">
+                {w}
+                <button type="button" onClick={() => handleRemoveFilter(w)} title="Remove">&times;</button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Admin action feedback toast */}
+      {adminFeedback && (
+        <div className={`chat-admin-toast ${adminFeedback.ok ? 'chat-admin-toast--ok' : 'chat-admin-toast--err'}`}>
+          {adminFeedback.msg}
+        </div>
+      )}
+
       <div className="chat-messages">
         {loading && messages.length === 0 && (
           <div className="chat-loading">Loading messages...</div>
@@ -645,15 +915,51 @@ function ChatPanel({ chatId }) {
           <div className="chat-error">{error}</div>
         )}
         {!loading && messages.length === 0 && !error && (
-          <div className="chat-empty">No messages yet. Start the conversation!</div>
+          <div className="chat-empty">{isAuthenticated ? 'No messages yet. Start the conversation!' : 'No messages yet.'}</div>
         )}
         {messages.map((msg) => {
-          const isOwn = msg.sender_id === user?.uid;
+          const isOwn = isAuthenticated && msg.sender_id === user?.uid;
+          const canModerate = (isAdmin || isMod) && !isOwn && msg.sender_id !== '[deleted]';
           return (
             <div key={msg.id} className={`chat-msg ${isOwn ? 'chat-msg-own' : ''}`}>
               <div className="chat-msg-header">
-                <span className="chat-msg-sender">{isOwn ? 'You' : (msg.sender_display_name || 'Anonymous')}</span>
+                <span className="chat-msg-sender">{(msg.sender_display_name || 'Anonymous')}{isOwn ? ' (You)' : ''}</span>
                 <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
+                {canModerate && (
+                  <span className="chat-msg-admin-wrap">
+                    <button
+                      type="button"
+                      className="chat-msg-admin-btn"
+                      onClick={() => setActiveMenu(activeMenu === msg.id ? null : msg.id)}
+                      title="Moderation actions"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
+                      </svg>
+                    </button>
+                    {activeMenu === msg.id && (
+                      <div className="chat-msg-admin-menu">
+                        {isAdmin && (
+                          <>
+                            <button type="button" onClick={() => handleAdminAction('make_mod', msg.sender_id)}>Set as Mod</button>
+                            <button type="button" onClick={() => handleAdminAction('make_admin', msg.sender_id)}>Set as Admin</button>
+                            <button type="button" onClick={() => handleAdminAction('demote', msg.sender_id)}>Set as User</button>
+                          </>
+                        )}
+                        <button type="button" onClick={() => handleAdminAction('mute', msg.sender_id)}>Mute (30 min)</button>
+                        <button type="button" onClick={() => handleAdminAction('shadowban', msg.sender_id)}>Shadowban</button>
+                        {isAdmin && (
+                          <>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('ban', msg.sender_id)}>Ban user</button>
+                            <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleAdminAction('delete_account', msg.sender_id)}>
+                              {confirmDelete === msg.sender_id ? 'Confirm delete?' : 'Delete account'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </span>
+                )}
               </div>
               <div className="chat-msg-body">{msg.message}</div>
             </div>
@@ -661,32 +967,53 @@ function ChatPanel({ chatId }) {
         })}
         <div ref={messagesEndRef} />
       </div>
-      <div className="chat-input-row">
-        <input
-          type="text"
-          className="chat-input"
-          placeholder="Type a message..."
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={sending}
-          maxLength={500}
-        />
-        <button
-          className="chat-send-btn"
-          onClick={handleSend}
-          disabled={sending || !draft.trim()}
-          aria-label="Send message"
-        >
-          {sending ? '...' : (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13" />
-              <polygon points="22 2 15 22 11 13 2 9 22 2" />
-            </svg>
-          )}
-        </button>
-      </div>
+      {isAuthenticated ? (
+        <div className="chat-input-row">
+          <input
+            type="text"
+            className="chat-input"
+            placeholder={cooldownLeft > 0 ? `Wait ${cooldownLeft}s...` : 'Type a message...'}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={sending || cooldownLeft > 0}
+            maxLength={500}
+          />
+          <button
+            className={`chat-send-btn ${cooldownLeft > 0 ? 'chat-send-btn--cooldown' : ''}`}
+            onClick={handleSend}
+            disabled={sending || !draft.trim() || cooldownLeft > 0}
+            aria-label={cooldownLeft > 0 ? `Wait ${cooldownLeft} seconds` : 'Send message'}
+          >
+            {cooldownLeft > 0 ? (
+              <span className="chat-cooldown-num">{cooldownLeft}</span>
+            ) : sending ? '...' : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            )}
+          </button>
+        </div>
+      ) : (
+        <div className="chat-readonly-bar">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Sign in to chat
+        </div>
+      )}
     </div>
+  );
+}
+
+function InfoTip({ tip }) {
+  return (
+    <span className="info-tip" data-tip={tip} onClick={e => { e.preventDefault(); e.stopPropagation(); }}>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+    </span>
   );
 }
 
@@ -724,7 +1051,8 @@ const getInitialVisualLayers = () => {
 };
 
 function App() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
+  const { t, lang, setLang, languages: supportedLanguages } = useI18n();
 
   // View state machine: 'world' | 'region' | 'hotspot'
   const [viewMode, setViewMode] = useState('world');
@@ -737,7 +1065,7 @@ function App() {
 
   // Settings persistence — restores theme/layout from Firestore after login.
   // onThemeRestored syncs the Firestore theme into local state without flicker.
-  const { saveTheme, saveDesktopPreferences } = useSettings({
+  const { saveTheme, saveDashboardLayout, saveDesktopPreferences } = useSettings({
     onThemeRestored: (restoredTheme) => setTheme(restoredTheme),
   });
 
@@ -752,9 +1080,25 @@ function App() {
     economicLoading,
     marketData,
     marketLoading,
+    // US government data (auto-fetched when US panel is open)
+    fredData: cpFredData,
+    fredLoading: cpFredLoading,
+    blsData: cpBlsData,
+    blsLoading: cpBlsLoading,
+    treasuryData: cpTreasuryData,
+    treasuryLoading: cpTreasuryLoading,
+    censusData: cpCensusData,
+    censusLoading: cpCensusLoading,
+    energyData: cpEnergyData,
+    energyLoading: cpEnergyLoading,
+    recessionData: cpRecessionData,
+    recessionLoading: cpRecessionLoading,
     openCountryPanel,
     openStatePanel,
     openProvincePanel,
+    openIndiaStatePanel,
+    openRUOblastPanel,
+    openUKNationPanel,
     openEUPanel,
     closeCountryPanel,
   } = useCountryPanel();
@@ -769,25 +1113,254 @@ function App() {
   // Sidebar state
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [sidebarTab, setSidebarTab] = useState('world');
+  const [sidebarTabOrder, setSidebarTabOrder] = useState([
+    { id: 'world', label: 'World' },
+    { id: 'overlays', label: 'Overlays' },
+    { id: 'sources', label: 'Sources' },
+    { id: 'themes', label: 'Themes' },
+    { id: 'settings', label: 'Settings' },
+  ]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const dragTabRef = useRef(null);
+  // Collapsible sidebar sections — all closed by default for a clean start
+  const [openSections, setOpenSections] = useState(new Set());
+  const [panelOpacity, setPanelOpacity] = useState(0.75);
+  const [textSize, setTextSize] = useState('medium'); // 'small' | 'medium' | 'large'
+  const [showNewsTicker, setShowNewsTicker] = useState(true);
+  const [drawerStates, setDrawerStates] = useState({});
+  const [minimizedDrawers, setMinimizedDrawers] = useState(new Set());
+  const [drawerZ, setDrawerZ] = useState({});
+  const drawerZCounter = useRef(10);
+  const dragInfoRef = useRef(null);
+
+  const toggleMinimize = useCallback((id) => {
+    setMinimizedDrawers(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }, []);
+
+  const bringDrawerToFront = useCallback((id) => {
+    setDrawerZ(prev => ({ ...prev, [id]: drawerZCounter.current++ }));
+  }, []);
+
+  // Each drawer gets a unique position so they don't overlap
+  const DRAWER_POSITIONS = {
+    'live-data':    { top: 42, left: 12 },
+    'us-politics':  { top: 42, left: 350 },
+    'conflicts':    { top: 42, left: 690 },
+    'intel':        { top: 260, left: 12 },
+    'disasters':    { top: 260, left: 350 },
+    'env-tech':     { top: 260, left: 690 },
+    'trade':        { bottom: 80, left: 12 },
+    'elections':    { bottom: 80, left: 350 },
+    'geopolitical': { bottom: 80, left: 690 },
+    'lifestyle':    { bottom: 300, left: 690 },
+  };
+
+  const toggleSection = (id) => {
+    setOpenSections(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  // ─── Text Size ───
+  useEffect(() => {
+    document.documentElement.setAttribute('data-text-size', textSize);
+  }, [textSize]);
+
+  // ─── Drawer Drag & Resize ───
+  const startDrawerDrag = useCallback((e, drawerId, action) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.target.closest('.snap-zone-drawer');
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const containerRect = mapContainerRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
+    dragInfoRef.current = {
+      drawerId, action, el,
+      startMouseX: e.clientX,
+      startMouseY: e.clientY,
+      startLeft: rect.left - containerRect.left,
+      startTop: rect.top - containerRect.top,
+      startW: rect.width,
+      startH: rect.height,
+      currentLeft: null, currentTop: null, currentW: null, currentH: null,
+    };
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor =
+      action === 'move' ? 'grabbing' :
+      action === 'nw' || action === 'se' ? (action === 'nw' ? 'nw-resize' : 'se-resize') :
+      action === 'ne' || action === 'sw' ? (action === 'ne' ? 'ne-resize' : 'sw-resize') :
+      action === 'n' || action === 's' ? 'ns-resize' : 'ew-resize';
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const d = dragInfoRef.current;
+      if (!d) return;
+      const dx = e.clientX - d.startMouseX;
+      const dy = e.clientY - d.startMouseY;
+      let l = d.startLeft, t = d.startTop, w = d.startW, h = d.startH;
+      if (d.action === 'move') { l += dx; t += dy; }
+      else {
+        if (d.action.includes('e')) w = Math.max(200, d.startW + dx);
+        if (d.action.includes('w')) { w = Math.max(200, d.startW - dx); l = d.startLeft + d.startW - w; }
+        if (d.action.includes('s')) h = Math.max(80, d.startH + dy);
+        if (d.action.includes('n')) { h = Math.max(80, d.startH - dy); t = d.startTop + d.startH - h; }
+      }
+      d.el.style.left = l + 'px';
+      d.el.style.top = t + 'px';
+      d.el.style.right = 'auto';
+      d.el.style.bottom = 'auto';
+      d.el.style.width = w + 'px';
+      if (d.action !== 'move') { d.el.style.height = h + 'px'; d.el.style.maxHeight = 'none'; }
+      d.currentLeft = l; d.currentTop = t; d.currentW = w;
+      d.currentH = d.action !== 'move' ? h : null;
+    };
+    const onUp = () => {
+      const d = dragInfoRef.current;
+      if (!d) return;
+      if (d.currentLeft != null) {
+        setDrawerStates(prev => {
+          const existing = prev[d.drawerId] || {};
+          return {
+            ...prev,
+            [d.drawerId]: {
+              x: d.currentLeft, y: d.currentTop,
+              w: d.currentW ?? existing.w ?? d.startW,
+              h: d.action === 'move' ? (existing.h ?? null) : (d.currentH ?? null),
+            }
+          };
+        });
+      }
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      dragInfoRef.current = null;
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    return () => { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); };
+  }, []);
+
+  // ─── Preset Profiles ───
+  const PRESETS = [
+    {
+      id: 'clean',
+      label: 'Clean',
+      desc: 'News + protests only',
+      apply: () => {
+        setStabilityMode(true); setShowProtestHeatmap(true);
+        setShowMilitaryOverlay(false); setShowRefugeePanel(false);
+        setConflictMode(false); setActiveConflicts({});
+        setElectionMode(false); setShowTariffHeatmap(false); setShowUSBases(false);
+        setShowBriefingPanel(false); setShowTensionPanel(false); setShowCountryRiskMode(false); setShowCountryRiskPanel(false); setShowNarrativePanel(false);
+        setShowHealthPanel(false); setShowCyberPanel(false); setShowCourtPanel(false); setShowSanctionsPanel(false); setShowInfrastructurePanel(false); setShowNuclearPanel(false);
+        setShowClimatePanel(false); setShowAiTechPanel(false);
+        setShowCommoditiesPanel(false); setShowShippingMode(false);
+        setShowWatchlistPanel(false); setShowDemographicPanel(false);
+        setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
+        setOpenSections(new Set());
+      },
+    },
+    {
+      id: 'conflict',
+      label: 'Conflict',
+      desc: 'Wars, military, tensions',
+      apply: () => {
+        setStabilityMode(true); setShowProtestHeatmap(true); setShowMilitaryOverlay(true); setShowRefugeePanel(true);
+        setConflictMode(true); setConflictShowTroops(true);
+        setShowTensionPanel(true); setShowCountryRiskMode(true); setShowCountryRiskPanel(true); setShowNuclearPanel(true);
+        setShowSanctionsPanel(true);
+        setOpenSections(new Set(['live-data', 'conflicts', 'intel']));
+      },
+    },
+    {
+      id: 'markets',
+      label: 'Markets',
+      desc: 'Trade, commodities, shipping, economics',
+      apply: () => {
+        setShowTariffHeatmap(true); setShowCommoditiesPanel(true);
+        setShowShippingMode(true); setShowShippingPanel(true);
+        setShowSanctionsPanel(true);
+        setShowEnergyPanel(true); setShowEdgarPanel(true);
+        setConflictMode(false); setActiveConflicts({});
+        setShowMilitaryOverlay(false);
+        setOpenSections(new Set(['live-data', 'us-politics', 'trade']));
+      },
+    },
+    {
+      id: 'everything',
+      label: 'Everything',
+      desc: 'All layers on',
+      apply: () => {
+        setStabilityMode(true); setShowProtestHeatmap(true); setShowMilitaryOverlay(true); setShowRefugeePanel(true);
+        setConflictMode(true); setConflictShowTroops(true);
+        setElectionMode(true); setShowTariffHeatmap(true); setShowUSBases(true);
+        setShowBriefingPanel(true); setShowTensionPanel(true); setShowCountryRiskMode(true); setShowCountryRiskPanel(true); setShowNarrativePanel(true);
+        setShowHealthPanel(true); setShowCyberPanel(true); setShowCourtPanel(true); setShowSanctionsPanel(true); setShowInfrastructurePanel(true); setShowNuclearPanel(true);
+        setShowClimatePanel(true); setShowAiTechPanel(true);
+        setShowCommoditiesPanel(true); setShowShippingMode(true);
+        setShowWatchlistPanel(true); setShowDemographicPanel(true);
+        setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
+        setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
+        setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
+      },
+    },
+  ];
+
   const [showTimezones, setShowTimezones] = useState(false);
+  // Tick counter to force timezone label re-renders every 30s
+  const [, setTzTick] = useState(0);
+  useEffect(() => {
+    if (!showTimezones) return;
+    const timer = setInterval(() => setTzTick(t => t + 1), 30000);
+    return () => clearInterval(timer);
+  }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(true);
+  const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
   const [rotateCCW, setRotateCCW] = useState(false);
   const [mapControlsCollapsed, setMapControlsCollapsed] = useState(false);
+  const [mapControlsPos, setMapControlsPos] = useState(null); // null = default CSS position
+  const mapControlsDragRef = useRef(null);
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
   const mapCenterRef = useRef({ lng: 0, lat: 20 });
-  const [musicPlaying, setMusicPlaying] = useState(true);
+  const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
+  const [liveFeedOpen, setLiveFeedOpen] = useState(false);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
-  const [showFrontline, setShowFrontline] = useState(false);
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
-  const [conflictShowTroops, setConflictShowTroops] = useState(true);
+  const [conflictShowTroops, setConflictShowTroops] = useState(false);
+  const { frontline: conflictFrontline, hotspots: conflictHotspots, uaTroops: conflictUATroops } = useConflictData(conflictMode);
+  // ─── Additional conflict modes ───
+  const [activeConflicts, setActiveConflicts] = useState({});
+  const [conflictPanels, setConflictPanels] = useState({});
+  const [conflictTroops, setConflictTroops] = useState({});
+  const [conflictLegends, setConflictLegends] = useState({});
+  const ADDITIONAL_CONFLICTS = [
+    { id: 'israel-gaza', label: 'Israel\u2013Gaza War', data: israelGazaData },
+    { id: 'sudan', label: 'Sudan Civil War', data: sudanData },
+    { id: 'myanmar', label: 'Myanmar Civil War', data: myanmarData },
+    { id: 'yemen', label: 'Yemen / Houthi Crisis', data: yemenData },
+    { id: 'ethiopia', label: 'Ethiopia Conflicts', data: ethiopiaData },
+    { id: 'drc', label: 'Eastern Congo (M23)', data: drcData },
+    { id: 'iran-israel', label: 'Twelve Day War', data: iranIsraelData },
+    { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
+    { id: 'sahel', label: 'Sahel Insurgency', data: sahelData },
+  ];
   const [showUSStates, setShowUSStates] = useState(false);
   const [showCAProvinces, setShowCAProvinces] = useState(false);
+  const [showINStates, setShowINStates] = useState(false);
+  const [showRUOblasts, setShowRUOblasts] = useState(false);
+  const [showUKNations, setShowUKNations] = useState(false);
   const [showEUCountries, setShowEUCountries] = useState(false);
   const [mapZoom, setMapZoom] = useState(2);
   const [showTariffHeatmap, setShowTariffHeatmap] = useState(false);
@@ -801,25 +1374,11 @@ function App() {
   // Audio ref for background music
   const audioRef = useRef(null);
 
-  // Auto-play music on mount; if browser blocks autoplay, start on first interaction
+  // Set initial volume on audio element (music starts paused)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = musicVolume;
-    const tryPlay = () => {
-      audio.play().catch(() => {
-        // Browser blocked autoplay — listen for first user interaction
-        const startOnInteraction = () => {
-          audio.volume = musicVolume;
-          audio.play().then(() => setMusicPlaying(true)).catch(() => {});
-          document.removeEventListener('click', startOnInteraction);
-          document.removeEventListener('keydown', startOnInteraction);
-        };
-        document.addEventListener('click', startOnInteraction, { once: true });
-        document.addEventListener('keydown', startOnInteraction, { once: true });
-      });
-    };
-    tryPlay();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popover state
@@ -828,6 +1387,7 @@ function App() {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const [mapLoaded, setMapLoaded] = useState(false);
+
   const autoRotateRef = useRef(autoRotate);
   const rotateSpeedRef = useRef(rotateSpeed);
   const rotateCCWRef = useRef(rotateCCW);
@@ -836,6 +1396,9 @@ function App() {
   const hoveredCountryIdRef = useRef(null);
   const hoveredStateIdRef = useRef(null);
   const hoveredProvinceIdRef = useRef(null);
+  const hoveredINStateIdRef = useRef(null);
+  const hoveredRUOblastIdRef = useRef(null);
+  const hoveredUKNationIdRef = useRef(null);
   const hoveredEUIdRef = useRef(null);
 
   // News panel state
@@ -843,8 +1406,57 @@ function App() {
   const [newsPanelPosition, setNewsPanelPosition] = useState(null);
 
 
-  // Tooltip state
-  const [tooltip, setTooltip] = useState({ show: false, text: '', x: 0, y: 0 });
+  // Tooltip — ref-based to avoid React re-renders on every mousemove
+  const tooltipRef = useRef(null);
+  const tooltipDataRef = useRef({ show: false, text: '', x: 0, y: 0 });
+  const setTooltip = useCallback((val) => {
+    const el = tooltipRef.current;
+    const prev = tooltipDataRef.current;
+    tooltipDataRef.current = val;
+    if (!el) return;
+    if (val.show) {
+      el.style.display = '';
+      if (val.text !== prev.text) el.textContent = val.text;
+
+      // Measure tooltip dimensions and clamp within viewport
+      const rect = el.getBoundingClientRect();
+      const pad = 8;
+      const parent = el.parentElement;
+      const pw = parent ? parent.clientWidth : window.innerWidth;
+      const ph = parent ? parent.clientHeight : window.innerHeight;
+      const tw = rect.width;
+      const th = rect.height;
+
+      let x = val.x;
+      let y = val.y;
+
+      // Default transform positions tooltip centered-above cursor.
+      // Clamp horizontal so it doesn't go off left/right edges.
+      const halfW = tw / 2;
+      if (x - halfW < pad) x = halfW + pad;
+      else if (x + halfW > pw - pad) x = pw - halfW - pad;
+
+      // If too close to top, show below cursor instead
+      if (y - th - 12 < pad) {
+        el.style.transform = 'translate(-50%, 12px)';
+      } else {
+        el.style.transform = '';
+      }
+
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+    } else {
+      el.style.display = 'none';
+    }
+  }, []);
+
+  // Multi-instance panel support (allows opening multiple country panels, etc.)
+  const {
+    panels: extraPanels,
+    openPanel: openExtraPanel,
+    closePanel: closeExtraPanel,
+    bringToFront: bringExtraPanelToFront,
+  } = useMultiPanel();
 
   // Layer toggles (flights disabled by default)
   const [enabledLayers, setEnabledLayers] = useState({
@@ -858,11 +1470,12 @@ function App() {
   const [selectedSevereEventId, setSelectedSevereEventId] = useState(null);
 
   // Stability state (protests, military, instability)
-  const [stabilityMode, setStabilityMode] = useState(false);
+  const [stabilityMode, setStabilityMode] = useState(true);
   const [showProtestHeatmap, setShowProtestHeatmap] = useState(true);
-  const [showMilitaryOverlay, setShowMilitaryOverlay] = useState(true);
+  const [showMilitaryOverlay, setShowMilitaryOverlay] = useState(false);
   const [showStabilityPanel, setShowStabilityPanel] = useState(false);
-  const [showUSBases, setShowUSBases] = useState(true);
+  const [showUSBases, setShowUSBases] = useState(false);
+  const [showCSGs, setShowCSGs] = useState(false);
 
   const { feed, loading: feedLoading, error: feedError } = useFeed(80);
   const { flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
@@ -878,9 +1491,15 @@ function App() {
     refresh: refreshStability,
   } = useStability(stabilityMode);
 
+  // Indian states GeoJSON (lazy-loaded)
+  const { data: indiaStatesGeoJSON } = useIndiaStates(showINStates);
+  // Russian oblasts GeoJSON (lazy-loaded)
+  const { data: ruOblastsGeoJSON } = useRussianOblasts(showRUOblasts);
+  // UK nations GeoJSON (lazy-loaded)
+  const { data: ukNationsGeoJSON } = useUKNations(showUKNations);
+
   // ── New feature state ──
-  const [showDisasters, setShowDisasters] = useState(false);
-  const [showDisasterPanel, setShowDisasterPanel] = useState(false);
+  const [showHealthPanel, setShowHealthPanel] = useState(false);
   const [showCyberPanel, setShowCyberPanel] = useState(false);
   const [showCommoditiesPanel, setShowCommoditiesPanel] = useState(false);
   const [showRefugeePanel, setShowRefugeePanel] = useState(false);
@@ -890,8 +1509,6 @@ function App() {
   const [showBriefingPanel, setShowBriefingPanel] = useState(false);
   const [showCourtPanel, setShowCourtPanel] = useState(false);
   const [showSanctionsPanel, setShowSanctionsPanel] = useState(false);
-  const [showMetaculusPanel, setShowMetaculusPanel] = useState(false);
-  const [showArbitragePanel, setShowArbitragePanel] = useState(false);
   const [showCountryRiskPanel, setShowCountryRiskPanel] = useState(false);
   const [showCountryRiskMode, setShowCountryRiskMode] = useState(false);
   const [showWatchlistPanel, setShowWatchlistPanel] = useState(false);
@@ -903,29 +1520,226 @@ function App() {
   const [showCredibilityPanel, setShowCredibilityPanel] = useState(false);
   const [showLeadershipPanel, setShowLeadershipPanel] = useState(false);
   const [showTimeline, setShowTimeline] = useState(false);
+  const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
+  const [showClimatePanel, setShowClimatePanel] = useState(false);
+  const [showNuclearPanel, setShowNuclearPanel] = useState(false);
+  const [showAiTechPanel, setShowAiTechPanel] = useState(false);
+  const [showEarthquakePanel, setShowEarthquakePanel] = useState(false);
+  const [showEnergyPanel, setShowEnergyPanel] = useState(false);
+  const [showEdgarPanel, setShowEdgarPanel] = useState(false);
+  const [showFoodSecurityPanel, setShowFoodSecurityPanel] = useState(false);
+  const [showSupplyChainPanel, setShowSupplyChainPanel] = useState(false);
+  const [worldElections, setWorldElections] = useState({});
+  const toggleWorldElection = (code) => setWorldElections(prev => {
+    const cur = prev[code];
+    return { ...prev, [code]: cur ? false : code };
+  });
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [sidebarSearchQuery, setSidebarSearchQuery] = useState('');
+  const [sidebarSearchFocused, setSidebarSearchFocused] = useState(false);
+  const sidebarSearchRef = useRef(null);
+
+  // ── Dashboard config save/load ──
+  const [dashboardSaveMsg, setDashboardSaveMsg] = useState('');
+  const dashboardSaveMsgTimer = useRef(null);
+
+  const collectDashboardConfig = useCallback(() => ({
+    openSections: [...openSections],
+    stabilityMode, showProtestHeatmap, showMilitaryOverlay,
+    conflictMode, conflictShowTroops,
+    electionMode, showTariffHeatmap, showUSBases, showCSGs,
+    showBriefingPanel, showTensionPanel, showCountryRiskMode,
+    showNarrativePanel, showHealthPanel, showCyberPanel,
+    showCourtPanel, showSanctionsPanel, showInfrastructurePanel,
+    showNuclearPanel, showDemographicPanel,
+    showClimatePanel, showAiTechPanel,
+    showCommoditiesPanel, showShippingMode,
+    showWatchlistPanel, showRegimePanel, showAlliancePanel,
+    showLeadershipPanel, showTimeline,
+    showNewsTicker, panelOpacity, textSize, tempUnit, theme,
+    visualLayers, holoMode, transparentGlobe,
+    showUSStates, showCAProvinces, showINStates, showRUOblasts,
+    showUKNations, showEUCountries,
+    sidebarTab,
+    enabledLayers: { ...enabledLayers },
+    activeConflicts: { ...activeConflicts },
+    worldElections: { ...worldElections },
+    drawerStates: { ...drawerStates },
+  }), [openSections, stabilityMode, showProtestHeatmap, showMilitaryOverlay,
+    conflictMode, conflictShowTroops, electionMode, showTariffHeatmap,
+    showUSBases, showCSGs, showBriefingPanel, showTensionPanel,
+    showCountryRiskMode, showNarrativePanel, showHealthPanel, showCyberPanel,
+    showCourtPanel, showSanctionsPanel, showInfrastructurePanel,
+    showNuclearPanel, showDemographicPanel, showClimatePanel, showAiTechPanel,
+    showCommoditiesPanel, showShippingMode, showWatchlistPanel, showRegimePanel,
+    showAlliancePanel, showLeadershipPanel, showTimeline, showNewsTicker,
+    panelOpacity, textSize, tempUnit, theme, visualLayers, holoMode,
+    transparentGlobe, showUSStates, showCAProvinces, showINStates,
+    showRUOblasts, showUKNations, showEUCountries, sidebarTab,
+    enabledLayers, activeConflicts, worldElections, drawerStates]);
+
+  const restoreDashboardConfig = useCallback((cfg) => {
+    if (!cfg) return;
+    if (cfg.openSections) setOpenSections(new Set(cfg.openSections));
+    if (typeof cfg.stabilityMode === 'boolean') setStabilityMode(cfg.stabilityMode);
+    if (typeof cfg.showProtestHeatmap === 'boolean') setShowProtestHeatmap(cfg.showProtestHeatmap);
+    if (typeof cfg.showMilitaryOverlay === 'boolean') setShowMilitaryOverlay(cfg.showMilitaryOverlay);
+    if (typeof cfg.conflictMode === 'boolean') setConflictMode(cfg.conflictMode);
+    if (typeof cfg.conflictShowTroops === 'boolean') setConflictShowTroops(cfg.conflictShowTroops);
+    if (typeof cfg.electionMode === 'boolean') setElectionMode(cfg.electionMode);
+    if (typeof cfg.showTariffHeatmap === 'boolean') setShowTariffHeatmap(cfg.showTariffHeatmap);
+    if (typeof cfg.showUSBases === 'boolean') setShowUSBases(cfg.showUSBases);
+    if (typeof cfg.showCSGs === 'boolean') setShowCSGs(cfg.showCSGs);
+    if (typeof cfg.showBriefingPanel === 'boolean') setShowBriefingPanel(cfg.showBriefingPanel);
+    if (typeof cfg.showTensionPanel === 'boolean') setShowTensionPanel(cfg.showTensionPanel);
+    if (typeof cfg.showCountryRiskMode === 'boolean') { setShowCountryRiskMode(cfg.showCountryRiskMode); setShowCountryRiskPanel(cfg.showCountryRiskMode); }
+    if (typeof cfg.showNarrativePanel === 'boolean') setShowNarrativePanel(cfg.showNarrativePanel);
+    if (typeof cfg.showHealthPanel === 'boolean') setShowHealthPanel(cfg.showHealthPanel);
+    if (typeof cfg.showCyberPanel === 'boolean') setShowCyberPanel(cfg.showCyberPanel);
+    if (typeof cfg.showCourtPanel === 'boolean') setShowCourtPanel(cfg.showCourtPanel);
+    if (typeof cfg.showSanctionsPanel === 'boolean') setShowSanctionsPanel(cfg.showSanctionsPanel);
+    if (typeof cfg.showInfrastructurePanel === 'boolean') setShowInfrastructurePanel(cfg.showInfrastructurePanel);
+    if (typeof cfg.showNuclearPanel === 'boolean') setShowNuclearPanel(cfg.showNuclearPanel);
+    if (typeof cfg.showDemographicPanel === 'boolean') setShowDemographicPanel(cfg.showDemographicPanel);
+    if (typeof cfg.showClimatePanel === 'boolean') setShowClimatePanel(cfg.showClimatePanel);
+    if (typeof cfg.showAiTechPanel === 'boolean') setShowAiTechPanel(cfg.showAiTechPanel);
+    if (typeof cfg.showCommoditiesPanel === 'boolean') setShowCommoditiesPanel(cfg.showCommoditiesPanel);
+    if (typeof cfg.showShippingMode === 'boolean') setShowShippingMode(cfg.showShippingMode);
+    if (typeof cfg.showWatchlistPanel === 'boolean') setShowWatchlistPanel(cfg.showWatchlistPanel);
+    if (typeof cfg.showRegimePanel === 'boolean') setShowRegimePanel(cfg.showRegimePanel);
+    if (typeof cfg.showAlliancePanel === 'boolean') setShowAlliancePanel(cfg.showAlliancePanel);
+    if (typeof cfg.showLeadershipPanel === 'boolean') setShowLeadershipPanel(cfg.showLeadershipPanel);
+    if (typeof cfg.showTimeline === 'boolean') setShowTimeline(cfg.showTimeline);
+    if (typeof cfg.showNewsTicker === 'boolean') setShowNewsTicker(cfg.showNewsTicker);
+    if (typeof cfg.panelOpacity === 'number') setPanelOpacity(cfg.panelOpacity);
+    if (cfg.textSize) setTextSize(cfg.textSize);
+    if (cfg.tempUnit) setTempUnit(cfg.tempUnit);
+    if (cfg.theme) { setTheme(cfg.theme); saveTheme(cfg.theme); }
+    if (cfg.sidebarTab) setSidebarTab(cfg.sidebarTab);
+    if (cfg.enabledLayers) setEnabledLayers(prev => ({ ...prev, ...cfg.enabledLayers }));
+    if (cfg.activeConflicts) setActiveConflicts(cfg.activeConflicts);
+    if (cfg.worldElections) setWorldElections(cfg.worldElections);
+    if (cfg.drawerStates) setDrawerStates(cfg.drawerStates);
+    if (cfg.visualLayers) setVisualLayers(cfg.visualLayers);
+    if (typeof cfg.holoMode === 'boolean') setHoloMode(cfg.holoMode);
+    if (typeof cfg.transparentGlobe === 'boolean') setTransparentGlobe(cfg.transparentGlobe);
+    if (typeof cfg.showUSStates === 'boolean') setShowUSStates(cfg.showUSStates);
+    if (typeof cfg.showCAProvinces === 'boolean') setShowCAProvinces(cfg.showCAProvinces);
+    if (typeof cfg.showINStates === 'boolean') setShowINStates(cfg.showINStates);
+    if (typeof cfg.showRUOblasts === 'boolean') setShowRUOblasts(cfg.showRUOblasts);
+    if (typeof cfg.showUKNations === 'boolean') setShowUKNations(cfg.showUKNations);
+    if (typeof cfg.showEUCountries === 'boolean') setShowEUCountries(cfg.showEUCountries);
+  }, [saveTheme]);
+
+  const handleSaveDashboard = useCallback(() => {
+    const cfg = collectDashboardConfig();
+    try {
+      localStorage.setItem('monitr:dashboardConfig', JSON.stringify(cfg));
+    } catch { /* quota */ }
+    saveDashboardLayout(cfg);
+    clearTimeout(dashboardSaveMsgTimer.current);
+    setDashboardSaveMsg('Saved');
+    dashboardSaveMsgTimer.current = setTimeout(() => setDashboardSaveMsg(''), 2000);
+  }, [collectDashboardConfig, saveDashboardLayout]);
+
+  const handleLoadDashboard = useCallback(() => {
+    // Try Firestore profile first, then localStorage
+    const cfg = profile?.dashboard_layout_settings
+      || (() => { try { return JSON.parse(localStorage.getItem('monitr:dashboardConfig')); } catch { return null; } })();
+    if (!cfg) {
+      setDashboardSaveMsg('No saved layout found');
+      clearTimeout(dashboardSaveMsgTimer.current);
+      dashboardSaveMsgTimer.current = setTimeout(() => setDashboardSaveMsg(''), 2000);
+      return;
+    }
+    restoreDashboardConfig(cfg);
+    setDashboardSaveMsg('Restored');
+    clearTimeout(dashboardSaveMsgTimer.current);
+    dashboardSaveMsgTimer.current = setTimeout(() => setDashboardSaveMsg(''), 2000);
+  }, [profile, restoreDashboardConfig]);
 
   // ── New data hooks ──
-  const { data: disasterData, loading: disasterLoading, refresh: refreshDisasters } = useDisasters(showDisasters);
-  const { data: cyberData, loading: cyberLoading, refresh: refreshCyber } = useCyber(showCyberPanel);
+  const { data: disasterData, loading: disasterLoading, refresh: refreshDisasters } = useDisasters(enabledLayers.severeWeather || showTimeline);
+  const { data: cyberData, loading: cyberLoading, refresh: refreshCyber } = useCyber(showCyberPanel || showTimeline);
+  const { data: healthData, loading: healthLoading, refresh: refreshHealth } = useHealth(showHealthPanel);
   const { data: commoditiesData, loading: commoditiesLoading, refresh: refreshCommodities } = useCommodities(showCommoditiesPanel);
   const { data: shippingData, loading: shippingLoading, refresh: refreshShipping } = useShipping(showShippingMode);
   const { data: tensionData, loading: tensionLoading, refresh: refreshTension } = useTension(true);
   const { data: briefingData, loading: briefingLoading, refresh: refreshBriefing } = useBriefing(showBriefingPanel);
   const { data: countryRiskData, loading: countryRiskLoading, refresh: refreshCountryRisk } = useCountryRisk(showCountryRiskMode);
   const { data: refugeeData, loading: refugeeLoading, refresh: refreshRefugees } = useRefugees(showRefugeePanel);
-  const { data: courtData, loading: courtLoading, refresh: refreshCourt } = useCourt(showCourtPanel);
+  const { data: courtData, loading: courtLoading, error: courtError, refresh: refreshCourt } = useCourt(showCourtPanel);
   const { data: sanctionsData, loading: sanctionsLoading, refresh: refreshSanctions } = useSanctions(showSanctionsPanel);
-  const { data: metaculusData, loading: metaculusLoading, refresh: refreshMetaculus } = useMetaculus(showMetaculusPanel);
-  const { data: arbitrageData, loading: arbitrageLoading, refresh: refreshArbitrage } = useArbitrage(showArbitragePanel);
   const { data: narrativeData, loading: narrativeLoading, refresh: refreshNarrative } = useNarrative(showNarrativePanel);
   const { data: regimeData, loading: regimeLoading, refresh: refreshRegime } = useRegime(showRegimePanel);
   const { data: allianceData, loading: allianceLoading, refresh: refreshAlliance } = useAlliance(showAlliancePanel);
   const { data: infrastructureData, loading: infrastructureLoading, refresh: refreshInfrastructure } = useInfrastructure(showInfrastructurePanel);
   const { data: demographicData, loading: demographicLoading, refresh: refreshDemographic } = useDemographic(showDemographicPanel);
-  const { data: credibilityData, loading: credibilityLoading, refresh: refreshCredibility } = useCredibility(showCredibilityPanel);
-  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(showLeadershipPanel);
+  const { data: credibilityData, loading: credibilityLoading, refresh: refreshCredibility } = useCredibility(showTimeline);
+  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(showLeadershipPanel || showTimeline);
+  const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
+  const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
+  const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
+  const { data: earthquakeData, loading: earthquakeLoading, refresh: refreshEarthquakes } = useEarthquakes(showEarthquakePanel);
+  const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
+  const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
+  const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
+  const { data: supplyChainData, loading: supplyChainLoading, refresh: refreshSupplyChain } = useSupplyChain(showSupplyChainPanel);
+
+  // Notifications system
+  const notifications = useNotifications();
 
   const isLightTheme = theme === 'light-analytic';
+  const isDuneTheme = theme === 'dune';
+  const isRubyTheme = theme === 'ruby';
+  const isTerraTheme = theme === 'terra';
+  const isThemedDark = isDuneTheme || isRubyTheme || isTerraTheme; // non-default dark themes with custom earth styling
+  // Helper: pick color by themed-dark variant (dune/ruby/terra), returns default for other dark themes
+  const themedColor = (duneVal, rubyVal, terraVal, defaultVal) =>
+    isDuneTheme ? duneVal : isRubyTheme ? rubyVal : isTerraTheme ? terraVal : defaultVal;
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    onSearch: () => setShowCommandPalette(true),
+    onEscape: () => {
+      if (showCommandPalette) { setShowCommandPalette(false); return; }
+      // Close the most recently opened panel
+      const panelSetters = [
+        [showShortcutsHelp, setShowShortcutsHelp],
+        [showAiTechPanel, setShowAiTechPanel],
+        [showNuclearPanel, setShowNuclearPanel],
+        [showClimatePanel, setShowClimatePanel],
+        [showLeadershipPanel, setShowLeadershipPanel],
+        [showCredibilityPanel, setShowCredibilityPanel],
+        [showDemographicPanel, setShowDemographicPanel],
+        [showInfrastructurePanel, setShowInfrastructurePanel],
+        [showAlliancePanel, setShowAlliancePanel],
+        [showRegimePanel, setShowRegimePanel],
+        [showNarrativePanel, setShowNarrativePanel],
+        [showWatchlistPanel, setShowWatchlistPanel],
+        [showCountryRiskPanel, setShowCountryRiskPanel],
+        [showSanctionsPanel, setShowSanctionsPanel],
+        [showCourtPanel, setShowCourtPanel],
+        [showBriefingPanel, setShowBriefingPanel],
+        [showTensionPanel, setShowTensionPanel],
+        [showShippingPanel, setShowShippingPanel],
+        [showRefugeePanel, setShowRefugeePanel],
+        [showCommoditiesPanel, setShowCommoditiesPanel],
+        [showCyberPanel, setShowCyberPanel],
+        [showHealthPanel, setShowHealthPanel],
+        [showStabilityPanel, setShowStabilityPanel],
+        [showTimeline, setShowTimeline],
+      ];
+      for (const [isOpen, setter] of panelSetters) {
+        if (isOpen) { setter(false); return; }
+      }
+      if (countryPanel.open) closeCountryPanel();
+    },
+    onHelp: () => setShowShortcutsHelp(prev => !prev),
+    onToggleRotate: () => setAutoRotate(prev => !prev),
+    onPrevTab: () => setSidebarTab(t => t === 'country' ? 'world' : t === 'timeline' ? 'country' : t === 'chat' ? 'timeline' : 'chat'),
+    onNextTab: () => setSidebarTab(t => t === 'world' ? 'country' : t === 'country' ? 'timeline' : t === 'timeline' ? 'chat' : 'world'),
+  });
 
   useEffect(() => {
     applyTheme(theme);
@@ -933,12 +1747,16 @@ function App() {
   }, [theme, isLightTheme]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--nav-height', navCollapsed ? '28px' : '64px');
+    document.documentElement.style.setProperty('--nav-height', navCollapsed ? '22px' : '64px');
   }, [navCollapsed]);
 
   useEffect(() => {
     window.localStorage.setItem('navCollapsed', String(navCollapsed));
   }, [navCollapsed]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
+  }, [countryPanel.open]);
 
   useEffect(() => {
     window.localStorage.setItem('visualLayers', JSON.stringify(visualLayers));
@@ -947,6 +1765,17 @@ function App() {
   const toggleVisualLayer = useCallback((key) => {
     setVisualLayers(prev => ({ ...prev, [key]: !prev[key] }));
   }, []);
+
+  // Animated projection toggle — flash overlay, switch midway, then fade out
+  const handleToggleGlobe = useCallback(() => {
+    if (projectionTransition) return; // prevent double-click during animation
+    const goingTo3D = !useGlobe;
+    setProjectionTransition(goingTo3D ? 'to-3d' : 'to-2d');
+    // Switch projection midway through the animation
+    setTimeout(() => setUseGlobe(prev => !prev), 250);
+    // Clear transition state after animation completes
+    setTimeout(() => setProjectionTransition(null), 700);
+  }, [useGlobe, projectionTransition]);
 
   // Sync hillshade visibility to native style layer when toggle changes
   useEffect(() => {
@@ -958,6 +1787,21 @@ function App() {
       }
     } catch {}
   }, [visualLayers.hillshade]);
+
+  // Enable 3D terrain when conflict mode is active (mercator only — globe doesn't support terrain)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    try {
+      if (conflictMode && !useGlobe) {
+        map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
+        map.easeTo({ pitch: 45, duration: 1200 });
+      } else {
+        map.setTerrain(null);
+        map.easeTo({ pitch: 0, duration: 800 });
+      }
+    } catch {}
+  }, [conflictMode, mapLoaded, useGlobe]);
 
   // Clean up hover states and update background on projection switch
   useEffect(() => {
@@ -977,6 +1821,18 @@ function App() {
         map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
         hoveredProvinceIdRef.current = null;
       }
+      if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
+        map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+        hoveredINStateIdRef.current = null;
+      }
+      if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
+        map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+        hoveredRUOblastIdRef.current = null;
+      }
+      if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
+        map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+        hoveredUKNationIdRef.current = null;
+      }
       if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
         for (let i = 0; i < EU_FEATURE_COUNT; i++) {
           map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
@@ -985,11 +1841,13 @@ function App() {
       }
       // Update background color without triggering full style reload
       if (map.getLayer('background')) {
-        const bg = isLightTheme ? '#3a7ab0' : (holoMode ? '#020810' : '#060e18');
+        const bg = isLightTheme ? '#3a7ab0'
+          : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', '#060e18')
+          : (holoMode ? '#020810' : '#060e18');
         map.setPaintProperty('background', 'background-color', bg);
       }
     } catch {}
-  }, [useGlobe, isLightTheme, holoMode]);
+  }, [useGlobe, isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode]);
 
   // Disable MapLibre's built-in atmosphere (it's directional/one-sided).
   // The uniform halo is rendered by EarthOverlay instead.
@@ -1015,11 +1873,9 @@ function App() {
         case '2': setShowTensionPanel(p => !p); break;
         case '3': setShowCountryRiskPanel(p => !p); setShowCountryRiskMode(true); break;
         case '4': setShowCommoditiesPanel(p => !p); break;
-        case '5': setShowDisasters(p => { if (!p) setShowDisasterPanel(true); return !p; }); break;
+        case '5': toggleLayer('severeWeather'); break;
         case '6': setShowCyberPanel(p => !p); break;
         case '7': setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); break;
-        case '8': setShowMetaculusPanel(p => !p); break;
-        case '9': setShowArbitragePanel(p => !p); break;
         case '0': setShowWatchlistPanel(p => !p); break;
         case 'Escape':
           setPopoverHotspot(null);
@@ -1049,9 +1905,22 @@ function App() {
     }
   }, [showTariffHeatmap]);
 
-  // Close election panel when election mode is turned off
+  // When election mode changes: zoom to US + stop spinning on enable, cleanup on disable
   useEffect(() => {
-    if (!electionMode) {
+    if (electionMode) {
+      // Stop globe rotation and zoom into the US
+      setAutoRotate(false);
+      const map = mapRef.current;
+      if (map) {
+        map.stop();
+        map.flyTo({
+          center: [-98, 39],
+          zoom: useGlobe ? 3.5 : 4,
+          duration: 1800,
+          essential: true,
+        });
+      }
+    } else {
       setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } });
     }
   }, [electionMode]);
@@ -1155,13 +2024,13 @@ function App() {
             name,
             originalId: String(f.id),
             isEU: EU_MEMBER_NAMES.has(name),
-            fillColor: getCountryFillColor(name, i, isLightTheme),
+            fillColor: getCountryFillColor(name, i, theme),
             tariffColor: isLightTheme ? getTariffColorLight(tariffRate) : getTariffColor(tariffRate),
             tariffRate,
           },
         };
       }),
-  }), [isLightTheme]);
+  }), [theme]);
 
   const usStatesGeoJSON = useMemo(() => ({
     type: 'FeatureCollection',
@@ -1230,16 +2099,20 @@ function App() {
   const timelineEvents = useMemo(() => {
     const events = [];
     let id = 0;
-    // Tension conflicts
-    if (tensionData?.conflicts) {
-      for (const c of tensionData.conflicts) {
+    // Tension conflicts — use updatedAt (last refresh) as date, not c.since
+    // (c.since is the conflict start year, often years ago, outside timeline range)
+    if (tensionData?.activeConflicts) {
+      const conflictDate = tensionData.updatedAt || new Date().toISOString();
+      for (const c of tensionData.activeConflicts) {
         events.push({
           id: `conflict-${id++}`,
           title: c.name || c.label,
-          date: c.lastEvent || c.updatedAt || new Date().toISOString(),
+          date: conflictDate,
           category: 'conflict',
-          severity: c.nuclear ? 3 : c.intensity >= 7 ? 3 : c.intensity >= 4 ? 2 : 1,
-          country: c.region || c.countries?.[0],
+          severity: c.nuclearRisk === 'elevated' || c.nuclearRisk === 'high' ? 3 : c.intensity >= 70 ? 3 : c.intensity >= 40 ? 2 : 1,
+          country: c.region || c.parties?.[0],
+          lat: c.lat,
+          lon: c.lon,
         });
       }
     }
@@ -1249,25 +2122,31 @@ function App() {
         events.push({
           id: `flash-${id++}`,
           title: f.name || f.label,
-          date: f.updatedAt || new Date().toISOString(),
+          date: tensionData.updatedAt || new Date().toISOString(),
           category: 'conflict',
           severity: f.nuclear ? 3 : f.tension >= 70 ? 3 : f.tension >= 40 ? 2 : 1,
-          country: f.region,
+          country: f.category || f.parties?.[0],
+          lat: f.lat,
+          lon: f.lon,
         });
       }
     }
-    // Disaster events
-    if (disasterData?.events) {
-      for (const ev of disasterData.events) {
-        events.push({
-          id: `disaster-${id++}`,
-          title: ev.title || ev.name,
-          date: ev.date || ev.updatedAt || new Date().toISOString(),
-          category: 'disaster',
-          severity: ev.severity === 'critical' ? 3 : ev.severity === 'high' ? 2 : 1,
-          country: ev.country || ev.region,
-        });
-      }
+    // Disaster events (EONET active events + ReliefWeb recent disasters)
+    const allDisasters = [
+      ...(disasterData?.activeEvents || []),
+      ...(disasterData?.recentDisasters || []),
+    ];
+    for (const ev of allDisasters) {
+      events.push({
+        id: `disaster-${id++}`,
+        title: ev.title || ev.name,
+        date: ev.date || disasterData?.lastUpdated || new Date().toISOString(),
+        category: 'disaster',
+        severity: ev.severity === 'critical' ? 3 : ev.severity === 'high' ? 2 : 1,
+        country: ev.country || ev.region,
+        lat: ev.lat,
+        lon: ev.lon,
+      });
     }
     // Cyber incidents
     if (cyberData?.incidents) {
@@ -1318,6 +2197,8 @@ function App() {
     // TNO-inspired: midnight blue ocean, cool and muted
     if (isLightTheme) {
       bgColor = '#488FACFB';
+    } else if (isThemedDark) {
+      bgColor = themedColor('#0e0a04', '#0c0408', '#040c06', '#060e18');
     } else {
       bgColor = holoMode ? '#020810' : '#060e18';
     }
@@ -1327,6 +2208,45 @@ function App() {
     const basemapUrl = isLightTheme
       ? 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png'
       : 'https://basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png';
+
+    let basemapPaint;
+    if (isLightTheme) {
+      basemapPaint = { 'raster-opacity': 0.55, 'raster-saturation': -0.5 };
+    } else if (isThemedDark) {
+      basemapPaint = {
+        'raster-opacity': 0.22,
+        'raster-brightness-max': 0.30,
+        'raster-saturation': -0.8,
+        'raster-contrast': 0.10,
+        'raster-hue-rotate': themedColor(30, -10, 90, 0),
+      };
+    } else {
+      basemapPaint = {
+        'raster-opacity': 0.18,
+        'raster-brightness-max': 0.35,
+        'raster-saturation': -1,
+        'raster-contrast': 0.15,
+      };
+    }
+
+    let hillshadePaint;
+    if (isThemedDark) {
+      hillshadePaint = {
+        'hillshade-exaggeration': 0.35,
+        'hillshade-shadow-color': themedColor('rgba(10,5,0,0.35)', 'rgba(10,0,2,0.35)', 'rgba(0,5,2,0.35)', 'rgba(0,0,10,0.3)'),
+        'hillshade-highlight-color': themedColor('rgba(224,180,100,0.10)', 'rgba(224,100,120,0.10)', 'rgba(100,224,120,0.10)', 'rgba(180,200,230,0.08)'),
+        'hillshade-accent-color': themedColor('rgba(20,12,4,0.15)', 'rgba(20,4,8,0.15)', 'rgba(4,20,8,0.15)', 'rgba(5,10,25,0.12)'),
+        'hillshade-illumination-direction': 315,
+      };
+    } else {
+      hillshadePaint = {
+        'hillshade-exaggeration': 0.3,
+        'hillshade-shadow-color': isLightTheme ? 'rgba(30,30,50,0.4)' : 'rgba(0,0,10,0.3)',
+        'hillshade-highlight-color': isLightTheme ? 'rgba(255,255,255,0.3)' : 'rgba(180,200,230,0.08)',
+        'hillshade-accent-color': isLightTheme ? 'rgba(50,50,70,0.15)' : 'rgba(5,10,25,0.12)',
+        'hillshade-illumination-direction': 315,
+      };
+    }
 
     return {
       version: 8,
@@ -1356,34 +2276,18 @@ function App() {
           id: 'basemap-raster',
           type: 'raster',
           source: 'basemap-tiles',
-          paint: isLightTheme
-            ? {
-                'raster-opacity': 0.55,
-                'raster-saturation': -0.5,
-              }
-            : {
-                'raster-opacity': 0.18,
-                'raster-brightness-max': 0.35,
-                'raster-saturation': -1,
-                'raster-contrast': 0.15,
-              },
+          paint: basemapPaint,
         },
         {
           id: 'hillshade-layer',
           type: 'hillshade',
           source: 'terrain-dem',
-          paint: {
-            'hillshade-exaggeration': 0.3,
-            'hillshade-shadow-color': isLightTheme ? 'rgba(30,30,50,0.4)' : 'rgba(0,0,10,0.3)',
-            'hillshade-highlight-color': isLightTheme ? 'rgba(255,255,255,0.3)' : 'rgba(180,200,230,0.08)',
-            'hillshade-accent-color': isLightTheme ? 'rgba(50,50,70,0.15)' : 'rgba(5,10,25,0.12)',
-            'hillshade-illumination-direction': 315,
-          },
+          paint: hillshadePaint,
         },
       ],
-      glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+      glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     };
-  }, [isLightTheme, holoMode]);
+  }, [isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode]);
 
   // Selected region filters for MapLibre layers
   const selectedCountryFilter = useMemo(() => {
@@ -1405,6 +2309,27 @@ function App() {
       return ['==', ['get', 'originalId'], String(selectedRegion.id)];
     }
     return ['==', ['get', 'originalId'], '__none__'];
+  }, [selectedRegion]);
+
+  const selectedINStateFilter = useMemo(() => {
+    if (selectedRegion?.type === 'inState' && selectedRegion.name) {
+      return ['==', ['get', 'name'], selectedRegion.name];
+    }
+    return ['==', ['get', 'name'], '__none__'];
+  }, [selectedRegion]);
+
+  const selectedRUOblastFilter = useMemo(() => {
+    if (selectedRegion?.type === 'ruOblast' && selectedRegion.name) {
+      return ['==', ['get', 'name'], selectedRegion.name];
+    }
+    return ['==', ['get', 'name'], '__none__'];
+  }, [selectedRegion]);
+
+  const selectedUKNationFilter = useMemo(() => {
+    if (selectedRegion?.type === 'ukNation' && selectedRegion.name) {
+      return ['==', ['get', 'name'], selectedRegion.name];
+    }
+    return ['==', ['get', 'name'], '__none__'];
   }, [selectedRegion]);
 
   // ---- Map interaction handlers ----
@@ -1435,6 +2360,18 @@ function App() {
         if (hoveredProvinceIdRef.current !== null && map.getSource('ca-provinces')) {
           map.setFeatureState({ source: 'ca-provinces', id: hoveredProvinceIdRef.current }, { hover: false });
           hoveredProvinceIdRef.current = null;
+        }
+        if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
+          map.setFeatureState({ source: 'in-states', id: hoveredINStateIdRef.current }, { hover: false });
+          hoveredINStateIdRef.current = null;
+        }
+        if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
+          map.setFeatureState({ source: 'ru-oblasts', id: hoveredRUOblastIdRef.current }, { hover: false });
+          hoveredRUOblastIdRef.current = null;
+        }
+        if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
+          map.setFeatureState({ source: 'uk-nations', id: hoveredUKNationIdRef.current }, { hover: false });
+          hoveredUKNationIdRef.current = null;
         }
         if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
           for (let i = 0; i < EU_FEATURE_COUNT; i++) {
@@ -1472,16 +2409,39 @@ function App() {
       );
       hoveredProvinceIdRef.current = null;
     }
-    if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
-      for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-        map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
-      }
-      hoveredEUIdRef.current = null;
+    if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
+      map.setFeatureState(
+        { source: 'in-states', id: hoveredINStateIdRef.current },
+        { hover: false }
+      );
+      hoveredINStateIdRef.current = null;
     }
-
+    if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
+      map.setFeatureState(
+        { source: 'ru-oblasts', id: hoveredRUOblastIdRef.current },
+        { hover: false }
+      );
+      hoveredRUOblastIdRef.current = null;
+    }
+    if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
+      map.setFeatureState(
+        { source: 'uk-nations', id: hoveredUKNationIdRef.current },
+        { hover: false }
+      );
+      hoveredUKNationIdRef.current = null;
+    }
     if (features && features.length > 0) {
       const feat = features[0];
       const sourceId = feat.source;
+
+      // Skip EU clear/set entirely if still hovering EU (avoids 54 setFeatureState calls)
+      const stayingOnEU = sourceId === 'eu-countries' && hoveredEUIdRef.current !== null;
+      if (!stayingOnEU && hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+        hoveredEUIdRef.current = null;
+      }
 
       if (sourceId === 'countries' && feat.id !== undefined) {
         map.setFeatureState(
@@ -1501,10 +2461,30 @@ function App() {
           { hover: true }
         );
         hoveredProvinceIdRef.current = feat.id;
+      } else if (sourceId === 'in-states' && feat.id !== undefined) {
+        map.setFeatureState(
+          { source: 'in-states', id: feat.id },
+          { hover: true }
+        );
+        hoveredINStateIdRef.current = feat.id;
+      } else if (sourceId === 'ru-oblasts' && feat.id !== undefined) {
+        map.setFeatureState(
+          { source: 'ru-oblasts', id: feat.id },
+          { hover: true }
+        );
+        hoveredRUOblastIdRef.current = feat.id;
+      } else if (sourceId === 'uk-nations' && feat.id !== undefined) {
+        map.setFeatureState(
+          { source: 'uk-nations', id: feat.id },
+          { hover: true }
+        );
+        hoveredUKNationIdRef.current = feat.id;
       } else if (sourceId === 'eu-countries' && feat.id !== undefined) {
-        // Highlight ALL EU country features for unified entity hover
-        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
-          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+        if (hoveredEUIdRef.current === null) {
+          // Only set all EU features when first entering — skip if already highlighted
+          for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+            map.setFeatureState({ source: 'eu-countries', id: i }, { hover: true });
+          }
         }
         hoveredEUIdRef.current = -1; // sentinel: all highlighted
       }
@@ -1527,6 +2507,13 @@ function App() {
       });
       map.getCanvas().style.cursor = 'pointer';
     } else {
+      // No features hovered — clear EU if it was highlighted
+      if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
+        for (let i = 0; i < EU_FEATURE_COUNT; i++) {
+          map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
+        }
+        hoveredEUIdRef.current = null;
+      }
       setTooltip({ show: false, text: '', x: 0, y: 0 });
       map.getCanvas().style.cursor = '';
     }
@@ -1556,6 +2543,27 @@ function App() {
         { hover: false }
       );
       hoveredProvinceIdRef.current = null;
+    }
+    if (hoveredINStateIdRef.current !== null && map.getSource('in-states')) {
+      map.setFeatureState(
+        { source: 'in-states', id: hoveredINStateIdRef.current },
+        { hover: false }
+      );
+      hoveredINStateIdRef.current = null;
+    }
+    if (hoveredRUOblastIdRef.current !== null && map.getSource('ru-oblasts')) {
+      map.setFeatureState(
+        { source: 'ru-oblasts', id: hoveredRUOblastIdRef.current },
+        { hover: false }
+      );
+      hoveredRUOblastIdRef.current = null;
+    }
+    if (hoveredUKNationIdRef.current !== null && map.getSource('uk-nations')) {
+      map.setFeatureState(
+        { source: 'uk-nations', id: hoveredUKNationIdRef.current },
+        { hover: false }
+      );
+      hoveredUKNationIdRef.current = null;
     }
     if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
       for (let i = 0; i < EU_FEATURE_COUNT; i++) {
@@ -1590,6 +2598,16 @@ function App() {
     clickTimerRef.current = setTimeout(() => {
       clickTimerRef.current = null;
 
+      // Skip country selection if click hit a conflict troop symbol
+      const map = mapRef.current;
+      if (map && point) {
+        try {
+          const troopHit = map.getLayer('conflict-troops-symbols')
+            && map.queryRenderedFeatures([point.x, point.y], { layers: ['conflict-troops-symbols'] }).length > 0;
+          if (troopHit) return;
+        } catch (_) { /* layer may not exist */ }
+      }
+
       if (!features || features.length === 0) {
         setSelectedCapital(null);
         return;
@@ -1599,6 +2617,11 @@ function App() {
       const sourceId = feat.source;
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
+
+      // Auto-pause globe rotation when user clicks into a region
+      if (sourceId && autoRotateRef.current) {
+        setAutoRotate(false);
+      }
 
       if (sourceId === 'countries') {
         setSelectedRegion({ type: 'country', id: originalId, name });
@@ -1622,11 +2645,23 @@ function App() {
           x = Math.max(padding, Math.min(x, mapRect.width - panelWidth - padding));
           y = Math.max(padding, Math.min(y, mapRect.height - panelHeight - padding));
 
-          if (showTariffHeatmap) {
+          if (showTariffHeatmap && name !== 'United States of America' && name !== 'United States') {
             setTariffPanel({ open: true, country: name, pos: { x, y } });
           }
 
-          openCountryPanel(name);
+          // Skip country info panel when tariff heatmap is active
+          if (!showTariffHeatmap) {
+            // Close conflict panel to avoid overlap with country panel
+            setConflictPanelOpen(false);
+            // If a country panel is already open, open this as an extra panel
+            if (countryPanel.open && countryPanel.data?.name !== name) {
+              openExtraPanel('country', { name, loading: true }, { position: { x, y } });
+              // Also fetch full data for the extra panel
+              openCountryPanel(name);
+            } else {
+              openCountryPanel(name);
+            }
+          }
         }
       } else if (sourceId === 'us-states') {
         setSelectedRegion({ type: 'state', id: originalId, name });
@@ -1679,6 +2714,42 @@ function App() {
           y = Math.max(padding, Math.min(y, mapRect.height - panelHeight - padding));
           openProvincePanel(name);
         }
+      } else if (sourceId === 'in-states') {
+        const stateInfo = IN_STATE_INFO[name];
+        if (stateInfo) {
+          setSelectedRegion({ type: 'inState', id: originalId || name, name });
+          setViewMode('region');
+          if (stateInfo.capitalCoords) {
+            setSelectedCapital({ name: stateInfo.capital, lat: stateInfo.capitalCoords[0], lon: stateInfo.capitalCoords[1] });
+          } else {
+            setSelectedCapital(null);
+          }
+          openIndiaStatePanel(name);
+        }
+      } else if (sourceId === 'ru-oblasts') {
+        const oblastInfo = RU_OBLAST_INFO[name];
+        if (oblastInfo) {
+          setSelectedRegion({ type: 'ruOblast', id: originalId || name, name });
+          setViewMode('region');
+          if (oblastInfo.capitalCoords) {
+            setSelectedCapital({ name: oblastInfo.capital, lat: oblastInfo.capitalCoords[0], lon: oblastInfo.capitalCoords[1] });
+          } else {
+            setSelectedCapital(null);
+          }
+          openRUOblastPanel(name);
+        }
+      } else if (sourceId === 'uk-nations') {
+        const nationInfo = UK_NATION_INFO[name];
+        if (nationInfo) {
+          setSelectedRegion({ type: 'ukNation', id: originalId || name, name });
+          setViewMode('region');
+          if (nationInfo.capitalCoords) {
+            setSelectedCapital({ name: nationInfo.capital, lat: nationInfo.capitalCoords[0], lon: nationInfo.capitalCoords[1] });
+          } else {
+            setSelectedCapital(null);
+          }
+          openUKNationPanel(name);
+        }
       } else if (sourceId === 'eu-countries') {
         setSelectedRegion({ type: 'eu', id: 'EU', name: 'European Union' });
         setViewMode('region');
@@ -1686,7 +2757,7 @@ function App() {
         openEUPanel();
       }
     }, 250);
-  }, [openCountryPanel, openStatePanel, openProvincePanel, openEUPanel, showTariffHeatmap, electionMode]);
+  }, [openCountryPanel, openStatePanel, openProvincePanel, openRUOblastPanel, openUKNationPanel, openEUPanel, showTariffHeatmap, electionMode]);
 
   // Hotspot interaction handlers (DOM-based markers)
   const handleHotspotClick = (hotspot, event) => {
@@ -1788,6 +2859,32 @@ function App() {
     if (audioRef.current) audioRef.current.volume = vol;
   };
 
+  // ─── Fullscreen (includes webkit prefix for Safari / Mac) ───
+  const [isFullscreen, setIsFullscreen] = useState(
+    !!(document.fullscreenElement || document.webkitFullscreenElement)
+  );
+
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    document.addEventListener('webkitfullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      document.removeEventListener('webkitfullscreenchange', onChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    const el = document.documentElement;
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!fsEl) {
+      (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el).catch(() => {});
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document).catch(() => {});
+    }
+  }, []);
+
   const handleNavigate = (pageId) => {
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
@@ -1830,10 +2927,15 @@ function App() {
     // Stop any in-progress animation so flyTo takes effect immediately
     map.stop();
 
-    // Zoom to click location at a country-detail level
+    // Auto-pause globe rotation on double-click zoom
+    if (autoRotateRef.current) {
+      setAutoRotate(false);
+    }
+
+    // Zoom to click location — country-overview level (not too close)
     map.flyTo({
       center: [event.lngLat.lng, event.lngLat.lat],
-      zoom: 6,
+      zoom: 4,
       duration: 1000,
       essential: true,
     });
@@ -1891,17 +2993,35 @@ function App() {
       sh.setWheelZoomRate(1 / 250);
       sh.setZoomRate(1 / 60);
     }
+    // Pre-render NATO troop symbol icons for GPU-accelerated symbol layer
+    generateTroopIcons(evt.target);
   }, []);
 
-  // Track map center for globe hemisphere visibility check + starfield parallax
+  // Track map center for globe hemisphere visibility check
+  const lastZoomRef = useRef(2);
+  const [mapCenter, setMapCenter] = useState({ lng: 0, lat: 20 });
+  const mapCenterThrottleRef = useRef(null);
   const handleMapMove = useCallback((evt) => {
     const c = evt.viewState;
     if (c) {
       mapCenterRef.current = { lng: c.longitude, lat: c.latitude };
-      // Update bearing/pitch for starfield parallax (throttled by rAF)
-      setMapBearing(c.bearing || 0);
-      setMapPitch(c.pitch || 0);
-      if (c.zoom !== undefined) setMapZoom(c.zoom);
+      // Throttled mapCenter state update (~200ms) for components that need reactive hemisphere filtering
+      if (!mapCenterThrottleRef.current) {
+        mapCenterThrottleRef.current = setTimeout(() => {
+          mapCenterThrottleRef.current = null;
+          setMapCenter({ lng: mapCenterRef.current.lng, lat: mapCenterRef.current.lat });
+        }, 200);
+      }
+      // Only update zoom state when it changes meaningfully (avoids re-render every frame).
+      // Round to nearest 0.5 — overlay components use integer thresholds (2, 3, etc.)
+      // so finer resolution just causes unnecessary re-renders during smooth zoom.
+      if (c.zoom !== undefined) {
+        const rounded = Math.round(c.zoom * 2) / 2;
+        if (rounded !== lastZoomRef.current) {
+          lastZoomRef.current = rounded;
+          setMapZoom(rounded);
+        }
+      }
     }
   }, []);
 
@@ -1918,7 +3038,7 @@ function App() {
     const lat2 = lat * toRad;
     const dLng = (lng - c.lng) * toRad;
     const cosAngle = Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(dLng);
-    return cosAngle > -0.05; // slight margin so edge markers don't flicker
+    return cosAngle > 0.1; // tighter margin — cull before visual edge of globe
   }, [transparentGlobe, useGlobe]);
 
   const handleRecenter = useCallback(() => {
@@ -1934,11 +3054,66 @@ function App() {
     });
   }, []);
 
+  // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
+  const handleConflictTroopClick = useCallback(() => {
+    closeCountryPanel();
+    setConflictPanelOpen(true);
+  }, [closeCountryPanel]);
+
+  const flyToMarker = useCallback((item, zoomLevel = 5) => {
+    if (item.lat && item.lon && mapRef.current) {
+      mapRef.current.flyTo({ center: [item.lon, item.lat], zoom: zoomLevel, duration: 1400, essential: true });
+    }
+  }, []);
+
+  const handleDisasterEventClick = useCallback((event) => flyToMarker(event, 5), [flyToMarker]);
+  const handleShippingChokepointClick = useCallback((cp) => flyToMarker(cp, 5), [flyToMarker]);
+  const handleRefugeeSituationClick = useCallback((s) => flyToMarker(s, 4), [flyToMarker]);
+  const handleRiskCountryClick = useCallback((c) => flyToMarker(c, 5), [flyToMarker]);
+
   // Keep refs in sync with state
   useEffect(() => { autoRotateRef.current = autoRotate; }, [autoRotate]);
   useEffect(() => { rotateSpeedRef.current = rotateSpeed; }, [rotateSpeed]);
   useEffect(() => { rotateCCWRef.current = rotateCCW; }, [rotateCCW]);
   useEffect(() => { useGlobeRef.current = useGlobe; }, [useGlobe]);
+
+  // Fly to conflict center and stop rotation when a conflict is toggled on
+  const prevConflictModeRef = useRef(conflictMode);
+  const prevActiveConflictsRef = useRef(activeConflicts);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    // Russia-Ukraine toggled on
+    if (conflictMode && !prevConflictModeRef.current) {
+      setAutoRotate(false);
+      const center = COAT_OF_ARMS.ukraine; // lat: 49.0, lon: 32.0
+      map.flyTo({ center: [center.lon, center.lat], zoom: 5, duration: 2000, essential: true });
+    }
+    prevConflictModeRef.current = conflictMode;
+
+    // Additional conflicts toggled on
+    const CONFLICT_CENTERS = {
+      'israel-gaza': { lat: 31.5, lon: 34.8 },
+      'sudan': { lat: 15.5, lon: 32.5 },
+      'myanmar': { lat: 20.5, lon: 96.0 },
+      'yemen': { lat: 15.0, lon: 44.2 },
+      'ethiopia': { lat: 9.0, lon: 38.7 },
+      'drc': { lat: -2.5, lon: 28.8 },
+      'iran-israel': { lat: 32.0, lon: 48.0 },
+      'india-pakistan': { lat: 33.5, lon: 74.5 },
+      'sahel': { lat: 14.0, lon: -2.0 },
+    };
+    for (const id of Object.keys(activeConflicts)) {
+      if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id]) {
+        setAutoRotate(false);
+        const c = CONFLICT_CENTERS[id];
+        map.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 2000, essential: true });
+        break; // only fly to the first newly-toggled conflict
+      }
+    }
+    prevActiveConflictsRef.current = activeConflicts;
+  }, [conflictMode, activeConflicts, mapLoaded]);
 
   // Auto-rotate globe
   useEffect(() => {
@@ -1948,15 +3123,20 @@ function App() {
 
     let animId;
     let resumeTimer = null;
+    let frameCount = 0;
 
     function rotate() {
       if (!autoRotateRef.current || userInteractingRef.current) {
         animId = requestAnimationFrame(rotate);
         return;
       }
-      const center = map.getCenter();
-      const delta = rotateCCWRef.current ? rotateSpeedRef.current : -rotateSpeedRef.current;
-      map.setCenter([center.lng + delta, center.lat]);
+      // Update every other frame (~30fps) to halve render pressure
+      frameCount++;
+      if (frameCount % 2 === 0) {
+        const center = map.getCenter();
+        const delta = rotateCCWRef.current ? rotateSpeedRef.current : -rotateSpeedRef.current;
+        map.setCenter([center.lng + delta * 2, center.lat]);
+      }
       animId = requestAnimationFrame(rotate);
     }
 
@@ -1998,17 +3178,13 @@ function App() {
     };
   }, [useGlobe, autoRotate, mapLoaded]);
 
-  // Track map bearing and pitch for starfield parallax
-  const [mapBearing, setMapBearing] = useState(0);
-  const [mapPitch, setMapPitch] = useState(0);
-
   return (
     <WindowManagerProvider>
     <>
-    <div className="app">
+    <div className={`app ${sidebarExpanded ? '' : 'sidebar-is-collapsed'}`}>
       <audio ref={audioRef} src="/suspense_music.mp3" loop preload="auto" />
       <Navbar
-        title="Monitoring The Situation"
+        title="monitr"
         logoSrc="/earth.png"
         activePage={activePage}
         onNavigate={handleNavigate}
@@ -2017,11 +3193,17 @@ function App() {
         onToggleTheme={handleToggleTheme}
         onSetTheme={setTheme}
         useGlobe={useGlobe}
-        onToggleGlobe={() => setUseGlobe(prev => !prev)}
+        onToggleGlobe={handleToggleGlobe}
+        liveFeedOpen={liveFeedOpen}
+        onToggleLiveFeed={() => setLiveFeedOpen(prev => !prev)}
+        chatOpen={chatOpen}
+        onToggleChat={() => setChatOpen(prev => !prev)}
         musicPlaying={musicPlaying}
         onToggleMusic={handleToggleMusic}
         musicVolume={musicVolume}
         onVolumeChange={handleVolumeChange}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         collapsed={navCollapsed}
         onToggleCollapse={handleToggleNav}
         onOpenAccount={() => { setShowAccount(true); setActivePage(null); }}
@@ -2029,7 +3211,7 @@ function App() {
 
       <div className="app-body">
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity }}>
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">
@@ -2047,44 +3229,149 @@ function App() {
               </div>
             )}
             {sidebarExpanded && (
+              <div className="sidebar-search-wrapper">
+                <div className="sidebar-search-container">
+                  <svg className="sidebar-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    ref={sidebarSearchRef}
+                    type="text"
+                    className="sidebar-search-input"
+                    placeholder="Search panels, conflicts..."
+                    value={sidebarSearchQuery}
+                    onChange={(e) => setSidebarSearchQuery(e.target.value)}
+                    onFocus={() => setSidebarSearchFocused(true)}
+                    onBlur={() => setTimeout(() => setSidebarSearchFocused(false), 200)}
+                  />
+                  {sidebarSearchQuery && (
+                    <button className="sidebar-search-clear" onClick={() => { setSidebarSearchQuery(''); sidebarSearchRef.current?.focus(); }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                {sidebarSearchFocused && sidebarSearchQuery.trim() && (() => {
+                  const q = sidebarSearchQuery.toLowerCase();
+                  const all = [
+                    ...PANEL_INDEX.map(p => ({ ...p, category: 'Panel' })),
+                    ...CONFLICT_INDEX.map(c => ({ ...c, category: 'Conflict' })),
+                    ...COUNTRY_INDEX,
+                  ];
+                  const filtered = all.filter(item => `${item.label} ${item.keywords}`.toLowerCase().includes(q)).slice(0, 8);
+                  if (!filtered.length) return (
+                    <div className="sidebar-search-results">
+                      <div className="sidebar-search-empty">No results</div>
+                    </div>
+                  );
+                  return (
+                    <div className="sidebar-search-results">
+                      {filtered.map((item, i) => (
+                        <button
+                          key={`${item.category}-${item.id}-${i}`}
+                          className="sidebar-search-result"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setSidebarSearchQuery('');
+                            setSidebarSearchFocused(false);
+                            if (item.category === 'Panel') {
+                              const panelMap = {
+                                health: setShowHealthPanel, cyber: setShowCyberPanel,
+                                commodities: setShowCommoditiesPanel, refugees: setShowRefugeePanel,
+                                shipping: () => { setShowShippingMode(true); setShowShippingPanel(true); },
+                                sanctions: setShowSanctionsPanel, court: setShowCourtPanel,
+                                stability: setShowStabilityPanel, tension: setShowTensionPanel,
+                                briefing: setShowBriefingPanel, elections: () => setElectionMode(true),
+                                climate: setShowClimatePanel, nuclear: setShowNuclearPanel, aitech: setShowAiTechPanel,
+                                fred: () => openCountryPanel('United States'), earthquakes: setShowEarthquakePanel,
+                                bls: () => openCountryPanel('United States'),
+                                energy: setShowEnergyPanel, edgar: setShowEdgarPanel,
+                                treasury: () => openCountryPanel('United States'), 'food-security': setShowFoodSecurityPanel,
+                                'recession-index': () => openCountryPanel('United States'), 'supply-chain': setShowSupplyChainPanel,
+                                census: () => openCountryPanel('United States'),
+                              };
+                              const setter = panelMap[item.id];
+                              if (typeof setter === 'function') setter(true);
+                            } else if (item.category === 'Conflict') {
+                              if (item.id === 'ukraine-russia') {
+                                setActiveConflicts(prev => ({ ...prev, 'ukraine-russia': true }));
+                              } else {
+                                setActiveConflicts(prev => ({ ...prev, [item.id]: true }));
+                                setConflictPanels(prev => ({ ...prev, [item.id]: true }));
+                              }
+                            }
+                          }}
+                        >
+                          <span className={`sidebar-search-badge sidebar-search-badge--${item.category.toLowerCase()}`}>
+                            {item.category}
+                          </span>
+                          <span className="sidebar-search-label">{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+            {sidebarExpanded && (
               <div className="sidebar-tabs-row">
                 <div className="sidebar-tabs" role="tablist" aria-label="Sidebar">
-                  <button
-                    type="button"
-                    className={`sidebar-tab ${sidebarTab === 'world' ? 'active' : ''}`}
-                    onClick={() => setSidebarTab('world')}
-                    role="tab"
-                    aria-selected={sidebarTab === 'world'}
-                  >
-                    World
-                  </button>
-                  <button
-                    type="button"
-                    className={`sidebar-tab ${sidebarTab === 'chat' ? 'active' : ''}`}
-                    onClick={() => setSidebarTab('chat')}
-                    role="tab"
-                    aria-selected={sidebarTab === 'chat'}
-                  >
-                    Chat
-                  </button>
-                  <button
-                    type="button"
-                    className={`sidebar-tab ${sidebarTab === 'themes' ? 'active' : ''}`}
-                    onClick={() => setSidebarTab('themes')}
-                    role="tab"
-                    aria-selected={sidebarTab === 'themes'}
-                  >
-                    Themes
-                  </button>
-                  <button
-                    type="button"
-                    className={`sidebar-tab ${sidebarTab === 'settings' ? 'active' : ''}`}
-                    onClick={() => setSidebarTab('settings')}
-                    role="tab"
-                    aria-selected={sidebarTab === 'settings'}
-                  >
-                    Settings
-                  </button>
+                  {sidebarTabOrder.map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`sidebar-tab ${sidebarTab === tab.id ? 'active' : ''}`}
+                      draggable
+                      onDragStart={(e) => {
+                        dragTabRef.current = tab.id;
+                        e.currentTarget.classList.add('dragging');
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.classList.add('drag-over');
+                      }}
+                      onDragLeave={(e) => {
+                        e.currentTarget.classList.remove('drag-over');
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.classList.remove('drag-over');
+                        const from = dragTabRef.current;
+                        const to = tab.id;
+                        if (from && from !== to) {
+                          setSidebarTabOrder(prev => {
+                            const arr = [...prev];
+                            const fromIdx = arr.findIndex(t => t.id === from);
+                            const toIdx = arr.findIndex(t => t.id === to);
+                            if (fromIdx === -1 || toIdx === -1) return prev;
+                            const [moved] = arr.splice(fromIdx, 1);
+                            arr.splice(toIdx, 0, moved);
+                            return arr;
+                          });
+                        }
+                        dragTabRef.current = null;
+                      }}
+                      onDragEnd={(e) => {
+                        e.currentTarget.classList.remove('dragging');
+                        dragTabRef.current = null;
+                      }}
+                      onClick={() => {
+                        if (sidebarTab === tab.id) {
+                          setSidebarExpanded(false);
+                        } else {
+                          setSidebarTab(tab.id);
+                          setSidebarExpanded(true);
+                        }
+                      }}
+                      role="tab"
+                      aria-selected={sidebarTab === tab.id}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
                 <button
                   className="sidebar-toggle"
@@ -2111,425 +3398,45 @@ function App() {
               </div>
             )}
 
-            {/* Source Toggles */}
+            {/* ═══ Folder-Card Layer Grid ═══ */}
             {sidebarExpanded && sidebarTab === 'world' && (
               <div className="source-toggles">
-                <div className="toggle-group-title">Layers & Sources</div>
-
-                <div className="source-group">
-                  <div className="source-group-title">News</div>
-                  <div className="source-group-items">
-                    {[
-                      { id: 'news', label: 'Major News', tone: 'news', disabled: false },
-                      { id: 'reddit', label: 'Reddit', tone: 'reddit', disabled: false },
-                      { id: 'twitter', label: 'Twitter', tone: 'twitter', disabled: false },
-                    ].map((layer) => (
-                      <label key={layer.id} className={`switch switch-${layer.tone} ${layer.disabled ? 'switch-disabled' : ''}`}>
-                        <span className="switch-label">{layer.label}</span>
-                        <input
-                          type="checkbox"
-                          checked={enabledLayers[layer.id]}
-                          onChange={() => !layer.disabled && toggleLayer(layer.id)}
-                          disabled={layer.disabled}
-                        />
-                        <span className="slider" />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Live Data</div>
-                  <div className="source-group-items">
-                    {[
-                      { id: 'severeWeather', label: 'Severe Weather', tone: 'flights', disabled: false },
-                      { id: 'flights', label: 'Flights (WIP)', tone: 'flights', disabled: true },
-                    ].map((layer) => (
-                      <label key={layer.id} className={`switch switch-${layer.tone} ${layer.disabled ? 'switch-disabled' : ''}`}>
-                        <span className="switch-label">{layer.label}</span>
-                        <input
-                          type="checkbox"
-                          checked={enabledLayers[layer.id]}
-                          onChange={() => !layer.disabled && toggleLayer(layer.id)}
-                          disabled={layer.disabled}
-                        />
-                        <span className="slider" />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Politics & Economy</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-elections">
-                      <span className="switch-label">2026 Midterm Elections</span>
-                      <input
-                        type="checkbox"
-                        checked={electionMode}
-                        onChange={() => {
-                          setElectionMode(prev => {
-                            if (prev) {
-                              setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } });
-                            } else {
-                              setShowUSStates(true);
-                            }
-                            return !prev;
-                          });
-                        }}
-                      />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Tariffs & Trade</span>
-                      <input
-                        type="checkbox"
-                        checked={showTariffHeatmap}
-                        onChange={() => setShowTariffHeatmap(prev => !prev)}
-                      />
-                      <span className="slider" />
-                    </label>
-                  </div>
-
-                  {showTariffHeatmap && (
-                    <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
-                      <div className="tariff-heatmap-active-badge">
-                        <span className="tariff-heatmap-active-dot" />
-                        Heatmap active
-                      </div>
-
-                      <div className="tariff-legend">
-                        <div className="tariff-legend-title">Tariff Rate Legend</div>
-                        <div className="tariff-legend-items">
-                          {TARIFF_LEGEND.map((item) => (
-                            <div key={item.label} className="tariff-legend-item">
-                              <span
-                                className="tariff-legend-swatch"
-                                style={{ background: isLightTheme ? item.colorLight : item.color }}
-                              />
-                              <span>{item.label}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="tariff-sidebar-info">
-                        <strong>US Import Tariffs</strong><br />
-                        Colors show the universal tariff rate the US applies to imports from each country. Click any country to see detailed sector-specific tariff rates.
-                      </div>
+                {/* ── Preset Tabs ── */}
+                <div className="preset-tabs">
+                  {PRESETS.map(p => (
+                    <div key={p.id} className="preset-tab" onClick={p.apply} title={p.desc}>
+                      <span className="preset-tab-icon">{p.id === 'clean' ? '◇' : p.id === 'conflict' ? '⬡' : p.id === 'markets' ? '◈' : '⬢'}</span>
+                      <span className="preset-tab-label">{p.label}</span>
                     </div>
-                  )}
+                  ))}
                 </div>
 
-                <div className="source-group">
-                  <div className="source-group-title">Conflicts</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-frontline">
-                      <span className="switch-label">Russia–Ukraine War</span>
-                      <input
-                        type="checkbox"
-                        checked={conflictMode}
-                        onChange={() => {
-                          setConflictMode(prev => {
-                            if (prev) {
-                              setConflictPanelOpen(false);
-                              setShowFrontline(false);
-                            } else {
-                              setShowFrontline(true);
-                            }
-                            return !prev;
-                          });
-                        }}
-                      />
-                      <span className="slider" />
-                    </label>
-                  </div>
-
-                  {conflictMode && (
-                    <div className="conflict-sidebar-info" style={{ marginTop: '8px' }}>
-                      <span className="conflict-sidebar-day">Day {CONFLICT_SUMMARY.daysSince()}</span>
-                      <strong>Russia–Ukraine War</strong>
-                      <p>
-                        Frontlines, estimated troop positions, and occupied territory are shown on the map. Click for detailed statistics.
-                      </p>
-                      <div className="conflict-sidebar-toggles">
-                        <label className="switch switch-neutral" style={{ fontSize: '11px' }}>
-                          <span className="switch-label">Show Troop Positions</span>
-                          <input
-                            type="checkbox"
-                            checked={conflictShowTroops}
-                            onChange={() => setConflictShowTroops(prev => !prev)}
-                          />
-                          <span className="slider" />
-                        </label>
-                      </div>
-                      <button
-                        className="conflict-sidebar-open-btn"
-                        style={{
-                          marginTop: '8px',
-                          width: '100%',
-                          padding: '7px 10px',
-                          background: 'rgba(255, 50, 50, 0.12)',
-                          border: '1px solid rgba(255, 50, 50, 0.25)',
-                          borderRadius: '6px',
-                          color: '#ff6b6b',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => setConflictPanelOpen(prev => !prev)}
-                      >
-                        {conflictPanelOpen ? 'Close' : 'Open'} War Statistics Panel
-                      </button>
+                {/* ── Folder Card Grid ── */}
+                <div className="folder-grid">
+                  {[
+                    { id: 'live-data', icon: '◉', label: 'Live Data' },
+                    { id: 'us-politics', icon: '⚑', label: 'US Politics' },
+                    { id: 'conflicts', icon: '⚔', label: 'Conflicts' },
+                    { id: 'intel', icon: '◎', label: 'Intel' },
+                    { id: 'disasters', icon: '⚠', label: 'Security' },
+                    { id: 'env-tech', icon: '❖', label: 'Env & Tech' },
+                    { id: 'trade', icon: '⬙', label: 'Trade' },
+                    { id: 'elections', icon: '⬡', label: 'Elections' },
+                    { id: 'geopolitical', icon: '◆', label: 'Geopolitics' },
+                    { id: 'lifestyle', icon: '✦', label: 'Lifestyle' },
+                  ].map(f => (
+                    <div
+                      key={f.id}
+                      className={`folder-card ${openSections.has(f.id) ? 'folder-card--open' : ''}`}
+                      onClick={() => toggleSection(f.id)}
+                    >
+                      <span className="folder-card-icon">{f.icon}</span>
+                      <span className="folder-card-label">{f.label}</span>
                     </div>
-                  )}
+                  ))}
                 </div>
 
-                <div className="source-group">
-                  <div className="source-group-title">Global Stability</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Stability Monitor</span>
-                      <input
-                        type="checkbox"
-                        checked={stabilityMode}
-                        onChange={() => {
-                          setStabilityMode(prev => {
-                            if (prev) {
-                              setShowStabilityPanel(false);
-                            }
-                            return !prev;
-                          });
-                        }}
-                      />
-                      <span className="slider" />
-                    </label>
-                  </div>
-
-                  {stabilityMode && (
-                    <div className="stability-sidebar-info" style={{ marginTop: '8px' }}>
-                      <strong>Global Stability Monitor</strong>
-                      <p>
-                        Protest heatmap, military movement indicators, and regime instability alerts from OSINT sources.
-                      </p>
-                      <div className="stability-sidebar-stats">
-                        <div className="stability-sidebar-stat">
-                          <span className="stability-sidebar-stat-value">{stabilityData?.protests?.length || '—'}</span>
-                          <span className="stability-sidebar-stat-label">Protests</span>
-                        </div>
-                        <div className="stability-sidebar-stat">
-                          <span className="stability-sidebar-stat-value">{stabilityData?.military?.length || '—'}</span>
-                          <span className="stability-sidebar-stat-label">Military</span>
-                        </div>
-                        <div className="stability-sidebar-stat">
-                          <span className="stability-sidebar-stat-value">{stabilityData?.instability?.length || '—'}</span>
-                          <span className="stability-sidebar-stat-label">Alerts</span>
-                        </div>
-                      </div>
-                      <div className="conflict-sidebar-toggles">
-                        <label className="switch switch-neutral" style={{ fontSize: '11px' }}>
-                          <span className="switch-label">Protest Heatmap</span>
-                          <input type="checkbox" checked={showProtestHeatmap} onChange={() => setShowProtestHeatmap(p => !p)} />
-                          <span className="slider" />
-                        </label>
-                        <label className="switch switch-neutral" style={{ fontSize: '11px' }}>
-                          <span className="switch-label">Military Indicators</span>
-                          <input type="checkbox" checked={showMilitaryOverlay} onChange={() => setShowMilitaryOverlay(p => !p)} />
-                          <span className="slider" />
-                        </label>
-                        <label className="switch switch-neutral" style={{ fontSize: '11px' }}>
-                          <span className="switch-label">US Installations (OSINT)</span>
-                          <input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} />
-                          <span className="slider" />
-                        </label>
-                      </div>
-                      <button
-                        className="stability-sidebar-open-btn"
-                        onClick={() => setShowStabilityPanel(prev => !prev)}
-                      >
-                        {showStabilityPanel ? 'Close' : 'Open'} Stability Panel
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Intelligence & Forecasts</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Daily Briefing <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>1</kbd></span>
-                      <input type="checkbox" checked={showBriefingPanel} onChange={() => setShowBriefingPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Global Tension Index <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>2</kbd></span>
-                      <input type="checkbox" checked={showTensionPanel} onChange={() => setShowTensionPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Country Risk Scores <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>3</kbd></span>
-                      <input type="checkbox" checked={showCountryRiskMode} onChange={() => { setShowCountryRiskMode(p => !p); setShowCountryRiskPanel(p => !p); }} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Metaculus Forecasts <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>8</kbd></span>
-                      <input type="checkbox" checked={showMetaculusPanel} onChange={() => setShowMetaculusPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Market Arbitrage <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>9</kbd></span>
-                      <input type="checkbox" checked={showArbitragePanel} onChange={() => setShowArbitragePanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Narrative Tracking</span>
-                      <input type="checkbox" checked={showNarrativePanel} onChange={() => setShowNarrativePanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Source Credibility</span>
-                      <input type="checkbox" checked={showCredibilityPanel} onChange={() => setShowCredibilityPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                  </div>
-
-                  {showTensionPanel && tensionData && (
-                    <div className="stability-sidebar-info" style={{ marginTop: '8px' }}>
-                      <strong>Tension Index: <span style={{ color: tensionData.index >= 65 ? '#ff6b6b' : '#ffd700' }}>{tensionData.index}/100 ({tensionData.label})</span></strong>
-                      <p>{tensionData.summary?.totalConflicts || 0} active conflicts, {tensionData.summary?.nuclearFlashpoints || 0} nuclear flashpoints</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Disasters & Security</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Natural Disasters <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>5</kbd></span>
-                      <input type="checkbox" checked={showDisasters} onChange={() => { setShowDisasters(p => { if (!p) setShowDisasterPanel(true); return !p; }); }} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Cyber Threats <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>6</kbd></span>
-                      <input type="checkbox" checked={showCyberPanel} onChange={() => setShowCyberPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Court Rulings</span>
-                      <input type="checkbox" checked={showCourtPanel} onChange={() => setShowCourtPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Sanctions Monitor</span>
-                      <input type="checkbox" checked={showSanctionsPanel} onChange={() => setShowSanctionsPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Infrastructure Threats</span>
-                      <input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                  </div>
-
-                  {showDisasters && disasterData && (
-                    <div className="stability-sidebar-info" style={{ marginTop: '8px' }}>
-                      <strong>{disasterData.summary?.totalActive || 0} Active Natural Events</strong>
-                      <p>NASA EONET live tracking. {disasterData.summary?.bySeverity?.critical || 0} critical, {disasterData.summary?.bySeverity?.high || 0} high severity.</p>
-                      <button className="stability-sidebar-open-btn" onClick={() => setShowDisasterPanel(p => !p)}>
-                        {showDisasterPanel ? 'Close' : 'Open'} Disaster Panel
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Trade & Commodities</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Commodity Prices <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span>
-                      <input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Shipping & Chokepoints <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span>
-                      <input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} />
-                      <span className="slider" />
-                    </label>
-                  </div>
-
-                  {showShippingMode && shippingData && (
-                    <div className="stability-sidebar-info" style={{ marginTop: '8px' }}>
-                      <strong>Maritime Chokepoints</strong>
-                      <p>{shippingData.summary?.disrupted || 0} disrupted, {shippingData.summary?.criticalRisk || 0} critical risk</p>
-                      <button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>
-                        {showShippingPanel ? 'Close' : 'Open'} Shipping Panel
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Migration & Humanitarian</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Refugee Flows</span>
-                      <input type="checkbox" checked={showRefugeePanel} onChange={() => setShowRefugeePanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Watchlist <kbd style={{fontSize:'9px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span>
-                      <input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Demographic Risk</span>
-                      <input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Geopolitical Modeling</div>
-                  <div className="source-group-items">
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Regime Stability</span>
-                      <input type="checkbox" checked={showRegimePanel} onChange={() => setShowRegimePanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Alliance Networks</span>
-                      <input type="checkbox" checked={showAlliancePanel} onChange={() => setShowAlliancePanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Leadership Intel</span>
-                      <input type="checkbox" checked={showLeadershipPanel} onChange={() => setShowLeadershipPanel(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                    <label className="switch switch-neutral">
-                      <span className="switch-label">Timeline Navigator</span>
-                      <input type="checkbox" checked={showTimeline} onChange={() => setShowTimeline(p => !p)} />
-                      <span className="slider" />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="source-group">
-                  <div className="source-group-title">Lifestyle & Indices</div>
-                  <div className="source-group-items">
-                    {[
-                      { id: 'sports', label: 'Major Sports', tone: 'neutral', disabled: true },
-                      { id: 'pizzaIndex', label: 'Pizza Index', tone: 'neutral', disabled: true },
-                    ].map((layer) => (
-                      <label key={layer.id} className={`switch switch-${layer.tone} switch-disabled`}>
-                        <span className="switch-label">{layer.label} (WIP)</span>
-                        <input type="checkbox" checked={false} disabled />
-                        <span className="slider" />
-                      </label>
-                    ))}
-                  </div>
-                </div>
+                {/* Drawers render as snap-zone panels over the map */}
               </div>
             )}
 
@@ -2543,9 +3450,56 @@ function App() {
               />
             )}
 
-            {/* Chat Tab */}
-            {sidebarExpanded && sidebarTab === 'chat' && (
-              <ChatPanel chatId="global" />
+            {/* Overlays Tab */}
+            {sidebarExpanded && sidebarTab === 'overlays' && (
+              <div className="settings-panel">
+                <div className="toggle-group-title">Map Overlays</div>
+                <div className="settings-group">
+                  <label className="switch switch-neutral switch-disabled">
+                    <span className="switch-label">Timezones (WIP)<InfoTip tip="Timezone boundary overlay with live local times. Coming soon." /></span>
+                    <input type="checkbox" checked={false} disabled />
+                    <span className="slider" />
+                  </label>
+                  {[
+                    { id: 'us', label: 'US State Borders', state: showUSStates, set: setShowUSStates, tip: 'Show US state boundary lines on the map. Sources: US Census Bureau TIGER/Line.' },
+                    { id: 'ca', label: 'CA Province Borders', state: showCAProvinces, set: setShowCAProvinces, tip: 'Show Canadian province and territory boundaries. Sources: Statistics Canada geographic data.' },
+                    { id: 'in', label: 'IN State Borders', state: showINStates, set: setShowINStates, tip: 'Show Indian state and union territory boundaries. Sources: Survey of India.' },
+                    { id: 'ru', label: 'RU Oblast Borders', state: showRUOblasts, set: setShowRUOblasts, tip: 'Show Russian federal subject (oblast) boundaries. Sources: OpenStreetMap administrative data.' },
+                    { id: 'uk', label: 'UK Nation Borders', state: showUKNations, set: setShowUKNations, tip: 'Show UK constituent nation boundaries (England, Scotland, Wales, N. Ireland). Sources: ONS Geography.' },
+                    { id: 'eu', label: 'EU Country Borders', state: showEUCountries, set: setShowEUCountries, tip: 'Show EU member state boundaries. Sources: Eurostat GISCO geographic data.' },
+                  ].map(b => (
+                    <label key={b.id} className="switch switch-neutral">
+                      <span className="switch-label">{b.label}<InfoTip tip={b.tip} /></span>
+                      <input type="checkbox" checked={b.state} onChange={() => b.set(prev => !prev)} />
+                      <span className="slider" />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sources Tab */}
+            {sidebarExpanded && sidebarTab === 'sources' && (
+              <div className="settings-panel">
+                <div className="toggle-group-title">Data Sources</div>
+                <div className="settings-group">
+                  {[
+                    { id: 'news', label: 'Major News', tone: 'news', tip: 'Major news outlet aggregation — Reuters, AP, BBC, Al Jazeera, and more. Sources: RSS/API feeds from top-tier news organizations.' },
+                    { id: 'reddit', label: 'Reddit', tone: 'reddit', tip: 'Reddit posts from geopolitics, worldnews, and conflict subreddits. Sources: Reddit API.' },
+                    { id: 'twitter', label: 'Twitter', tone: 'twitter', tip: 'Twitter/X posts from verified journalists, officials, and OSINT accounts. Sources: Twitter/X API.' },
+                  ].map((layer) => (
+                    <label key={layer.id} className={`switch switch-${layer.tone}`}>
+                      <span className="switch-label">{layer.label}<InfoTip tip={layer.tip} /></span>
+                      <input
+                        type="checkbox"
+                        checked={enabledLayers[layer.id]}
+                        onChange={() => toggleLayer(layer.id)}
+                      />
+                      <span className="slider" />
+                    </label>
+                  ))}
+                </div>
+              </div>
             )}
 
             {/* Themes Tab */}
@@ -2553,32 +3507,22 @@ function App() {
               <div className="themes-panel">
                 <div className="toggle-group-title">Theme</div>
                 <div className="themes-grid">
-                  <button
-                    className={`theme-card ${theme === 'cyber-control-room' ? 'theme-card-active' : ''}`}
-                    onClick={() => { setTheme('cyber-control-room'); saveTheme('cyber-control-room'); }}
-                  >
-                    <div className="theme-card-preview theme-preview-dark">
-                      <div className="theme-preview-bar" />
-                      <div className="theme-preview-body">
-                        <div className="theme-preview-sidebar" />
-                        <div className="theme-preview-map" />
+                  {THEMES.map(t => (
+                    <button
+                      key={t.id}
+                      className={`theme-card ${theme === t.id ? 'theme-card-active' : ''}`}
+                      onClick={() => { setTheme(t.id); saveTheme(t.id); }}
+                    >
+                      <div className={`theme-card-preview theme-preview-${t.id}`}>
+                        <div className="theme-preview-bar" />
+                        <div className="theme-preview-body">
+                          <div className="theme-preview-sidebar" />
+                          <div className="theme-preview-map" />
+                        </div>
                       </div>
-                    </div>
-                    <span className="theme-card-label">Dark</span>
-                  </button>
-                  <button
-                    className={`theme-card ${theme === 'light-analytic' ? 'theme-card-active' : ''}`}
-                    onClick={() => { setTheme('light-analytic'); saveTheme('light-analytic'); }}
-                  >
-                    <div className="theme-card-preview theme-preview-light">
-                      <div className="theme-preview-bar" />
-                      <div className="theme-preview-body">
-                        <div className="theme-preview-sidebar" />
-                        <div className="theme-preview-map" />
-                      </div>
-                    </div>
-                    <span className="theme-card-label">Light</span>
-                  </button>
+                      <span className="theme-card-label">{t.label.split(' ')[0]}</span>
+                    </button>
+                  ))}
                 </div>
 
                 <div className="toggle-group-title" style={{ marginTop: '20px' }}>Globe Effects</div>
@@ -2638,123 +3582,49 @@ function App() {
 
             {sidebarExpanded && sidebarTab === 'settings' && (
               <div className="settings-panel">
-                <div className="toggle-group-title">Visuals & App Appearance</div>
+                {/* ─── Display ─── */}
+                <div className="toggle-group-title">Display</div>
                 <div className="settings-group">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0' }}>
-                    <span className="switch-label" style={{ fontSize: '0.85rem', fontWeight: 500 }}>Theme</span>
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      {THEMES.map(t => (
+                  <div className="opacity-slider-group">
+                    <span className="switch-label">Text Size</span>
+                    <div className="text-size-selector">
+                      {[
+                        { id: 'small', label: 'S' },
+                        { id: 'medium', label: 'M' },
+                        { id: 'large', label: 'L' },
+                      ].map(s => (
                         <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setTheme(t.id)}
-                          style={{
-                            padding: '4px 10px',
-                            fontSize: '0.72rem',
-                            fontWeight: theme === t.id ? 700 : 500,
-                            fontFamily: 'var(--font-mono)',
-                            letterSpacing: '0.04em',
-                            border: `1px solid ${theme === t.id ? 'var(--color-border-light)' : 'var(--color-border)'}`,
-                            borderRadius: 'var(--radius-md)',
-                            background: theme === t.id ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent',
-                            color: theme === t.id ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s',
-                          }}
+                          key={s.id}
+                          className={`text-size-btn${textSize === s.id ? ' active' : ''}`}
+                          onClick={() => setTextSize(s.id)}
                         >
-                          {t.label.split(' ')[0]}
+                          {s.label}
                         </button>
                       ))}
                     </div>
                   </div>
+                  <div className="opacity-slider-group">
+                    <span className="switch-label">Panel Opacity</span>
+                    <input
+                      type="range"
+                      className="opacity-slider"
+                      min="0.15"
+                      max="1"
+                      step="0.05"
+                      value={panelOpacity}
+                      onChange={(e) => setPanelOpacity(Number(e.target.value))}
+                    />
+                    <span className="opacity-value">{Math.round(panelOpacity * 100)}%</span>
+                  </div>
                   <label className="switch switch-neutral">
-                    <span className="switch-label">Holographic</span>
-                    <input
-                      type="checkbox"
-                      checked={holoMode}
-                      onChange={() => setHoloMode(prev => !prev)}
-                    />
-                    <span className="slider" />
-                  </label>
-                  <label className="switch switch-neutral switch-disabled">
-                    <span className="switch-label">Timezones (WIP)</span>
-                    <input
-                      type="checkbox"
-                      checked={false}
-                      disabled
-                    />
-                    <span className="slider" />
-                  </label>
-                  <label className="switch switch-neutral">
-                    <span className="switch-label">US State Borders</span>
-                    <input
-                      type="checkbox"
-                      checked={showUSStates}
-                      onChange={() => setShowUSStates(prev => !prev)}
-                    />
-                    <span className="slider" />
-                  </label>
-                  <label className="switch switch-neutral">
-                    <span className="switch-label">CA Province Borders</span>
-                    <input
-                      type="checkbox"
-                      checked={showCAProvinces}
-                      onChange={() => setShowCAProvinces(prev => !prev)}
-                    />
-                    <span className="slider" />
-                  </label>
-                  <label className="switch switch-neutral">
-                    <span className="switch-label">EU Country Borders</span>
-                    <input
-                      type="checkbox"
-                      checked={showEUCountries}
-                      onChange={() => setShowEUCountries(prev => !prev)}
-                    />
-                    <span className="slider" />
-                  </label>
-                  {[
-                    { key: 'contours', label: 'Micro Topographic Contours' },
-                    { key: 'countryFill', label: 'Country Fill Color' },
-                    { key: 'hillshade', label: 'Elevation / Hillshade' },
-                    { key: 'heatmap', label: 'Population Heatmap (WIP)' },
-                  ].map(({ key, label }) => (
-                    <label key={key} className="switch switch-neutral">
-                      <span className="switch-label">{label}</span>
-                      <input
-                        type="checkbox"
-                        checked={visualLayers[key]}
-                        onChange={() => toggleVisualLayer(key)}
-                      />
-                      <span className="slider" />
-                    </label>
-                  ))}
-                </div>
-
-                <div className="toggle-group-title" style={{ marginTop: '16px' }}>3D Globe Settings</div>
-                <div className="settings-group">
-                  <label className={`switch switch-neutral ${!useGlobe ? 'switch-disabled' : ''}`}>
-                    <span className="switch-label">Transparent Globe</span>
-                    <input
-                      type="checkbox"
-                      checked={transparentGlobe}
-                      onChange={() => setTransparentGlobe(prev => !prev)}
-                      disabled={!useGlobe}
-                    />
-                    <span className="slider" />
-                  </label>
-                  <label className={`switch switch-neutral ${!useGlobe ? 'switch-disabled' : ''}`}>
-                    <span className="switch-label">Earth Atmosphere Halo</span>
-                    <input
-                      type="checkbox"
-                      checked={visualLayers.earthGlow}
-                      onChange={() => toggleVisualLayer('earthGlow')}
-                      disabled={!useGlobe}
-                    />
+                    <span className="switch-label">News Ticker</span>
+                    <input type="checkbox" checked={showNewsTicker} onChange={() => setShowNewsTicker(p => !p)} />
                     <span className="slider" />
                   </label>
                 </div>
 
-                <div className="toggle-group-title" style={{ marginTop: '16px' }}>Units</div>
+                {/* ─── Units & Language ─── */}
+                <div className="toggle-group-title" style={{ marginTop: '16px' }}>Units & Language</div>
                 <div className="settings-group">
                   <div className="temp-unit-toggle">
                     <span className="switch-label">Temperature</span>
@@ -2769,10 +3639,65 @@ function App() {
                       >°C</button>
                     </div>
                   </div>
+                  <div className="lang-selector">
+                    <span className="switch-label" style={{ marginBottom: 4, display: 'block' }}>Language</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      <button
+                        className={`lang-btn active`}
+                        title="English"
+                      >
+                        English
+                      </button>
+                      {supportedLanguages.filter(l => l.code !== 'en').map(l => (
+                        <button
+                          key={l.code}
+                          className="lang-btn"
+                          title={`${l.label} — coming soon`}
+                          disabled
+                          style={{ opacity: 0.35, cursor: 'not-allowed' }}
+                        >
+                          {l.nativeLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* ─── Dashboard Layout ─── */}
+                <div className="toggle-group-title" style={{ marginTop: '16px' }}>Dashboard Layout</div>
+                <div className="settings-group">
+                  <div className="dashboard-config-row">
+                    <button
+                      className="dashboard-config-btn"
+                      onClick={handleSaveDashboard}
+                      title="Save your current panel layout, open sections, and preferences"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></svg>
+                      Save Layout
+                    </button>
+                    <button
+                      className="dashboard-config-btn"
+                      onClick={handleLoadDashboard}
+                      title="Restore your previously saved layout"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" /></svg>
+                      Load Layout
+                    </button>
+                  </div>
+                  {dashboardSaveMsg && (
+                    <div className="dashboard-config-msg">{dashboardSaveMsg}</div>
+                  )}
+                  <div className="dashboard-config-note">
+                    {isAuthenticated
+                      ? 'Layout syncs to your account across devices.'
+                      : 'Sign in to save layout across devices.'}
+                  </div>
                 </div>
               </div>
             )}
 
+
+            {/* Chat moved to navbar PanelWindow */}
 
             {!sidebarExpanded && (
               <div className="sidebar-expand-area" onClick={() => setSidebarExpanded(true)} title="Expand sidebar">
@@ -2782,12 +3707,239 @@ function App() {
               </div>
             )}
           </div>
+          {/* Eye indicator — bottom-left corner; shows expanded/collapsed state */}
+          <button
+            className={`sidebar-eye-btn${sidebarExpanded ? ' sidebar-eye-front' : ''}`}
+            onClick={() => setSidebarExpanded(prev => !prev)}
+            title={sidebarExpanded ? 'Panel visible — click to collapse' : 'Panel hidden — click to expand'}
+            aria-label={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+          >
+            {sidebarExpanded ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            )}
+          </button>
         </div>
 
         {/* Map */}
         <div className={`map-container${useGlobe ? ' globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
+        {/* Projection transition overlay */}
+        {projectionTransition && (
+          <div className={`projection-transition projection-transition--${projectionTransition}`} />
+        )}
         {/* Earth Overlay - scan line, atmospheric glow */}
         <EarthOverlay useGlobe={useGlobe} earthGlow={visualLayers.earthGlow} map={mapRef.current} />
+
+        {/* ═══ Snap-Zone Floating Drawers ═══ */}
+        {[
+          { id: 'live-data', icon: '◉', label: 'Live Data', content: (
+            <>
+              <div className="source-group-items">
+                <label className="switch switch-neutral">
+                  <span className="switch-label">Stability Monitor<InfoTip tip="Tracks global instability: protests, military movements, coups, and assassinations. Includes protest heatmap, military indicator overlays, and refugee flow tracking. Sources: ACLED, OSINT aggregators." /></span>
+                  <input type="checkbox" checked={stabilityMode} onChange={() => { setStabilityMode(prev => { if (prev) setShowStabilityPanel(false); return !prev; }); }} />
+                  <span className="slider" />
+                </label>
+                {[
+                  { id: 'severeWeather', label: 'Severe Weather', tone: 'flights', disabled: false, kbd: '5', tip: 'Earthquakes, storms, volcanoes, and natural disaster tracking with map overlays. Sources: USGS, NWS, NASA EONET, ReliefWeb API.' },
+                  { id: 'flights', label: 'Flights (WIP)', tone: 'flights', disabled: true, tip: 'Real-time global flight tracking overlay. Coming soon.' },
+                ].map((layer) => (
+                  <label key={layer.id} className={`switch switch-${layer.tone} ${layer.disabled ? 'switch-disabled' : ''}`}>
+                    <span className="switch-label">{layer.label}{layer.kbd && <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>{layer.kbd}</kbd>}<InfoTip tip={layer.tip} /></span>
+                    <input type="checkbox" checked={enabledLayers[layer.id]} onChange={() => !layer.disabled && toggleLayer(layer.id)} disabled={layer.disabled} />
+                    <span className="slider" />
+                  </label>
+                ))}
+              </div>
+              {stabilityMode && (
+                <div className="stability-sidebar-info" style={{ marginTop: '8px' }}>
+                  <div className="stability-sidebar-stats">
+                    <div className="stability-sidebar-stat"><span className="stability-sidebar-stat-value">{stabilityData?.protests?.length || '—'}</span><span className="stability-sidebar-stat-label">Protests</span></div>
+                    <div className="stability-sidebar-stat"><span className="stability-sidebar-stat-value">{stabilityData?.military?.length || '—'}</span><span className="stability-sidebar-stat-label">Military</span></div>
+                    <div className="stability-sidebar-stat"><span className="stability-sidebar-stat-value">{stabilityData?.instability?.length || '—'}</span><span className="stability-sidebar-stat-label">Alerts</span></div>
+                  </div>
+                  <div className="conflict-sidebar-toggles">
+                    <label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Protest Heatmap</span><input type="checkbox" checked={showProtestHeatmap} onChange={() => setShowProtestHeatmap(p => !p)} /><span className="slider" /></label>
+                    <label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Military Indicators</span><input type="checkbox" checked={showMilitaryOverlay} onChange={() => setShowMilitaryOverlay(p => !p)} /><span className="slider" /></label>
+                    <label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Refugee Flows</span><input type="checkbox" checked={showRefugeePanel} onChange={() => setShowRefugeePanel(p => !p)} /><span className="slider" /></label>
+                  </div>
+                  <button className="stability-sidebar-open-btn" onClick={() => setShowStabilityPanel(prev => !prev)}>{showStabilityPanel ? 'Close' : 'Open'} Stability Panel</button>
+                </div>
+              )}
+            </>
+          )},
+          { id: 'us-politics', icon: '⚑', label: 'US Politics', content: (
+            <>
+              <div className="source-group-items">
+                <label className="switch switch-elections"><span className="switch-label">2026 Midterms<InfoTip tip="US midterm election tracking — Senate, House, and Governor races with live polling data, race ratings, and state-by-state results. Sources: Ballotpedia, polling aggregators." /></span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Tariffs & Trade<InfoTip tip="Heatmap of US import tariff rates by country. Click any country for detailed sectoral rates, legal authorities (Sec 122/232/301/IEEPA), Federal Register orders, and live news. Sources: Federal Register, USTR." /></span><input type="checkbox" checked={showTariffHeatmap} onChange={() => setShowTariffHeatmap(prev => !prev)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">US Installations<InfoTip tip="Map overlay of US military bases and installations worldwide. Sources: DoD public records." /></span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet<InfoTip tip="Tracks US Navy Carrier Strike Group positions and fleet deployments globally. Sources: OSINT naval tracking, public DoD updates." /></span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
+              </div>
+              {showTariffHeatmap && (
+                <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
+                  <div className="tariff-heatmap-active-badge"><span className="tariff-heatmap-active-dot" />Heatmap active</div>
+                  <div className="tariff-legend"><div className="tariff-legend-title">Tariff Rate Legend</div><div className="tariff-legend-items">{TARIFF_LEGEND.map((item) => (<div key={item.label} className="tariff-legend-item"><span className="tariff-legend-swatch" style={{ background: isLightTheme ? item.colorLight : item.color }} /><span>{item.label}</span></div>))}</div></div>
+                </div>
+              )}
+            </>
+          )},
+          { id: 'conflicts', icon: '⚔', label: 'Conflicts', content: (
+            <>
+              <div className="source-group-items">
+                <label className="switch switch-frontline"><span className="switch-label">Russia–Ukraine<InfoTip tip="Live war dashboard: casualties, equipment losses, drone/missile strikes, humanitarian impact, sanctions tracker, frontline map, and live news feed. Sources: russianwarship.rip, Ukrinform, OSINT." /></span><input type="checkbox" checked={conflictMode} onChange={() => { setConflictMode(prev => { if (prev) setConflictPanelOpen(false); return !prev; }); }} /><span className="slider" /></label>
+              </div>
+              {conflictMode && (
+                <div className="conflict-sidebar-info" style={{ marginTop: '8px' }}>
+                  <span className="conflict-sidebar-day">Day {CONFLICT_SUMMARY.daysSince()}</span>
+                  <strong>Russia–Ukraine War</strong>
+                  <div className="conflict-sidebar-toggles"><label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Troop Positions</span><input type="checkbox" checked={conflictShowTroops} onChange={() => setConflictShowTroops(prev => !prev)} /><span className="slider" /></label></div>
+                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) closeCountryPanel(); return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
+                </div>
+              )}
+              {ADDITIONAL_CONFLICTS.map((c) => (
+                <div key={c.id}>
+                  <div className="source-group-items" style={{ marginTop: 4 }}><label className="switch switch-frontline"><span className="switch-label">{c.label}</span><input type="checkbox" checked={!!activeConflicts[c.id]} onChange={() => { setActiveConflicts(prev => { const next = { ...prev }; if (next[c.id]) { delete next[c.id]; setConflictPanels(p => { const n = { ...p }; delete n[c.id]; return n; }); } else { next[c.id] = true; setConflictTroops(p => ({ ...p, [c.id]: true })); } return next; }); }} /><span className="slider" /></label></div>
+                  {activeConflicts[c.id] && (<div className="conflict-sidebar-info" style={{ marginTop:'6px',marginBottom:'4px' }}><span className="conflict-sidebar-day">Day {c.data.CONFLICT_SUMMARY.daysSince()}</span><strong>{c.data.CONFLICT_SUMMARY.name}</strong><p style={{ fontSize:'10px',margin:'4px 0',opacity:0.8 }}>{c.data.CONFLICT_SUMMARY.phase}</p><button className="conflict-sidebar-open-btn" style={{ marginTop:'6px',width:'100%',padding:'6px 10px',background:`${c.data.CONFLICT_SUMMARY.sideA.color}1f`,border:`1px solid ${c.data.CONFLICT_SUMMARY.sideA.color}40`,borderRadius:'6px',color:c.data.CONFLICT_SUMMARY.sideA.color,fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { if (!conflictPanels[c.id]) closeCountryPanel(); setConflictPanels(prev => ({ ...prev, [c.id]: !prev[c.id] })); }}>{conflictPanels[c.id] ? 'Close' : 'Open'} Statistics</button></div>)}
+                </div>
+              ))}
+            </>
+          )},
+          { id: 'intel', icon: '◎', label: 'Intelligence', content: (
+            <>
+              <div className="source-group-items">
+                <label className="switch switch-neutral"><span className="switch-label">Daily Briefing<InfoTip tip="Executive intelligence summary with top global risks, key developments, and curated strategic insights. Sources: Curated OSINT, news aggregation." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>1</kbd></span><input type="checkbox" checked={showBriefingPanel} onChange={() => setShowBriefingPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Tension Index<InfoTip tip="Global tension score (0–100) with regional escalation breakdown. Tracks active conflicts, nuclear flashpoints, and economic stress indicators. Sources: Composite conflict/nuclear/economic models." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>2</kbd></span><input type="checkbox" checked={showTensionPanel} onChange={() => setShowTensionPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Country Risk<InfoTip tip="Country-by-country risk scoring with macroeconomic indicators, political stability, and composite risk rankings. Sources: Risk assessment models, World Bank, IMF." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>3</kbd></span><input type="checkbox" checked={showCountryRiskMode} onChange={() => { setShowCountryRiskMode(p => !p); setShowCountryRiskPanel(p => !p); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Narrative Tracking<InfoTip tip="Media narrative analysis and sentiment tracking across global news. Identifies dominant themes, sentiment shifts, and social media trends. Sources: Media/social sentiment analysis engines." /></span><input type="checkbox" checked={showNarrativePanel} onChange={() => setShowNarrativePanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">SEC Insider Monitor<InfoTip tip="SEC EDGAR Form 4 insider trades, 8-K material event filings, and geopolitical keyword alerts for defense, energy, and tech sectors. Sources: SEC EDGAR API." /></span><input type="checkbox" checked={showEdgarPanel} onChange={() => setShowEdgarPanel(p => !p)} /><span className="slider" /></label>
+              </div>
+              {showTensionPanel && tensionData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Tension: <span style={{ color: tensionData.index >= 65 ? '#ff6b6b' : '#ffd700' }}>{tensionData.index}/100</span></strong><p>{tensionData.summary?.totalConflicts || 0} conflicts, {tensionData.summary?.nuclearFlashpoints || 0} nuclear</p></div>)}
+            </>
+          )},
+          { id: 'disasters', icon: '⚠', label: 'Security', content: (
+            <div className="source-group-items">
+              <label className="switch switch-neutral"><span className="switch-label">Health & Pandemics<InfoTip tip="Disease outbreaks, WHO alerts, and pandemic monitoring by disease type and region. Sources: WHO API, disease surveillance databases." /></span><input type="checkbox" checked={showHealthPanel} onChange={() => setShowHealthPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Cyber Threats<InfoTip tip="Live cyber attack incidents, outages, and CISA Known Exploited Vulnerabilities (KEV). Includes threat summaries and vulnerability tracking. Sources: CISA API, cyber incident databases." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>6</kbd></span><input type="checkbox" checked={showCyberPanel} onChange={() => setShowCyberPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Court Rulings<InfoTip tip="Supreme Court (SCOTUS), ICC, ICJ, ECHR, and WTO case tracking with rulings, oral arguments, and legal analysis. Sources: Court databases, legal news." /></span><input type="checkbox" checked={showCourtPanel} onChange={() => setShowCourtPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Sanctions<InfoTip tip="International sanctions, embargoes, and trade restrictions by country. Tracks OFAC, EU, and UN sanctions programs and their economic impact. Sources: OFAC, EU sanctions lists." /></span><input type="checkbox" checked={showSanctionsPanel} onChange={() => setShowSanctionsPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Infrastructure<InfoTip tip="Critical infrastructure vulnerability assessment across sectors — energy, water, telecom, transport. Risk scoring and threat analysis. Sources: Infrastructure risk databases." /></span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats<InfoTip tip="Nuclear weapons status, ICBM readiness, proliferation risks, and command authority tracking. Monitors global nuclear posture and treaty compliance. Sources: Nuclear threat databases, SIPRI." /></span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Demographic Risk<InfoTip tip="Population trends, age distribution, migration pressure indices, and demographic risk scoring. Sources: Census data, UN Population Division." /></span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Earthquake Monitor<InfoTip tip="Real-time global earthquake data with magnitude, depth, tsunami warnings, and map overlay markers. Sources: USGS Earthquake API (GeoJSON)." /></span><input type="checkbox" checked={showEarthquakePanel} onChange={() => setShowEarthquakePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Food Security<InfoTip tip="Global food price index, country vulnerability rankings, and import dependency tracking. Connected to conflict zones where food price spikes drive instability. Sources: FAO, World Bank." /></span><input type="checkbox" checked={showFoodSecurityPanel} onChange={() => setShowFoodSecurityPanel(p => !p)} /><span className="slider" /></label>
+            </div>
+          )},
+          { id: 'env-tech', icon: '❖', label: 'Env & Tech', content: (
+            <div className="source-group-items">
+              <label className="switch switch-neutral"><span className="switch-label">Climate & Environment<InfoTip tip="Extreme weather events, climate policy updates, emissions data, and environmental news. Sources: NOAA, climate APIs, environmental agencies." /></span><input type="checkbox" checked={showClimatePanel} onChange={() => setShowClimatePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">AI & Technology<InfoTip tip="AI regulation, cryptocurrency/CBDC developments, disinformation tracking, and tech breakthroughs. Sources: Tech news feeds, regulatory databases." /></span><input type="checkbox" checked={showAiTechPanel} onChange={() => setShowAiTechPanel(p => !p)} /><span className="slider" /></label>
+            </div>
+          )},
+          { id: 'trade', icon: '⬙', label: 'Trade', content: (
+            <>
+              <div className="source-group-items">
+                <label className="switch switch-neutral"><span className="switch-label">Commodities<InfoTip tip="Live commodity pricing for energy, metals, agriculture, and softs. Includes price sparklines, trends, and market data. Sources: Market data APIs, commodity exchanges." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, and earthquake data." /></span><input type="checkbox" checked={showSupplyChainPanel} onChange={() => setShowSupplyChainPanel(p => !p)} /><span className="slider" /></label>
+              </div>
+              {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
+            </>
+          )},
+          { id: 'elections', icon: '⬡', label: 'Elections', content: (
+            <div className="source-group-items" style={{ maxHeight: '260px', overflowY: 'auto' }}>
+              <div className="wel-drawer-section-title">Completed <InfoTip tip="World election tracking — toggle individual countries to open election panels with polling data, race types, and results. Sources: Ballotpedia, national election commissions." /></div>
+              {[
+                { code: 'JP', flag: '\u{1F1EF}\u{1F1F5}', label: 'Japan', date: 'Feb 8' },
+              ].map(c => (
+                <label key={c.code} className="switch switch-neutral">
+                  <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
+                  <input type="checkbox" checked={!!worldElections[c.code]} onChange={() => toggleWorldElection(c.code)} />
+                  <span className="slider" />
+                </label>
+              ))}
+              <div className="wel-drawer-section-title" style={{ marginTop: '4px' }}>Upcoming</div>
+              {[
+                { code: 'NP', flag: '\u{1F1F3}\u{1F1F5}', label: 'Nepal', date: 'Mar 5' },
+                { code: 'HU', flag: '\u{1F1ED}\u{1F1FA}', label: 'Hungary', date: 'Apr 12' },
+                { code: 'LB', flag: '\u{1F1F1}\u{1F1E7}', label: 'Lebanon', date: 'May 10' },
+                { code: 'CO', flag: '\u{1F1E8}\u{1F1F4}', label: 'Colombia', date: 'May 31' },
+                { code: 'ET', flag: '\u{1F1EA}\u{1F1F9}', label: 'Ethiopia', date: 'Jun 1' },
+                { code: 'KR', flag: '\u{1F1F0}\u{1F1F7}', label: 'S. Korea', date: 'Jun 3' },
+                { code: 'SE', flag: '\u{1F1F8}\u{1F1EA}', label: 'Sweden', date: 'Sep 13' },
+                { code: 'RU', flag: '\u{1F1F7}\u{1F1FA}', label: 'Russia', date: 'Sep 18' },
+                { code: 'BR', flag: '\u{1F1E7}\u{1F1F7}', label: 'Brazil', date: 'Oct 4' },
+                { code: 'IL', flag: '\u{1F1EE}\u{1F1F1}', label: 'Israel', date: '~Oct' },
+                { code: 'DK', flag: '\u{1F1E9}\u{1F1F0}', label: 'Denmark', date: '~Oct' },
+              ].map(c => (
+                <label key={c.code} className="switch switch-neutral">
+                  <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
+                  <input type="checkbox" checked={!!worldElections[c.code]} onChange={() => toggleWorldElection(c.code)} />
+                  <span className="slider" />
+                </label>
+              ))}
+            </div>
+          )},
+          { id: 'geopolitical', icon: '◆', label: 'Geopolitics', content: (
+            <div className="source-group-items">
+              <label className="switch switch-neutral"><span className="switch-label">Regime Stability<InfoTip tip="Government stability indices, coup risk analysis, and regime change probability by country. Sources: Political stability indices, OSINT." /></span><input type="checkbox" checked={showRegimePanel} onChange={() => setShowRegimePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Alliance Networks<InfoTip tip="Alliance network visualization showing bilateral relations, treaty organizations, and geopolitical alignment. Sources: Geopolitical relationship databases." /></span><input type="checkbox" checked={showAlliancePanel} onChange={() => setShowAlliancePanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Leadership Intel<InfoTip tip="Political and military leadership profiles, succession risks, and power structure analysis for key countries. Sources: Government/military intelligence databases." /></span><input type="checkbox" checked={showLeadershipPanel} onChange={() => setShowLeadershipPanel(p => !p)} /><span className="slider" /></label>
+              <label className="switch switch-neutral"><span className="switch-label">Timeline Navigator<InfoTip tip="Interactive historical event timeline for tracking geopolitical developments and conflict milestones chronologically." /></span><input type="checkbox" checked={showTimeline} onChange={() => setShowTimeline(p => !p)} /><span className="slider" /></label>
+            </div>
+          )},
+          { id: 'lifestyle', icon: '✦', label: 'Lifestyle', content: (
+            <div className="source-group-items">
+              <label className="switch switch-neutral"><span className="switch-label">Watchlist<InfoTip tip="Your personal watchlist of countries, regions, and indicators. Customize what you track and get quick access. Sources: User-defined." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>0</kbd></span><input type="checkbox" checked={showWatchlistPanel} onChange={() => setShowWatchlistPanel(p => !p)} /><span className="slider" /></label>
+              {[{ id: 'sports', label: 'Major Sports', tip: 'Major sports events and scores tracking. Coming soon.' }, { id: 'pizzaIndex', label: 'Pizza Index', tip: 'Global pizza price index — a lighthearted economic indicator. Coming soon.' }].map((l) => (
+                <label key={l.id} className="switch switch-neutral switch-disabled"><span className="switch-label">{l.label} (WIP)<InfoTip tip={l.tip} /></span><input type="checkbox" checked={false} disabled /><span className="slider" /></label>
+              ))}
+            </div>
+          )},
+        ].map(drawer => openSections.has(drawer.id) && (
+          <div
+            key={drawer.id}
+            className={`snap-zone-drawer${minimizedDrawers.has(drawer.id) ? ' snap-zone-drawer--minimized' : ''}`}
+            style={{
+              ...(drawerStates[drawer.id]
+                ? { left: drawerStates[drawer.id].x, top: drawerStates[drawer.id].y, right: 'auto', bottom: 'auto',
+                    width: drawerStates[drawer.id].w || 320,
+                    ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
+                : DRAWER_POSITIONS[drawer.id]),
+              background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
+              zIndex: drawerZ[drawer.id] || 8,
+            }}
+            onMouseDown={() => bringDrawerToFront(drawer.id)}
+          >
+            <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
+              <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}
+              <span className="folder-drawer-minimize" onClick={() => toggleMinimize(drawer.id)} onMouseDown={e => e.stopPropagation()} title={minimizedDrawers.has(drawer.id) ? 'Expand' : 'Minimize'}>{minimizedDrawers.has(drawer.id) ? '▢' : '▁'}</span>
+              <span className="folder-drawer-close" onClick={() => toggleSection(drawer.id)} onMouseDown={e => e.stopPropagation()}>✕</span>
+            </div>
+            {!minimizedDrawers.has(drawer.id) && drawer.content}
+            {/* Resize handles — all edges + corners */}
+            {!minimizedDrawers.has(drawer.id) && <>
+              <div className="drawer-resize drawer-resize-n" onMouseDown={e => startDrawerDrag(e, drawer.id, 'n')} />
+              <div className="drawer-resize drawer-resize-s" onMouseDown={e => startDrawerDrag(e, drawer.id, 's')} />
+              <div className="drawer-resize drawer-resize-e" onMouseDown={e => startDrawerDrag(e, drawer.id, 'e')} />
+              <div className="drawer-resize drawer-resize-w" onMouseDown={e => startDrawerDrag(e, drawer.id, 'w')} />
+              <div className="drawer-resize drawer-resize-nw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'nw')} />
+              <div className="drawer-resize drawer-resize-ne" onMouseDown={e => startDrawerDrag(e, drawer.id, 'ne')} />
+              <div className="drawer-resize drawer-resize-sw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'sw')} />
+              <div className="drawer-resize drawer-resize-se" onMouseDown={e => startDrawerDrag(e, drawer.id, 'se')} />
+            </>}
+          </div>
+        ))}
+
         {/* Timezone Labels Top */}
         {showTimezones && (
           <div className="timezone-labels timezone-labels-top">
@@ -2843,12 +3995,11 @@ function App() {
         {showSeverePanel && (
           <PanelWindow
             id="severe-weather"
-            title="Severe Weather"
+            title="Severe Weather & Disasters"
             onClose={() => { setShowSeverePanel(false); setSelectedSevereEventId(null); setEnabledLayers(prev => ({ ...prev, severeWeather: false })); }}
-            defaultWidth={420}
-            defaultHeight={560}
+            defaultWidth={440}
+            defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
             <SevereWeatherPanel
               visible={true}
@@ -2860,6 +4011,14 @@ function App() {
               onEventClick={(event) => {
                 setSelectedSevereEventId(event.id);
                 if (event.lon && event.lat && mapRef.current) {
+                  mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
+                }
+              }}
+              disasterData={disasterData}
+              disasterLoading={disasterLoading}
+              onRefreshDisasters={refreshDisasters}
+              onDisasterEventClick={(event) => {
+                if (event.lat && event.lon && mapRef.current) {
                   mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
                 }
               }}
@@ -2939,6 +4098,25 @@ function App() {
           </PanelWindow>
         )}
 
+        {/* ══════════ Additional Conflict Panels ══════════ */}
+        {ADDITIONAL_CONFLICTS.map((conflict) => (
+          activeConflicts[conflict.id] && conflictPanels[conflict.id] && (
+            <PanelWindow
+              key={`conflict-panel-${conflict.id}`}
+              id={`conflict-${conflict.id}`}
+              title={conflict.data.CONFLICT_SUMMARY.name}
+              onClose={() => setConflictPanels(prev => ({ ...prev, [conflict.id]: false }))}
+              defaultWidth={420}
+              defaultHeight={600}
+            >
+              <GenericConflictPanel
+                open={true}
+                onClose={() => setConflictPanels(prev => ({ ...prev, [conflict.id]: false }))}
+                conflictData={conflict.data}
+              />
+            </PanelWindow>
+          )
+        ))}
 
         {/* ══════════ Stability Panel ══════════ */}
         {stabilityMode && showStabilityPanel && (
@@ -2949,7 +4127,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
             <StabilityPanel
               data={stabilityData}
@@ -2974,26 +4151,76 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Disaster Panel ══════════ */}
-        {showDisasters && showDisasterPanel && (
+
+        {/* ══════════ Health & Pandemic Panel ══════════ */}
+        {showHealthPanel && (
           <PanelWindow
-            id="disasters"
-            title="Natural Disasters"
-            onClose={() => setShowDisasterPanel(false)}
-            defaultWidth={400}
+            id="health"
+            title="Health & Pandemic Monitor"
+            onClose={() => setShowHealthPanel(false)}
+            defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 90, y: 80 }}
           >
-            <DisasterPanel
-              data={disasterData}
-              loading={disasterLoading}
-              onRefresh={refreshDisasters}
-              onEventClick={(event) => {
-                if (event.lat && event.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+            <HealthPanel
+              data={healthData}
+              loading={healthLoading}
+              onRefresh={refreshHealth}
+            />
+          </PanelWindow>
+        )}
+
+
+        {/* ══════════ Climate Panel ══════════ */}
+        {showClimatePanel && (
+          <PanelWindow
+            id="climate"
+            title="Climate & Environment"
+            onClose={() => setShowClimatePanel(false)}
+            defaultWidth={420}
+            defaultHeight={560}
+            defaultMode="floating"
+          >
+            <ClimatePanel
+              data={climateData}
+              loading={climateLoading}
+              onRefresh={refreshClimate}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ Nuclear Panel ══════════ */}
+        {showNuclearPanel && (
+          <PanelWindow
+            id="nuclear"
+            title="Nuclear Threat Monitor"
+            onClose={() => setShowNuclearPanel(false)}
+            defaultWidth={420}
+            defaultHeight={560}
+            defaultMode="floating"
+          >
+            <NuclearPanel
+              data={nuclearData}
+              loading={nuclearLoading}
+              onRefresh={refreshNuclear}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ AI & Tech Panel ══════════ */}
+        {showAiTechPanel && (
+          <PanelWindow
+            id="aitech"
+            title="AI & Technology Monitor"
+            onClose={() => setShowAiTechPanel(false)}
+            defaultWidth={440}
+            defaultHeight={560}
+            defaultMode="floating"
+          >
+            <AITechPanel
+              data={aitechData}
+              loading={aitechLoading}
+              onRefresh={refreshAiTech}
             />
           </PanelWindow>
         )}
@@ -3007,7 +4234,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 100 }}
           >
             <CyberPanel
               data={cyberData}
@@ -3026,7 +4252,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 140, y: 80 }}
           >
             <CommoditiesPanel
               data={commoditiesData}
@@ -3045,7 +4270,6 @@ function App() {
             defaultWidth={400}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 90 }}
           >
             <RefugeePanel
               data={refugeeData}
@@ -3069,7 +4293,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
-            defaultPosition={{ x: 110, y: 85 }}
           >
             <ShippingPanel
               data={shippingData}
@@ -3093,7 +4316,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 130, y: 70 }}
           >
             <TensionPanel
               data={tensionData}
@@ -3112,7 +4334,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={620}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 60 }}
           >
             <BriefingPanel
               data={briefingData}
@@ -3126,12 +4347,11 @@ function App() {
         {showCourtPanel && (
           <PanelWindow
             id="court"
-            title="Court Rulings & Cases"
+            title="Court Rulings & Legal Monitor"
             onClose={() => setShowCourtPanel(false)}
-            defaultWidth={400}
-            defaultHeight={520}
+            defaultWidth={420}
+            defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 150, y: 90 }}
           >
             <CourtPanel
               data={courtData}
@@ -3150,7 +4370,6 @@ function App() {
             defaultWidth={400}
             defaultHeight={520}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 95 }}
           >
             <SanctionsPanel
               data={sanctionsData}
@@ -3165,43 +4384,6 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Metaculus Panel ══════════ */}
-        {showMetaculusPanel && (
-          <PanelWindow
-            id="metaculus"
-            title="Metaculus Forecasts"
-            onClose={() => setShowMetaculusPanel(false)}
-            defaultWidth={420}
-            defaultHeight={580}
-            defaultMode="floating"
-            defaultPosition={{ x: 120, y: 75 }}
-          >
-            <MetaculusPanel
-              data={metaculusData}
-              loading={metaculusLoading}
-              onRefresh={refreshMetaculus}
-            />
-          </PanelWindow>
-        )}
-
-        {/* ══════════ Arbitrage Panel ══════════ */}
-        {showArbitragePanel && (
-          <PanelWindow
-            id="arbitrage"
-            title="Market Arbitrage Scanner"
-            onClose={() => setShowArbitragePanel(false)}
-            defaultWidth={440}
-            defaultHeight={560}
-            defaultMode="floating"
-            defaultPosition={{ x: 140, y: 85 }}
-          >
-            <ArbitragePanel
-              data={arbitrageData}
-              loading={arbitrageLoading}
-              onRefresh={refreshArbitrage}
-            />
-          </PanelWindow>
-        )}
 
         {/* ══════════ Country Risk Panel ══════════ */}
         {showCountryRiskMode && showCountryRiskPanel && (
@@ -3212,7 +4394,6 @@ function App() {
             defaultWidth={380}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 80 }}
           >
             <CountryRiskPanel
               data={countryRiskData}
@@ -3236,15 +4417,23 @@ function App() {
             defaultWidth={340}
             defaultHeight={460}
             defaultMode="floating"
-            defaultPosition={{ x: 160, y: 100 }}
           >
             <WatchlistPanel
-              onCountryClick={(name) => {
-                // Find country marker and fly to it
-                const marker = COUNTRY_MARKERS.find(m => m.name.toLowerCase() === name.toLowerCase());
+              onCountryClick={(item) => {
+                const name = typeof item === 'string' ? item : item.name;
+                const marker = GEO_MARKERS.find(m => m.name.toLowerCase() === name.toLowerCase());
                 if (marker && mapRef.current) {
-                  mapRef.current.flyTo({ center: [marker.lon, marker.lat], zoom: 5, duration: 1400, essential: true });
+                  mapRef.current.flyTo({ center: [marker.lon, marker.lat], zoom: marker.scope === 'country' ? 5 : 6, duration: 1400, essential: true });
                 }
+              }}
+              suggestions={GEO_MARKERS}
+              isAuthenticated={isAuthenticated}
+              savedItems={profile?.dashboard_layout_settings?.watchlist}
+              onSave={(watchlistItems) => {
+                saveDashboardLayout({
+                  ...(profile?.dashboard_layout_settings || {}),
+                  watchlist: watchlistItems,
+                });
               }}
             />
           </PanelWindow>
@@ -3259,7 +4448,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 110, y: 70 }}
           >
             <NarrativePanel
               data={narrativeData}
@@ -3283,7 +4471,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={600}
             defaultMode="floating"
-            defaultPosition={{ x: 130, y: 75 }}
           >
             <RegimePanel
               data={regimeData}
@@ -3307,7 +4494,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 100, y: 80 }}
           >
             <AlliancePanel
               data={allianceData}
@@ -3331,7 +4517,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 85 }}
           >
             <InfrastructurePanel
               data={infrastructureData}
@@ -3350,7 +4535,6 @@ function App() {
             defaultWidth={420}
             defaultHeight={580}
             defaultMode="floating"
-            defaultPosition={{ x: 140, y: 90 }}
           >
             <DemographicPanel
               data={demographicData}
@@ -3365,24 +4549,32 @@ function App() {
           </PanelWindow>
         )}
 
-        {/* ══════════ Source Credibility Panel ══════════ */}
-        {showCredibilityPanel && (
-          <PanelWindow
-            id="credibility"
-            title="Source Credibility Engine"
-            onClose={() => setShowCredibilityPanel(false)}
-            defaultWidth={440}
-            defaultHeight={600}
-            defaultMode="floating"
-            defaultPosition={{ x: 100, y: 65 }}
-          >
-            <CredibilityPanel
-              data={credibilityData}
-              loading={credibilityLoading}
-              onRefresh={refreshCredibility}
-            />
-          </PanelWindow>
-        )}
+        {/* ══════════ World Election Panels ══════════ */}
+        {Object.entries(worldElections).filter(([, open]) => open).map(([code, displayedCode]) => {
+          const currentCode = typeof displayedCode === 'string' ? displayedCode : code;
+          const elData = WORLD_ELECTIONS[currentCode];
+          if (!elData) return null;
+          return (
+            <PanelWindow
+              key={`wel-${code}`}
+              id={`world-election-${code}`}
+              title={`${elData.flag} ${elData.country} — ${elData.electionType}`}
+              onClose={() => toggleWorldElection(code)}
+              defaultWidth={420}
+              defaultHeight={560}
+              defaultMode="floating"
+              defaultPosition={{ x: 120 + (Object.keys(worldElections).indexOf(code) * 30), y: 80 + (Object.keys(worldElections).indexOf(code) * 20) }}
+            >
+              <WorldElectionPanel
+                countryCode={code}
+                onClose={() => toggleWorldElection(code)}
+                onCountryChange={(newCode) => setWorldElections(prev => ({ ...prev, [code]: newCode }))}
+              />
+            </PanelWindow>
+          );
+        })}
+
+        {/* Source Credibility Panel removed — lean indicators shown inline on news articles */}
 
         {/* ══════════ Leadership Intelligence Panel ══════════ */}
         {showLeadershipPanel && (
@@ -3393,7 +4585,6 @@ function App() {
             defaultWidth={440}
             defaultHeight={620}
             defaultMode="floating"
-            defaultPosition={{ x: 120, y: 70 }}
           >
             <LeadershipPanel
               data={leadershipData}
@@ -3408,24 +4599,126 @@ function App() {
           </PanelWindow>
         )}
 
+        {/* FRED/BLS/Treasury/Census/Recession panels merged into US Country Panel */}
+
+        {/* ══════════ Earthquake Monitor ══════════ */}
+        {showEarthquakePanel && (
+          <PanelWindow
+            id="earthquakes"
+            title="USGS Earthquake Monitor"
+            onClose={() => setShowEarthquakePanel(false)}
+            defaultWidth={420}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <EarthquakePanel
+              data={earthquakeData}
+              loading={earthquakeLoading}
+              onRefresh={refreshEarthquakes}
+              onQuakeClick={(eq) => {
+                if (eq.lon && eq.lat && mapRef.current) {
+                  mapRef.current.flyTo({ center: [eq.lon, eq.lat], zoom: 6, duration: 1400, essential: true });
+                }
+              }}
+            />
+          </PanelWindow>
+        )}
+
+
+        {/* ══════════ EIA Energy Dashboard ══════════ */}
+        {showEnergyPanel && (
+          <PanelWindow
+            id="energy"
+            title="EIA Energy Dashboard"
+            onClose={() => setShowEnergyPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <EnergyPanel
+              data={energyData}
+              loading={energyLoading}
+              onRefresh={refreshEnergy}
+            />
+          </PanelWindow>
+        )}
+
+        {/* ══════════ SEC EDGAR Insider Monitor ══════════ */}
+        {showEdgarPanel && (
+          <PanelWindow
+            id="edgar"
+            title="SEC EDGAR Insider Monitor"
+            onClose={() => setShowEdgarPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <EdgarPanel
+              data={edgarData}
+              loading={edgarLoading}
+              onRefresh={refreshEdgar}
+            />
+          </PanelWindow>
+        )}
+
+
+        {/* ══════════ Food Security Monitor ══════════ */}
+        {showFoodSecurityPanel && (
+          <PanelWindow
+            id="food-security"
+            title="Food Security Monitor"
+            onClose={() => setShowFoodSecurityPanel(false)}
+            defaultWidth={420}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <FoodSecurityPanel
+              data={foodSecurityData}
+              loading={foodSecurityLoading}
+              onRefresh={refreshFoodSecurity}
+            />
+          </PanelWindow>
+        )}
+
+
+        {/* ══════════ Supply Chain Vulnerability ══════════ */}
+        {showSupplyChainPanel && (
+          <PanelWindow
+            id="supply-chain"
+            title="Supply Chain Vulnerability"
+            onClose={() => setShowSupplyChainPanel(false)}
+            defaultWidth={440}
+            defaultHeight={580}
+            defaultMode="floating"
+          >
+            <SupplyChainPanel
+              data={supplyChainData}
+              loading={supplyChainLoading}
+              onRefresh={refreshSupplyChain}
+            />
+          </PanelWindow>
+        )}
+
+
         {/* ══════════ Timeline Navigator ══════════ */}
         {showTimeline && (
           <TimelineNavigator
             events={timelineEvents}
             onTimeSelect={(date) => {
-              console.log('[Timeline] Selected:', date);
+              // Timeline scrub — no-op for now, events handle navigation
             }}
             onEventClick={(event) => {
-              if (event.country && mapRef.current) {
-                // Try to fly to the event's country/region
-                console.log('[Timeline] Event clicked:', event.title);
+              if (mapRef.current && event.lat && event.lon) {
+                mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
               }
             }}
           />
         )}
 
-        {/* Global Status Bar */}
-        <GlobalStatusBar tensionData={tensionData} disasterData={disasterData} cyberData={cyberData} commoditiesData={commoditiesData} />
+        {/* News Ticker */}
+        <NewsTicker items={feed} visible={showNewsTicker} />
+
+        {/* Global Status Bar — removed, time moved to navbar */}
 
         {/* Keyboard shortcut hint */}
         <div className="keyboard-hint">
@@ -3477,9 +4770,41 @@ function App() {
               economicLoading={economicLoading}
               marketData={marketData}
               marketLoading={marketLoading}
+              fredData={cpFredData}
+              fredLoading={cpFredLoading}
+              blsData={cpBlsData}
+              blsLoading={cpBlsLoading}
+              treasuryData={cpTreasuryData}
+              treasuryLoading={cpTreasuryLoading}
+              censusData={cpCensusData}
+              censusLoading={cpCensusLoading}
+              energyData={cpEnergyData}
+              energyLoading={cpEnergyLoading}
+              recessionData={cpRecessionData}
+              recessionLoading={cpRecessionLoading}
             />
           </PanelWindow>
         )}
+
+        {/* Extra panels (multi-instance — opened when clicking countries while a panel is already open) */}
+        {extraPanels.filter(p => p.type === 'country' && !p.minimized).map(panel => (
+          <PanelWindow
+            key={panel.id}
+            id={panel.id}
+            title={panel.data?.name || 'Country'}
+            onClose={() => closeExtraPanel(panel.id)}
+            defaultWidth={360}
+            defaultHeight={600}
+            defaultMode="floating"
+            defaultPosition={panel.position}
+          >
+            <CountryPanel
+              data={panel.data}
+              onClose={() => closeExtraPanel(panel.id)}
+              tempUnit={tempUnit}
+            />
+          </PanelWindow>
+        ))}
 
         <MapGL
           mapLib={maplibregl}
@@ -3496,6 +4821,9 @@ function App() {
             'countries-fill',
             ...(showUSStates ? ['us-states-fill'] : []),
             ...(showCAProvinces ? ['ca-provinces-fill'] : []),
+            ...(showINStates && indiaStatesGeoJSON ? ['in-states-fill'] : []),
+            ...(showRUOblasts && ruOblastsGeoJSON ? ['ru-oblasts-fill'] : []),
+            ...(showUKNations && ukNationsGeoJSON ? ['uk-nations-fill'] : []),
             ...(showEUCountries ? ['eu-countries-fill'] : []),
           ]}
           onMove={handleMapMove}
@@ -3505,8 +4833,8 @@ function App() {
           onDblClick={handleMapDblClick}
           doubleClickZoom={false}
           dragRotate={useGlobe}
-          pitchWithRotate={false}
-          touchPitch={false}
+          pitchWithRotate={conflictMode && !useGlobe}
+          touchPitch={conflictMode && !useGlobe}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
           maxZoom={8}
@@ -3521,7 +4849,7 @@ function App() {
               type="line"
               layout={{ visibility: visualLayers.contours ? 'visible' : 'none' }}
               paint={{
-                'line-color': isLightTheme ? 'rgba(100, 120, 160, 0.18)' : 'rgba(73, 198, 255, 0.16)',
+                'line-color': isLightTheme ? 'rgba(100, 120, 160, 0.18)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.14)', 'rgba(224, 48, 80, 0.14)', 'rgba(48, 192, 80, 0.14)', 'rgba(73, 198, 255, 0.16)') : 'rgba(73, 198, 255, 0.16)',
                 'line-width': 0.7,
               }}
             />
@@ -3534,7 +4862,7 @@ function App() {
               id="compass-lines-glow"
               type="line"
               paint={{
-                'line-color': isLightTheme ? 'rgba(194, 120, 62, 0.08)' : 'rgba(73, 198, 255, 0.10)',
+                'line-color': isLightTheme ? 'rgba(194, 120, 62, 0.08)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.08)', 'rgba(224, 48, 80, 0.08)', 'rgba(48, 192, 80, 0.08)', 'rgba(73, 198, 255, 0.10)') : 'rgba(73, 198, 255, 0.10)',
                 'line-width': useGlobe ? 4 : 2,
                 'line-blur': 4,
               }}
@@ -3544,7 +4872,7 @@ function App() {
               id="compass-lines-layer"
               type="line"
               paint={{
-                'line-color': isLightTheme ? 'rgba(0, 4, 255, 0.28)' : 'rgba(73, 198, 255, 0.25)',
+                'line-color': isLightTheme ? 'rgba(0, 4, 255, 0.28)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.22)', 'rgba(224, 48, 80, 0.22)', 'rgba(48, 192, 80, 0.22)', 'rgba(73, 198, 255, 0.25)') : 'rgba(73, 198, 255, 0.25)',
                 'line-width': useGlobe ? 1.2 : 0.8,
                 'line-dasharray': [8, 6],
               }}
@@ -3557,7 +4885,7 @@ function App() {
               id="equator-line"
               type="line"
               paint={{
-                'line-color': isLightTheme ? 'rgba(50, 8, 167, 0)' : 'rgba(73, 198, 255, 0.25)',
+                'line-color': isLightTheme ? 'rgba(50, 8, 167, 0)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.22)', 'rgba(224, 48, 80, 0.22)', 'rgba(48, 192, 80, 0.22)', 'rgba(73, 198, 255, 0.25)') : 'rgba(73, 198, 255, 0.25)',
                 'line-width': 1,
                 'line-dasharray': [6, 4],
               }}
@@ -3571,7 +4899,7 @@ function App() {
               type="line"
               filter={['!=', ['get', 'isPrimeMeridian'], true]}
               paint={{
-                'line-color': isLightTheme ? 'rgba(80, 93, 166, 0.2)' : 'rgba(73, 198, 255, 0.2)',
+                'line-color': isLightTheme ? 'rgba(80, 93, 166, 0.2)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.18)', 'rgba(224, 48, 80, 0.18)', 'rgba(48, 192, 80, 0.18)', 'rgba(73, 198, 255, 0.2)') : 'rgba(73, 198, 255, 0.2)',
                 'line-width': 0.8,
                 'line-dasharray': [3, 3],
               }}
@@ -3581,7 +4909,7 @@ function App() {
               type="line"
               filter={['==', ['get', 'isPrimeMeridian'], true]}
               paint={{
-                'line-color': isLightTheme ? 'rgba(86, 80, 166, 0.2)' : 'rgba(73, 198, 255, 0.2)',
+                'line-color': isLightTheme ? 'rgba(86, 80, 166, 0.2)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.18)', 'rgba(224, 48, 80, 0.18)', 'rgba(48, 192, 80, 0.18)', 'rgba(73, 198, 255, 0.2)') : 'rgba(73, 198, 255, 0.2)',
                 'line-width': 1.5,
               }}
             />
@@ -3597,7 +4925,7 @@ function App() {
                   ? [
                       'case',
                       ['boolean', ['feature-state', 'hover'], false],
-                      isLightTheme ? '#a8c090' : '#1c3040',
+                      isLightTheme ? '#a8c090' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
                       ['get', 'tariffColor'],
                     ]
                   : showEUCountries
@@ -3607,14 +4935,14 @@ function App() {
                         'rgba(0,0,0,0)',
                         ['case',
                           ['boolean', ['feature-state', 'hover'], false],
-                          isLightTheme ? '#a8c090' : '#1c3040',
+                          isLightTheme ? '#a8c090' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
                           ['get', 'fillColor'],
                         ],
                       ]
                     : [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        isLightTheme ? '#FFFD7C' : '#1c3040',
+                        isLightTheme ? '#FFFD7C' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
                         ['get', 'fillColor'],
                       ],
                 'fill-opacity': showTariffHeatmap ? 0.85 : (visualLayers.countryFill ? 0.75 : 0),
@@ -3626,10 +4954,12 @@ function App() {
                 id="countries-glow-outer"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#3dc2d0' : '#49c6ff',
+                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
                   'line-width': 4,
                   'line-blur': 6,
-                  'line-opacity': 0.2,
+                  'line-opacity': showEUCountries
+                    ? ['case', ['boolean', ['get', 'isEU'], false], 0, 0.2]
+                    : 0.2,
                 }}
               />
             )}
@@ -3638,10 +4968,12 @@ function App() {
                 id="countries-glow-mid"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : '#49c6ff',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#49c6ff') : '#49c6ff',
                   'line-width': 2,
                   'line-blur': 3,
-                  'line-opacity': 0.4,
+                  'line-opacity': showEUCountries
+                    ? ['case', ['boolean', ['get', 'isEU'], false], 0, 0.4]
+                    : 0.4,
                 }}
               />
             )}
@@ -3652,10 +4984,10 @@ function App() {
                 'line-color': showTariffHeatmap
                   ? (isLightTheme ? 'rgba(30, 20, 50, 0.75)' : 'rgba(200, 210, 235, 0.6)')
                   : holoMode
-                    ? (isLightTheme ? 'rgba(39, 35, 12, 0.82)' : 'rgba(73, 198, 255, 0.65)')
+                    ? (isLightTheme ? 'rgba(39, 35, 12, 0.82)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.60)', 'rgba(224, 48, 80, 0.60)', 'rgba(48, 192, 80, 0.60)', 'rgba(73, 198, 255, 0.65)') : 'rgba(73, 198, 255, 0.65)')
                     : (isLightTheme
                         ? 'rgba(30, 25, 50, 0.5)'
-                        : 'rgba(15, 20, 30, 0.7)'),
+                        : isThemedDark ? themedColor('rgba(20, 16, 8, 0.7)', 'rgba(20, 8, 12, 0.7)', 'rgba(8, 20, 10, 0.7)', 'rgba(15, 20, 30, 0.7)') : 'rgba(15, 20, 30, 0.7)'),
                 'line-width': showTariffHeatmap
                   ? [
                       'case',
@@ -3688,10 +5020,10 @@ function App() {
               filter={selectedCountryFilter}
               paint={{
                 'fill-color': holoMode
-                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : 'rgba(73, 198, 255, 0.1)')
+                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(73, 198, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
                   : (isLightTheme
                       ? 'rgba(194, 120, 62, 0.25)'
-                      : 'rgba(61, 194, 208, 0.25)'),
+                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(61, 194, 208, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
               }}
             />
             {holoMode && (
@@ -3700,7 +5032,7 @@ function App() {
                 type="line"
                 filter={selectedCountryFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : '#49c6ff',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
                   'line-width': 5,
                   'line-blur': 6,
                   'line-opacity': 0.5,
@@ -3713,9 +5045,113 @@ function App() {
               filter={selectedCountryFilter}
               paint={{
                 'line-color': holoMode
-                  ? (isLightTheme ? '#2a8a94' : '#49c6ff')
-                  : (isLightTheme ? '#2a8a94' : '#3dc2d0'),
+                  ? (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff')
+                  : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0'),
                 'line-width': holoMode ? 1.2 : 1.6,
+              }}
+            />
+          </Source>
+
+          {/* Water features — Suez Canal */}
+          <Source id="water-canals" type="geojson" data={WATER_CANALS}>
+            <Layer
+              id="water-canals-line"
+              type="line"
+              paint={{
+                'line-color': isLightTheme ? '#488FACFB' : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', (holoMode ? '#0a1a30' : '#0a1525')) : (holoMode ? '#0a1a30' : '#0a1525'),
+                'line-width': [
+                  'interpolate', ['linear'], ['zoom'],
+                  2, 1,
+                  5, 2.5,
+                  8, 5,
+                  12, 10,
+                ],
+                'line-opacity': 1,
+              }}
+            />
+            {holoMode && (
+              <Layer
+                id="water-canals-glow"
+                type="line"
+                paint={{
+                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-width': [
+                    'interpolate', ['linear'], ['zoom'],
+                    2, 2,
+                    5, 4,
+                    8, 7,
+                  ],
+                  'line-blur': 4,
+                  'line-opacity': 0.15,
+                }}
+              />
+            )}
+          </Source>
+
+          {/* Water bodies, rivers & labels — from OpenFreeMap vector tiles */}
+          <Source id="water-vector-labels" type="vector" url="https://tiles.openfreemap.org/planet">
+            {/* Water body fills — lakes, reservoirs */}
+            <Layer
+              id="water-fill"
+              type="fill"
+              source-layer="water"
+              paint={{
+                'fill-color': isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(12,8,2,0.85)', 'rgba(10,4,6,0.85)', 'rgba(3,10,5,0.85)', 'rgba(6,16,32,0.85)') : (holoMode ? 'rgba(4,14,28,0.85)' : 'rgba(6,16,32,0.85)'),
+              }}
+            />
+            {/* River/canal lines */}
+            <Layer
+              id="waterway-lines"
+              type="line"
+              source-layer="waterway"
+              filter={['in', 'class', 'river', 'canal']}
+              paint={{
+                'line-color': isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(12,8,2,0.7)', 'rgba(10,4,6,0.7)', 'rgba(3,10,5,0.7)', 'rgba(8,20,40,0.7)') : (holoMode ? 'rgba(6,18,35,0.7)' : 'rgba(8,20,40,0.7)'),
+                'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
+              }}
+            />
+            {/* Water body labels */}
+            <Layer
+              id="water-name-labels"
+              type="symbol"
+              source-layer="water_name"
+              minzoom={2}
+              filter={['has', 'name']}
+              layout={{
+                'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+                'text-font': ['Noto Sans Bold'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 3, 11, 6, 13, 10, 15],
+                'text-transform': 'uppercase',
+                'text-letter-spacing': 0.12,
+                'text-max-width': 8,
+                'text-padding': 4,
+                'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
+              }}
+              paint={{
+                'text-color': isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)'),
+                'text-halo-width': 1.5,
+              }}
+            />
+            <Layer
+              id="waterway-labels"
+              type="symbol"
+              source-layer="waterway"
+              minzoom={5}
+              filter={['all', ['has', 'name'], ['in', 'class', 'river', 'canal']]}
+              layout={{
+                'symbol-placement': 'line',
+                'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+                'text-font': ['Noto Sans Regular'],
+                'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 8, 11, 12, 13],
+                'text-letter-spacing': 0.05,
+                'text-max-angle': 30,
+                'text-padding': 8,
+              }}
+              paint={{
+                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(14,10,4,0.85)', 'rgba(12,4,8,0.85)', 'rgba(4,12,6,0.85)', 'rgba(6,14,24,0.85)') : (holoMode ? 'rgba(2,8,16,0.85)' : 'rgba(6,14,24,0.85)'),
+                'text-halo-width': 1.2,
               }}
             />
           </Source>
@@ -3731,7 +5167,7 @@ function App() {
                     ? [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        isLightTheme ? 'rgba(153, 0, 0, 0.8)' : 'rgba(200, 180, 255, 0.3)',
+                        isLightTheme ? 'rgba(153, 0, 0, 0.8)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.3)', 'rgba(224, 48, 80, 0.3)', 'rgba(48, 192, 80, 0.3)', 'rgba(200, 180, 255, 0.3)') : 'rgba(200, 180, 255, 0.3)',
                         ['get', 'electionColor'],
                       ]
                     : [
@@ -3739,7 +5175,7 @@ function App() {
                         ['boolean', ['feature-state', 'hover'], false],
                         isLightTheme
                           ? 'rgba(0, 18, 22, 0.15)'
-                          : 'rgba(61, 194, 208, 0.15)',
+                          : isThemedDark ? themedColor('rgba(224, 160, 32, 0.12)', 'rgba(224, 48, 80, 0.12)', 'rgba(48, 192, 80, 0.12)', 'rgba(61, 194, 208, 0.15)') : 'rgba(61, 194, 208, 0.15)',
                         'rgba(0, 0, 0, 0)',
                       ],
                   'fill-opacity': electionMode ? 0.7 : 1,
@@ -3751,7 +5187,7 @@ function App() {
                 paint={{
                   'line-color': isLightTheme
                     ? 'rgba(11, 84, 167, 0.35)'
-                    : 'rgba(35, 220, 245, 0.35)',
+                    : isThemedDark ? themedColor('rgba(224, 160, 32, 0.30)', 'rgba(224, 48, 80, 0.30)', 'rgba(48, 192, 80, 0.30)', 'rgba(35, 220, 245, 0.35)') : 'rgba(35, 220, 245, 0.35)',
                   'line-width': 2,
                 }}
               />
@@ -3762,7 +5198,7 @@ function App() {
                 paint={{
                   'fill-color': isLightTheme
                     ? 'rgba(0, 153, 255, 0.22)'
-                    : 'rgba(61, 194, 208, 0.25)',
+                    : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(61, 194, 208, 0.25)') : 'rgba(61, 194, 208, 0.25)',
                 }}
               />
               <Layer
@@ -3770,7 +5206,7 @@ function App() {
                 type="line"
                 filter={selectedStateFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#3F3CD896' : '#3dc2d0',
+                  'line-color': isLightTheme ? '#3F3CD896' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
                   'line-width': 2.5,
                 }}
               />
@@ -3794,8 +5230,8 @@ function App() {
                   'line-color': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    isLightTheme ? 'rgba(20, 51, 136, 0.7)' : 'rgba(3, 165, 157, 0.6)',
-                    isLightTheme ? 'rgba(27, 84, 189, 0.3)' : 'rgb(0, 238, 226)',
+                    isLightTheme ? 'rgba(20, 51, 136, 0.7)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.55)', 'rgba(224, 48, 80, 0.55)', 'rgba(48, 192, 80, 0.55)', 'rgba(3, 165, 157, 0.6)') : 'rgba(3, 165, 157, 0.6)',
+                    isLightTheme ? 'rgba(27, 84, 189, 0.3)' : isThemedDark ? themedColor('rgba(200, 144, 32, 0.5)', 'rgba(200, 48, 80, 0.5)', 'rgba(48, 160, 64, 0.5)', 'rgb(0, 238, 226)') : 'rgb(0, 238, 226)',
                   ],
                   'line-width': [
                     'case',
@@ -3811,26 +5247,222 @@ function App() {
                 type="line"
                 filter={selectedProvinceFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : '#3dc2d0',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
                   'line-width': 2,
                 }}
               />
             </Source>
           )}
 
-          {/* EU unified entity — shown when toggled on */}
+          {/* Indian States — boundaries with hover & selection highlighting */}
+          {showINStates && indiaStatesGeoJSON && (
+            <Source id="in-states" type="geojson" data={indiaStatesGeoJSON}>
+              <Layer
+                id="in-states-fill"
+                type="fill"
+                paint={{
+                  'fill-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    isLightTheme ? 'rgba(255, 140, 20, 0.18)' : 'rgba(255, 153, 51, 0.2)',
+                    'rgba(255, 153, 51, 0.05)',
+                  ],
+                  'fill-opacity': 1,
+                }}
+              />
+              <Layer
+                id="in-states-line"
+                type="line"
+                paint={{
+                  'line-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    isLightTheme ? 'rgba(255, 120, 20, 0.8)' : 'rgba(255, 180, 60, 0.8)',
+                    isLightTheme ? 'rgba(255, 120, 20, 0.5)' : 'rgba(255, 153, 51, 0.6)',
+                  ],
+                  'line-width': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    1.5,
+                    0.8,
+                  ],
+                }}
+              />
+              {/* Selected state highlight — fill + border */}
+              <Layer
+                id="in-states-selected-fill"
+                type="fill"
+                filter={selectedINStateFilter}
+                paint={{
+                  'fill-color': isLightTheme
+                    ? 'rgba(255, 140, 20, 0.25)'
+                    : 'rgba(255, 153, 51, 0.3)',
+                }}
+              />
+              <Layer
+                id="in-states-selected-line"
+                type="line"
+                filter={selectedINStateFilter}
+                paint={{
+                  'line-color': isLightTheme ? '#e07020' : '#ff9933',
+                  'line-width': 2.5,
+                }}
+              />
+            </Source>
+          )}
+
+          {/* Russian Oblasts — boundaries with hover & selection highlighting */}
+          {showRUOblasts && ruOblastsGeoJSON && (
+            <Source id="ru-oblasts" type="geojson" data={ruOblastsGeoJSON}>
+              <Layer
+                id="ru-oblasts-fill"
+                type="fill"
+                paint={{
+                  'fill-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    isLightTheme ? 'rgba(220, 50, 50, 0.18)' : 'rgba(230, 70, 70, 0.2)',
+                    'rgba(200, 60, 60, 0.05)',
+                  ],
+                  'fill-opacity': 1,
+                }}
+              />
+              <Layer
+                id="ru-oblasts-line"
+                type="line"
+                paint={{
+                  'line-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    isLightTheme ? 'rgba(200, 50, 50, 0.8)' : 'rgba(230, 100, 80, 0.8)',
+                    isLightTheme ? 'rgba(200, 50, 50, 0.5)' : 'rgba(200, 80, 60, 0.6)',
+                  ],
+                  'line-width': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    1.5,
+                    0.8,
+                  ],
+                }}
+              />
+              <Layer
+                id="ru-oblasts-selected-fill"
+                type="fill"
+                filter={selectedRUOblastFilter}
+                paint={{
+                  'fill-color': isLightTheme
+                    ? 'rgba(220, 50, 50, 0.25)'
+                    : 'rgba(230, 70, 70, 0.3)',
+                }}
+              />
+              <Layer
+                id="ru-oblasts-selected-line"
+                type="line"
+                filter={selectedRUOblastFilter}
+                paint={{
+                  'line-color': isLightTheme ? '#c03030' : '#e06040',
+                  'line-width': 2.5,
+                }}
+              />
+            </Source>
+          )}
+
+          {/* UK Nations — boundaries with hover & selection highlighting */}
+          {showUKNations && ukNationsGeoJSON && (
+            <Source id="uk-nations" type="geojson" data={ukNationsGeoJSON}>
+              <Layer
+                id="uk-nations-fill"
+                type="fill"
+                paint={{
+                  'fill-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    isLightTheme ? 'rgba(30, 120, 180, 0.18)' : 'rgba(50, 160, 220, 0.2)',
+                    'rgba(40, 140, 200, 0.05)',
+                  ],
+                  'fill-opacity': 1,
+                }}
+              />
+              <Layer
+                id="uk-nations-line"
+                type="line"
+                paint={{
+                  'line-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    isLightTheme ? 'rgba(30, 100, 160, 0.8)' : 'rgba(60, 180, 230, 0.8)',
+                    isLightTheme ? 'rgba(30, 100, 160, 0.5)' : 'rgba(50, 160, 220, 0.6)',
+                  ],
+                  'line-width': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    1.5,
+                    0.8,
+                  ],
+                }}
+              />
+              <Layer
+                id="uk-nations-selected-fill"
+                type="fill"
+                filter={selectedUKNationFilter}
+                paint={{
+                  'fill-color': isLightTheme
+                    ? 'rgba(30, 120, 180, 0.25)'
+                    : 'rgba(50, 160, 220, 0.3)',
+                }}
+              />
+              <Layer
+                id="uk-nations-selected-line"
+                type="line"
+                filter={selectedUKNationFilter}
+                paint={{
+                  'line-color': isLightTheme ? '#1e6ea0' : '#30a0e0',
+                  'line-width': 2.5,
+                }}
+              />
+            </Source>
+          )}
+
+          {/* EU unified entity — holographic gold glow when toggled on */}
           {showEUCountries && (
             <Source id="eu-countries" type="geojson" data={euCountriesGeoJSON}>
-              {/* Border rendered UNDER fill — internal shared edges hidden by fills on both sides */}
+              {/* Outer glow — wide soft halo */}
+              <Layer
+                id="eu-countries-glow-outer"
+                type="line"
+                paint={{
+                  'line-color': isLightTheme ? '#b8960a' : '#ffd700',
+                  'line-width': 5,
+                  'line-blur': 8,
+                  'line-opacity': 0.2,
+                }}
+              />
+              {/* Mid glow — tighter bloom */}
+              <Layer
+                id="eu-countries-glow-mid"
+                type="line"
+                paint={{
+                  'line-color': isLightTheme ? '#c4a000' : '#ffd700',
+                  'line-width': 3,
+                  'line-blur': 4,
+                  'line-opacity': 0.35,
+                }}
+              />
+              {/* Crisp holographic EU border */}
               <Layer
                 id="eu-countries-border"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? 'rgba(30, 70, 160, 0.6)' : 'rgba(80, 150, 255, 0.6)',
-                  'line-width': 2.5,
+                  'line-color': isLightTheme ? 'rgba(180, 150, 20, 0.7)' : 'rgba(255, 215, 0, 0.6)',
+                  'line-width': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    2.5,
+                    1.8,
+                  ],
                 }}
               />
-              {/* Unified EU fill — opaque enough to hide internal border artifacts */}
+              {/* Subtle EU tinted fill — interactive */}
               <Layer
                 id="eu-countries-fill"
                 type="fill"
@@ -3838,8 +5470,8 @@ function App() {
                   'fill-color': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    isLightTheme ? 'rgba(30, 60, 140, 0.32)' : 'rgba(60, 120, 220, 0.32)',
-                    isLightTheme ? 'rgba(30, 60, 140, 0.22)' : 'rgba(50, 100, 200, 0.22)',
+                    isLightTheme ? 'rgba(180, 160, 30, 0.18)' : 'rgba(255, 215, 0, 0.12)',
+                    isLightTheme ? 'rgba(180, 160, 30, 0.08)' : 'rgba(255, 215, 0, 0.05)',
                   ],
                   'fill-opacity': 1,
                 }}
@@ -3847,45 +5479,76 @@ function App() {
             </Source>
           )}
 
-          {/* UA/RU Frontline Overlay (legacy — hidden when conflict mode is on) */}
-          <FrontlineOverlay visible={showFrontline && !conflictMode} />
+          {/* Battle intensity heatmap — rendered before conflict overlay so markers sit on top */}
+          <ConflictHeatmap visible={conflictMode} frontline={conflictFrontline} hotspots={conflictHotspots} />
 
           {/* Conflict Overlay — frontlines, occupied territory, coat of arms, NATO symbols */}
           <ConflictOverlay
             visible={conflictMode}
             showTroops={conflictShowTroops}
             zoom={mapZoom}
-            onTroopClick={(unit) => {
-              if (!conflictPanelOpen) {
-                setConflictPanelOpen(true);
-              }
-            }}
+            isMarkerVisible={isMarkerVisible}
+            onTroopClick={handleConflictTroopClick}
+            frontline={conflictFrontline}
+            uaTroops={conflictUATroops}
+            mapRef={mapRef}
           />
+
+          {/* ══════════ Additional Conflict Overlays ══════════ */}
+          {ADDITIONAL_CONFLICTS.map((conflict) => (
+            <GenericConflictOverlay
+              key={`conflict-overlay-${conflict.id}`}
+              visible={!!activeConflicts[conflict.id]}
+              conflictData={conflict.data}
+              showTroops={conflictTroops[conflict.id] !== false}
+              zoom={mapZoom}
+              isMarkerVisible={isMarkerVisible}
+              showLegend={!!conflictLegends[conflict.id]}
+              onLegendToggle={() => setConflictLegends(prev => ({ ...prev, [conflict.id]: !prev[conflict.id] }))}
+              onTroopClick={() => {
+                if (!conflictPanels[conflict.id]) {
+                  setConflictPanels(prev => ({ ...prev, [conflict.id]: true }));
+                }
+              }}
+            />
+          ))}
 
           {/* ══════════ Protest / Unrest Heatmap ══════════ */}
           <ProtestHeatmap
             visible={stabilityMode && showProtestHeatmap}
             protests={stabilityData?.protests || []}
             zoom={mapZoom}
+            isMarkerVisible={isMarkerVisible}
+            mapCenter={mapCenter}
+            useGlobe={useGlobe}
+            transparentGlobe={transparentGlobe}
           />
 
           {/* ══════════ Military Movement Indicators ══════════ */}
           <MilitaryOverlay
-            visible={stabilityMode && showMilitaryOverlay}
-            indicators={stabilityData?.military || []}
+            visible={(stabilityMode && showMilitaryOverlay) || showUSBases || showCSGs}
+            indicators={stabilityMode && showMilitaryOverlay ? (stabilityData?.military || []) : []}
             zoom={mapZoom}
             showBases={showUSBases}
+            showCSGs={showCSGs}
+            isMarkerVisible={isMarkerVisible}
+            fleetPositions={stabilityData?.fleetPositions}
           />
 
           {/* Disaster markers on map */}
-          {showDisasters && disasterData?.activeEvents && (
+          {enabledLayers.severeWeather && disasterData?.activeEvents && (
             <DisasterOverlay
               events={disasterData.activeEvents}
-              onEventClick={(event) => {
-                if (event.lat && event.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              isMarkerVisible={isMarkerVisible}
+              onEventClick={handleDisasterEventClick}
+            />
+          )}
+
+          {/* Earthquake markers on map */}
+          {showEarthquakePanel && earthquakeData?.earthquakes && (
+            <EarthquakeOverlay
+              earthquakes={earthquakeData.earthquakes}
+              isMarkerVisible={isMarkerVisible}
             />
           )}
 
@@ -3893,11 +5556,8 @@ function App() {
           {showShippingMode && shippingData?.chokepoints && (
             <ShippingOverlay
               chokepoints={shippingData.chokepoints}
-              onChokepointClick={(cp) => {
-                if (cp.lat && cp.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [cp.lon, cp.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              isMarkerVisible={isMarkerVisible}
+              onChokepointClick={handleShippingChokepointClick}
             />
           )}
 
@@ -3905,11 +5565,8 @@ function App() {
           {showRefugeePanel && refugeeData?.situations && (
             <RefugeeOverlay
               situations={refugeeData.situations}
-              onSituationClick={(s) => {
-                if (s.lat && s.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [s.lon, s.lat], zoom: 4, duration: 1400, essential: true });
-                }
-              }}
+              isMarkerVisible={isMarkerVisible}
+              onSituationClick={handleRefugeeSituationClick}
             />
           )}
 
@@ -3917,11 +5574,8 @@ function App() {
           {showCountryRiskMode && countryRiskData?.scores && (
             <RiskOverlay
               scores={countryRiskData.scores}
-              onCountryClick={(c) => {
-                if (c.lat && c.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
+              isMarkerVisible={isMarkerVisible}
+              onCountryClick={handleRiskCountryClick}
             />
           )}
 
@@ -3939,10 +5593,10 @@ function App() {
                 'heatmap-color': [
                   'interpolate', ['linear'], ['heatmap-density'],
                   0, 'rgba(0,0,0,0)',
-                  0.15, isLightTheme ? 'rgba(100,160,220,0.4)' : 'rgba(73,198,255,0.25)',
-                  0.4, isLightTheme ? 'rgba(60,190,170,0.55)' : 'rgba(100,80,220,0.5)',
-                  0.65, isLightTheme ? 'rgba(240,170,50,0.65)' : 'rgba(220,80,200,0.6)',
-                  1.0, isLightTheme ? 'rgba(220,60,40,0.75)' : 'rgba(255,85,85,0.7)',
+                  0.15, isLightTheme ? 'rgba(100,160,220,0.4)' : isThemedDark ? themedColor('rgba(180,140,40,0.25)', 'rgba(180,48,60,0.25)', 'rgba(48,160,60,0.25)', 'rgba(73,198,255,0.25)') : 'rgba(73,198,255,0.25)',
+                  0.4, isLightTheme ? 'rgba(60,190,170,0.55)' : isThemedDark ? themedColor('rgba(200,120,20,0.45)', 'rgba(200,48,60,0.45)', 'rgba(48,160,50,0.45)', 'rgba(100,80,220,0.5)') : 'rgba(100,80,220,0.5)',
+                  0.65, isLightTheme ? 'rgba(240,170,50,0.65)' : isThemedDark ? themedColor('rgba(220,80,20,0.55)', 'rgba(220,48,40,0.55)', 'rgba(48,180,50,0.55)', 'rgba(220,80,200,0.6)') : 'rgba(220,80,200,0.6)',
+                  1.0, isLightTheme ? 'rgba(220,60,40,0.75)' : isThemedDark ? themedColor('rgba(200,40,20,0.65)', 'rgba(200,30,40,0.65)', 'rgba(40,160,40,0.65)', 'rgba(255,85,85,0.7)') : 'rgba(255,85,85,0.7)',
                 ],
               }}
             />
@@ -3957,7 +5611,7 @@ function App() {
                 paint={{
                   'line-color': isLightTheme
                     ? 'rgba(59, 141, 255, 0.7)'
-                    : 'rgba(73, 198, 255, 0.7)',
+                    : isThemedDark ? themedColor('rgba(200, 144, 32, 0.6)', 'rgba(200, 48, 80, 0.6)', 'rgba(48, 160, 64, 0.6)', 'rgba(73, 198, 255, 0.7)') : 'rgba(73, 198, 255, 0.7)',
                   'line-width': 2,
                   'line-dasharray': [6, 6],
                 }}
@@ -3969,19 +5623,15 @@ function App() {
           )}
 
           {/* Severe weather event markers */}
-          {enabledLayers.severeWeather && severeEvents.filter((e) => isMarkerVisible(e.lon, e.lat)).map((event) => {
-            const colors = {
-              earthquake: '#ff4444',
-              storm: '#6ee6ff',
-              wildfire: '#ff8c00',
-              volcano: '#ff5555',
-              flood: '#4488ff',
-              other: '#f5c542',
-            };
-            const color = colors[event.type] || colors.other;
+          {enabledLayers.severeWeather && severeEvents
+            .filter((e) => isMarkerVisible(e.lon, e.lat))
+            .slice(0, 150)
+            .map((event) => {
+            const color = { earthquake: '#ff4444', storm: '#6ee6ff', wildfire: '#ff8c00', volcano: '#ff5555', flood: '#4488ff' }[event.type] || '#f5c542';
             const size = event.type === 'earthquake'
               ? Math.max(8, Math.min(20, (event.magnitude || 5) * 2.5))
               : 10;
+            const shouldPulse = event.severity === 'extreme' || event.severity === 'severe';
             return (
               <Marker key={event.id} longitude={event.lon} latitude={event.lat} anchor="center">
                 <div
@@ -4005,7 +5655,7 @@ function App() {
                       transform: 'translate(-50%, -50%)',
                     }}
                   />
-                  <div className="severe-marker-pulse" style={{ borderColor: color }} />
+                  {shouldPulse && <div className="severe-marker-pulse pulse-active" style={{ borderColor: color }} />}
                 </div>
               </Marker>
             );
@@ -4014,6 +5664,7 @@ function App() {
           {/* Infrastructure vulnerability markers */}
           {showInfrastructurePanel && infrastructureData?.infrastructure?.map((infra) => {
             if (!infra.location?.lat || !infra.location?.lon) return null;
+            if (!isMarkerVisible(infra.location.lon, infra.location.lat)) return null;
             const catColors = { energy: '#f59e0b', digital: '#3b82f6', transport: '#06b6d4', financial: '#22c55e', food_water: '#8b5cf6' };
             const color = catColors[infra.category] || '#888';
             const vulnColor = infra.vulnerabilityScore >= 75 ? '#ef4444' : infra.vulnerabilityScore >= 50 ? '#f97316' : color;
@@ -4053,8 +5704,8 @@ function App() {
             </>
           )}
 
-          {/* Selected country capital */}
-          {selectedCapital && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
+          {/* Selected country capital — hidden when conflict overlay is active (it renders its own styled capitals) */}
+          {selectedCapital && !conflictMode && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
             <Marker longitude={selectedCapital.lon} latitude={selectedCapital.lat} anchor="center">
               <div className="selected-capital-marker">
                 <svg width="14" height="14" viewBox="-7 -7 14 14">
@@ -4070,15 +5721,15 @@ function App() {
             </Marker>
           )}
 
-          {/* Hotspots */}
-          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).map((hotspot) => {
-            const maxCount = hotspots[0]?.count || 1;
-            const intensity = Math.min(1, hotspot.count / Math.max(maxCount, 1));
+          {/* Hotspots — dot size scales with article count */}
+          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
             // Tier: high (10+), mid (5-9), low (2-4) items
             const tier = hotspot.count >= 10 ? 'high' : hotspot.count >= 5 ? 'mid' : 'low';
+            // Dynamic dot size: 10px at 2 items → 28px at 20+ items
+            const dotSize = Math.round(10 + Math.min(18, (hotspot.count / 20) * 18));
 
             return (
               <Marker
@@ -4094,8 +5745,8 @@ function App() {
                   onClick={(e) => handleHotspotClick(hotspot, e)}
                 >
                   {/* Ping ring for active hotspots */}
-                  {!isStale && tier !== 'low' && <span className="hs-ping" />}
-                  <span className="hs-dot" />
+                  {!isStale && tier !== 'low' && <span className="hs-ping" style={{ width: dotSize, height: dotSize }} />}
+                  <span className="hs-dot" style={{ width: dotSize, height: dotSize }} />
                   <div className="hs-label">
                     <span className="hs-name">{hotspot.name}</span>
                     <span className="hs-count">{hotspot.count}</span>
@@ -4137,121 +5788,291 @@ function App() {
         )}
 
         {/* Map controls - bottom left, grouped with zoom */}
-        <div className="map-controls-bl">
-          {/* Rotation controls (collapsible) */}
-          {useGlobe && !mapControlsCollapsed && (
-            <div className="map-rotation-controls">
-              {autoRotate && (
-                <input
-                  type="range"
-                  className="rotate-speed-slider"
-                  min="0.005"
-                  max="0.2"
-                  step="0.005"
-                  value={rotateSpeed}
-                  onChange={(e) => setRotateSpeed(Number(e.target.value))}
-                  title={`Rotation speed: ${Math.round(rotateSpeed * 60)}°/s`}
-                  aria-label="Rotation speed"
-                />
-              )}
-              {/* Play / Pause rotation */}
+        {(() => {
+          // Determine if arrow is in top or bottom half of map — controls expand away from the edge
+          const containerH = mapContainerRef.current?.getBoundingClientRect().height || 600;
+          const bottomPx = mapControlsPos ? mapControlsPos.y : 150;
+          const arrowInBottomHalf = bottomPx < containerH / 2;
+          // When arrow is in bottom half → controls above arrow (column, arrow last)
+          // When arrow is in top half → controls below arrow (column-reverse, arrow first)
+
+          const collapseBtn = (
+            <div className="map-collapse-toggle-bl">
               <button
-                className={`map-autorotate-btn ${autoRotate ? 'active' : ''}`}
-                onClick={() => setAutoRotate(prev => !prev)}
-                title={autoRotate ? 'Stop rotation' : 'Start rotation'}
-                aria-label="Toggle auto-rotation"
+                className={`map-autorotate-btn map-controls-collapse-btn${mapControlsCollapsed ? ' map-controls-draggable' : ''}`}
+                onClick={() => {
+                  if (!mapControlsDragRef.current?.dragged) {
+                    setMapControlsCollapsed(prev => !prev);
+                  }
+                  if (mapControlsDragRef.current) mapControlsDragRef.current.dragged = false;
+                }}
+                onMouseDown={mapControlsCollapsed ? (e) => {
+                  const startX = e.clientX;
+                  const startY = e.clientY;
+                  const container = mapContainerRef.current;
+                  if (!container) return;
+                  const rect = container.getBoundingClientRect();
+                  const group = e.currentTarget.closest('.map-controls-group');
+                  const groupRect = group.getBoundingClientRect();
+                  const startLeft = groupRect.left - rect.left;
+                  const startBottom = rect.bottom - groupRect.bottom;
+                  mapControlsDragRef.current = { dragged: false };
+
+                  const onMove = (ev) => {
+                    const dx = ev.clientX - startX;
+                    const dy = ev.clientY - startY;
+                    if (!mapControlsDragRef.current.dragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+                      mapControlsDragRef.current.dragged = true;
+                    }
+                    if (mapControlsDragRef.current.dragged) {
+                      const newLeft = Math.max(0, Math.min(rect.width - 40, startLeft + dx));
+                      const newBottom = Math.max(0, Math.min(rect.height - 40, startBottom - dy));
+                      setMapControlsPos({ x: newLeft, y: newBottom });
+                    }
+                  };
+                  const onUp = () => {
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                  };
+                  window.addEventListener('mousemove', onMove);
+                  window.addEventListener('mouseup', onUp);
+                } : undefined}
+                title={mapControlsCollapsed ? 'Show controls (drag to reposition)' : 'Hide controls'}
+                aria-label="Toggle map controls"
               >
-                {autoRotate ? (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                    <rect x="5" y="4" width="5" height="16" rx="1" />
-                    <rect x="14" y="4" width="5" height="16" rx="1" />
-                  </svg>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                    <polygon points="6,3 20,12 6,21" />
-                  </svg>
-                )}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  {/* Arrow points toward the controls: down when controls below, up when controls above */}
+                  {mapControlsCollapsed
+                    ? (arrowInBottomHalf
+                        ? <polyline points="6 15 12 9 18 15" />
+                        : <polyline points="6 9 12 15 18 9" />)
+                    : (arrowInBottomHalf
+                        ? <polyline points="6 9 12 15 18 9" />
+                        : <polyline points="6 15 12 9 18 15" />)
+                  }
+                </svg>
               </button>
-              {/* Direction toggle — left/right arrows */}
-              {autoRotate && (
-                <button
-                  className="map-autorotate-btn map-rotate-dir-btn active"
-                  onClick={() => setRotateCCW(prev => !prev)}
-                  title={rotateCCW ? 'Switch to clockwise' : 'Switch to counterclockwise'}
-                  aria-label="Toggle rotation direction"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    {rotateCCW ? (
-                      <>
-                        <line x1="19" y1="12" x2="5" y2="12" />
-                        <polyline points="12 19 5 12 12 5" />
-                      </>
+            </div>
+          );
+
+          const controls = (
+            <div className="map-controls-bl">
+              {useGlobe && !mapControlsCollapsed && (
+                <div className="map-rotation-controls">
+                  {autoRotate && (
+                    <input
+                      type="range"
+                      className="rotate-speed-slider"
+                      min="0.005"
+                      max="0.2"
+                      step="0.005"
+                      value={rotateSpeed}
+                      onChange={(e) => setRotateSpeed(Number(e.target.value))}
+                      title={`Rotation speed: ${Math.round(rotateSpeed * 60)}°/s`}
+                      aria-label="Rotation speed"
+                    />
+                  )}
+                  <button
+                    className={`map-autorotate-btn ${autoRotate ? 'active' : ''}`}
+                    onClick={() => setAutoRotate(prev => !prev)}
+                    title={autoRotate ? 'Stop rotation' : 'Start rotation'}
+                    aria-label="Toggle auto-rotation"
+                  >
+                    {autoRotate ? (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <rect x="5" y="4" width="5" height="16" rx="1" />
+                        <rect x="14" y="4" width="5" height="16" rx="1" />
+                      </svg>
                     ) : (
-                      <>
-                        <line x1="5" y1="12" x2="19" y2="12" />
-                        <polyline points="12 5 19 12 12 19" />
-                      </>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <polygon points="6,3 20,12 6,21" />
+                      </svg>
                     )}
+                  </button>
+                  {autoRotate && (
+                    <button
+                      className="map-autorotate-btn map-rotate-dir-btn active"
+                      onClick={() => setRotateCCW(prev => !prev)}
+                      title={rotateCCW ? 'Switch to clockwise' : 'Switch to counterclockwise'}
+                      aria-label="Toggle rotation direction"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        {rotateCCW ? (
+                          <>
+                            <line x1="19" y1="12" x2="5" y2="12" />
+                            <polyline points="12 19 5 12 12 5" />
+                          </>
+                        ) : (
+                          <>
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                            <polyline points="12 5 19 12 12 19" />
+                          </>
+                        )}
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              )}
+              {!mapControlsCollapsed && (
+                <button
+                  className="map-recenter-btn"
+                  onClick={handleRecenter}
+                  title="Recenter map"
+                  aria-label="Recenter map to default view"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <ellipse cx="12" cy="12" rx="4" ry="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
                   </svg>
                 </button>
               )}
             </div>
-          )}
-          {/* Recenter / globe button */}
-          {!mapControlsCollapsed && (
-            <button
-              className="map-recenter-btn"
-              onClick={handleRecenter}
-              title="Recenter map"
-              aria-label="Recenter map to default view"
+          );
+
+          return (
+            <div
+              className="map-controls-group"
+              style={mapControlsPos ? { left: mapControlsPos.x, bottom: mapControlsPos.y } : undefined}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <ellipse cx="12" cy="12" rx="4" ry="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-              </svg>
-            </button>
-          )}
-        </div>
-
-        {/* Collapse / expand toggle - below all controls */}
-        <div className="map-collapse-toggle-bl">
-          <button
-            className="map-autorotate-btn map-controls-collapse-btn"
-            onClick={() => setMapControlsCollapsed(prev => !prev)}
-            title={mapControlsCollapsed ? 'Show controls' : 'Hide controls'}
-            aria-label="Toggle map controls"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              {mapControlsCollapsed ? (
-                <polyline points="6 15 12 9 18 15" />
+              {arrowInBottomHalf ? (
+                <>{controls}{collapseBtn}</>
               ) : (
-                <polyline points="6 9 12 15 18 9" />
+                <>{collapseBtn}{controls}</>
               )}
-            </svg>
-          </button>
-        </div>
+            </div>
+          );
+        })()}
 
-        {/* Tooltip */}
-        {tooltip.show && (
-          <div
-            className="map-tooltip"
-            style={{
-              position: 'absolute',
-              left: tooltip.x,
-              top: tooltip.y,
-              pointerEvents: 'none'
-            }}
-          >
-            {tooltip.text}
-          </div>
-        )}
+        {/* Tooltip — ref-based, updated imperatively to avoid re-renders */}
+        <div
+          ref={tooltipRef}
+          className="map-tooltip"
+          style={{ position: 'absolute', pointerEvents: 'none', display: 'none' }}
+        />
       </div>
     </div>
     </div>
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} />
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
+    {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
+    {chatOpen && (
+      <PanelWindow
+        id="chat"
+        title="Chat"
+        onClose={() => setChatOpen(false)}
+        defaultWidth={360}
+        defaultHeight={480}
+        defaultMode="floating"
+      >
+        <ChatPanel chatId="global" />
+      </PanelWindow>
+    )}
     <MinimizedTray />
+    {showShortcutsHelp && (
+      <div
+        onClick={() => setShowShortcutsHelp(false)}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 99998,
+          background: 'rgba(0,0,0,0.7)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backdropFilter: 'blur(4px)',
+        }}
+      >
+        <div
+          onClick={e => e.stopPropagation()}
+          style={{
+            background: 'linear-gradient(135deg, rgba(20,25,35,0.98), rgba(30,40,55,0.98))',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '12px',
+            padding: '28px 32px',
+            minWidth: '320px',
+            color: '#fff',
+          }}
+        >
+          <h3 style={{ margin: '0 0 16px', fontSize: '16px', fontWeight: 600 }}>Keyboard Shortcuts</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}>
+            {[
+              ['Ctrl+K', 'Global search'],
+              ['Esc', 'Close latest panel'],
+              ['Space', 'Toggle auto-rotate'],
+              ['[ / ]', 'Cycle sidebar tabs'],
+              ['?', 'Show/hide this help'],
+            ].map(([key, desc]) => (
+              <div key={key} style={{ display: 'flex', justifyContent: 'space-between', gap: '24px' }}>
+                <kbd style={{
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  borderRadius: '4px',
+                  padding: '2px 8px',
+                  fontFamily: 'monospace',
+                  fontSize: '12px',
+                  minWidth: '48px',
+                  textAlign: 'center',
+                }}>{key}</kbd>
+                <span style={{ color: 'rgba(255,255,255,0.6)' }}>{desc}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: '20px', textAlign: 'center' }}>
+            <button
+              onClick={() => setShowShortcutsHelp(false)}
+              style={{
+                background: 'rgba(255,255,255,0.06)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '6px',
+                color: 'rgba(255,255,255,0.5)',
+                padding: '6px 20px',
+                cursor: 'pointer',
+                fontSize: '12px',
+              }}
+            >Close</button>
+          </div>
+        </div>
+      </div>
+    )}
+    <CommandPalette
+      open={showCommandPalette}
+      onClose={() => setShowCommandPalette(false)}
+      onSelect={(item) => {
+        // Handle navigation based on selected item
+        if (item.category === 'Panel') {
+          const panelMap = {
+            health: setShowHealthPanel,
+            cyber: setShowCyberPanel,
+            commodities: setShowCommoditiesPanel,
+            refugees: setShowRefugeePanel,
+            shipping: () => { setShowShippingMode(true); setShowShippingPanel(true); },
+            sanctions: setShowSanctionsPanel,
+            court: setShowCourtPanel,
+            stability: setShowStabilityPanel,
+            tension: setShowTensionPanel,
+            briefing: setShowBriefingPanel,
+            climate: setShowClimatePanel,
+            nuclear: setShowNuclearPanel,
+            aitech: setShowAiTechPanel,
+            fred: () => openCountryPanel('United States'),
+            earthquakes: setShowEarthquakePanel,
+            bls: () => openCountryPanel('United States'),
+            energy: setShowEnergyPanel,
+            edgar: setShowEdgarPanel,
+            treasury: () => openCountryPanel('United States'),
+            'food-security': setShowFoodSecurityPanel,
+            'recession-index': () => openCountryPanel('United States'),
+            'supply-chain': setShowSupplyChainPanel,
+            census: () => openCountryPanel('United States'),
+          };
+          const setter = panelMap[item.id];
+          if (typeof setter === 'function') setter(true);
+        }
+      }}
+    />
+    <OfflineIndicator />
+    <OnboardingTour />
     </>
     </WindowManagerProvider>
   );

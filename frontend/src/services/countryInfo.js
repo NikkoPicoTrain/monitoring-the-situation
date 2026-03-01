@@ -1,9 +1,58 @@
+import { getIANATimezone } from './timezoneMap';
+
 const COUNTRY_INFO_API =
   import.meta.env.VITE_COUNTRY_INFO_API ||
   'https://restcountries.com/v3.1/name';
 
+// In-memory cache with 30-minute TTL
+const profileCache = new Map();
+const CACHE_TTL = 30 * 60 * 1000;
+
+/**
+ * Parse a UTC offset string (e.g. "UTC+05:30") into a numeric hour offset.
+ */
+function parseTzOffset(tzString) {
+  const m = (tzString || '').match(/UTC([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (!m) return 0;
+  const sign = m[1] === '-' ? -1 : 1;
+  return sign * (parseInt(m[2], 10) + parseInt(m[3] || '0', 10) / 60);
+}
+
+/**
+ * Pick the most representative timezone for a country.
+ * Uses the capital's longitude to select the closest UTC offset.
+ * Falls back to the median timezone when coordinates are unavailable.
+ */
+function pickBestTimezone(timezones, capitalLng) {
+  if (!Array.isArray(timezones) || timezones.length === 0) return 'UTC';
+  if (timezones.length === 1) return timezones[0];
+
+  if (capitalLng != null && Number.isFinite(capitalLng)) {
+    // Approximate expected offset from longitude (15° per hour)
+    const expectedOffset = capitalLng / 15;
+    let best = timezones[0];
+    let bestDiff = Infinity;
+    for (const tz of timezones) {
+      const diff = Math.abs(parseTzOffset(tz) - expectedOffset);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = tz;
+      }
+    }
+    return best;
+  }
+
+  // Fallback: pick the median timezone
+  const sorted = [...timezones].sort((a, b) => parseTzOffset(a) - parseTzOffset(b));
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 export async function fetchCountryProfile(name) {
   if (!name) return null;
+
+  // Check cache first
+  const cached = profileCache.get(name.toLowerCase());
+  if (cached && Date.now() - cached.ts < CACHE_TTL) return cached.data;
 
   // Try exact match first, then fall back to partial search
   let response = await fetch(`${COUNTRY_INFO_API}/${encodeURIComponent(name)}?fullText=true`);
@@ -23,10 +72,9 @@ export async function fetchCountryProfile(name) {
   const population = Number.isFinite(country.population)
     ? country.population.toLocaleString()
     : 'Unknown';
-  const timezone = Array.isArray(country.timezones)
-    ? country.timezones[0]
-    : country.timezones || 'UTC';
   const capital = Array.isArray(country.capital) ? country.capital[0] : country.capital;
+  const capitalLng = country.capitalInfo?.latlng?.[1] ?? null;
+  const timezone = pickBestTimezone(country.timezones, capitalLng);
   const leader =
     country.government?.headOfGovernment ||
     country.government?.headOfState ||
@@ -101,12 +149,16 @@ export async function fetchCountryProfile(name) {
   // Start of week
   const startOfWeek = country.startOfWeek || null;
 
-  return {
+  // Look up IANA timezone for accurate DST-aware time + abbreviations
+  const ianaTimezone = getIANATimezone(country.cca2) || null;
+
+  const profile = {
     name: country.name?.common || name,
     officialName: country.name?.official || name,
     population,
     populationRaw: country.population,
     timezone,
+    ianaTimezone,
     timezoneCount: Array.isArray(country.timezones) ? country.timezones.length : 1,
     capital,
     leader,
@@ -132,6 +184,11 @@ export async function fetchCountryProfile(name) {
     startOfWeek,
     raw: country,
   };
+
+  // Store in cache
+  profileCache.set(name.toLowerCase(), { data: profile, ts: Date.now() });
+
+  return profile;
 }
 
 export default { fetchCountryProfile };

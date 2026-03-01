@@ -11,8 +11,12 @@ import { fetchEconomicProfile } from '../../services/economicService';
 import { fetchMarketData } from '../../services/marketService';
 import { getLeader, getLeaderLive, fetchLeaderPhoto } from './worldLeaders';
 import { resolveCountryName } from './countryAliases';
+import { getSubnationalIANA } from '../../services/timezoneMap';
 import US_STATE_INFO from '../../usStateInfo';
 import CA_PROVINCE_INFO from '../../caProvinceInfo';
+import IN_STATE_INFO from '../../indiaStateInfo';
+import RU_OBLAST_INFO from '../../ruOblastInfo';
+import UK_NATION_INFO from '../../ukNationInfo';
 
 // Helper to compute Wikimedia flag image URL from state/province name
 function getFlagUrl(name) {
@@ -44,6 +48,59 @@ export function useCountryPanel() {
   const [economicLoading, setEconomicLoading] = useState(false);
   const [marketData, setMarketData] = useState(null);
   const [marketLoading, setMarketLoading] = useState(false);
+
+  // ── US Government Data (FRED, BLS, Treasury, Census, EIA, Recession) ──
+  const [fredData, setFredData] = useState(null);
+  const [fredLoading, setFredLoading] = useState(false);
+  const [blsData, setBlsData] = useState(null);
+  const [blsLoading, setBlsLoading] = useState(false);
+  const [treasuryData, setTreasuryData] = useState(null);
+  const [treasuryLoading, setTreasuryLoading] = useState(false);
+  const [censusData, setCensusData] = useState(null);
+  const [censusLoading, setCensusLoading] = useState(false);
+  const [energyData, setEnergyData] = useState(null);
+  const [energyLoading, setEnergyLoading] = useState(false);
+  const [recessionData, setRecessionData] = useState(null);
+  const [recessionLoading, setRecessionLoading] = useState(false);
+
+  const isUS = countryPanel.open && !countryPanel.data?.scope && countryPanel.data?.name === 'United States';
+
+  // Fetch US government data when US panel is open
+  useEffect(() => {
+    if (!isUS) {
+      setFredData(null); setBlsData(null); setTreasuryData(null);
+      setCensusData(null); setEnergyData(null); setRecessionData(null);
+      return;
+    }
+    let cancelled = false;
+    const fetchAll = async () => {
+      // Fetch all in parallel — each is independent
+      const endpoints = [
+        { url: '/api/fred', setData: setFredData, setLoading: setFredLoading },
+        { url: '/api/bls', setData: setBlsData, setLoading: setBlsLoading },
+        { url: '/api/treasury', setData: setTreasuryData, setLoading: setTreasuryLoading },
+        { url: '/api/census', setData: setCensusData, setLoading: setCensusLoading },
+        { url: '/api/energy', setData: setEnergyData, setLoading: setEnergyLoading },
+        { url: '/api/recession-index', setData: setRecessionData, setLoading: setRecessionLoading },
+      ];
+      endpoints.forEach(ep => ep.setLoading(true));
+      await Promise.allSettled(endpoints.map(async (ep) => {
+        try {
+          const res = await fetch(ep.url);
+          const json = await res.json();
+          if (!cancelled && json.success) ep.setData(json.data);
+        } catch (err) {
+          console.warn(`[useCountryPanel] Failed to fetch ${ep.url}:`, err.message);
+        } finally {
+          if (!cancelled) ep.setLoading(false);
+        }
+      }));
+    };
+    fetchAll();
+    // Refresh every 30 minutes
+    const interval = setInterval(fetchAll, 30 * 60 * 1000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [isUS]);
 
   // Fetch currency data when country data changes
   useEffect(() => {
@@ -202,6 +259,7 @@ export function useCountryPanel() {
             leaderTitle: leader.title || '',
             leaderPhoto: finalPhoto || null,
             timezone: profile.timezone || 'UTC',
+            ianaTimezone: profile.ianaTimezone || null,
             timezoneCount: profile.timezoneCount,
             capital: profile.capital,
             region: profile.region,
@@ -230,13 +288,18 @@ export function useCountryPanel() {
       }
     } catch (err) {
       const leaderPhotoUrl = await photoPromise.catch(() => null);
+      // Build a clean error state — do NOT spread prev.data because it may
+      // contain stale timezone/gini/etc. from a previously loaded country,
+      // which would cause every failed lookup to display the old country's data.
       setCountryPanel(prev => ({
         ...prev,
         data: {
-          ...prev.data,
+          name: countryName,
           population: 'Unknown',
           leader: leaderData?.name || 'Unavailable',
+          leaderTitle: leaderData?.title || '',
           leaderPhoto: leaderPhotoUrl || null,
+          timezone: 'UTC',
           error: err?.message || 'Unable to load country info',
           loading: false,
         },
@@ -255,6 +318,7 @@ export function useCountryPanel() {
         region: 'United States',
         subregion: info?.abbr || '',
         timezone: info?.timezone || 'UTC-5',
+        ianaTimezone: getSubnationalIANA(info?.abbr, 'United States'),
         population: pop ? pop.toLocaleString() : '',
         populationRaw: pop || null,
         area: info?.area || null,
@@ -295,6 +359,7 @@ export function useCountryPanel() {
         region: 'Canada',
         subregion: info?.abbr || '',
         timezone: info?.timezone || 'UTC-5',
+        ianaTimezone: getSubnationalIANA(info?.abbr, 'Canada'),
         population: pop ? pop.toLocaleString() : '',
         populationRaw: pop || null,
         area: info?.area || null,
@@ -348,6 +413,7 @@ export function useCountryPanel() {
         leaderTitle: 'President of the European Commission',
         leaderPhoto: null,
         timezone: 'UTC+1',
+        ianaTimezone: 'Europe/Brussels',
         timezoneCount: 4,
         independent: true,
         unMember: false,
@@ -389,12 +455,134 @@ export function useCountryPanel() {
     });
   };
 
+  const openIndiaStatePanel = (stateName) => {
+    const info = IN_STATE_INFO[stateName];
+    const pop = info?.population;
+    setCountryPanel({
+      open: true,
+      data: {
+        name: stateName,
+        capital: info?.capital || 'Unknown',
+        region: 'India',
+        subregion: info?.abbr || '',
+        timezone: info?.timezone || 'UTC+5:30',
+        ianaTimezone: 'Asia/Kolkata',
+        population: pop ? pop.toLocaleString() : '',
+        populationRaw: pop || null,
+        area: info?.area || null,
+        leader: info?.chiefMinister || info?.administrator || '',
+        leaderTitle: info?.chiefMinister ? 'Chief Minister' : 'Administrator',
+        leaderParty: info?.party || null,
+        leaderPhoto: null,
+        largestCity: info?.largestCity || null,
+        formed: info?.formed || null,
+        regionType: info?.type || 'State',
+        scope: 'inState',
+        loading: false,
+      },
+    });
+
+    // Fetch leader photo asynchronously from Wikipedia
+    if (info?.wiki) {
+      fetchLeaderPhoto(info.wiki).then(photoUrl => {
+        if (photoUrl) {
+          setCountryPanel(prev => {
+            if (!prev.data || prev.data.name !== stateName) return prev;
+            return { ...prev, data: { ...prev.data, leaderPhoto: photoUrl } };
+          });
+        }
+      });
+    }
+  };
+
+  const openRUOblastPanel = (oblastName) => {
+    const info = RU_OBLAST_INFO[oblastName];
+    const pop = info?.population;
+    setCountryPanel({
+      open: true,
+      data: {
+        name: oblastName,
+        capital: info?.capital || 'Unknown',
+        region: 'Russia',
+        subregion: info?.abbr || '',
+        timezone: info?.timezone || 'UTC+3',
+        population: pop ? pop.toLocaleString() : '',
+        populationRaw: pop || null,
+        area: info?.area || null,
+        leader: info?.governor || '',
+        leaderTitle: 'Governor',
+        leaderParty: info?.party || null,
+        leaderPhoto: null,
+        largestCity: info?.largestCity || null,
+        regionType: info?.type || 'Oblast',
+        scope: 'ruOblast',
+        loading: false,
+      },
+    });
+
+    if (info?.wiki) {
+      fetchLeaderPhoto(info.wiki).then(photoUrl => {
+        if (photoUrl) {
+          setCountryPanel(prev => {
+            if (!prev.data || prev.data.name !== oblastName) return prev;
+            return { ...prev, data: { ...prev.data, leaderPhoto: photoUrl } };
+          });
+        }
+      });
+    }
+  };
+
+  const openUKNationPanel = (nationName) => {
+    const info = UK_NATION_INFO[nationName];
+    const pop = info?.population;
+    setCountryPanel({
+      open: true,
+      data: {
+        name: nationName,
+        capital: info?.capital || 'Unknown',
+        region: 'United Kingdom',
+        subregion: info?.abbr || '',
+        timezone: info?.timezone || 'UTC+0',
+        ianaTimezone: 'Europe/London',
+        population: pop ? pop.toLocaleString() : '',
+        populationRaw: pop || null,
+        area: info?.area || null,
+        leader: info?.leader || '',
+        leaderTitle: info?.leaderTitle || 'First Minister',
+        leaderParty: info?.party || null,
+        leaderPhoto: null,
+        largestCity: info?.largestCity || null,
+        formed: info?.formed || null,
+        regionType: info?.type || 'Country',
+        scope: 'ukNation',
+        loading: false,
+      },
+    });
+
+    if (info?.wiki) {
+      fetchLeaderPhoto(info.wiki).then(photoUrl => {
+        if (photoUrl) {
+          setCountryPanel(prev => {
+            if (!prev.data || prev.data.name !== nationName) return prev;
+            return { ...prev, data: { ...prev.data, leaderPhoto: photoUrl } };
+          });
+        }
+      });
+    }
+  };
+
   const closeCountryPanel = () => {
     setCountryPanel({ open: false, data: null });
     setCurrencyData(null);
     setApprovalData(null);
     setEconomicData(null);
     setMarketData(null);
+    setFredData(null);
+    setBlsData(null);
+    setTreasuryData(null);
+    setCensusData(null);
+    setEnergyData(null);
+    setRecessionData(null);
   };
 
   return {
@@ -407,9 +595,25 @@ export function useCountryPanel() {
     economicLoading,
     marketData,
     marketLoading,
+    // US government data
+    fredData,
+    fredLoading,
+    blsData,
+    blsLoading,
+    treasuryData,
+    treasuryLoading,
+    censusData,
+    censusLoading,
+    energyData,
+    energyLoading,
+    recessionData,
+    recessionLoading,
     openCountryPanel,
     openStatePanel,
     openProvincePanel,
+    openIndiaStatePanel,
+    openRUOblastPanel,
+    openUKNationPanel,
     openEUPanel,
     closeCountryPanel,
   };

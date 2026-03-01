@@ -2,47 +2,95 @@
    Conflicts — Map overlay & panel styles
    ═══════════════════════════════════════════ */
 
-/* ── NATO unit symbols ── */
+/* ── NATO unit symbols (APP-6 style) ── */
 
 .conflict-nato-symbol {
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 0.15s;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  transition: transform 0.15s, filter 0.15s;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+  transform: scale(var(--nato-scale, 1));
 }
 
 .conflict-nato-symbol:hover {
-  transform: scale(1.25);
+  transform: scale(calc(var(--nato-scale, 1) * 1.3));
   z-index: 10;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8)) brightness(1.15);
 }
 
 .conflict-nato-box {
-  width: 32px;
-  height: 22px;
+  width: 22px;
+  height: 15px;
   background: var(--nato-bg);
-  border: 2px solid var(--nato-border);
-  border-radius: 2px;
+  border: 1.5px solid var(--nato-border);
+  border-radius: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  overflow: hidden;
 }
 
-.conflict-nato-icon {
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  line-height: 1;
+/* Size-based box scaling */
+.conflict-nato-symbol--division .conflict-nato-box,
+.conflict-nato-symbol--corps .conflict-nato-box,
+.conflict-nato-symbol--army .conflict-nato-box {
+  width: 26px;
+  height: 18px;
+  border-width: 2px;
 }
 
-.conflict-nato-size {
-  font-size: 9px;
-  font-weight: 700;
+.conflict-nato-symbol--brigade .conflict-nato-box {
+  width: 24px;
+  height: 16px;
+  border-width: 1.8px;
+}
+
+.conflict-nato-flag {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  pointer-events: none;
+  border-radius: 1px;
+}
+
+.conflict-nato-svg {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  z-index: 1;
+  color: var(--nato-border);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+
+.conflict-nato-pips {
+  font-size: 6px;
+  font-weight: 800;
   color: var(--nato-border);
   line-height: 1;
-  margin-bottom: 1px;
-  text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  letter-spacing: -0.5px;
+  margin-bottom: 0;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  font-family: var(--font-mono, 'Courier New', monospace);
+}
+
+/* Larger pips for larger units */
+.conflict-nato-symbol--brigade .conflict-nato-pips,
+.conflict-nato-symbol--division .conflict-nato-pips,
+.conflict-nato-symbol--corps .conflict-nato-pips {
+  font-size: 7px;
+  letter-spacing: -0.3px;
+}
+
+/* Battalion opacity slightly reduced for visual hierarchy */
+.conflict-nato-symbol--battalion {
+  opacity: 0.88;
+}
+
+.conflict-nato-symbol--battalion:hover {
+  opacity: 1;
 }
 
 /* ── Capital city markers ── */
@@ -138,21 +186,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   pointer-events: auto;
   cursor: default;
   opacity: 0.85;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s, transform 0.15s;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 
 .conflict-infra:hover {
   opacity: 1;
+  transform: scale(1.15);
 }
 
 .conflict-infra-icon {
   font-size: 17px;
   line-height: 1;
-  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8));
 }
 
 .conflict-infra-icon--svg {
@@ -163,7 +212,7 @@
 
 .conflict-infra-icon--svg svg {
   display: block;
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
 }
 
 .conflict-infra--ua .conflict-infra-icon {
@@ -174,19 +223,16 @@
   color: #ff9d91;
 }
 
-.conflict-infra--airbase .conflict-infra-icon {
-  font-size: 19px;
-}
-
 .conflict-infra-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   color: var(--color-text-secondary, #aaa);
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
-  max-width: 60px;
+  max-width: 70px;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.3px;
 }
 
 /* ── Naval position markers ── */
@@ -1233,6 +1279,14 @@
   background-color: transparent !important;
 }
 
+.conflict-map-legend-swatch {
+  width: 16px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
 .conflict-map-legend-dot {
   width: 8px;
   height: 8px;
@@ -1249,10 +1303,10 @@
 }
 
 .conflict-map-legend-nato {
-  width: 20px;
-  height: 14px;
-  border: 2px solid;
-  border-radius: 2px;
+  width: 22px;
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1260,6 +1314,7 @@
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 /* ── Donate section ── */
@@ -1888,6 +1943,116 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ═══════════════════════════════════════════
+   Map Popup — Troop Unit Detail
+   ═══════════════════════════════════════════ */
+
+.conflict-troop-popup {
+  width: 280px;
+  background: var(--color-bg-primary, #0e0e12);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  padding: 14px;
+  cursor: default;
+  margin-bottom: 8px;
+}
+
+.conflict-troop-popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.conflict-troop-popup-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary, #e8e8f0);
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+}
+
+.conflict-troop-popup-close {
+  background: none;
+  border: none;
+  color: var(--color-text-muted, #666);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.conflict-troop-popup-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-primary, #e8e8f0);
+}
+
+.conflict-troop-popup-side-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  border: 1px solid;
+}
+
+.conflict-troop-popup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.conflict-troop-popup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.conflict-troop-popup-row > span:first-child {
+  font-weight: 600;
+  color: var(--color-text-muted, #666);
+  flex-shrink: 0;
+  min-width: 65px;
+}
+
+.conflict-troop-popup-row > span:last-child {
+  color: var(--color-text-secondary, #aaa);
+  text-align: right;
+}
+
+.conflict-troop-popup-coords {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.conflict-troop-popup-footer {
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.conflict-troop-popup-news-link {
+  font-size: 10px;
+  color: #5baaff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.conflict-troop-popup-news-link:hover {
+  text-decoration: underline;
+  color: #80c0ff;
+}
+
 /* ── Responsive ── */
 
 @media (max-width: 600px) {
@@ -1918,4 +2083,61 @@
   .conflict-live-losses-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* ─── Side Detail Cards ─── */
+.conflict-sides-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.conflict-side-card {
+  background: rgba(255,255,255,0.04);
+  border-left: 3px solid #888;
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+
+.conflict-side-card-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.conflict-side-card-name {
+  font-weight: 700;
+  font-size: 12px;
+  color: #eee;
+}
+
+.conflict-side-card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  padding: 2px 0;
+}
+
+.conflict-side-card-key {
+  color: rgba(255,255,255,0.5);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+.conflict-side-card-val {
+  color: #ddd;
+  text-align: right;
+}
+
+.conflict-side-card-desc {
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(255,255,255,0.7);
+  margin: 4px 0;
 }

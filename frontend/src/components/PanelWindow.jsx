@@ -3,19 +3,20 @@ import { createPortal } from 'react-dom';
 import { useWindowManager } from '../hooks/useWindowManager.jsx';
 import './panelWindow.css';
 
+const RESIZE_DIRS = {
+  n:  { adjustW: false, adjustH: true,  invertX: false, invertY: true },
+  s:  { adjustW: false, adjustH: true,  invertX: false, invertY: false },
+  e:  { adjustW: true,  adjustH: false, invertX: false, invertY: false },
+  w:  { adjustW: true,  adjustH: false, invertX: true,  invertY: false },
+  ne: { adjustW: true,  adjustH: true,  invertX: false, invertY: true },
+  nw: { adjustW: true,  adjustH: true,  invertX: true,  invertY: true },
+  se: { adjustW: true,  adjustH: true,  invertX: false, invertY: false },
+  sw: { adjustW: true,  adjustH: true,  invertX: true,  invertY: false },
+};
+
 /**
  * PanelWindow — universal wrapper that gives any panel drag / minimize /
- * maximize / undock / dock controls.
- *
- * Props:
- *   id           – unique window key (e.g. "country", "stocks")
- *   title        – display name for the title bar
- *   onClose      – called when user clicks ✕
- *   defaultWidth – CSS width when floating (default 400)
- *   defaultHeight– CSS height when floating (default 500)
- *   defaultMode  – initial mode: 'docked' | 'floating' (default 'docked')
- *   defaultPosition – { x, y } for initial floating position
- *   children     – the panel content
+ * maximize / undock / dock / resize controls.
  */
 export default function PanelWindow({
   id,
@@ -30,6 +31,7 @@ export default function PanelWindow({
   const wm = useWindowManager();
   const win = wm.windows[id];
   const dragState = useRef(null);
+  const resizeState = useRef(null);
   const containerRef = useRef(null);
 
   // Register on mount
@@ -103,6 +105,68 @@ export default function PanelWindow({
     const { handleMove, handleUp } = handlersRef.current;
     document.addEventListener('pointermove', handleMove);
     document.addEventListener('pointerup', handleUp);
+  };
+
+  // ── Resize handling (all edges and corners) ──
+  const resizeHandlersRef = useRef(null);
+  if (!resizeHandlersRef.current) {
+    const handleResizeMove = (e) => {
+      const rs = resizeState.current;
+      if (!rs) return;
+      const rawDx = e.clientX - rs.startX;
+      const rawDy = e.clientY - rs.startY;
+      const { adjustW, adjustH, invertX, invertY } = rs.dir;
+      let newW = rs.origW;
+      let newH = rs.origH;
+      let newX = rs.origX;
+      let newY = rs.origY;
+
+      if (adjustW) {
+        newW = invertX ? Math.max(250, rs.origW - rawDx) : Math.max(250, rs.origW + rawDx);
+        if (invertX) newX = rs.origX + (rs.origW - newW);
+      }
+      if (adjustH) {
+        newH = invertY ? Math.max(200, rs.origH - rawDy) : Math.max(200, rs.origH + rawDy);
+        if (invertY) newY = rs.origY + (rs.origH - newH);
+      }
+
+      wmRef.current.updateSize(idRef.current, { width: newW, height: newH });
+      if (invertX || invertY) {
+        wmRef.current.updatePosition(idRef.current, { x: Math.max(0, newX), y: Math.max(0, newY) });
+      }
+    };
+    const handleResizeUp = () => {
+      resizeState.current = null;
+      document.removeEventListener('pointermove', handleResizeMove);
+      document.removeEventListener('pointerup', handleResizeUp);
+    };
+    resizeHandlersRef.current = { handleResizeMove, handleResizeUp };
+  }
+
+  useEffect(() => {
+    const { handleResizeMove, handleResizeUp } = resizeHandlersRef.current;
+    return () => {
+      document.removeEventListener('pointermove', handleResizeMove);
+      document.removeEventListener('pointerup', handleResizeUp);
+    };
+  }, []);
+
+  const onResizePointerDown = (e, dirKey) => {
+    if (!win || win.mode !== 'floating') return;
+    e.preventDefault();
+    e.stopPropagation();
+    resizeState.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origW: win.size?.width || defaultWidth,
+      origH: win.size?.height || defaultHeight,
+      origX: win.position.x,
+      origY: win.position.y,
+      dir: RESIZE_DIRS[dirKey],
+    };
+    const { handleResizeMove, handleResizeUp } = resizeHandlersRef.current;
+    document.addEventListener('pointermove', handleResizeMove);
+    document.addEventListener('pointerup', handleResizeUp);
   };
 
   if (!win) return null;
@@ -232,6 +296,20 @@ export default function PanelWindow({
       <div className="pw-content">
         {children}
       </div>
+
+      {/* Resize handles — all edges and corners (floating mode only) */}
+      {mode === 'floating' && (
+        <>
+          <div className="pw-resize pw-resize-n" onPointerDown={(e) => onResizePointerDown(e, 'n')} />
+          <div className="pw-resize pw-resize-s" onPointerDown={(e) => onResizePointerDown(e, 's')} />
+          <div className="pw-resize pw-resize-e" onPointerDown={(e) => onResizePointerDown(e, 'e')} />
+          <div className="pw-resize pw-resize-w" onPointerDown={(e) => onResizePointerDown(e, 'w')} />
+          <div className="pw-resize pw-resize-nw" onPointerDown={(e) => onResizePointerDown(e, 'nw')} />
+          <div className="pw-resize pw-resize-ne" onPointerDown={(e) => onResizePointerDown(e, 'ne')} />
+          <div className="pw-resize pw-resize-se" onPointerDown={(e) => onResizePointerDown(e, 'se')} />
+          <div className="pw-resize pw-resize-sw" onPointerDown={(e) => onResizePointerDown(e, 'sw')} />
+        </>
+      )}
     </div>
   );
 

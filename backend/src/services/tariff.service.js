@@ -1,43 +1,56 @@
 /**
  * Tariff Service
- * Fetches live US tariff news and updates from external sources:
- *   1. Google News RSS — tariff-related headlines
- *   2. USTR RSS / trade policy news
+ * Fetches live US tariff news and updates via NewsData.io / Google News RSS / GDELT
+ * and the Federal Register API for executive orders / proclamations on tariffs.
  *
- * Provides a live feed of tariff changes that the frontend can merge
- * with its static baseline tariff data.
+ * Sources:
+ *   - NewsData.io / Google News RSS / GDELT (3-tier) for tariff/trade news
+ *   - Federal Register API (no API key required — free, public, government data)
+ *
+ * Provides a live feed of tariff-related articles and official government
+ * documents that the frontend can merge with its static baseline tariff data.
  */
 
-import Parser from 'rss-parser';
 import { cacheService } from './cache.service.js';
+import { fetchNews } from './news.client.js';
 
 const CACHE_KEYS = {
   tariffNews: 'tariff:news',
   tariffUpdates: 'tariff:updates',
+  federalRegister: 'tariff:federal-register',
 };
 
 const CACHE_TTL = {
-  tariffNews: 600,      // 10 min — news updates frequently
-  tariffUpdates: 1800,  // 30 min — rate overrides change less often
+  tariffNews: 600,         // 10 min — news updates frequently
+  tariffUpdates: 1800,     // 30 min — rate overrides change less often
+  federalRegister: 86400,  // 24 hours — official docs rarely change, new ones added infrequently
 };
 
-const RSS_FEEDS = [
-  {
-    name: 'Google News (US Tariffs)',
-    url: 'https://news.google.com/rss/search?q=US+tariffs+trade+when:3d&hl=en-US&gl=US&ceid=US:en',
-    icon: 'google',
-  },
-  {
-    name: 'Google News (Trump Tariffs)',
-    url: 'https://news.google.com/rss/search?q=trump+tariffs+when:3d&hl=en-US&gl=US&ceid=US:en',
-    icon: 'google',
-  },
-  {
-    name: 'Reuters Trade',
-    url: 'https://news.google.com/rss/search?q=site:reuters.com+tariffs+when:7d&hl=en-US&gl=US&ceid=US:en',
-    icon: 'reuters',
-  },
+const TARIFF_QUERIES = [
+  'US tariffs trade',
+  'trump tariffs',
+  'tariffs site:reuters.com OR site:apnews.com',
 ];
+
+// Federal Register API — free, no API key required
+// Docs: https://www.federalregister.gov/developers/documentation/api/v1
+const FEDERAL_REGISTER_BASE = 'https://www.federalregister.gov/api/v1';
+
+const FR_FIELDS = [
+  'title', 'publication_date', 'html_url', 'abstract',
+  'executive_order_number', 'subtype',
+  'signing_date', 'document_number', 'type',
+];
+
+/**
+ * Build a Federal Register API URL with proper array param encoding.
+ * The FR API expects `fields[]=title&fields[]=date` — not URLSearchParams encoding.
+ */
+function buildFRUrl(term, perPage = 25) {
+  const fieldsStr = FR_FIELDS.map(f => `fields[]=${f}`).join('&');
+  const termEncoded = encodeURIComponent(term);
+  return `${FEDERAL_REGISTER_BASE}/articles.json?conditions[term]=${termEncoded}&conditions[type][]=PRESDOCU&conditions[publication_date][gte]=2025-01-01&${fieldsStr}&per_page=${perPage}&order=newest`;
+}
 
 /**
  * Known tariff rate overrides.
@@ -52,70 +65,155 @@ const RATE_OVERRIDES = {
 
 class TariffService {
   constructor() {
-    this.rssParser = new Parser({
-      timeout: 15000,
-      headers: { 'User-Agent': 'Monitored/1.0 (tariff-monitor)' },
-    });
     this.rateOverrides = { ...RATE_OVERRIDES };
   }
 
-  // ─── Tariff News (RSS Feeds) ───
+  // ─── Federal Register API ───
 
   /**
-   * Fetch latest tariff-related news from multiple RSS sources
+   * Fetch tariff-related presidential documents from the Federal Register API.
+   * This includes executive orders, proclamations, and presidential memoranda
+   * on tariffs and trade. No API key required.
+   *
+   * This is the most authoritative source for tariff changes since all
+   * tariff modifications must be published in the Federal Register.
+   */
+  async getFederalRegisterDocs() {
+    const cached = await cacheService.get(CACHE_KEYS.federalRegister);
+    if (cached) return cached;
+
+    console.log('[Tariff] Fetching tariff documents from Federal Register API...');
+
+    const documents = [];
+
+    try {
+      // Search for tariff-related presidential documents
+      // Uses buildFRUrl() to avoid URLSearchParams bracket-encoding issues
+      const searches = [
+        {
+          url: buildFRUrl('tariff OR tariffs OR duties OR import duty', 50),
+          label: 'Presidential Documents on Tariffs',
+        },
+        {
+          url: buildFRUrl('Section 122 OR Section 232 OR Section 301 trade', 25),
+          label: 'Section 122/232/301 Documents',
+        },
+        {
+          url: buildFRUrl('IEEPA tariff OR reciprocal tariff', 25),
+          label: 'IEEPA Tariff Documents',
+        },
+      ];
+
+      const results = await Promise.allSettled(
+        searches.map(async ({ url, label }) => {
+          const response = await fetch(url, {
+            headers: {
+              'Accept': 'application/json',
+              'User-Agent': 'MonitoringSituation/1.0',
+            },
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!response.ok) {
+            console.warn(`[Tariff] Federal Register ${label} failed: ${response.status}`);
+            return [];
+          }
+          const data = await response.json();
+          return (data.results || []).map(doc => ({
+            id: doc.document_number,
+            title: doc.title,
+            date: doc.signing_date || doc.publication_date,
+            publicationDate: doc.publication_date,
+            url: doc.html_url,
+            abstract: doc.abstract,
+            type: doc.subtype || doc.type,
+            executiveOrderNumber: doc.executive_order_number,
+            source: 'Federal Register',
+            category: label,
+          }));
+        })
+      );
+
+      results.forEach(r => {
+        if (r.status === 'fulfilled') {
+          documents.push(...r.value);
+        } else {
+          console.warn('[Tariff] Federal Register search rejected:', r.reason?.message || r.reason);
+        }
+      });
+    } catch (err) {
+      console.error('[Tariff] Federal Register API error:', err.message);
+    }
+
+    // Deduplicate by document number
+    const seen = new Set();
+    const unique = documents.filter(doc => {
+      if (!doc.id || seen.has(doc.id)) return false;
+      seen.add(doc.id);
+      return true;
+    });
+
+    // Sort by date (newest first)
+    unique.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const result = {
+      documents: unique,
+      total: unique.length,
+      fetchedAt: new Date().toISOString(),
+      dataSource: 'Federal Register API (federalregister.gov)',
+      note: 'Official US government data — no API key required',
+    };
+
+    // Only cache non-empty results so transient failures are retried on next request
+    if (unique.length > 0) {
+      await cacheService.set(CACHE_KEYS.federalRegister, result, CACHE_TTL.federalRegister);
+    }
+    console.log(`[Tariff] Federal Register documents fetched: ${unique.length} documents`);
+
+    return result;
+  }
+
+  // ─── Tariff News (GDELT) ───
+
+  /**
+   * Fetch latest tariff-related articles from GDELT
    */
   async getTariffNews(limit = 30) {
     const cached = await cacheService.get(CACHE_KEYS.tariffNews);
-    if (cached) return { ...cached, items: cached.items.slice(0, limit) };
+    if (cached) return { ...cached, articles: cached.articles.slice(0, limit) };
 
-    console.log('[Tariff] Fetching tariff news from RSS feeds...');
+    console.log('[Tariff] Fetching tariff news from GDELT...');
 
-    const allItems = [];
+    const allArticles = [];
 
     const results = await Promise.allSettled(
-      RSS_FEEDS.map(async (feed) => {
-        try {
-          const parsed = await this.rssParser.parseURL(feed.url);
-          return (parsed.items || []).slice(0, 20).map((item) => ({
-            id: this.hashString(item.link || item.guid || item.title),
-            title: item.title,
-            link: item.link,
-            summary: this.stripHtml(item.contentSnippet || item.content || item.summary || '').substring(0, 300),
-            publishedAt: item.pubDate || item.isoDate || new Date().toISOString(),
-            source: feed.name,
-            sourceIcon: feed.icon,
-          }));
-        } catch (err) {
-          console.error(`[Tariff] RSS error (${feed.name}):`, err.message);
-          return [];
-        }
-      })
+      TARIFF_QUERIES.map(query =>
+        fetchNews(query, { maxResults: 25, timespan: '7d', caller: 'Tariff' })
+      )
     );
 
-    results.forEach((r) => {
-      if (r.status === 'fulfilled') allItems.push(...r.value);
+    results.forEach(r => {
+      if (r.status === 'fulfilled') allArticles.push(...r.value);
     });
 
-    // Sort by date (newest first) and deduplicate
+    // Deduplicate by URL
     const seen = new Set();
-    const unique = allItems
-      .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
-      .filter((item) => {
-        if (seen.has(item.link)) return false;
-        seen.add(item.link);
-        return true;
-      });
+    const unique = allArticles.filter(article => {
+      if (seen.has(article.url)) return false;
+      seen.add(article.url);
+      return true;
+    });
 
     const result = {
-      items: unique,
-      totalSources: RSS_FEEDS.length,
+      articles: unique,
+      totalQueries: TARIFF_QUERIES.length,
       fetchedAt: new Date().toISOString(),
+      dataSource: 'NewsData.io / Google News RSS / GDELT (3-tier)',
     };
 
     await cacheService.set(CACHE_KEYS.tariffNews, result, CACHE_TTL.tariffNews);
     console.log(`[Tariff] Tariff news fetched: ${unique.length} articles`);
 
-    return { ...result, items: result.items.slice(0, limit) };
+    return { ...result, articles: result.articles.slice(0, limit) };
   }
 
   // ─── Rate Overrides ───
@@ -163,33 +261,37 @@ class TariffService {
    * Get all live tariff data in one call
    */
   async getLiveData() {
-    const [news, overrides] = await Promise.all([
-      this.getTariffNews(20),
-      this.getRateOverrides(),
+    const [news, overrides, fedRegister] = await Promise.all([
+      this.getTariffNews(20).catch(err => {
+        console.error('[Tariff] News fetch failed:', err.message);
+        return { articles: [], fetchedAt: null };
+      }),
+      this.getRateOverrides().catch(err => {
+        console.error('[Tariff] Rate overrides fetch failed:', err.message);
+        return { overrides: {}, lastChecked: null };
+      }),
+      this.getFederalRegisterDocs().catch(err => {
+        console.error('[Tariff] Federal Register fetch failed:', err.message);
+        return { documents: [], total: 0 };
+      }),
     ]);
 
     return {
-      news: news?.items || [],
+      articles: news?.articles || [],
       newsFetchedAt: news?.fetchedAt || null,
       overrides: overrides?.overrides || {},
       lastChecked: overrides?.lastChecked || null,
+      federalRegister: {
+        documents: fedRegister?.documents || [],
+        total: fedRegister?.total || 0,
+        fetchedAt: fedRegister?.fetchedAt || null,
+      },
+      dataSources: [
+        'GDELT Doc API',
+        'Federal Register API (federalregister.gov)',
+      ],
       fetchedAt: new Date().toISOString(),
     };
-  }
-
-  // ─── Utilities ───
-
-  stripHtml(html) {
-    return html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-  }
-
-  hashString(str) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = ((hash << 5) - hash) + str.charCodeAt(i);
-      hash = hash & hash;
-    }
-    return `trf-${Math.abs(hash).toString(36)}`;
   }
 }
 

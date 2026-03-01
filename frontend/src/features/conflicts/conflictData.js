@@ -186,19 +186,240 @@ export const OCCUPIED_TERRITORY = {
 
 // ─── NATO military symbols — troop positions (estimated) ───
 export const TROOP_POSITIONS = [
-  // Ukrainian forces — west of frontline
-  { id: 'ua-kharkiv', side: 'ukraine', unitType: 'infantry', unitSize: 'brigade', name: '92nd Mech. Brigade', lat: 50.05, lon: 36.25, sector: 'Kharkiv' },
-  { id: 'ua-kharkiv-2', side: 'ukraine', unitType: 'infantry', unitSize: 'brigade', name: '57th Mot. Brigade', lat: 49.75, lon: 36.85, sector: 'Kharkiv' },
-  { id: 'ua-luhansk', side: 'ukraine', unitType: 'mechanized', unitSize: 'brigade', name: '24th Mech. Brigade', lat: 49.10, lon: 37.50, sector: 'Luhansk' },
-  { id: 'ua-donetsk-1', side: 'ukraine', unitType: 'infantry', unitSize: 'brigade', name: '93rd Mech. Brigade', lat: 48.50, lon: 37.30, sector: 'Donetsk' },
-  { id: 'ua-donetsk-2', side: 'ukraine', unitType: 'armor', unitSize: 'brigade', name: '1st Tank Brigade', lat: 48.15, lon: 37.10, sector: 'Donetsk' },
-  { id: 'ua-donetsk-3', side: 'ukraine', unitType: 'infantry', unitSize: 'brigade', name: '53rd Mech. Brigade', lat: 47.80, lon: 36.60, sector: 'Donetsk' },
-  { id: 'ua-zap', side: 'ukraine', unitType: 'mechanized', unitSize: 'brigade', name: '65th Mech. Brigade', lat: 47.40, lon: 35.20, sector: 'Zaporizhzhia' },
-  { id: 'ua-zap-2', side: 'ukraine', unitType: 'infantry', unitSize: 'brigade', name: '118th Mech. Brigade', lat: 47.15, lon: 34.50, sector: 'Zaporizhzhia' },
-  { id: 'ua-kherson', side: 'ukraine', unitType: 'marines', unitSize: 'brigade', name: '35th Marine Brigade', lat: 46.70, lon: 33.00, sector: 'Kherson' },
-  { id: 'ua-reserve', side: 'ukraine', unitType: 'mechanized', unitSize: 'division', name: 'Operational Reserve', lat: 48.50, lon: 35.00, sector: 'Reserve' },
+  // ──────────────────────────────────────────────────────────────────────
+  // UKRAINIAN FORCES — battalion-level decomposition
+  // Each brigade split into 2–4 battalions spread along its sector
+  // ──────────────────────────────────────────────────────────────────────
 
-  // Russian forces — east of frontline
+  // ── Kursk Salient (UA cross-border foothold, ongoing) ──
+  { id: 'ua-ksk-1-b1', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '1st Btn, 80th Air Assault Bde', lat: 51.38, lon: 35.12, sector: 'Kursk' },
+  { id: 'ua-ksk-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 80th Air Assault Bde', lat: 51.33, lon: 35.18, sector: 'Kursk' },
+  { id: 'ua-ksk-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 80th Air Assault Bde', lat: 51.36, lon: 35.08, sector: 'Kursk' },
+  { id: 'ua-ksk-2-b1', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '1st Btn, 82nd Air Assault Bde', lat: 51.42, lon: 35.25, sector: 'Kursk' },
+  { id: 'ua-ksk-2-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 82nd Air Assault Bde', lat: 51.45, lon: 35.32, sector: 'Kursk' },
+  { id: 'ua-ksk-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 82nd Air Assault Bde', lat: 51.40, lon: 35.20, sector: 'Kursk' },
+  { id: 'ua-ksk-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 22nd Mech. Bde', lat: 51.30, lon: 35.05, sector: 'Kursk' },
+  { id: 'ua-ksk-3-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 22nd Mech. Bde', lat: 51.35, lon: 35.00, sector: 'Kursk' },
+  { id: 'ua-ksk-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 22nd Mech. Bde', lat: 51.28, lon: 35.10, sector: 'Kursk' },
+  { id: 'ua-ksk-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 95th Air Assault Bde', lat: 51.48, lon: 35.15, sector: 'Kursk' },
+  { id: 'ua-ksk-4-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 95th Air Assault Bde', lat: 51.44, lon: 35.08, sector: 'Kursk' },
+  { id: 'ua-ksk-4-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 95th Air Assault Bde', lat: 51.46, lon: 35.22, sector: 'Kursk' },
+  { id: 'ua-ksk-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 44th Arty Bde', lat: 51.25, lon: 34.95, sector: 'Kursk' },
+  { id: 'ua-ksk-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 44th Arty Bde', lat: 51.22, lon: 35.02, sector: 'Kursk' },
+
+  // ── Sumy / Northern Border Defense ──
+  { id: 'ua-sum-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 117th TDF Bde', lat: 51.22, lon: 34.30, sector: 'Sumy' },
+  { id: 'ua-sum-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 117th TDF Bde', lat: 51.18, lon: 34.45, sector: 'Sumy' },
+  { id: 'ua-sum-1-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 117th TDF Bde', lat: 51.20, lon: 34.15, sector: 'Sumy' },
+  { id: 'ua-sum-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 116th TDF Bde', lat: 51.30, lon: 33.70, sector: 'Sumy' },
+  { id: 'ua-sum-2-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 116th TDF Bde', lat: 51.35, lon: 33.50, sector: 'Sumy' },
+  { id: 'ua-sum-2-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 116th TDF Bde', lat: 51.28, lon: 33.85, sector: 'Sumy' },
+  { id: 'ua-sum-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 127th TDF Bde', lat: 51.40, lon: 34.60, sector: 'Sumy' },
+  { id: 'ua-sum-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 127th TDF Bde', lat: 51.38, lon: 34.80, sector: 'Sumy' },
+  { id: 'ua-sum-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 127th TDF Bde', lat: 51.42, lon: 34.50, sector: 'Sumy' },
+  { id: 'ua-sum-bg-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, SBGS Sumy Detachment', lat: 51.45, lon: 34.10, sector: 'Sumy' },
+  { id: 'ua-sum-bg-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, SBGS Sumy Detachment', lat: 51.48, lon: 33.90, sector: 'Sumy' },
+  { id: 'ua-sum-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 27th Arty Bde (Sumy)', lat: 51.10, lon: 34.25, sector: 'Sumy' },
+
+  // ── Chernihiv / Northern Border Defense ──
+  { id: 'ua-chn-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 119th TDF Bde', lat: 51.70, lon: 32.50, sector: 'Chernihiv' },
+  { id: 'ua-chn-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 119th TDF Bde', lat: 51.75, lon: 32.30, sector: 'Chernihiv' },
+  { id: 'ua-chn-1-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 119th TDF Bde', lat: 51.68, lon: 32.70, sector: 'Chernihiv' },
+  { id: 'ua-chn-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 1st TDF Bde', lat: 51.80, lon: 31.80, sector: 'Chernihiv' },
+  { id: 'ua-chn-2-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 1st TDF Bde', lat: 51.85, lon: 31.60, sector: 'Chernihiv' },
+  { id: 'ua-chn-2-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 1st TDF Bde', lat: 51.78, lon: 32.00, sector: 'Chernihiv' },
+  { id: 'ua-chn-bg-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, SBGS Chernihiv Detachment', lat: 51.90, lon: 31.30, sector: 'Chernihiv' },
+  { id: 'ua-chn-bg-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, SBGS Chernihiv Detachment', lat: 51.88, lon: 32.10, sector: 'Chernihiv' },
+
+  // ── Kharkiv / Vovchansk Sector ──
+  { id: 'ua-kh-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 92nd Mech. Bde', lat: 50.18, lon: 36.47, sector: 'Kharkiv' },
+  { id: 'ua-kh-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 92nd Mech. Bde', lat: 50.12, lon: 36.53, sector: 'Kharkiv' },
+  { id: 'ua-kh-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 92nd Mech. Bde', lat: 50.15, lon: 36.44, sector: 'Kharkiv' },
+  { id: 'ua-kh-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 57th Mot. Bde', lat: 50.08, lon: 36.32, sector: 'Kharkiv' },
+  { id: 'ua-kh-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 57th Mot. Bde', lat: 50.02, lon: 36.38, sector: 'Kharkiv' },
+  { id: 'ua-kh-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 57th Mot. Bde', lat: 50.05, lon: 36.29, sector: 'Kharkiv' },
+  { id: 'ua-kh-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 3rd Assault Bde', lat: 50.13, lon: 36.67, sector: 'Kharkiv' },
+  { id: 'ua-kh-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 3rd Assault Bde', lat: 50.07, lon: 36.73, sector: 'Kharkiv' },
+  { id: 'ua-kh-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 3rd Assault Bde', lat: 50.10, lon: 36.64, sector: 'Kharkiv' },
+  { id: 'ua-kh-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 71st Jaeger Bde', lat: 49.98, lon: 36.52, sector: 'Kharkiv' },
+  { id: 'ua-kh-4-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 71st Jaeger Bde', lat: 49.92, lon: 36.58, sector: 'Kharkiv' },
+  { id: 'ua-kh-4-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 71st Jaeger Bde', lat: 49.95, lon: 36.49, sector: 'Kharkiv' },
+  { id: 'ua-kh-5-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 125th TDF Bde', lat: 50.03, lon: 36.17, sector: 'Kharkiv' },
+  { id: 'ua-kh-5-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 125th TDF Bde', lat: 49.97, lon: 36.23, sector: 'Kharkiv' },
+  { id: 'ua-kh-5-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 125th TDF Bde', lat: 50.00, lon: 36.14, sector: 'Kharkiv' },
+  { id: 'ua-kh-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 26th Arty Bde', lat: 49.93, lon: 36.07, sector: 'Kharkiv' },
+  { id: 'ua-kh-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 26th Arty Bde', lat: 49.87, lon: 36.13, sector: 'Kharkiv' },
+  { id: 'ua-kh-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 26th Arty Bde', lat: 49.90, lon: 36.04, sector: 'Kharkiv' },
+
+  // ── Kupiansk Sector ──
+  { id: 'ua-kup-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 14th Mech. Bde', lat: 49.71, lon: 36.97, sector: 'Kupiansk' },
+  { id: 'ua-kup-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 14th Mech. Bde', lat: 49.65, lon: 37.03, sector: 'Kupiansk' },
+  { id: 'ua-kup-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 14th Mech. Bde', lat: 49.68, lon: 36.94, sector: 'Kupiansk' },
+  { id: 'ua-kup-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 42nd Mech. Bde', lat: 49.63, lon: 37.12, sector: 'Kupiansk' },
+  { id: 'ua-kup-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 42nd Mech. Bde', lat: 49.57, lon: 37.18, sector: 'Kupiansk' },
+  { id: 'ua-kup-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 42nd Mech. Bde', lat: 49.60, lon: 37.09, sector: 'Kupiansk' },
+  { id: 'ua-kup-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 32nd Mech. Bde', lat: 49.55, lon: 37.02, sector: 'Kupiansk' },
+  { id: 'ua-kup-3-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 32nd Mech. Bde', lat: 49.49, lon: 37.08, sector: 'Kupiansk' },
+  { id: 'ua-kup-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 32nd Mech. Bde', lat: 49.52, lon: 36.99, sector: 'Kupiansk' },
+  { id: 'ua-kup-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 55th Arty Bde', lat: 49.58, lon: 36.77, sector: 'Kupiansk' },
+  { id: 'ua-kup-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 55th Arty Bde', lat: 49.52, lon: 36.83, sector: 'Kupiansk' },
+  { id: 'ua-kup-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 55th Arty Bde', lat: 49.55, lon: 36.74, sector: 'Kupiansk' },
+
+  // ── Lyman / Siversk Sector ──
+  { id: 'ua-lym-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 66th Mech. Bde', lat: 49.18, lon: 37.52, sector: 'Lyman' },
+  { id: 'ua-lym-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 66th Mech. Bde', lat: 49.12, lon: 37.58, sector: 'Lyman' },
+  { id: 'ua-lym-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 66th Mech. Bde', lat: 49.15, lon: 37.49, sector: 'Lyman' },
+  { id: 'ua-lym-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 63rd Mech. Bde', lat: 49.08, lon: 37.62, sector: 'Lyman' },
+  { id: 'ua-lym-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 63rd Mech. Bde', lat: 49.02, lon: 37.68, sector: 'Lyman' },
+  { id: 'ua-lym-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 63rd Mech. Bde', lat: 49.05, lon: 37.59, sector: 'Lyman' },
+  { id: 'ua-lym-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 4th Rapid Reaction Bde (NG)', lat: 49.23, lon: 37.32, sector: 'Lyman' },
+  { id: 'ua-lym-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 4th Rapid Reaction Bde (NG)', lat: 49.17, lon: 37.38, sector: 'Lyman' },
+  { id: 'ua-lym-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 4th Rapid Reaction Bde (NG)', lat: 49.20, lon: 37.29, sector: 'Lyman' },
+  { id: 'ua-lym-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 21st Mech. Bde', lat: 48.98, lon: 37.72, sector: 'Lyman' },
+  { id: 'ua-lym-4-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 21st Mech. Bde', lat: 48.92, lon: 37.78, sector: 'Lyman' },
+  { id: 'ua-lym-4-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 21st Mech. Bde', lat: 48.95, lon: 37.69, sector: 'Lyman' },
+  { id: 'ua-lym-5-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 12th Azov Bde (NG)', lat: 49.13, lon: 37.42, sector: 'Lyman' },
+  { id: 'ua-lym-5-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 12th Azov Bde (NG)', lat: 49.07, lon: 37.48, sector: 'Lyman' },
+  { id: 'ua-lym-5-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 12th Azov Bde (NG)', lat: 49.10, lon: 37.39, sector: 'Lyman' },
+  { id: 'ua-lym-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 40th Arty Bde', lat: 49.03, lon: 37.27, sector: 'Lyman' },
+  { id: 'ua-lym-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 40th Arty Bde', lat: 48.97, lon: 37.33, sector: 'Lyman' },
+  { id: 'ua-lym-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 40th Arty Bde', lat: 49.00, lon: 37.24, sector: 'Lyman' },
+
+  // ── Bakhmut / Chasiv Yar Sector ──
+  { id: 'ua-bkm-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 5th Assault Bde', lat: 48.73, lon: 37.47, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-1-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 5th Assault Bde', lat: 48.67, lon: 37.53, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-1-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 5th Assault Bde', lat: 48.70, lon: 37.44, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 24th Mech. Bde', lat: 48.65, lon: 37.52, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 24th Mech. Bde', lat: 48.59, lon: 37.58, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 24th Mech. Bde', lat: 48.62, lon: 37.49, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 28th Mech. Bde', lat: 48.78, lon: 37.37, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-3-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 28th Mech. Bde', lat: 48.72, lon: 37.43, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 28th Mech. Bde', lat: 48.75, lon: 37.34, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 67th Mech. Bde', lat: 48.61, lon: 37.62, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-4-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 67th Mech. Bde', lat: 48.55, lon: 37.68, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-4-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 67th Mech. Bde', lat: 48.58, lon: 37.59, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-5-b1', side: 'ukraine', unitType: 'armor', unitSize: 'battalion', name: '1st Btn, 17th Tank Bde', lat: 48.68, lon: 37.27, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-5-b2', side: 'ukraine', unitType: 'armor', unitSize: 'battalion', name: '2nd Btn, 17th Tank Bde', lat: 48.62, lon: 37.33, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-5-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 17th Tank Bde', lat: 48.65, lon: 37.24, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 43rd Arty Bde', lat: 48.58, lon: 37.22, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 43rd Arty Bde', lat: 48.52, lon: 37.28, sector: 'Chasiv Yar' },
+  { id: 'ua-bkm-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 43rd Arty Bde', lat: 48.55, lon: 37.19, sector: 'Chasiv Yar' },
+
+  // ── Toretsk Sector ──
+  { id: 'ua-tor-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 93rd Mech. Bde', lat: 48.48, lon: 37.47, sector: 'Toretsk' },
+  { id: 'ua-tor-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 93rd Mech. Bde', lat: 48.42, lon: 37.53, sector: 'Toretsk' },
+  { id: 'ua-tor-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 93rd Mech. Bde', lat: 48.45, lon: 37.44, sector: 'Toretsk' },
+  { id: 'ua-tor-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 5th Assault Bde (det.)', lat: 48.43, lon: 37.37, sector: 'Toretsk' },
+  { id: 'ua-tor-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 5th Assault Bde (det.)', lat: 48.37, lon: 37.43, sector: 'Toretsk' },
+  { id: 'ua-tor-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 5th Assault Bde (det.)', lat: 48.40, lon: 37.34, sector: 'Toretsk' },
+  { id: 'ua-tor-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 110th Mech. Bde', lat: 48.38, lon: 37.27, sector: 'Toretsk' },
+  { id: 'ua-tor-3-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 110th Mech. Bde', lat: 48.32, lon: 37.33, sector: 'Toretsk' },
+  { id: 'ua-tor-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 110th Mech. Bde', lat: 48.35, lon: 37.24, sector: 'Toretsk' },
+
+  // ── Pokrovsk / Avdiivka Sector ──
+  { id: 'ua-pok-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 47th Mech. Bde', lat: 48.28, lon: 37.17, sector: 'Pokrovsk' },
+  { id: 'ua-pok-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 47th Mech. Bde', lat: 48.22, lon: 37.23, sector: 'Pokrovsk' },
+  { id: 'ua-pok-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 47th Mech. Bde', lat: 48.25, lon: 37.14, sector: 'Pokrovsk' },
+  { id: 'ua-pok-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 59th Mot. Bde', lat: 48.21, lon: 37.07, sector: 'Pokrovsk' },
+  { id: 'ua-pok-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 59th Mot. Bde', lat: 48.15, lon: 37.13, sector: 'Pokrovsk' },
+  { id: 'ua-pok-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 59th Mot. Bde', lat: 48.18, lon: 37.04, sector: 'Pokrovsk' },
+  { id: 'ua-pok-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 23rd Mech. Bde', lat: 48.33, lon: 37.02, sector: 'Pokrovsk' },
+  { id: 'ua-pok-3-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 23rd Mech. Bde', lat: 48.27, lon: 37.08, sector: 'Pokrovsk' },
+  { id: 'ua-pok-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 23rd Mech. Bde', lat: 48.30, lon: 36.99, sector: 'Pokrovsk' },
+  { id: 'ua-pok-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 100th Mech. Bde', lat: 48.15, lon: 36.97, sector: 'Pokrovsk' },
+  { id: 'ua-pok-4-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 100th Mech. Bde', lat: 48.09, lon: 37.03, sector: 'Pokrovsk' },
+  { id: 'ua-pok-4-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 100th Mech. Bde', lat: 48.12, lon: 36.94, sector: 'Pokrovsk' },
+  { id: 'ua-pok-5-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 31st Mech. Bde', lat: 48.23, lon: 36.87, sector: 'Pokrovsk' },
+  { id: 'ua-pok-5-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 31st Mech. Bde', lat: 48.17, lon: 36.93, sector: 'Pokrovsk' },
+  { id: 'ua-pok-5-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 31st Mech. Bde', lat: 48.20, lon: 36.84, sector: 'Pokrovsk' },
+  { id: 'ua-pok-6-b1', side: 'ukraine', unitType: 'armor', unitSize: 'battalion', name: '1st Btn, 1st Tank Bde', lat: 48.11, lon: 36.82, sector: 'Pokrovsk' },
+  { id: 'ua-pok-6-b2', side: 'ukraine', unitType: 'armor', unitSize: 'battalion', name: '2nd Btn, 1st Tank Bde', lat: 48.05, lon: 36.88, sector: 'Pokrovsk' },
+  { id: 'ua-pok-6-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 1st Tank Bde', lat: 48.08, lon: 36.79, sector: 'Pokrovsk' },
+  { id: 'ua-pok-art1-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 45th Arty Bde', lat: 48.18, lon: 36.67, sector: 'Pokrovsk' },
+  { id: 'ua-pok-art1-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 45th Arty Bde', lat: 48.12, lon: 36.73, sector: 'Pokrovsk' },
+  { id: 'ua-pok-art1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 45th Arty Bde', lat: 48.15, lon: 36.64, sector: 'Pokrovsk' },
+  { id: 'ua-pok-art2-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 148th HIMARS Btn', lat: 48.28, lon: 36.57, sector: 'Pokrovsk' },
+  { id: 'ua-pok-art2-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 148th HIMARS Btn', lat: 48.22, lon: 36.63, sector: 'Pokrovsk' },
+  { id: 'ua-pok-art2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 148th HIMARS Btn', lat: 48.25, lon: 36.54, sector: 'Pokrovsk' },
+
+  // ── Kurakhove / South Donetsk Sector ── (+0.08° lat to clear frontline)
+  { id: 'ua-kur-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 33rd Mech. Bde', lat: 48.06, lon: 36.72, sector: 'Kurakhove' },
+  { id: 'ua-kur-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 33rd Mech. Bde', lat: 48.00, lon: 36.78, sector: 'Kurakhove' },
+  { id: 'ua-kur-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 33rd Mech. Bde', lat: 48.03, lon: 36.69, sector: 'Kurakhove' },
+  { id: 'ua-kur-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 53rd Mech. Bde', lat: 47.96, lon: 36.62, sector: 'Kurakhove' },
+  { id: 'ua-kur-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 53rd Mech. Bde', lat: 47.90, lon: 36.68, sector: 'Kurakhove' },
+  { id: 'ua-kur-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 53rd Mech. Bde', lat: 47.93, lon: 36.59, sector: 'Kurakhove' },
+  { id: 'ua-kur-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 79th Air Assault Bde', lat: 48.01, lon: 36.52, sector: 'Kurakhove' },
+  { id: 'ua-kur-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 79th Air Assault Bde', lat: 47.95, lon: 36.58, sector: 'Kurakhove' },
+  { id: 'ua-kur-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 79th Air Assault Bde', lat: 47.98, lon: 36.49, sector: 'Kurakhove' },
+  { id: 'ua-kur-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 72nd Mech. Bde', lat: 47.89, lon: 36.47, sector: 'Kurakhove' },
+  { id: 'ua-kur-4-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 72nd Mech. Bde', lat: 47.83, lon: 36.53, sector: 'Kurakhove' },
+  { id: 'ua-kur-4-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 72nd Mech. Bde', lat: 47.86, lon: 36.44, sector: 'Kurakhove' },
+  { id: 'ua-kur-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 148th Arty Bde', lat: 47.93, lon: 36.32, sector: 'Kurakhove' },
+  { id: 'ua-kur-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 148th Arty Bde', lat: 47.87, lon: 36.38, sector: 'Kurakhove' },
+  { id: 'ua-kur-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 148th Arty Bde', lat: 47.90, lon: 36.29, sector: 'Kurakhove' },
+
+  // ── Velyka Novosilka / Vuhledar Sector ── (+0.12° lat to clear frontline)
+  { id: 'ua-vn-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 58th Mot. Bde', lat: 47.77, lon: 36.57, sector: 'V. Novosilka' },
+  { id: 'ua-vn-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 58th Mot. Bde', lat: 47.71, lon: 36.63, sector: 'V. Novosilka' },
+  { id: 'ua-vn-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 58th Mot. Bde', lat: 47.74, lon: 36.54, sector: 'V. Novosilka' },
+  { id: 'ua-vn-2-b1', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '1st Btn, 37th Marine Bde', lat: 47.70, lon: 36.47, sector: 'V. Novosilka' },
+  { id: 'ua-vn-2-b2', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '2nd Btn, 37th Marine Bde', lat: 47.64, lon: 36.53, sector: 'V. Novosilka' },
+  { id: 'ua-vn-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 37th Marine Bde', lat: 47.67, lon: 36.44, sector: 'V. Novosilka' },
+  { id: 'ua-vn-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 128th Mountain Assault Bde', lat: 47.63, lon: 36.37, sector: 'V. Novosilka' },
+  { id: 'ua-vn-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 128th Mountain Assault Bde', lat: 47.57, lon: 36.43, sector: 'V. Novosilka' },
+  { id: 'ua-vn-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 128th Mountain Assault Bde', lat: 47.60, lon: 36.34, sector: 'V. Novosilka' },
+
+  // ── Zaporizhzhia Sector ── (+0.17° lat to clear frontline)
+  { id: 'ua-zap-1-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 65th Mech. Bde', lat: 47.58, lon: 35.77, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-1-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 65th Mech. Bde', lat: 47.52, lon: 35.83, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 65th Mech. Bde', lat: 47.55, lon: 35.74, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-2-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 118th Mech. Bde', lat: 47.50, lon: 35.57, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-2-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 118th Mech. Bde', lat: 47.44, lon: 35.63, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 118th Mech. Bde', lat: 47.47, lon: 35.54, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-3-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 46th Airmobile Bde', lat: 47.42, lon: 35.37, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-3-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 46th Airmobile Bde', lat: 47.36, lon: 35.43, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-3-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 46th Airmobile Bde', lat: 47.39, lon: 35.34, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 15th NG Bde', lat: 47.35, lon: 35.17, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-4-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 15th NG Bde', lat: 47.29, lon: 35.23, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-4-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 15th NG Bde', lat: 47.32, lon: 35.14, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-5-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 117th Mech. Bde', lat: 47.28, lon: 34.97, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-5-b2', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '2nd Btn, 117th Mech. Bde', lat: 47.22, lon: 35.03, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-5-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 117th Mech. Bde', lat: 47.25, lon: 34.94, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 39th Arty Bde', lat: 47.45, lon: 35.07, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 39th Arty Bde', lat: 47.39, lon: 35.13, sector: 'Zaporizhzhia' },
+  { id: 'ua-zap-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 39th Arty Bde', lat: 47.42, lon: 35.04, sector: 'Zaporizhzhia' },
+
+  // ── Kherson / Dnipro River Sector ──
+  { id: 'ua-khs-1-b1', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '1st Btn, 35th Marine Bde', lat: 46.75, lon: 33.37, sector: 'Kherson' },
+  { id: 'ua-khs-1-b2', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '2nd Btn, 35th Marine Bde', lat: 46.69, lon: 33.43, sector: 'Kherson' },
+  { id: 'ua-khs-1-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 35th Marine Bde', lat: 46.72, lon: 33.34, sector: 'Kherson' },
+  { id: 'ua-khs-2-b1', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '1st Btn, 36th Marine Bde', lat: 46.73, lon: 33.07, sector: 'Kherson' },
+  { id: 'ua-khs-2-b2', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '2nd Btn, 36th Marine Bde', lat: 46.67, lon: 33.13, sector: 'Kherson' },
+  { id: 'ua-khs-2-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 36th Marine Bde', lat: 46.70, lon: 33.04, sector: 'Kherson' },
+  { id: 'ua-khs-3-b1', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '1st Btn, 38th Marine Bde', lat: 46.71, lon: 32.77, sector: 'Kherson' },
+  { id: 'ua-khs-3-b2', side: 'ukraine', unitType: 'marines', unitSize: 'battalion', name: '2nd Btn, 38th Marine Bde', lat: 46.65, lon: 32.83, sector: 'Kherson' },
+  { id: 'ua-khs-3-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn, 38th Marine Bde', lat: 46.68, lon: 32.74, sector: 'Kherson' },
+  { id: 'ua-khs-4-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 124th TDF Bde', lat: 46.78, lon: 33.67, sector: 'Kherson' },
+  { id: 'ua-khs-4-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 124th TDF Bde', lat: 46.72, lon: 33.73, sector: 'Kherson' },
+  { id: 'ua-khs-4-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 124th TDF Bde', lat: 46.75, lon: 33.64, sector: 'Kherson' },
+  { id: 'ua-khs-5-b1', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '1st Btn, 126th TDF Bde', lat: 46.68, lon: 32.57, sector: 'Kherson' },
+  { id: 'ua-khs-5-b2', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '2nd Btn, 126th TDF Bde', lat: 46.62, lon: 32.63, sector: 'Kherson' },
+  { id: 'ua-khs-5-b3', side: 'ukraine', unitType: 'mechanized', unitSize: 'battalion', name: '3rd Btn, 126th TDF Bde', lat: 46.65, lon: 32.54, sector: 'Kherson' },
+  { id: 'ua-khs-art-b1', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '1st Btn, 48th Arty Bde', lat: 46.83, lon: 33.22, sector: 'Kherson' },
+  { id: 'ua-khs-art-b2', side: 'ukraine', unitType: 'artillery', unitSize: 'battalion', name: '2nd Btn, 48th Arty Bde', lat: 46.77, lon: 33.28, sector: 'Kherson' },
+  { id: 'ua-khs-art-b3', side: 'ukraine', unitType: 'infantry', unitSize: 'battalion', name: '3rd Btn (Spt), 48th Arty Bde', lat: 46.80, lon: 33.19, sector: 'Kherson' },
+
+  // ── Operational Reserves (Dnipro region, behind front) ──
+  { id: 'ua-res-1', side: 'ukraine', unitType: 'mechanized', unitSize: 'brigade', name: '4th Tank Bde (Reserve)', lat: 48.50, lon: 35.20, sector: 'Reserve' },
+  { id: 'ua-res-2', side: 'ukraine', unitType: 'mechanized', unitSize: 'division', name: 'Operational Reserve (Syrskyi)', lat: 48.60, lon: 34.90, sector: 'Reserve' },
+  { id: 'ua-res-3', side: 'ukraine', unitType: 'infantry', unitSize: 'brigade', name: '155th Mech. Bde (forming)', lat: 49.50, lon: 34.00, sector: 'Reserve' },
+  { id: 'ua-res-art', side: 'ukraine', unitType: 'artillery', unitSize: 'brigade', name: '27th Rocket Arty Bde', lat: 48.40, lon: 35.50, sector: 'Reserve' },
+
+  // ──────────────────────────────────────────────────────────────────────
+  // RUSSIAN FORCES — static fallback when DeepStateMap API is unavailable
+  // Ukrainian forces above are also served dynamically via /api/conflict/ua-troops
+  // ──────────────────────────────────────────────────────────────────────
   { id: 'ru-kharkiv', side: 'russia', unitType: 'infantry', unitSize: 'brigade', name: '11th Army Corps', lat: 50.20, lon: 37.30, sector: 'Kharkiv' },
   { id: 'ru-kharkiv-2', side: 'russia', unitType: 'infantry', unitSize: 'brigade', name: '44th Army Corps', lat: 49.55, lon: 37.80, sector: 'Kharkiv' },
   { id: 'ru-luhansk', side: 'russia', unitType: 'mechanized', unitSize: 'brigade', name: '2nd Luhansk Corps', lat: 48.90, lon: 38.60, sector: 'Luhansk' },
@@ -280,7 +501,7 @@ export const MILITARY_INFRASTRUCTURE = [
   { id: 'depot-pavlohrad', type: 'depot', side: 'ukraine', name: 'Pavlohrad Ammo Depot', lat: 48.5337, lon: 35.8705, note: 'Major munitions storage' },
   { id: 'bridge-crimea', type: 'bridge', side: 'russia', name: 'Crimean Bridge', lat: 45.3050, lon: 36.5150, note: 'Kerch Strait — damaged, partially operational' },
   // Air defense sites
-  { id: 'ad-kyiv', type: 'airdefense', side: 'ukraine', name: 'Kyiv Air Defense Ring', lat: 50.40, lon: 30.40, note: 'Patriot / NASAMS umbrella' },
+  { id: 'ad-kyiv', type: 'airdefense', side: 'ukraine', name: 'Kyiv Air Defense Ring', lat: 50.25, lon: 30.15, note: 'Patriot / NASAMS umbrella' },
   { id: 'ad-odesa', type: 'airdefense', side: 'ukraine', name: 'Odesa AD Coverage', lat: 46.50, lon: 30.60, note: 'IRIS-T / NASAMS' },
 ];
 
@@ -299,41 +520,6 @@ export const NAVAL_POSITIONS = [
   // Notable sunk/damaged
   { id: 'ru-moskva-sunk', side: 'russia', type: 'wreck', name: 'Moskva (sunk)', lat: 45.17, lon: 31.00, vessels: 'Slava-class cruiser', note: 'Sunk 14 Apr 2022 — Neptune strike', status: 'destroyed' },
 ];
-
-// ─── Ukraine–Russia international border (pre-2014 recognized) ───
-// Approximate traced border from west (Sumy/Chernihiv oblasts) to Sea of Azov
-export const INTERNATIONAL_BORDER = {
-  type: 'Feature',
-  properties: { label: 'Ukraine–Russia Border' },
-  geometry: {
-    type: 'LineString',
-    coordinates: [
-      // Far NW — Chernihiv / Bryansk border area
-      [31.80, 52.30], [32.00, 52.25], [32.20, 52.18], [32.40, 52.10],
-      [32.60, 52.05], [32.80, 52.00], [33.00, 51.95], [33.20, 51.92],
-      [33.40, 51.88], [33.60, 51.85], [33.80, 51.82], [34.00, 51.80],
-      // Sumy oblast border
-      [34.20, 51.78], [34.40, 51.75], [34.60, 51.68], [34.80, 51.60],
-      [35.00, 51.55], [35.20, 51.48], [35.40, 51.40], [35.60, 51.32],
-      [35.80, 51.22], [36.00, 51.12], [36.10, 51.05],
-      // Kharkiv oblast border — curves SE
-      [36.20, 50.98], [36.30, 50.90], [36.35, 50.80], [36.30, 50.70],
-      [36.25, 50.60], [36.22, 50.50], [36.25, 50.40], [36.30, 50.34],
-      // East into Luhansk — the border veers east
-      [36.60, 50.32], [36.90, 50.30], [37.20, 50.30], [37.50, 50.28],
-      [37.80, 50.25], [38.10, 50.18], [38.40, 50.10], [38.70, 50.00],
-      [39.00, 49.90], [39.20, 49.80], [39.40, 49.70],
-      // Luhansk oblast eastern border
-      [39.60, 49.55], [39.70, 49.40], [39.80, 49.20], [39.85, 49.00],
-      [39.90, 48.80], [39.95, 48.60], [40.00, 48.40], [40.05, 48.20],
-      // Donetsk oblast — border turns SW toward Sea of Azov
-      [40.00, 48.00], [39.90, 47.80], [39.75, 47.60], [39.60, 47.40],
-      [39.40, 47.25], [39.20, 47.10],
-      // Sea of Azov coast
-      [38.90, 47.05], [38.50, 47.08], [38.20, 47.10],
-    ],
-  },
-};
 
 // ─── Casualties data (estimates compiled from multiple OSINT sources) ───
 export const CASUALTIES = {
@@ -530,12 +716,12 @@ export const BATTLE_SITES = [
   },
   {
     id: 'battle-kursk', name: 'Kursk Incursion', lat: 51.42, lon: 35.20,
-    date: 'Aug 2024 – Mar 2025', result: 'RU recaptured most territory', note: 'UA cross-border offensive; RU recaptured Sudzha Mar 2025',
-    ruCommander: 'Col. Gen. Aleksandr Lapin (redeployed)', uaCommander: 'Gen. Oleksandr Syrskyi',
-    ruTroops: '~50,000 (inc. ~15,000 North Korean troops)', uaTroops: '~10,000–12,000',
+    date: 'Aug 2024 – present', result: 'Ongoing', note: 'UA cross-border offensive; UA holds salient in Kursk Oblast',
+    ruCommander: 'Col. Gen. Aleksandr Lapin', uaCommander: 'Gen. Oleksandr Syrskyi',
+    ruTroops: '~50,000 (inc. North Korean troops)', uaTroops: '~10,000–12,000',
     ruEquipment: 'Reserves, conscripts, KPA infantry', uaEquipment: 'Western armor, mobile brigades',
-    ruCasualties: '~20,000 killed/wounded (est.)', uaCasualties: 'Heavy',
-    significance: 'Audacious UA cross-border operation. RU recaptured Sudzha and most territory by Mar 2025. UA held ~90 km² by mid-2025, minimal foothold by 2026.',
+    ruCasualties: '~20,000+ killed/wounded (est.)', uaCasualties: 'Heavy',
+    significance: 'Audacious UA cross-border operation into Russian territory. UA maintains a salient in Kursk Oblast with ongoing combat.',
   },
   {
     id: 'battle-kharkiv-2024', name: 'Kharkiv Offensive (2024)', lat: 50.28, lon: 36.70,
@@ -559,21 +745,12 @@ export const FORTIFICATION_LINES = [
       [35.40, 47.08], [35.10, 47.00], [34.80, 46.92], [34.50, 46.85],
     ],
   },
-  {
-    id: 'kursk-incursion',
-    name: 'Kursk Incursion Zone (former UA-held)',
-    note: 'RU recaptured most territory by Mar 2025; UA holds minimal foothold',
-    points: [
-      [34.90, 51.55], [35.10, 51.60], [35.30, 51.55], [35.50, 51.45],
-      [35.40, 51.30], [35.20, 51.25], [35.00, 51.30], [34.90, 51.40],
-      [34.90, 51.55],
-    ],
-  },
+  // Kursk incursion: UA still holds a salient in Kursk Oblast (troop positions above)
 ];
 
 // ─── Nuclear power plants ───
 export const NUCLEAR_PLANTS = [
-  { id: 'npp-zaporizhzhia', name: 'Zaporizhzhia NPP', lat: 47.5070, lon: 34.5853, status: 'occupied', note: 'Europe\'s largest NPP — Russian-occupied since Mar 2022, cold shutdown' },
+  { id: 'npp-zaporizhzhia', name: 'ZNPP (Enerhodar)', lat: 47.5070, lon: 34.5853, status: 'occupied', note: 'Europe\'s largest NPP — Russian-occupied since Mar 2022, cold shutdown' },
   { id: 'npp-south-ukraine', name: 'South Ukraine NPP', lat: 47.8167, lon: 31.2167, status: 'operational', note: '3 reactors — operational under UA control' },
   { id: 'npp-rivne', name: 'Rivne NPP', lat: 51.3281, lon: 25.8953, status: 'operational', note: '4 reactors — operational' },
   { id: 'npp-khmelnytskyi', name: 'Khmelnytskyi NPP', lat: 50.3014, lon: 26.6492, status: 'operational', note: '2 reactors — operational' },
@@ -741,7 +918,7 @@ export const WAR_TIMELINE = [
   { date: '2024-11-19', event: 'ATACMS & Storm Shadow authorized for deep strikes into Russia', phase: 'attrition' },
   { date: '2024-11-21', event: 'Russia fires Oreshnik hypersonic IRBM at Dnipro', phase: 'attrition' },
   { date: '2025-01-01', event: 'Russia 2025 budget: 40% military spending; war economy', phase: 'attrition' },
-  { date: '2025-03-15', event: 'Russia recaptures Sudzha; UA Kursk incursion largely repelled', phase: 'attrition' },
+  { date: '2025-03-15', event: 'Russia launches major counteroffensive in Kursk; heavy fighting continues', phase: 'attrition' },
   { date: '2025-04-20', event: 'Putin declares Easter ceasefire; UA reports attacks continue', phase: 'attrition' },
   { date: '2025-05-10', event: 'UA drone strikes reduce Russian refinery capacity by 17%', phase: 'attrition' },
   { date: '2025-06-01', event: 'Shahed production reaches ~170/day; drone war intensifies', phase: 'attrition' },
@@ -755,78 +932,4 @@ export const WAR_TIMELINE = [
   { date: '2026-02-01', event: 'Russia captures Myrnohrad and Huliaipole in Donetsk/Zaporizhzhia', phase: 'attrition' },
 ];
 
-// ─── Major roads & strategic highways ───
-// Approximate routes of key Ukrainian transport corridors
-export const MAJOR_ROADS = [
-  {
-    id: 'road-m01',
-    name: 'M-01 (Kyiv–Chernihiv–Belarus)',
-    strategic: 'Northern supply route',
-    points: [[30.52, 50.45], [30.60, 50.60], [30.70, 50.80], [31.00, 51.10], [31.30, 51.50]],
-  },
-  {
-    id: 'road-m03',
-    name: 'M-03 (Kyiv–Kharkiv)',
-    strategic: 'Main east-west arterial to front',
-    points: [[30.52, 50.45], [31.20, 50.35], [32.00, 50.20], [33.00, 50.10], [34.00, 50.05], [35.00, 50.00], [36.23, 49.99]],
-  },
-  {
-    id: 'road-m04',
-    name: 'M-04 (Kharkiv–Luhansk)',
-    strategic: 'Frontline supply corridor',
-    points: [[36.23, 49.99], [36.80, 49.70], [37.30, 49.40], [37.60, 49.10], [38.00, 48.80]],
-  },
-  {
-    id: 'road-m05',
-    name: 'M-05 (Kyiv–Odesa)',
-    strategic: 'Southern logistics lifeline',
-    points: [[30.52, 50.45], [30.30, 50.10], [30.20, 49.70], [30.10, 49.20], [30.00, 48.70], [30.30, 48.20], [30.50, 47.80], [30.80, 47.20], [30.72, 46.48]],
-  },
-  {
-    id: 'road-m06',
-    name: 'M-06 (Kyiv–Lviv–Poland)',
-    strategic: 'Western aid corridor (NATO supply route)',
-    points: [[30.52, 50.45], [29.50, 50.30], [28.50, 50.20], [27.50, 50.00], [26.50, 49.90], [25.50, 49.85], [24.03, 49.84]],
-  },
-  {
-    id: 'road-m14',
-    name: 'M-14 (Odesa–Mykolaiv–Kherson)',
-    strategic: 'Southern coastal route',
-    points: [[30.72, 46.48], [31.20, 46.60], [32.00, 46.97], [32.62, 46.64]],
-  },
-  {
-    id: 'road-m18',
-    name: 'M-18 (Zaporizhzhia–Dnipro)',
-    strategic: 'Central front supply',
-    points: [[35.14, 47.84], [35.05, 48.46]],
-  },
-  {
-    id: 'road-m30',
-    name: 'M-30 (Dnipro–Pokrovsk)',
-    strategic: 'Eastern logistics to front',
-    points: [[35.05, 48.46], [35.50, 48.50], [36.00, 48.40], [36.21, 48.28]],
-  },
-  {
-    id: 'road-e40-rail',
-    name: 'Rail: Kyiv–Dnipro–Zaporizhzhia',
-    strategic: 'Main east rail artery',
-    points: [[30.52, 50.45], [31.50, 50.10], [32.50, 49.60], [33.50, 49.20], [34.50, 48.80], [35.05, 48.46], [35.14, 47.84]],
-  },
-  {
-    id: 'road-rail-south',
-    name: 'Rail: Kyiv–Odesa',
-    strategic: 'Southern rail supply',
-    points: [[30.52, 50.45], [30.20, 49.80], [30.00, 49.00], [30.10, 48.30], [30.50, 47.50], [30.72, 46.48]],
-  },
-];
-
-// ─── Recency color coding ───
-export function getFrontlineColor(asOf) {
-  const days = Math.floor((Date.now() - new Date(asOf).getTime()) / (1000 * 60 * 60 * 24));
-  if (days <= 7) return '#ff3333';
-  if (days <= 14) return '#ff6633';
-  if (days <= 30) return '#ff9933';
-  if (days <= 60) return '#ffcc33';
-  return '#999999';
-}
 

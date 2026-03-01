@@ -43,6 +43,10 @@ export const deleteAccount = httpsCallable(functions, 'accountDelete');
 export const banUser = httpsCallable(functions, 'adminBanUser');
 export const shadowbanUser = httpsCallable(functions, 'adminShadowban');
 export const setUserRole = httpsCallable(functions, 'adminSetRole');
+export const clearChat = httpsCallable(functions, 'adminClearChat');
+export const muteUser = httpsCallable(functions, 'adminMuteUser');
+export const adminDeleteUser = httpsCallable(functions, 'adminDeleteUser');
+export const adminFilterWords = httpsCallable(functions, 'adminFilterWords');
 
 // ===========================================
 // FIRESTORE READS
@@ -78,12 +82,13 @@ export async function getSubscription(uid) {
  * Shadowbanned messages are filtered server-side by the security rules.
  *
  * @param {string} chatId - Chat document ID
- * @param {Function} callback - Called with array of messages on each update
+ * @param {Function} callback - Called with (messages[], snapshot) on each update
+ * @param {Function} onError - Called with error string on listener failure
  * @param {number} pageSize - Number of messages per page
  * @param {*} lastDoc - Last document for cursor-based pagination
  * @returns {Function} Unsubscribe function
  */
-export function subscribeToChatMessages(chatId, callback, pageSize = 50, lastDoc = null) {
+export function subscribeToChatMessages(chatId, callback, onError, pageSize = 50, lastDoc = null) {
   const messagesRef = collection(db, 'chats', chatId, 'messages');
 
   let q = query(
@@ -101,14 +106,26 @@ export function subscribeToChatMessages(chatId, callback, pageSize = 50, lastDoc
     );
   }
 
-  return onSnapshot(q, (snapshot) => {
-    const messages = snapshot.docs.map((msgDoc) => ({
-      id: msgDoc.id,
-      ...msgDoc.data(),
-      created_at: msgDoc.data().created_at?.toDate?.()?.toISOString() || null,
-    }));
-    callback(messages, snapshot);
-  });
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const messages = snapshot.docs.map((msgDoc) => ({
+        id: msgDoc.id,
+        ...msgDoc.data(),
+        created_at: msgDoc.data().created_at?.toDate?.()?.toISOString() || null,
+      }));
+      callback(messages, snapshot);
+    },
+    (err) => {
+      console.error('[Chat] Firestore listener error:', err.code, err.message);
+      const friendly = err.code === 'permission-denied'
+        ? 'Chat access denied — Firestore rules may need deployment'
+        : err.code === 'unavailable'
+          ? 'Chat temporarily unavailable'
+          : 'Failed to load messages';
+      if (onError) onError(friendly);
+    },
+  );
 }
 
 /**
@@ -116,11 +133,19 @@ export function subscribeToChatMessages(chatId, callback, pageSize = 50, lastDoc
  *
  * @param {string} uid - Firebase UID
  * @param {Function} callback - Called with user data on each update
+ * @param {Function} [onError] - Called with error string on listener failure
  * @returns {Function} Unsubscribe function
  */
-export function subscribeToUserProfile(uid, callback) {
+export function subscribeToUserProfile(uid, callback, onError) {
   const docRef = doc(db, 'users', uid);
-  return onSnapshot(docRef, (snap) => {
-    callback(snap.exists() ? { id: snap.id, ...snap.data() } : null);
-  });
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      callback(snap.exists() ? { id: snap.id, ...snap.data() } : null);
+    },
+    (err) => {
+      console.error('[Profile] Firestore listener error:', err.code, err.message);
+      if (onError) onError(err.code === 'permission-denied' ? 'permission-denied' : err.message);
+    },
+  );
 }

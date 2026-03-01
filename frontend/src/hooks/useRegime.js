@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { API_BASE } from '../services/apiBase';
 
 export function useRegime(enabled = false) {
   const [data, setData] = useState(null);
@@ -9,7 +8,7 @@ export function useRegime(enabled = false) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/regime`);
+      const res = await fetch('/api/regime');
       const json = await res.json();
       if (json.success) setData(json.data);
     } catch (err) {
