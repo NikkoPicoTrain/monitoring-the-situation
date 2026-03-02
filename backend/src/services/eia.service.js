@@ -35,8 +35,10 @@ const SERIES_CONFIG = [
     route: '/petroleum/stoc/wstk/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { product: ['EPC0'], process: ['SAR'], duoarea: ['NUS'] } }, category: 'petroleum' },
 
   // Natural Gas
-  { key: 'ng_storage', name: 'Natural Gas Storage', unit: 'billion cubic feet',
-    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { process: ['SAT'] } }, category: 'natural-gas' },
+  { key: 'ng_storage', name: 'Natural Gas Working Storage', unit: 'billion cubic feet',
+    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { process: ['SAW'] } }, category: 'natural-gas' },
+  { key: 'ng_price', name: 'Henry Hub NG Spot Price', unit: '$/MMBtu',
+    route: '/natural-gas/pri/fut/data/', params: { frequency: 'daily', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 30, facets: { series: ['RNGC1'] } }, category: 'natural-gas' },
 
   // Electricity
   { key: 'elec_generation', name: 'Total Electricity Generation', unit: 'thousand MWh',
@@ -187,6 +189,8 @@ class EIAService {
         sprLevel: results.spr_level?.value,
         ngStorage: results.ng_storage?.value,
         ngStorageChange: results.ng_storage?.change,
+        ngPrice: results.ng_price?.value,
+        ngPriceChange: results.ng_price?.change,
       },
       source: 'U.S. Energy Information Administration',
       updatedAt: new Date().toISOString(),

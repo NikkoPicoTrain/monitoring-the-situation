@@ -19,6 +19,19 @@ const CACHE_PREFIX = 'ucdp';
 const CACHE_TTL = 86400; // 24 hours
 
 class UCDPService {
+  constructor() {
+    this.apiKey = process.env.UCDP_API_KEY || '';
+    if (this.apiKey) {
+      console.log('[UCDP] Authenticated access enabled (5,000 req/day limit)');
+    }
+  }
+
+  /** Build common headers — includes auth token if configured */
+  get headers() {
+    const h = { Accept: 'application/json' };
+    if (this.apiKey) h['x-ucdp-access-token'] = this.apiKey;
+    return h;
+  }
   /**
    * Fetch recent conflict events from the GED (Georeferenced Event Dataset).
    * Returns the most recent events globally or for a specific country.
@@ -126,7 +139,7 @@ class UCDPService {
    */
   async fetchEvents(url) {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
+      headers: this.headers,
       signal: AbortSignal.timeout(20000),
     });
 
@@ -143,7 +156,7 @@ class UCDPService {
     const url = `${UCDP_BASE}/ucdpconflict/25.1?pagesize=200&Year=${year}`;
 
     const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
+      headers: this.headers,
       signal: AbortSignal.timeout(20000),
     });
 

@@ -1695,7 +1695,7 @@ function App({ initialPath }) {
   const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
   const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
-  const { data: earthquakeData, loading: earthquakeLoading, refresh: refreshEarthquakes } = useEarthquakes(showEarthquakePanel);
+  const { data: earthquakeData, loading: earthquakeLoading, refresh: refreshEarthquakes } = useEarthquakes(showEarthquakePanel || showSeverePanel);
   const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
@@ -4068,6 +4068,15 @@ function App({ initialPath }) {
                 if (event.lat && event.lon && mapRef.current) {
                   setAutoRotate(false);
                   mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
+                }
+              }}
+              earthquakeData={earthquakeData}
+              earthquakeLoading={earthquakeLoading}
+              onRefreshEarthquakes={refreshEarthquakes}
+              onQuakeClick={(eq) => {
+                if (eq.lon && eq.lat && mapRef.current) {
+                  setAutoRotate(false);
+                  mapRef.current.flyTo({ center: [eq.lon, eq.lat], zoom: 6, duration: 1400, essential: true });
                 }
               }}
             />
