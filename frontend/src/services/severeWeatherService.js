@@ -8,6 +8,8 @@
  * No API keys required — both are open government APIs.
  */
 
+import { apiFetch } from './api.js';
+
 // M4.5+ global earthquake feed — covers all continents, updated every few minutes
 const USGS_GLOBAL = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson';
 // "significant" feed as fallback — USGS-curated noteworthy quakes (M6+, damage, felt reports)
@@ -173,7 +175,7 @@ export async function fetchEONETEvents() {
   // Fallback to backend /api/disasters if direct call returned nothing
   if (events.length === 0) {
     try {
-      const res = await fetch('/api/disasters', { signal: AbortSignal.timeout(10000) });
+      const res = await apiFetch('/api/disasters', { signal: AbortSignal.timeout(10000) });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data?.activeEvents) {

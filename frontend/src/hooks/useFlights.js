@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { apiFetch } from '../services/api.js';
 
-const FLIGHTS_API_URL = import.meta.env.VITE_FLIGHTS_API_URL || '/api/flights';
+const FLIGHTS_API_URL = import.meta.env.VITE_FLIGHTS_API_URL;
 
 async function fetchFlightsFromApi() {
-  const response = await fetch(FLIGHTS_API_URL);
+  const response = FLIGHTS_API_URL
+    ? await fetch(FLIGHTS_API_URL)
+    : await apiFetch('/api/flights');
   if (!response.ok) throw new Error(`Flights API error: ${response.status}`);
   return response.json();
 }
