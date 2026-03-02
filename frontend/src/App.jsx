@@ -1257,12 +1257,21 @@ function App({ initialPath }) {
   }, []);
 
   // ─── Preset Profiles ───
+  // Wrap each preset apply() so auto-zoom effects (electionMode, conflictMode)
+  // are suppressed during batch state changes from presets.
+  const wrapPresetApply = (fn) => () => {
+    presetApplyingRef.current = true;
+    fn();
+    // Clear after React batches the state updates (next microtask)
+    Promise.resolve().then(() => { presetApplyingRef.current = false; });
+  };
+
   const PRESETS = [
     {
       id: 'clean',
       label: 'Clean',
       desc: 'News + protests only',
-      apply: () => {
+      apply: wrapPresetApply(() => {
         setStabilityMode(true); setShowStabilityPanel(false); setShowProtestHeatmap(true);
         setShowMilitaryOverlay(false); setShowRefugeePanel(false);
         setConflictMode(false); setActiveConflicts({});
@@ -1276,25 +1285,25 @@ function App({ initialPath }) {
         setShowSeverePanel(false);
         setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false); setShowSupplyChainPanel(false);
         setOpenSections(new Set());
-      },
+      }),
     },
     {
       id: 'conflict',
       label: 'Conflict',
       desc: 'Wars, military, tensions',
-      apply: () => {
+      apply: wrapPresetApply(() => {
         setStabilityMode(true); setShowProtestHeatmap(true); setShowMilitaryOverlay(true); setShowRefugeePanel(true);
         setConflictMode(true); setConflictShowTroops(true);
         setShowTensionPanel(true); setShowCountryRiskMode(true); setShowCountryRiskPanel(true); setShowNuclearPanel(true);
         setShowSanctionsPanel(true);
         setOpenSections(new Set(['live-data', 'conflicts', 'intel']));
-      },
+      }),
     },
     {
       id: 'markets',
       label: 'Markets',
       desc: 'Trade, commodities, shipping, economics',
-      apply: () => {
+      apply: wrapPresetApply(() => {
         setShowTariffHeatmap(true); setShowCommoditiesPanel(true);
         setShowShippingMode(true); setShowShippingPanel(true);
         setShowSanctionsPanel(true);
@@ -1302,13 +1311,13 @@ function App({ initialPath }) {
         setConflictMode(false); setActiveConflicts({});
         setShowMilitaryOverlay(false);
         setOpenSections(new Set(['live-data', 'us-politics', 'trade']));
-      },
+      }),
     },
     {
       id: 'everything',
       label: 'Everything',
       desc: 'All layers on',
-      apply: () => {
+      apply: wrapPresetApply(() => {
         setStabilityMode(true); setShowStabilityPanel(true); setShowProtestHeatmap(true); setShowMilitaryOverlay(true); setShowRefugeePanel(true);
         setConflictMode(true); setConflictShowTroops(true);
         setElectionMode(true); setShowTariffHeatmap(true); setShowUSBases(true);
@@ -1321,7 +1330,7 @@ function App({ initialPath }) {
         setShowSeverePanel(true);
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
-      },
+      }),
     },
   ];
 
@@ -1401,6 +1410,7 @@ function App({ initialPath }) {
   const [popoverPosition, setPopoverPosition] = useState(null);
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
+  const presetApplyingRef = useRef(false);
   const [mapLoaded, setMapLoaded] = useState(false);
 
   const autoRotateRef = useRef(autoRotate);
@@ -1921,19 +1931,21 @@ function App({ initialPath }) {
   }, [showTariffHeatmap]);
 
   // When election mode changes: zoom to US + stop spinning on enable, cleanup on disable
+  // Skip auto-zoom when triggered by a preset (presetApplyingRef)
   useEffect(() => {
     if (electionMode) {
-      // Stop globe rotation and zoom into the US
-      setAutoRotate(false);
-      const map = mapRef.current;
-      if (map) {
-        map.stop();
-        map.flyTo({
-          center: [-98, 39],
-          zoom: useGlobe ? 3.5 : 4,
-          duration: 1800,
-          essential: true,
-        });
+      if (!presetApplyingRef.current) {
+        setAutoRotate(false);
+        const map = mapRef.current;
+        if (map) {
+          map.stop();
+          map.flyTo({
+            center: [-98, 39],
+            zoom: useGlobe ? 3.5 : 4,
+            duration: 1800,
+            essential: true,
+          });
+        }
       }
     } else {
       setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } });
@@ -3124,15 +3136,15 @@ function App({ initialPath }) {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
 
-    // Russia-Ukraine toggled on
-    if (conflictMode && !prevConflictModeRef.current) {
+    // Russia-Ukraine toggled on (skip auto-zoom during preset application)
+    if (conflictMode && !prevConflictModeRef.current && !presetApplyingRef.current) {
       setAutoRotate(false);
       const center = COAT_OF_ARMS.ukraine; // lat: 49.0, lon: 32.0
       map.flyTo({ center: [center.lon, center.lat], zoom: 5, duration: 2000, essential: true });
     }
     prevConflictModeRef.current = conflictMode;
 
-    // Additional conflicts toggled on
+    // Additional conflicts toggled on (skip during preset application)
     const CONFLICT_CENTERS = {
       'israel-gaza': { lat: 31.5, lon: 34.8 },
       'sudan': { lat: 15.5, lon: 32.5 },
@@ -3145,7 +3157,7 @@ function App({ initialPath }) {
       'sahel': { lat: 14.0, lon: -2.0 },
     };
     for (const id of Object.keys(activeConflicts)) {
-      if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id]) {
+      if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id] && !presetApplyingRef.current) {
         setAutoRotate(false);
         const c = CONFLICT_CENTERS[id];
         map.flyTo({ center: [c.lon, c.lat], zoom: 5, duration: 2000, essential: true });
