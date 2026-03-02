@@ -16,18 +16,39 @@ services:
       # News APIs
       - NEWS_API_KEY=${NEWS_API_KEY:-}
       - GNEWS_API_KEY=${GNEWS_API_KEY:-}
+      - NEWSDATA_API_KEY=${NEWSDATA_API_KEY:-}
       # Twitter/X
       - TWITTER_BEARER_TOKEN=${TWITTER_BEARER_TOKEN:-}
       - TWITTER_API_KEY=${TWITTER_API_KEY:-}
       - TWITTER_API_SECRET=${TWITTER_API_SECRET:-}
+      - TWITTER_ENABLED=${TWITTER_ENABLED:-}
       # Reddit
       - REDDIT_CLIENT_ID=${REDDIT_CLIENT_ID:-}
       - REDDIT_CLIENT_SECRET=${REDDIT_CLIENT_SECRET:-}
+      # BlueSky / Truth Social / Instagram
+      - BLUESKY_ENABLED=${BLUESKY_ENABLED:-}
+      - BLUESKY_ACCOUNTS=${BLUESKY_ACCOUNTS:-}
+      - TRUTHSOCIAL_ENABLED=${TRUTHSOCIAL_ENABLED:-}
+      - TRUTHSOCIAL_ACCOUNTS=${TRUTHSOCIAL_ACCOUNTS:-}
+      - INSTAGRAM_ACCESS_TOKEN=${INSTAGRAM_ACCESS_TOKEN:-}
       # Election & Civic APIs
       - FEC_API_KEY=${FEC_API_KEY:-}
       - GOOGLE_CIVIC_API_KEY=${GOOGLE_CIVIC_API_KEY:-}
-      # Markets
+      # Congress & Courts
+      - CONGRESS_API_KEY=${CONGRESS_API_KEY:-}
+      - COURTLISTENER_API_TOKEN=${COURTLISTENER_API_TOKEN:-}
+      - GOVINFO_API_KEY=${GOVINFO_API_KEY:-}
+      # Markets & Finance
       - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY:-}
+      - FMP_API_KEY=${FMP_API_KEY:-}
+      # Economic Data
+      - FRED_API_KEY=${FRED_API_KEY:-}
+      - BLS_API_KEY=${BLS_API_KEY:-}
+      - EIA_API_KEY=${EIA_API_KEY:-}
+      - CENSUS_API_KEY=${CENSUS_API_KEY:-}
+      # Geopolitical / Satellite
+      - NASA_FIRMS_MAP_KEY=${NASA_FIRMS_MAP_KEY:-}
+      - UCDP_API_KEY=${UCDP_API_KEY:-}
       # CORS — nginx handles external traffic, backend sees nginx origin
       - CORS_ORIGIN=${CORS_ORIGIN:-https://monitr.xyz}
       # Polling intervals (seconds)
