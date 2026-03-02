@@ -3,7 +3,7 @@
  * Fetches stock market indices, forex, bonds, volatility, credit data per country
  */
 
-const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
+const API_URL = import.meta.env.VITE_API_URL || '';
 
 // In-memory cache
 const cache = new Map();
