@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../services/api.js';
 
 export function useDisasters(enabled = false) {
   const [data, setData] = useState(null);
@@ -8,7 +9,7 @@ export function useDisasters(enabled = false) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/disasters');
+      const res = await apiFetch('/api/disasters');
       const json = await res.json();
       if (json.success) setData(json.data);
     } catch (err) {

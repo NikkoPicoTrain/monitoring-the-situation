@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { apiFetch } from '../services/api.js';
 
 export function useCourt(enabled = false) {
   const [data, setData] = useState(null);
@@ -11,7 +12,7 @@ export function useCourt(enabled = false) {
     if (!isRetry) setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/court');
+      const res = await apiFetch('/api/court');
       const json = await res.json();
       if (json.success) {
         setData(json.data);
