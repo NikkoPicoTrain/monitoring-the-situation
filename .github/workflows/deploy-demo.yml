@@ -46,16 +46,17 @@ jobs:
       - name: Deploy functions and Firestore rules
         run: npx firebase-tools deploy --only functions,firestore --project monitr-39bcd --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive
 
-  # ── Deploy backend to DigitalOcean App Platform ──
+  # ── Deploy backend to DigitalOcean Droplet ──
   deploy-backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install doctl
-        uses: digitalocean/action-doctl@v2
+      - name: Deploy backend to DO Droplet
+        uses: appleboy/ssh-action@v1
         with:
-          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-
-      - name: Deploy backend to DO App Platform
-        run: doctl apps create-deployment ${{ secrets.DO_APP_ID }} --wait
+          host: ${{ secrets.DROPLET_IP }}
+          username: root
+          key: ${{ secrets.DROPLET_SSH_KEY }}
+          script: |
+            cd ~/monitr
+            git pull origin demo
+            ./deploy.sh update
