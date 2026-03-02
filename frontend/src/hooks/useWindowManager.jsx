@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, createContext, useContext } from 'react';
 
-const STORAGE_KEY = 'panel-layout';
+const STORAGE_KEY = 'panel-layout-v2';
 
 export const LAYOUT_PRESETS = {
   economic: ['commodities', 'shipping', 'tariffs', 'countryRisk', 'sanctions'],
@@ -97,6 +97,19 @@ function useWindowManagerInternal() {
     setWindows(prev => {
       if (prev[id]) return prev;
       const count = Object.keys(prev).length;
+
+      // Tile panels in a neat grid: columns first, then rows
+      const panelW = opts.defaultSize?.width || 420;
+      const panelH = opts.defaultSize?.height || 520;
+      const gap = 8;
+      const startX = 420; // after sidebar
+      const startY = 60;  // below top bar
+      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1920;
+      const viewH = typeof window !== 'undefined' ? window.innerHeight : 1080;
+      const cols = Math.max(1, Math.floor((viewW - startX) / (panelW + gap)));
+      const col = count % cols;
+      const row = Math.floor(count / cols);
+
       return {
         ...prev,
         [id]: {
@@ -105,8 +118,8 @@ function useWindowManagerInternal() {
           mode: opts.defaultMode || 'docked',
           prevMode: null,
           position: opts.defaultPosition || {
-            x: 420 + (count % 6) * 35,
-            y: 80 + (count % 6) * 30,
+            x: startX + col * (panelW + gap),
+            y: startY + row * (panelH + gap),
           },
           size: opts.defaultSize || null,
           zIndex: zCounter.current++,
