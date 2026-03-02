@@ -24,6 +24,16 @@ export const PANEL_INDEX = [
   { id: 'recession-index', label: 'Recession & Stress Index', keywords: 'recession probability stress economic downturn indicator composite', category: 'Panel' },
   { id: 'supply-chain', label: 'Supply Chain Vulnerability', keywords: 'supply chain chokepoint shipping risk Suez Hormuz trade corridor', category: 'Panel' },
   { id: 'census', label: 'Census Demographics', keywords: 'census population demographics migration income housing education state ACS', category: 'Panel' },
+  { id: 'narrative', label: 'Narrative Tracking', keywords: 'narrative sentiment media tone propaganda disinformation', category: 'Panel' },
+  { id: 'regime', label: 'Regime Stability', keywords: 'regime coup stability government authoritarian', category: 'Panel' },
+  { id: 'alliance', label: 'Alliance Networks', keywords: 'alliance NATO treaty bilateral relations diplomacy', category: 'Panel' },
+  { id: 'infrastructure', label: 'Infrastructure Vulnerability', keywords: 'infrastructure power grid water telecom cable', category: 'Panel' },
+  { id: 'demographic', label: 'Demographic Risk', keywords: 'demographic population age migration urbanization', category: 'Panel' },
+  { id: 'leadership', label: 'Leadership Intel', keywords: 'leadership leader president prime minister succession', category: 'Panel' },
+  { id: 'watchlist', label: 'Watchlist', keywords: 'watchlist track monitor bookmark', category: 'Panel' },
+  { id: 'severe-weather', label: 'Severe Weather', keywords: 'weather storm earthquake volcano wildfire flood disaster', category: 'Panel' },
+  { id: 'country-risk', label: 'Country Risk Scores', keywords: 'country risk score ranking stability index', category: 'Panel' },
+  { id: 'aitech', label: 'AI & Technology', keywords: 'AI artificial intelligence tech crypto blockchain', category: 'Panel' },
 ];
 
 export const CONFLICT_INDEX = [

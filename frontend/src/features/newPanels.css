@@ -5332,3 +5332,52 @@
   color: #556677;
   letter-spacing: 0.3px;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   PANEL CONTAINER BASE STYLES
+   Panels that use inline styles still need proper container layout to fill
+   the PanelWindow content area and scroll correctly.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+.narrative-panel,
+.briefing-panel,
+.watchlist-panel,
+.tension-panel,
+.regime-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.narrative-panel::-webkit-scrollbar,
+.briefing-panel::-webkit-scrollbar,
+.watchlist-panel::-webkit-scrollbar,
+.tension-panel::-webkit-scrollbar,
+.regime-panel::-webkit-scrollbar {
+  width: 4px;
+}
+
+.narrative-panel::-webkit-scrollbar-track,
+.briefing-panel::-webkit-scrollbar-track,
+.watchlist-panel::-webkit-scrollbar-track,
+.tension-panel::-webkit-scrollbar-track,
+.regime-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.narrative-panel::-webkit-scrollbar-thumb,
+.briefing-panel::-webkit-scrollbar-thumb,
+.watchlist-panel::-webkit-scrollbar-thumb,
+.tension-panel::-webkit-scrollbar-thumb,
+.regime-panel::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+}
+
+/* ── Watchlist extras ── */
+.wl-add {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}

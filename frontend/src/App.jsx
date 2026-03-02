@@ -6138,6 +6138,15 @@ function App({ initialPath }) {
             'recession-index': () => openCountryPanel('United States'),
             'supply-chain': setShowSupplyChainPanel,
             census: () => openCountryPanel('United States'),
+            narrative: setShowNarrativePanel,
+            regime: setShowRegimePanel,
+            alliance: setShowAlliancePanel,
+            infrastructure: setShowInfrastructurePanel,
+            demographic: setShowDemographicPanel,
+            leadership: setShowLeadershipPanel,
+            watchlist: setShowWatchlistPanel,
+            'severe-weather': () => { setEnabledLayers(prev => ({ ...prev, severeWeather: true })); setShowSeverePanel(true); },
+            'country-risk': () => { setShowCountryRiskMode(true); setShowCountryRiskPanel(true); },
           };
           const setter = panelMap[item.id];
           if (typeof setter === 'function') setter(true);

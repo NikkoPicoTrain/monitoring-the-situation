@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, createContext, useContext } from 'react';
 
-const STORAGE_KEY = 'panel-layout-v2';
+const STORAGE_KEY = 'panel-layout-v3';
 
 export const LAYOUT_PRESETS = {
   economic: ['commodities', 'shipping', 'tariffs', 'countryRisk', 'sanctions'],
@@ -95,7 +95,19 @@ function useWindowManagerInternal() {
 
   const register = useCallback((id, opts = {}) => {
     setWindows(prev => {
-      if (prev[id]) return prev;
+      // If already registered but minimized, restore it so the panel is visible
+      if (prev[id]) {
+        if (prev[id].mode === 'minimized') {
+          const restoreTo = prev[id].prevMode || opts.defaultMode || 'docked';
+          // Also remove from minimized tray
+          setMinimizedOrder(mo => mo.filter(x => x !== id));
+          return {
+            ...prev,
+            [id]: { ...prev[id], mode: restoreTo, prevMode: null, zIndex: zCounter.current++ },
+          };
+        }
+        return prev;
+      }
       const count = Object.keys(prev).length;
 
       // Tile panels in a neat grid: columns first, then rows
