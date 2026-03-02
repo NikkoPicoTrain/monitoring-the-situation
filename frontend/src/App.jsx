@@ -3098,6 +3098,7 @@ function App({ initialPath }) {
 
   const flyToMarker = useCallback((item, zoomLevel = 5) => {
     if (item.lat && item.lon && mapRef.current) {
+      setAutoRotate(false);
       mapRef.current.flyTo({ center: [item.lon, item.lat], zoom: zoomLevel, duration: 1400, essential: true });
     }
   }, []);
@@ -4053,6 +4054,7 @@ function App({ initialPath }) {
               onEventClick={(event) => {
                 setSelectedSevereEventId(event.id);
                 if (event.lon && event.lat && mapRef.current) {
+                  setAutoRotate(false);
                   mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
                 }
               }}
@@ -4061,6 +4063,7 @@ function App({ initialPath }) {
               onRefreshDisasters={refreshDisasters}
               onDisasterEventClick={(event) => {
                 if (event.lat && event.lon && mapRef.current) {
+                  setAutoRotate(false);
                   mapRef.current.flyTo({ center: [event.lon, event.lat], zoom: 5, duration: 1400, essential: true });
                 }
               }}

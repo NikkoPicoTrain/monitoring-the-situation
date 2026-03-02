@@ -18,8 +18,10 @@ import { httpsCallable } from 'firebase/functions';
 import { auth, functions, initError } from '../firebase/config.js';
 import {
   signInWithGoogle,
+  signInWithTwitter,
   signInAsGuest,
   upgradeAnonymousToGoogle,
+  upgradeAnonymousToTwitter,
   signOut,
 } from '../firebase/auth.js';
 import { subscribeToUserProfile, deleteAccount } from '../firebase/firestore.js';
@@ -106,6 +108,16 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const handleSignInWithTwitter = useCallback(async () => {
+    try {
+      setError(null);
+      await signInWithTwitter();
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  }, []);
+
   const handleSignInAsGuest = useCallback(async () => {
     try {
       setError(null);
@@ -120,6 +132,16 @@ export function AuthProvider({ children }) {
     try {
       setError(null);
       await upgradeAnonymousToGoogle();
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  }, []);
+
+  const handleUpgradeToTwitter = useCallback(async () => {
+    try {
+      setError(null);
+      await upgradeAnonymousToTwitter();
     } catch (err) {
       setError(err.message);
       throw err;
@@ -154,8 +176,10 @@ export function AuthProvider({ children }) {
 
     // Actions
     signInWithGoogle: handleSignInWithGoogle,
+    signInWithTwitter: handleSignInWithTwitter,
     signInAsGuest: handleSignInAsGuest,
     upgradeAccount: handleUpgradeAccount,
+    upgradeToTwitter: handleUpgradeToTwitter,
     signOut: handleSignOut,
   };
 

@@ -76,8 +76,10 @@ const Navbar = forwardRef(function Navbar({
     isAuthenticated,
     isAnonymous,
     signInWithGoogle,
+    signInWithTwitter,
     signInAsGuest,
     upgradeAccount,
+    upgradeToTwitter,
     signOut,
   } = useAuth();
 
@@ -100,6 +102,13 @@ const Navbar = forwardRef(function Navbar({
     } catch { /* AuthContext sets error state */ }
   };
 
+  const handleTwitterLogin = async () => {
+    setShowLoginMenu(false);
+    try {
+      await signInWithTwitter();
+    } catch { /* AuthContext sets error state */ }
+  };
+
   const handleGuestLogin = async () => {
     setShowLoginMenu(false);
     try {
@@ -111,6 +120,13 @@ const Navbar = forwardRef(function Navbar({
     setShowLoginMenu(false);
     try {
       await upgradeAccount();
+    } catch { /* AuthContext sets error state */ }
+  };
+
+  const handleUpgradeToTwitter = async () => {
+    setShowLoginMenu(false);
+    try {
+      await upgradeToTwitter();
     } catch { /* AuthContext sets error state */ }
   };
 
@@ -219,6 +235,17 @@ const Navbar = forwardRef(function Navbar({
                       type="button"
                       className="navbar-login-menu-item"
                       role="menuitem"
+                      onClick={handleTwitterLogin}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 4l11.733 16h4.267l-11.733-16zM4 20l6.768-6.768M20 4l-6.768 6.768" />
+                      </svg>
+                      Continue with X
+                    </button>
+                    <button
+                      type="button"
+                      className="navbar-login-menu-item"
+                      role="menuitem"
                       onClick={handleGuestLogin}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -253,6 +280,17 @@ const Navbar = forwardRef(function Navbar({
                           <path d="M21 13v2a4 4 0 01-4 4H3" />
                         </svg>
                         Upgrade to Google
+                      </button>
+                      <button
+                        type="button"
+                        className="navbar-login-menu-item navbar-login-menu-item--upgrade"
+                        role="menuitem"
+                        onClick={handleUpgradeToTwitter}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4l11.733 16h4.267l-11.733-16zM4 20l6.768-6.768M20 4l-6.768 6.768" />
+                        </svg>
+                        Upgrade to X
                       </button>
                     )}
                     <button

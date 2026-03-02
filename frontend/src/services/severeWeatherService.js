@@ -87,56 +87,107 @@ export async function fetchEarthquakes() {
 }
 
 /**
+ * Map EONET severity based on event type.
+ */
+function eonetSeverity(type) {
+  if (type === 'volcano') return 'severe';
+  if (type === 'storm') return 'severe';
+  if (type === 'flood' || type === 'landslide') return 'major';
+  if (type === 'wildfire') return 'major';
+  if (type === 'drought') return 'major';
+  return 'moderate';
+}
+
+/**
+ * Parse raw EONET API response into normalized events.
+ */
+function parseEONETRaw(data) {
+  return (data.events || [])
+    .filter((e) => e.geometry?.length > 0)
+    .map((e) => {
+      const geo = e.geometry[e.geometry.length - 1];
+      const coords = geo.coordinates || [];
+      const cat = e.categories?.[0]?.title || '';
+      const type = eonetCategory(cat);
+      return {
+        id: e.id || `eonet-${e.title}`,
+        type,
+        category: cat,
+        title: e.title || 'Unknown Event',
+        time: geo.date || null,
+        timestamp: geo.date ? new Date(geo.date).getTime() : 0,
+        lon: coords[0] || 0,
+        lat: coords[1] || 0,
+        url: e.link || '',
+        severity: eonetSeverity(type),
+        source: 'NASA EONET',
+      };
+    });
+}
+
+/**
+ * Convert backend /api/disasters response into the same format.
+ */
+function parseBackendDisasters(activeEvents) {
+  return (activeEvents || [])
+    .filter((e) => e.lat && e.lon)
+    .map((e) => {
+      const type = eonetCategory(e.categoryLabel || e.category || '');
+      return {
+        id: e.id,
+        type,
+        category: e.categoryLabel || e.category || '',
+        title: e.title || 'Unknown Event',
+        time: e.date || null,
+        timestamp: e.date ? new Date(e.date).getTime() : 0,
+        lon: e.lon,
+        lat: e.lat,
+        url: e.link || '',
+        severity: eonetSeverity(type),
+        source: e.source || 'NASA EONET',
+      };
+    });
+}
+
+/**
  * Fetch active natural events from NASA EONET.
- * Returns normalized event objects with coordinates.
+ * Tries the direct EONET API first, falls back to backend /api/disasters
+ * which proxies the same data server-side (avoids browser CORS issues).
  */
 export async function fetchEONETEvents() {
   if (isCacheValid('eonet')) return cache.get('eonet').data;
 
+  let events = [];
+
+  // Try direct EONET first
   try {
-    const res = await fetch(EONET_EVENTS);
-    if (!res.ok) return [];
-    const data = await res.json();
-
-    // EONET tracks notable events globally. We classify severity based on type:
-    // Named storms/cyclones and volcanoes are always significant; wildfires vary.
-    function eonetSeverity(type) {
-      if (type === 'volcano') return 'severe';
-      if (type === 'storm') return 'severe';
-      if (type === 'flood' || type === 'landslide') return 'major';
-      if (type === 'wildfire') return 'major';
-      if (type === 'drought') return 'major';
-      return 'moderate';
+    const res = await fetch(EONET_EVENTS, { signal: AbortSignal.timeout(10000) });
+    if (res.ok) {
+      const data = await res.json();
+      events = parseEONETRaw(data);
     }
-
-    const events = (data.events || [])
-      .filter((e) => e.geometry?.length > 0)
-      .map((e) => {
-        const geo = e.geometry[e.geometry.length - 1]; // most recent position
-        const coords = geo.coordinates || [];
-        const cat = e.categories?.[0]?.title || '';
-        const type = eonetCategory(cat);
-        return {
-          id: e.id || `eonet-${e.title}`,
-          type,
-          category: cat,
-          title: e.title || 'Unknown Event',
-          time: geo.date || null,
-          timestamp: geo.date ? new Date(geo.date).getTime() : 0,
-          lon: coords[0] || 0,
-          lat: coords[1] || 0,
-          url: e.link || '',
-          severity: eonetSeverity(type),
-          source: 'NASA EONET',
-        };
-      });
-
-    events.sort((a, b) => b.timestamp - a.timestamp);
-    cache.set('eonet', { data: events, ts: Date.now() });
-    return events;
   } catch {
-    return [];
+    // Direct call failed — try backend proxy
   }
+
+  // Fallback to backend /api/disasters if direct call returned nothing
+  if (events.length === 0) {
+    try {
+      const res = await fetch('/api/disasters', { signal: AbortSignal.timeout(10000) });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data?.activeEvents) {
+          events = parseBackendDisasters(json.data.activeEvents);
+        }
+      }
+    } catch {
+      // Both sources failed
+    }
+  }
+
+  events.sort((a, b) => b.timestamp - a.timestamp);
+  cache.set('eonet', { data: events, ts: Date.now() });
+  return events;
 }
 
 /**
