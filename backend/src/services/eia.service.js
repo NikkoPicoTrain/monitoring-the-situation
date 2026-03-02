@@ -82,12 +82,16 @@ class EIAService {
       }
     }
 
+    // Retry up to 2 times with backoff
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await new Promise(r => setTimeout(r, 1000 * attempt));
     try {
       const res = await fetch(url.toString(), {
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(20000),
       });
       if (!res.ok) {
+        if (attempt < 2) { console.warn(`[EIA] ${config.key} returned ${res.status}, retrying...`); continue; }
         console.warn(`[EIA] ${config.key} returned ${res.status}`);
         return null;
       }
@@ -138,9 +142,11 @@ class EIAService {
         trend,
       };
     } catch (err) {
+      if (attempt < 2) { console.warn(`[EIA] ${config.key} attempt ${attempt + 1} failed: ${err.message}`); continue; }
       console.warn(`[EIA] Error fetching ${config.key}:`, err.message);
       return null;
     }
+    } // end retry loop
   }
 
   /**

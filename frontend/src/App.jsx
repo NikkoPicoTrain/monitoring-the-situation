@@ -3892,7 +3892,7 @@ function App({ initialPath }) {
               <label className="switch switch-neutral"><span className="switch-label">Infrastructure<InfoTip tip="Critical infrastructure vulnerability assessment across sectors — energy, water, telecom, transport. Risk scoring and threat analysis. Sources: Infrastructure risk databases." /></span><input type="checkbox" checked={showInfrastructurePanel} onChange={() => setShowInfrastructurePanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Nuclear Threats<InfoTip tip="Nuclear weapons status, ICBM readiness, proliferation risks, and command authority tracking. Monitors global nuclear posture and treaty compliance. Sources: Nuclear threat databases, SIPRI." /></span><input type="checkbox" checked={showNuclearPanel} onChange={() => setShowNuclearPanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Demographic Risk<InfoTip tip="Population trends, age distribution, migration pressure indices, and demographic risk scoring. Sources: Census data, UN Population Division." /></span><input type="checkbox" checked={showDemographicPanel} onChange={() => setShowDemographicPanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Earthquake Monitor<InfoTip tip="Real-time global earthquake data with magnitude, depth, tsunami warnings, and map overlay markers. Sources: USGS Earthquake API (GeoJSON)." /></span><input type="checkbox" checked={showEarthquakePanel} onChange={() => setShowEarthquakePanel(p => !p)} /><span className="slider" /></label>
+
               <label className="switch switch-neutral"><span className="switch-label">Food Security<InfoTip tip="Global food price index, country vulnerability rankings, and import dependency tracking. Connected to conflict zones where food price spikes drive instability. Sources: FAO, World Bank." /></span><input type="checkbox" checked={showFoodSecurityPanel} onChange={() => setShowFoodSecurityPanel(p => !p)} /><span className="slider" /></label>
             </div>
           )},
@@ -4671,27 +4671,7 @@ function App({ initialPath }) {
         {/* FRED/BLS/Treasury/Census/Recession panels merged into US Country Panel */}
 
         {/* ══════════ Earthquake Monitor ══════════ */}
-        {showEarthquakePanel && (
-          <PanelWindow
-            id="earthquakes"
-            title="USGS Earthquake Monitor"
-            onClose={() => setShowEarthquakePanel(false)}
-            defaultWidth={420}
-            defaultHeight={580}
-            defaultMode="floating"
-          >
-            <EarthquakePanel
-              data={earthquakeData}
-              loading={earthquakeLoading}
-              onRefresh={refreshEarthquakes}
-              onQuakeClick={(eq) => {
-                if (eq.lon && eq.lat && mapRef.current) {
-                  mapRef.current.flyTo({ center: [eq.lon, eq.lat], zoom: 6, duration: 1400, essential: true });
-                }
-              }}
-            />
-          </PanelWindow>
-        )}
+        {/* Earthquake Monitor removed — earthquakes are now integrated into Severe Weather & Disasters panel */}
 
 
         {/* ══════════ EIA Energy Dashboard ══════════ */}

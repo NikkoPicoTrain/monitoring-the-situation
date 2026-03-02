@@ -328,6 +328,21 @@ class LeadershipService {
           const currentYear = new Date().getFullYear();
           const yearsInPower = currentYear - profile.inPowerSince;
 
+          // Compute influence score from media activity + geopolitical weight
+          const artCount = activity.articleCount || 0;
+          const nucBonus = profile.nuclearAccess ? 15 : 0;
+          const tenureBonus = Math.min(10, yearsInPower);
+          const mediaScore = Math.min(50, artCount * 2);
+          const influenceScore = Math.round(Math.min(100, 25 + mediaScore + nucBonus + tenureBonus));
+
+          // Compute change risk from tenure + succession style + article tone
+          const tone = activity.avgTone ?? 0;
+          const longTenure = yearsInPower >= 20 ? 20 : yearsInPower >= 10 ? 10 : 0;
+          const negTone = Math.min(30, Math.max(0, (-tone) * 5));
+          const ageRisk = (profile.age || 0) >= 80 ? 15 : (profile.age || 0) >= 70 ? 8 : 0;
+          const changeRiskScore = Math.round(Math.min(100, longTenure + negTone + ageRisk));
+          const changeRisk = changeRiskScore >= 60 ? 'high' : changeRiskScore >= 30 ? 'moderate' : 'low';
+
           return {
             name: profile.name,
             country: profile.country,
@@ -343,6 +358,12 @@ class LeadershipService {
             keyAllies: profile.keyAllies,
             keyRivals: profile.keyRivals,
             region: REGION_MAP[profile.iso2] || 'Other',
+            score: influenceScore,
+            influence: {
+              score: influenceScore,
+              rank: null, // set after sorting
+            },
+            changeRisk,
             gdpiMediaActivity: {
               articleCount: activity.articleCount,
               avgTone: activity.avgTone,
@@ -358,6 +379,13 @@ class LeadershipService {
         }
       }
     }
+
+    // Assign ranks by influence score
+    leaders.sort((a, b) => (b.influence?.score || 0) - (a.influence?.score || 0));
+    leaders.forEach((l, i) => {
+      l.rank = i + 1;
+      if (l.influence) l.influence.rank = i + 1;
+    });
 
     // Detect leadership changes
     const changeAlerts = await this.detectLeadershipChanges();

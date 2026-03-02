@@ -434,8 +434,46 @@ class NarrativeService {
         ? Math.round((allTones.reduce((s, t) => s + t, 0) / allTones.length) * 100) / 100
         : 0;
 
+      // Build sentimentMap (country code → { code, name, avgTone, articleCount })
+      const sentimentMap = {};
+      for (const [code, entry] of Object.entries(toneMap)) {
+        sentimentMap[code] = {
+          code,
+          name: entry.name || code,
+          avgTone: entry.avgTone || 0,
+          articleCount: entry.articleCount || 0,
+        };
+      }
+
+      // Build divergences from crossCountryTone
+      const divergences = crossCountryTone.map(cct => {
+        const countryTones = Object.values(cct.toneByCountry || {});
+        if (countryTones.length < 2) return null;
+        const toneValues = countryTones.map(c => c.avgTone || 0);
+        const maxTone = Math.max(...toneValues);
+        const minTone = Math.min(...toneValues);
+        const divergence = Math.abs(maxTone - minTone);
+        const isDiverging = divergence > 3;
+        return {
+          id: cct.id,
+          topic: cct.topic || cct.label,
+          label: cct.label,
+          isDiverging,
+          maxDivergence: Math.round(divergence * 100) / 100,
+          sources: countryTones.map(c => ({
+            country: c.countryCode || c.code,
+            tone: c.avgTone || 0,
+            articles: c.articleCount || 0,
+          })),
+        };
+      }).filter(Boolean);
+
+      const divergenceCount = divergences.filter(d => d.isDiverging).length;
+
       const result = {
         narratives,
+        sentimentMap,
+        divergences,
         toneByCountry: toneMap,
         crossCountryTone,
         summary: {
@@ -443,6 +481,7 @@ class NarrativeService {
           totalArticles,
           avgGlobalTone,
           countriesTracked: Object.keys(toneMap).length,
+          divergenceCount,
         },
         dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback)',
         updatedAt: new Date().toISOString(),
@@ -482,6 +521,8 @@ class NarrativeService {
 
     return {
       narratives: fallbackNarratives,
+      sentimentMap: {},
+      divergences: [],
       toneByCountry: {},
       crossCountryTone: [],
       summary: {
@@ -489,6 +530,7 @@ class NarrativeService {
         totalArticles: 0,
         avgGlobalTone: 0,
         countriesTracked: 0,
+        divergenceCount: 0,
       },
       dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback)',
       updatedAt: new Date().toISOString(),

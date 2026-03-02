@@ -62,7 +62,7 @@ export const sanctionsService = {
 
     const result = {
       regimes: SANCTIONED_REGIMES,
-      articles,
+      recentNews: articles,
       summary: {
         totalRegimes: SANCTIONED_REGIMES.length,
         totalArticles: articles.length,

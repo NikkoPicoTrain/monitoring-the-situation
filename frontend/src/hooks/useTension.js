@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export function useTension(enabled = true) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const retryRef = useRef(null);
+  const dataRef = useRef(null);
 
   const fetchData = useCallback(async () => {
     if (!enabled) return;
@@ -10,7 +12,7 @@ export function useTension(enabled = true) {
     try {
       const res = await fetch('/api/tension');
       const json = await res.json();
-      if (json.success) setData(json.data);
+      if (json.success) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {
       console.error('[useTension]', err);
     } finally {
@@ -21,8 +23,9 @@ export function useTension(enabled = true) {
   useEffect(() => {
     fetchData();
     if (!enabled) return;
+    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 5000);
     const interval = setInterval(fetchData, 15 * 60 * 1000);
-    return () => clearInterval(interval);
+    return () => { clearInterval(interval); clearTimeout(retryRef.current); };
   }, [fetchData, enabled]);
 
   return { data, loading, refresh: fetchData };
