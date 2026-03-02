@@ -27,8 +27,8 @@ const MAX_CONCURRENT = parseInt(process.env.GDELT_MAX_CONCURRENT || (IS_DEV_MODE
 const MIN_GAP_MS     = parseInt(process.env.GDELT_MIN_GAP_MS     || (IS_DEV_MODE ? '800'   : '250'),   10);
 const RETRY_MAX      = parseInt(process.env.GDELT_RETRY_MAX      || '2',                                10);
 const RETRY_BASE_MS  = parseInt(process.env.GDELT_RETRY_BASE_MS  || (IS_DEV_MODE ? '3000'  : '1500'),  10);
-const CIRCUIT_THRESHOLD = parseInt(process.env.GDELT_CIRCUIT_THRESHOLD || (IS_DEV_MODE ? '5' : '15'),   10);
-const CIRCUIT_RESET_MS  = parseInt(process.env.GDELT_CIRCUIT_RESET_MS  || (IS_DEV_MODE ? '60000' : '30000'), 10);
+const CIRCUIT_THRESHOLD = parseInt(process.env.GDELT_CIRCUIT_THRESHOLD || (IS_DEV_MODE ? '15' : '20'),   10);
+const CIRCUIT_RESET_MS  = parseInt(process.env.GDELT_CIRCUIT_RESET_MS  || (IS_DEV_MODE ? '30000' : '15000'), 10);
 const DEDUP_TTL_MS      = parseInt(process.env.GDELT_DEDUP_TTL_MS      || (IS_DEV_MODE ? '60000' : '30000'), 10);
 
 console.log(`[GDELT] Mode: ${IS_DEV_MODE ? 'DEV' : 'PROD'} | concurrent=${MAX_CONCURRENT} gap=${MIN_GAP_MS}ms timeout=${FETCH_TIMEOUT}ms circuit=${CIRCUIT_THRESHOLD}/${CIRCUIT_RESET_MS}ms`);

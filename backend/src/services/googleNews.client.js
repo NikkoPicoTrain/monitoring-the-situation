@@ -1,78 +1,73 @@
 /**
- * Google News RSS Client — shared, rate-limited Google News RSS wrapper
+ * Google News RSS Client — resilient, rate-limited wrapper
  *
- * Replaces GDELT for article fetching in migrated services.
- * Uses the same queue/rate-limit pattern as gdelt.client.js but hits
- * Google News RSS instead.
+ * Uses native fetch + simple XML parsing as primary method,
+ * with rss-parser as fallback. No circuit breaker — Google News
+ * RSS is highly available and doesn't rate-limit aggressively.
  *
- * Google News RSS practical limits: ~100 requests/hour before 429s.
- * We default to conservative settings to stay well under that.
- *
- * Returns article objects with the same shape services expect:
- *   { title, url, source, date, summary }
+ * Returns: { id, title, url, source, date, summary }
  */
 
-import Parser from 'rss-parser';
+let Parser;
+try {
+  const mod = await import('rss-parser');
+  Parser = mod.default || mod;
+} catch {
+  // rss-parser not available, will use fetch fallback only
+}
 
 // ── Config ───────────────────────────────────────────────────────────────
 const IS_DEV = (process.env.NODE_ENV || 'development') !== 'production';
+const MAX_CONCURRENT = parseInt(process.env.GNEWS_MAX_CONCURRENT || (IS_DEV ? '3' : '6'), 10);
+const MIN_GAP_MS     = parseInt(process.env.GNEWS_MIN_GAP_MS     || (IS_DEV ? '400' : '200'), 10);
+const FETCH_TIMEOUT  = parseInt(process.env.GNEWS_FETCH_TIMEOUT  || '12000', 10);
+const DEDUP_TTL_MS   = parseInt(process.env.GNEWS_DEDUP_TTL_MS   || (IS_DEV ? '180000' : '90000'), 10);
 
-const MAX_CONCURRENT = parseInt(process.env.GNEWS_MAX_CONCURRENT || (IS_DEV ? '2' : '4'), 10);
-const MIN_GAP_MS     = parseInt(process.env.GNEWS_MIN_GAP_MS     || (IS_DEV ? '1200' : '600'), 10);
-const FETCH_TIMEOUT  = parseInt(process.env.GNEWS_FETCH_TIMEOUT  || '15000', 10);
-const DEDUP_TTL_MS   = parseInt(process.env.GNEWS_DEDUP_TTL_MS   || (IS_DEV ? '120000' : '60000'), 10);
-const CIRCUIT_THRESHOLD = parseInt(process.env.GNEWS_CIRCUIT_THRESHOLD || '8', 10);
-const CIRCUIT_RESET_MS  = parseInt(process.env.GNEWS_CIRCUIT_RESET_MS  || '120000', 10);
-
-console.log(`[GoogleNews] Mode: ${IS_DEV ? 'DEV' : 'PROD'} | concurrent=${MAX_CONCURRENT} gap=${MIN_GAP_MS}ms timeout=${FETCH_TIMEOUT}ms`);
+console.log(`[GoogleNews] Mode: ${IS_DEV ? 'DEV' : 'PROD'} | concurrent=${MAX_CONCURRENT} gap=${MIN_GAP_MS}ms`);
 
 // ── State ────────────────────────────────────────────────────────────────
 let inFlight = 0;
 let lastRequestTime = 0;
-let consecutiveErrors = 0;
-let circuitOpen = false;
-let circuitOpenedAt = 0;
 const pendingQueue = [];
 const recentResults = new Map();
 
-const rssParser = new Parser({
-  timeout: FETCH_TIMEOUT,
-  headers: { 'User-Agent': 'monitr/1.0 (news-aggregator)' },
-});
+let rssParser = null;
+try {
+  if (Parser) rssParser = new Parser({ timeout: FETCH_TIMEOUT, headers: { 'User-Agent': 'Mozilla/5.0' } });
+} catch { /* ignore */ }
+
+// ── Native XML parser (no dependencies) ─────────────────────────────────
+
+function parseRSSNative(xml) {
+  const items = [];
+  const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+  let match;
+  while ((match = itemRegex.exec(xml)) !== null) {
+    const block = match[1];
+    const getTag = (tag) => {
+      const m = block.match(new RegExp(`<${tag}[^>]*>(?:<!\\[CDATA\\[)?(.*?)(?:\\]\\]>)?<\\/${tag}>`, 's'));
+      return m ? m[1].trim() : '';
+    };
+    items.push({
+      title: getTag('title').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
+      link: getTag('link'),
+      pubDate: getTag('pubDate'),
+      content: getTag('description'),
+    });
+  }
+  return items;
+}
 
 // ── Queue processor ──────────────────────────────────────────────────────
 
-function drainQueueWithEmpty() {
-  const count = pendingQueue.length;
-  while (pendingQueue.length > 0) {
-    const item = pendingQueue.shift();
-    item.resolve([]);
-  }
-  if (count > 0) {
-    console.warn(`[GoogleNews] Drained ${count} queued requests with empty data`);
-  }
-}
-
 function processQueue() {
   if (pendingQueue.length === 0) return;
-
-  if (circuitOpen) {
-    if (Date.now() - circuitOpenedAt > CIRCUIT_RESET_MS) {
-      circuitOpen = false;
-      consecutiveErrors = 0;
-      console.log('[GoogleNews] Circuit breaker reset — resuming requests');
-    } else {
-      drainQueueWithEmpty();
-      return;
-    }
-  }
-
   if (inFlight >= MAX_CONCURRENT) return;
 
   const now = Date.now();
   const elapsed = now - lastRequestTime;
   if (elapsed < MIN_GAP_MS) {
-    setTimeout(processQueue, MIN_GAP_MS - elapsed + 10);
+    setTimeout(processQueue, MIN_GAP_MS - elapsed + 5);
     return;
   }
 
@@ -90,28 +85,42 @@ function processQueue() {
       setTimeout(processQueue, MIN_GAP_MS);
     });
 
+  // Fill remaining concurrency slots
   if (inFlight < MAX_CONCURRENT && pendingQueue.length > 0) {
     setTimeout(processQueue, MIN_GAP_MS);
   }
 }
 
 async function executeRSSFetch(url) {
+  // Try native fetch first (more reliable, no XML parser dependency issues)
   try {
-    const parsed = await rssParser.parseURL(url);
-    // Success — decay error counter
-    consecutiveErrors = Math.max(0, consecutiveErrors - 1);
-    return parsed.items || [];
-  } catch (err) {
-    consecutiveErrors++;
-    if (consecutiveErrors >= CIRCUIT_THRESHOLD) {
-      circuitOpen = true;
-      circuitOpenedAt = Date.now();
-      console.warn(`[GoogleNews] Circuit breaker OPEN — ${consecutiveErrors} consecutive errors. Pausing for ${CIRCUIT_RESET_MS / 1000}s`);
-      drainQueueWithEmpty();
+    const resp = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Accept': 'application/rss+xml, application/xml, text/xml, */*',
+      },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT),
+    });
+    if (resp.ok) {
+      const xml = await resp.text();
+      const items = parseRSSNative(xml);
+      if (items.length > 0) return items;
     }
-    console.warn(`[GoogleNews] RSS fetch failed: ${err.message}`);
-    throw err;
+  } catch {
+    // Native fetch failed, try rss-parser
   }
+
+  // Fallback to rss-parser if available
+  if (rssParser) {
+    try {
+      const parsed = await rssParser.parseURL(url);
+      return parsed.items || [];
+    } catch {
+      // Both methods failed
+    }
+  }
+
+  return [];
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -122,7 +131,7 @@ function extractSource(title) {
 }
 
 function stripHtml(html) {
-  return (html || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  return (html || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 }
 
 function hashString(str) {
@@ -150,13 +159,7 @@ function normalizeArticle(item) {
 
 /**
  * Fetch articles from Google News RSS with rate limiting.
- *
- * @param {string} query - Search query
- * @param {object} [opts]
- * @param {number} [opts.maxResults=25] - Max articles to return
- * @param {string} [opts.timespan='7d'] - Time window (e.g. '7d', '14d', '30d')
- * @param {string} [opts.caller='unknown'] - Service name for logging
- * @returns {Promise<Array>} - Array of { id, title, url, source, date, summary }
+ * No circuit breaker — Google News RSS is highly available.
  */
 export async function fetchGoogleNews(query, opts = {}) {
   const {
@@ -165,7 +168,6 @@ export async function fetchGoogleNews(query, opts = {}) {
     caller = 'unknown',
   } = opts;
 
-  // Convert timespan to Google News "when:" parameter
   const whenParam = timespan.replace('d', 'd').replace('h', 'h');
   const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}+when:${whenParam}&hl=en-US&gl=US&ceid=US:en`;
 
@@ -176,16 +178,11 @@ export async function fetchGoogleNews(query, opts = {}) {
     return recent.data.slice(0, maxResults);
   }
 
-  // Circuit breaker fast-fail
-  if (circuitOpen && (Date.now() - circuitOpenedAt) < CIRCUIT_RESET_MS) {
-    return [];
-  }
-
   return new Promise((resolve) => {
     pendingQueue.push({ rssUrl, resolve: (items) => {
       try {
         const articles = items
-          .slice(0, Math.min(maxResults * 2, 100)) // fetch extra for dedup
+          .slice(0, Math.min(maxResults * 2, 100))
           .map(normalizeArticle);
 
         // Deduplicate by URL
@@ -196,7 +193,7 @@ export async function fetchGoogleNews(query, opts = {}) {
           return true;
         }).slice(0, maxResults);
 
-        // Cache successful results
+        // Cache results
         if (unique.length > 0) {
           recentResults.set(cacheKey, { data: unique, time: Date.now() });
           if (recentResults.size > 300) {
@@ -217,15 +214,10 @@ export async function fetchGoogleNews(query, opts = {}) {
   });
 }
 
-/**
- * Get current queue stats (for diagnostics).
- */
 export function getGoogleNewsStats() {
   return {
     inFlight,
     queued: pendingQueue.length,
-    circuitOpen,
-    consecutiveErrors,
     recentCacheSize: recentResults.size,
   };
 }

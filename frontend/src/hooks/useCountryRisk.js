@@ -12,7 +12,7 @@ export function useCountryRisk(enabled = false) {
     try {
       const res = await fetch('/api/risk');
       const json = await res.json();
-      if (json.success) { setData(json.data); dataRef.current = json.data; }
+      if (json.success && json.data) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {
       console.error('[useCountryRisk]', err);
     } finally {
@@ -21,11 +21,13 @@ export function useCountryRisk(enabled = false) {
   }, [enabled]);
 
   useEffect(() => {
-    fetchData();
     if (!enabled) return;
-    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 5000);
+    // Stagger initial fetch to avoid flooding the backend news queue
+    const startDelay = setTimeout(fetchData, 3000);
+    // Auto-retry after 8s if initial load returned no data
+    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 3000 + 8000);
     const interval = setInterval(fetchData, 30 * 60 * 1000);
-    return () => { clearInterval(interval); clearTimeout(retryRef.current); };
+    return () => { clearTimeout(startDelay); clearInterval(interval); clearTimeout(retryRef.current); };
   }, [fetchData, enabled]);
 
   return { data, loading, refresh: fetchData };

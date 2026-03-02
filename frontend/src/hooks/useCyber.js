@@ -12,10 +12,7 @@ export function useCyber(enabled = false) {
     try {
       const res = await fetch('/api/cyber');
       const json = await res.json();
-      if (json.success) {
-        setData(json.data);
-        dataRef.current = json.data;
-      }
+      if (json.success && json.data) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {
       console.error('[useCyber]', err);
     } finally {
@@ -24,14 +21,11 @@ export function useCyber(enabled = false) {
   }, [enabled]);
 
   useEffect(() => {
-    fetchData();
     if (!enabled) return;
-    // Auto-retry after 5s if initial load returns no data
-    retryRef.current = setTimeout(() => {
-      if (!dataRef.current) fetchData();
-    }, 5000);
+    const startDelay = setTimeout(fetchData, 2500);
+    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 10500);
     const interval = setInterval(fetchData, 10 * 60 * 1000);
-    return () => { clearInterval(interval); clearTimeout(retryRef.current); };
+    return () => { clearTimeout(startDelay); clearInterval(interval); clearTimeout(retryRef.current); };
   }, [fetchData, enabled]);
 
   return { data, loading, refresh: fetchData };

@@ -12,7 +12,7 @@ export function useSanctions(enabled = false) {
     try {
       const res = await fetch('/api/sanctions');
       const json = await res.json();
-      if (json.success) { setData(json.data); dataRef.current = json.data; }
+      if (json.success && json.data) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {
       console.error('[useSanctions]', err);
     } finally {
@@ -21,11 +21,13 @@ export function useSanctions(enabled = false) {
   }, [enabled]);
 
   useEffect(() => {
-    fetchData();
     if (!enabled) return;
-    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 5000);
+    // Stagger initial fetch to avoid flooding the backend news queue
+    const startDelay = setTimeout(fetchData, 1500);
+    // Auto-retry after 8s if initial load returned no data
+    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 1500 + 8000);
     const interval = setInterval(fetchData, 15 * 60 * 1000);
-    return () => { clearInterval(interval); clearTimeout(retryRef.current); };
+    return () => { clearTimeout(startDelay); clearInterval(interval); clearTimeout(retryRef.current); };
   }, [fetchData, enabled]);
 
   return { data, loading, refresh: fetchData };
