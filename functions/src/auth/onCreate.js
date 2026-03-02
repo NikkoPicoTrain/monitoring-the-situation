@@ -13,6 +13,35 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const db = getFirestore();
 
+/* ── Color + Drink name generator for guest users ── */
+const COLORS = [
+  'Red', 'Blue', 'Green', 'Orange', 'Purple', 'Gold', 'Silver', 'Pink',
+  'Teal', 'Coral', 'Amber', 'Ivory', 'Jade', 'Crimson', 'Azure', 'Indigo',
+  'Scarlet', 'Violet', 'Copper', 'Bronze', 'Slate', 'Sage', 'Ruby', 'Onyx',
+  'Cyan', 'Lime', 'Plum', 'Peach', 'Mint', 'Rose', 'Tan', 'Fawn',
+  'Olive', 'Rust', 'Dusk', 'Dawn', 'Storm', 'Frost', 'Pearl', 'Mahogany',
+];
+
+const DRINKS = [
+  'Cortado', 'Margarita', 'Mocha', 'Latte', 'Espresso', 'Matcha',
+  'Juice', 'Tea', 'Coffee', 'Cocoa', 'Cider', 'Mango', 'Lemonade',
+  'Smoothie', 'Chai', 'Kombucha', 'Toddy', 'Frappe', 'Macchiato',
+  'Americano', 'Cappuccino', 'Soda', 'Tonic', 'Spritz', 'Fizz',
+  'Brew', 'Mead', 'Punch', 'Shake', 'Float', 'Colada', 'Mojito',
+  'Sangria', 'Cooler', 'Nectar', 'Elixir', 'Boba', 'Arnold', 'Horchata',
+];
+
+function generateGuestName(uid) {
+  // Deterministic pick based on UID so the same user always gets the same name
+  let hash = 0;
+  for (let i = 0; i < uid.length; i++) {
+    hash = ((hash << 5) - hash + uid.charCodeAt(i)) | 0;
+  }
+  const colorIdx = Math.abs(hash) % COLORS.length;
+  const drinkIdx = Math.abs(hash >> 8) % DRINKS.length;
+  return `${COLORS[colorIdx]}${DRINKS[drinkIdx]}`;
+}
+
 /**
  * Ensure a Firestore user profile exists for the authenticated user.
  * Called from the frontend after sign-in. Skips if the doc already exists
@@ -38,7 +67,7 @@ export async function handleEnsureProfile(request) {
   const displayName = token?.name || null;
   const email = token?.email || null;
   const isAnonymous = token?.firebase?.sign_in_provider === 'anonymous';
-  const safeName = displayName || (isAnonymous ? `Guest_${uid.slice(0, 6)}` : 'User');
+  const safeName = displayName || (isAnonymous ? generateGuestName(uid) : 'User');
 
   const userDoc = {
     display_name: safeName,

@@ -267,6 +267,7 @@ const Navbar = forwardRef(function Navbar({
                       )}
                     </div>
                     {isAnonymous && (
+                      <>
                       <button
                         type="button"
                         className="navbar-login-menu-item navbar-login-menu-item--upgrade"
@@ -292,6 +293,7 @@ const Navbar = forwardRef(function Navbar({
                         </svg>
                         Upgrade to X
                       </button>
+                      </>
                     )}
                     <button
                       type="button"
