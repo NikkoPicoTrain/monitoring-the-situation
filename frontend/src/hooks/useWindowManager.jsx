@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, createContext, useContext } from 'react';
 
-const STORAGE_KEY = 'panel-layout-v3';
+const STORAGE_KEY = 'panel-layout-v4';
 
 export const LAYOUT_PRESETS = {
   economic: ['commodities', 'shipping', 'tariffs', 'countryRisk', 'sanctions'],
@@ -110,17 +110,18 @@ function useWindowManagerInternal() {
       }
       const count = Object.keys(prev).length;
 
-      // Tile panels in a neat grid: columns first, then rows
+      // Cascade panels with small offset, wrapping within viewport
       const panelW = opts.defaultSize?.width || 420;
       const panelH = opts.defaultSize?.height || 520;
-      const gap = 8;
-      const startX = 420; // after sidebar
-      const startY = 60;  // below top bar
+      const cascadeStep = 30;
+      const startX = 430; // after sidebar
+      const startY = 70;  // below top bar
       const viewW = typeof window !== 'undefined' ? window.innerWidth : 1920;
       const viewH = typeof window !== 'undefined' ? window.innerHeight : 1080;
-      const cols = Math.max(1, Math.floor((viewW - startX) / (panelW + gap)));
-      const col = count % cols;
-      const row = Math.floor(count / cols);
+      const maxX = Math.max(startX + cascadeStep, viewW - panelW - 20);
+      const maxY = Math.max(startY + cascadeStep, viewH - panelH - 40);
+      const rangeX = maxX - startX || 1;
+      const rangeY = maxY - startY || 1;
 
       return {
         ...prev,
@@ -130,8 +131,8 @@ function useWindowManagerInternal() {
           mode: opts.defaultMode || 'docked',
           prevMode: null,
           position: opts.defaultPosition || {
-            x: startX + col * (panelW + gap),
-            y: startY + row * (panelH + gap),
+            x: startX + (count * cascadeStep) % rangeX,
+            y: startY + (count * cascadeStep) % rangeY,
           },
           size: opts.defaultSize || null,
           zIndex: zCounter.current++,

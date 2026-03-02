@@ -1263,16 +1263,18 @@ function App({ initialPath }) {
       label: 'Clean',
       desc: 'News + protests only',
       apply: () => {
-        setStabilityMode(true); setShowProtestHeatmap(true);
+        setStabilityMode(true); setShowStabilityPanel(false); setShowProtestHeatmap(true);
         setShowMilitaryOverlay(false); setShowRefugeePanel(false);
         setConflictMode(false); setActiveConflicts({});
         setElectionMode(false); setShowTariffHeatmap(false); setShowUSBases(false);
         setShowBriefingPanel(false); setShowTensionPanel(false); setShowCountryRiskMode(false); setShowCountryRiskPanel(false); setShowNarrativePanel(false);
         setShowHealthPanel(false); setShowCyberPanel(false); setShowCourtPanel(false); setShowSanctionsPanel(false); setShowInfrastructurePanel(false); setShowNuclearPanel(false);
         setShowClimatePanel(false); setShowAiTechPanel(false);
-        setShowCommoditiesPanel(false); setShowShippingMode(false);
+        setShowCommoditiesPanel(false); setShowShippingMode(false); setShowShippingPanel(false);
         setShowWatchlistPanel(false); setShowDemographicPanel(false);
         setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
+        setShowSeverePanel(false);
+        setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false); setShowSupplyChainPanel(false);
         setOpenSections(new Set());
       },
     },
@@ -1307,15 +1309,16 @@ function App({ initialPath }) {
       label: 'Everything',
       desc: 'All layers on',
       apply: () => {
-        setStabilityMode(true); setShowProtestHeatmap(true); setShowMilitaryOverlay(true); setShowRefugeePanel(true);
+        setStabilityMode(true); setShowStabilityPanel(true); setShowProtestHeatmap(true); setShowMilitaryOverlay(true); setShowRefugeePanel(true);
         setConflictMode(true); setConflictShowTroops(true);
         setElectionMode(true); setShowTariffHeatmap(true); setShowUSBases(true);
         setShowBriefingPanel(true); setShowTensionPanel(true); setShowCountryRiskMode(true); setShowCountryRiskPanel(true); setShowNarrativePanel(true);
         setShowHealthPanel(true); setShowCyberPanel(true); setShowCourtPanel(true); setShowSanctionsPanel(true); setShowInfrastructurePanel(true); setShowNuclearPanel(true);
         setShowClimatePanel(true); setShowAiTechPanel(true);
-        setShowCommoditiesPanel(true); setShowShippingMode(true);
+        setShowCommoditiesPanel(true); setShowShippingMode(true); setShowShippingPanel(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
+        setShowSeverePanel(true);
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
       },
