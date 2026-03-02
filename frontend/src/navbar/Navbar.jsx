@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { NAV_PAGES } from './navData';
 import { useAuth } from '../hooks/useAuth';
 import './navbar.css';
@@ -16,7 +16,7 @@ const NAV_ITEMS = NAV_PAGES.map(({ id, label }) => ({
   label,
 }));
 
-function Navbar({
+const Navbar = forwardRef(function Navbar({
   title,
   logoSrc,
   activePage,
@@ -40,11 +40,17 @@ function Navbar({
   collapsed,
   onToggleCollapse,
   onOpenAccount,
-}) {
+}, ref) {
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showLoginMenu, setShowLoginMenu] = useState(false);
   const loginMenuRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    openLoginMenu() {
+      setShowLoginMenu(true);
+    },
+  }));
   const [clock, setClock] = useState({ local: '', utc: '', tz: '' });
 
   useEffect(() => {
@@ -450,7 +456,7 @@ function Navbar({
       </button>
     </div>
   );
-}
+});
 
 const LEGAL_LINKS = {
   'Privacy Policy': 'privacy',

@@ -681,7 +681,7 @@ const THEMES = [
 ];
 
 // Chat Panel Component (sidebar inline)
-function ChatPanel({ chatId }) {
+function ChatPanel({ chatId, onSignInClick }) {
   const { user, isAuthenticated, isAdmin, isMod } = useAuth();
   const { messages, loading, error, sending, send, cooldownLeft } = useChat(chatId || 'global');
   const [draft, setDraft] = useState('');
@@ -999,12 +999,16 @@ function ChatPanel({ chatId }) {
           </button>
         </div>
       ) : (
-        <div className="chat-readonly-bar">
+        <button
+          type="button"
+          className="chat-readonly-bar"
+          onClick={onSignInClick}
+        >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
           Sign in to chat
-        </div>
+        </button>
       )}
     </div>
   );
@@ -1126,6 +1130,7 @@ function App({ initialPath }) {
     { id: 'settings', label: 'Settings' },
   ]);
   const [chatOpen, setChatOpen] = useState(false);
+  const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
   // Collapsible sidebar sections — all closed by default for a clean start
   const [openSections, setOpenSections] = useState(new Set());
@@ -3220,6 +3225,7 @@ function App({ initialPath }) {
     <div className={`app ${sidebarExpanded ? '' : 'sidebar-is-collapsed'}`}>
       <audio ref={audioRef} src="/suspense_music.mp3" loop preload="auto" />
       <Navbar
+        ref={navbarRef}
         title="monitr"
         logoSrc="/earth.png"
         activePage={activePage}
@@ -6029,7 +6035,7 @@ function App({ initialPath }) {
         defaultHeight={480}
         defaultMode="floating"
       >
-        <ChatPanel chatId="global" />
+        <ChatPanel chatId="global" onSignInClick={() => navbarRef.current?.openLoginMenu()} />
       </PanelWindow>
     )}
     <MinimizedTray />
