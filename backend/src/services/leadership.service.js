@@ -409,7 +409,7 @@ class LeadershipService {
       leaders,
       changeAlerts,
       summary: {
-        totalLeaders: leaders.length,
+        total: leaders.length,
         nuclearPowers,
         avgTenure,
         changeAlerts: changeAlerts.length,

@@ -314,8 +314,7 @@ class RegimeService {
             leaderSince: regime.leaderSince,
             succession: regime.succession,
             militaryRole: regime.militaryRole,
-            coupRisk,
-            riskLevel,
+            coupRisk: { score: coupRisk, level: riskLevel },
             factors,
             gdelt,
             worldBank: wb,
@@ -350,14 +349,21 @@ class RegimeService {
 
     const profiles = await this.getRegimeProfiles();
 
-    // Build summary statistics (raw counts only)
+    // Build summary statistics with risk-level counts
     const regimeTypeCounts = {};
+    const riskCounts = { extreme: 0, high: 0, elevated: 0, moderate: 0, low: 0 };
+    let totalScore = 0;
     for (const profile of profiles) {
       regimeTypeCounts[profile.regimeType] = (regimeTypeCounts[profile.regimeType] || 0) + 1;
+      const level = profile.coupRisk?.level || 'low';
+      if (riskCounts[level] !== undefined) riskCounts[level]++;
+      totalScore += profile.coupRisk?.score || 0;
     }
 
     const summary = {
       total: profiles.length,
+      ...riskCounts,
+      avgScore: profiles.length > 0 ? Math.round(totalScore / profiles.length) : 0,
       byRegimeType: regimeTypeCounts,
       withGdeltArticles: profiles.filter(p => p.gdelt.articleCount > 0).length,
       withWorldBankData: profiles.filter(p => p.worldBank !== null).length,

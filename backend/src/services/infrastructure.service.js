@@ -265,9 +265,12 @@ class InfrastructureService {
    */
   async getCombinedData() {
     const cacheKey = this.cacheKeys.combined;
+    try {
     const cached = await cacheService.get(cacheKey);
     if (cached) return cached;
+    } catch { /* cache miss, continue */ }
 
+    try {
     const [threatsResult, cablesResult, energyResult] = await Promise.allSettled([
       this.fetchInfrastructureThreats(),
       this.fetchSubmarineCableStatus(),
@@ -413,6 +416,31 @@ class InfrastructureService {
 
     await cacheService.set(cacheKey, result, CACHE_TTL);
     return result;
+
+    } catch (err) {
+      console.error('[Infrastructure] getCombinedData failed:', err.message);
+      // Return static registry with base scores so the panel always has data
+      const fallback = this.infrastructure.map(infra => {
+        const base = BASE_IMPORTANCE[infra.subcategory] || 5;
+        const baseScaled = (base / 10) * 40;
+        return {
+          ...infra,
+          importance: base,
+          vulnerabilityScore: Math.round(baseScaled),
+          riskLevel: baseScaled >= 35 ? 'moderate' : 'low',
+          activeAlerts: 0,
+          scoreBreakdown: { base: Math.round(baseScaled), volume: 0, tone: 0, geographic: 0 },
+        };
+      });
+      return {
+        infrastructure: fallback,
+        threats: [],
+        cableAlerts: [],
+        summary: { total: fallback.length, threatened: 0, critical: 0, categories: {} },
+        dataSource: 'Static registry (news fetch failed)',
+        updatedAt: new Date().toISOString(),
+      };
+    }
   }
 }
 

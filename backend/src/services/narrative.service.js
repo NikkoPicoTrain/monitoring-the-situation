@@ -441,7 +441,11 @@ class NarrativeService {
       ]);
 
       // Ensure we always have the 10 topic shells
-      const narratives = rawNarratives.length > 0 ? rawNarratives : fallbackTopics;
+      const narratives = (rawNarratives.length > 0 ? rawNarratives : fallbackTopics).map(n => ({
+        ...n,
+        sentiment: n.avgTone > 1.5 ? 'positive' : n.avgTone < -1.5 ? 'negative' : 'neutral',
+        momentum: n.articleCount > 10 ? 'increasing' : n.articleCount > 0 ? 'stable' : 'decreasing',
+      }));
 
       // Compute global average tone
       const totalArticles = narratives.reduce((sum, n) => sum + n.articleCount, 0);
@@ -453,11 +457,13 @@ class NarrativeService {
       // Build sentimentMap (country code → { code, name, avgTone, articleCount })
       const sentimentMap = {};
       for (const [code, entry] of Object.entries(toneMap)) {
+        const tone = entry.avgTone || 0;
         sentimentMap[code] = {
           code,
           name: entry.name || code,
-          avgTone: entry.avgTone || 0,
+          avgTone: tone,
           articleCount: entry.articleCount || 0,
+          sentiment: tone > 1.5 ? 'positive' : tone < -1.5 ? 'negative' : 'neutral',
         };
       }
 
