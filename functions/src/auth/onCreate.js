@@ -15,20 +15,45 @@ const db = getFirestore();
 
 /* ── Color + Drink name generator for guest users ── */
 const COLORS = [
-  'Red', 'Blue', 'Green', 'Orange', 'Purple', 'Gold', 'Silver', 'Pink',
-  'Teal', 'Coral', 'Amber', 'Ivory', 'Jade', 'Crimson', 'Azure', 'Indigo',
-  'Scarlet', 'Violet', 'Copper', 'Bronze', 'Slate', 'Sage', 'Ruby', 'Onyx',
-  'Cyan', 'Lime', 'Plum', 'Peach', 'Mint', 'Rose', 'Tan', 'Fawn',
-  'Olive', 'Rust', 'Dusk', 'Dawn', 'Storm', 'Frost', 'Pearl', 'Mahogany',
+  'Alabaster', 'Almond', 'Amber', 'Amethyst', 'Antique', 'Apricot', 'Aqua', 'Aquamarine',
+  'Ash', 'Azure', 'Beige', 'Berry', 'Black', 'Blossom', 'Blush', 'Bone',
+  'Brass', 'Bronze', 'Brown', 'Burgundy', 'Buttercream', 'Camel', 'Canary', 'Caramel',
+  'Cardinal', 'Carmine', 'Champagne', 'Charcoal', 'Cherry', 'Chestnut', 'Chocolate', 'Cinnamon',
+  'Citrine', 'Claret', 'Clay', 'Cobalt', 'Coffee', 'Copper', 'Coral', 'Cornflower',
+  'Cream', 'Crimson', 'Denim', 'Ebony', 'Emerald', 'Fawn', 'Fern', 'Flax',
+  'Forest', 'Frost', 'Fuchsia', 'Garnet', 'Ginger', 'Gold', 'Goldenrod', 'Granite',
+  'Graphite', 'Gray', 'Green', 'Harbor', 'Hazel', 'Heather', 'Honey', 'Ice',
+  'Indigo', 'Ink', 'Ivory', 'Jade', 'Jasper', 'Jet', 'Juniper', 'Khaki',
+  'Lavender', 'Lemon', 'Lilac', 'Lime', 'Linen', 'Mahogany', 'Marigold', 'Maroon',
+  'Mauve', 'Midnight', 'Mint', 'Mocha', 'Mulberry', 'Mustard', 'Navy', 'Nickel',
+  'Ochre', 'Olive', 'Onyx', 'Opal', 'Orchid', 'Pearl', 'Peach', 'Periwinkle',
+  'Pewter', 'Pink', 'Platinum', 'Plum', 'Porcelain', 'Primrose', 'Quartz', 'Raven',
+  'Red', 'Rose', 'Rosewood', 'Ruby', 'Russet', 'Saffron', 'Sage', 'Sand',
+  'Sapphire', 'Scarlet', 'Seafoam', 'Sepia', 'Shadow', 'Silver', 'Slate', 'Smoke',
+  'Snow', 'Stone', 'Straw', 'Sunset', 'Tan', 'Taupe', 'Teal', 'Terracotta',
+  'Thistle', 'Topaz', 'Turquoise', 'Ultramarine', 'Umber', 'Vanilla', 'Vermilion', 'Violet',
+  'Walnut', 'White', 'Wine', 'Wisteria', 'Zaffre', 'Alizarin', 'Arctic', 'Aureolin',
+  'Azuremist', 'Bittersweet', 'Blue', 'Bluestone', 'Boysenberry', 'Brindle', 'Buff', 'Burlap',
+  'Cadet', 'Calico', 'Celadon', 'Cerise', 'Cerulean', 'Champagnepink', 'Chartreuse', 'Cocoa',
+  'Coolgray', 'Cornsilk', 'Cranberry', 'Daffodil', 'Dahlia', 'Denimblue', 'Desert', 'Driftwood',
+  'Dune', 'Dust', 'Eggshell', 'Evergreen', 'Flint', 'Fog', 'Gainsboro', 'Glacier',
+  'Grape', 'Harlequin', 'Hickory', 'Honeydew', 'Iris', 'Ivorycream', 'Keppel', 'Lagoon'
 ];
 
 const DRINKS = [
-  'Cortado', 'Margarita', 'Mocha', 'Latte', 'Espresso', 'Matcha',
-  'Juice', 'Tea', 'Coffee', 'Cocoa', 'Cider', 'Mango', 'Lemonade',
-  'Smoothie', 'Chai', 'Kombucha', 'Toddy', 'Frappe', 'Macchiato',
-  'Americano', 'Cappuccino', 'Soda', 'Tonic', 'Spritz', 'Fizz',
-  'Brew', 'Mead', 'Punch', 'Shake', 'Float', 'Colada', 'Mojito',
-  'Sangria', 'Cooler', 'Nectar', 'Elixir', 'Boba', 'Arnold', 'Horchata',
+  'Americano', 'Arabica', 'Assam', 'Barley', 'Boba', 'Bourbon', 'Brandy', 'Cappuccino',
+  'Carajillo', 'Ceylon', 'Chai', 'Cider', 'Coldbrew', 'Cortado', 'Daiquiri', 'Darjeeling',
+  'Decaf', 'Drip', 'Eggnog', 'Elixir', 'Espresso', 'Flatwhite', 'Frappe', 'Gingerale',
+  'Herbal', 'Horchata', 'Infusion', 'Irish', 'Jasmine', 'Julep', 'Kombucha', 'Latte',
+  'Lemonade', 'Lungo', 'Macchiato', 'Madeira', 'Matcha', 'Mazagran', 'Mead', 'Milkshake',
+  'Mimosa', 'Mocha', 'Negroni', 'Oolong', 'Orangeade', 'Paloma', 'Pinot', 'Pisco',
+  'Porter', 'Prosecco', 'Puerrh', 'Ristretto', 'Rootbeer', 'Sake', 'Sangria',
+  'Sazerac', 'Shandy', 'Smoothie', 'Soda', 'Spritz', 'Stout', 'Syrah',
+  'Tisane', 'Toddy', 'Tonic', 'Turmeric', 'Vanilla', 'Vermouth', 'Whiskey',
+  'Yerba', 'Yunnan', 'Zinfandel', 'Affogato', 'Cascara', 'Kefir', 'Kvass',
+  'Shrub', 'Switchel', 'Cola', 'Chocolatte', 'Icedtea', 'Greentea',
+  'Blacktea', 'Whitetea', 'Oatmilk', 'Almondmilk', 'Soymilk', 'Coconutmilk',
+  'Buttermilk', 'Sparkling', 'Punch', 'Refresher', 'Slushie', 'Fizz'
 ];
 
 function generateGuestName(uid) {
