@@ -412,10 +412,23 @@ class NarrativeService {
     this.lastFetchTime = Date.now();
 
     try {
-      const [narratives, crossCountryTone, toneMap] = await Promise.all([
+      // Use fallback topic shells if narrative fetch fails or returns empty
+      const fallbackTopics = TRACKED_TOPICS.map((topicDef) => ({
+        id: hashString(topicDef.query),
+        topic: topicDef.query,
+        label: topicDef.label,
+        articleCount: 0,
+        avgTone: 0,
+        toneDistribution: [],
+        toneHistory: [],
+        volumeHistory: [],
+        topArticles: [],
+      }));
+
+      const [rawNarratives, crossCountryTone, toneMap] = await Promise.all([
         this.fetchTopNarratives().catch((err) => {
           console.error('[Narrative] fetchTopNarratives failed:', err.message);
-          return [];
+          return fallbackTopics;
         }),
         this.fetchCrossCountryTone().catch((err) => {
           console.error('[Narrative] fetchCrossCountryTone failed:', err.message);
@@ -426,6 +439,9 @@ class NarrativeService {
           return {};
         }),
       ]);
+
+      // Ensure we always have the 10 topic shells
+      const narratives = rawNarratives.length > 0 ? rawNarratives : fallbackTopics;
 
       // Compute global average tone
       const totalArticles = narratives.reduce((sum, n) => sum + n.articleCount, 0);

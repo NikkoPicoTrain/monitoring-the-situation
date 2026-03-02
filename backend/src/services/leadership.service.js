@@ -317,13 +317,23 @@ class LeadershipService {
       const batch = LEADER_PROFILES.slice(i, i + BATCH_SIZE);
       const batchResults = await Promise.allSettled(
         batch.map(async (profile) => {
-          const activity = await this.fetchLeaderActivity(profile.name);
+          // Wrap everything in try/catch — MUST always return a leader profile
+          // even when news APIs completely fail
+          let activity;
+          try {
+            activity = await this.fetchLeaderActivity(profile.name);
+          } catch (err) {
+            console.warn(`[Leadership] Activity fetch failed for ${profile.name}: ${err.message}`);
+            activity = this._emptyActivity();
+          }
 
           // Cross-reference with Wikidata if available
           let wdTitle = null;
-          if (wikidataLeaders?.[profile.country]) {
-            wdTitle = wikidataLeaders[profile.country].title;
-          }
+          try {
+            if (wikidataLeaders?.[profile.country]) {
+              wdTitle = wikidataLeaders[profile.country].title;
+            }
+          } catch { /* ignore */ }
 
           const currentYear = new Date().getFullYear();
           const yearsInPower = currentYear - profile.inPowerSince;
@@ -365,10 +375,10 @@ class LeadershipService {
             },
             changeRisk,
             gdpiMediaActivity: {
-              articleCount: activity.articleCount,
+              articleCount: activity.articleCount || 0,
               avgTone: activity.avgTone,
             },
-            recentArticles: activity.recentArticles,
+            recentArticles: activity.recentArticles || [],
           };
         })
       );

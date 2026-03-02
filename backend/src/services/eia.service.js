@@ -46,8 +46,12 @@ const SERIES_CONFIG = [
 ];
 
 class EIAService {
-  constructor() {
-    this.apiKey = process.env.EIA_API_KEY || '';
+  /**
+   * Read API key fresh each time (not cached in constructor)
+   * so .env changes take effect without restart.
+   */
+  get apiKey() {
+    return process.env.EIA_API_KEY || '';
   }
 
   /**
