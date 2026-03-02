@@ -5,6 +5,7 @@
  *   - events: GDELT conflict events for Iran/Middle East region
  *   - hotspots: live satellite thermal anomaly data (NASA FIRMS) for Iran
  *   - news: latest Iran war news articles
+ *   - status: dynamic conflict status (timeline updates from live sources)
  *   - loading / error states
  *   - lastUpdated timestamp
  *
@@ -21,6 +22,7 @@ export default function useIranConflictData(enabled = true) {
   const [events, setEvents] = useState(null);
   const [hotspots, setHotspots] = useState(null);
   const [news, setNews] = useState([]);
+  const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -40,6 +42,7 @@ export default function useIranConflictData(enabled = true) {
       if (combinedRes.status === 'fulfilled' && combinedRes.value?.success) {
         setEvents(combinedRes.value.data.events || null);
         setNews(combinedRes.value.data.news || []);
+        setStatus(combinedRes.value.data.status || null);
         setLastUpdated(combinedRes.value.data.fetchedAt || new Date().toISOString());
       }
 
@@ -72,6 +75,7 @@ export default function useIranConflictData(enabled = true) {
     events,
     hotspots,
     news,
+    status,
     loading,
     error,
     lastUpdated,

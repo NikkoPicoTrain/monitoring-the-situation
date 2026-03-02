@@ -577,6 +577,20 @@ router.get('/iran-conflict/events', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/iran-conflict/status
+ * Get dynamic conflict status — live timeline updates from news sources
+ */
+router.get('/iran-conflict/status', async (req, res) => {
+  try {
+    const data = await iranConflictService.getStatus();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Iran conflict status error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Iran conflict status' });
+  }
+});
+
 // ===========================================
 // EMERGING NEWS (Cross-cutting development capture)
 // ===========================================

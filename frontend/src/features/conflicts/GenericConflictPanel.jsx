@@ -10,7 +10,7 @@ import { timeAgo } from '../../utils/time';
 import ConflictFlag from './ConflictFlag';
 import './conflicts.css';
 
-export default function GenericConflictPanel({ open, onClose, conflictData }) {
+export default function GenericConflictPanel({ open, onClose, conflictData, liveStatus = null, liveNews: liveNewsProp = null }) {
   const [tab, setTab] = useState('overview');
 
   const {
@@ -18,13 +18,21 @@ export default function GenericConflictPanel({ open, onClose, conflictData }) {
     CASUALTIES: casualties,
     EQUIPMENT: equipment,
     COMMAND: command,
-    WAR_TIMELINE: timeline = [],
+    WAR_TIMELINE: staticTimeline = [],
     HUMANITARIAN: humanitarian,
     TERRITORIAL_CONTROL: territorial,
     BATTLE_SITES: battles = [],
     INTERNATIONAL_RESPONSE: intlResponse,
     DONATE_CHARITIES: donateCharities,
   } = conflictData;
+
+  // Merge static timeline with dynamic timeline updates from live news
+  const timeline = (() => {
+    const dynamicEvents = liveStatus?.timelineUpdates || [];
+    if (!dynamicEvents.length) return staticTimeline;
+    // Combine: static events first, then dynamic events (most recent news)
+    return [...staticTimeline, ...dynamicEvents];
+  })();
 
   const days = summary.daysSince();
   const sideAColor = summary.sideA.color;
@@ -144,8 +152,9 @@ export default function GenericConflictPanel({ open, onClose, conflictData }) {
 function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor, marketKeywords, intlResponse }) {
   return (
     <div className="conflict-tab-body">
-      <div className="conflict-section-note">
-        {summary.phase}. Data as of {casualties?.asOf || 'recent estimates'}.
+      <div className="conflict-section-note" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{summary.phase}. {casualties?.asOf || 'Recent estimates'}.</span>
+        {casualties?.asOf?.includes('Ongoing') && <span className="conflict-live-badge">LIVE</span>}
       </div>
 
       {/* Territorial control */}
@@ -356,33 +365,39 @@ function NewsTab({ news, loading, lastUpdated, conflictLabel }) {
 function EquipmentTab({ equipment, summary, sideAColor, sideBColor }) {
   if (!equipment) return <div className="conflict-tab-body"><div className="conflict-section-note">No equipment data available.</div></div>;
 
-  const renderItems = (items, label) => {
+  const renderItems = (items, label, color) => {
     if (!items || !items.length) return null;
     return (
-      <div className="conflict-prod-list">
-        {items.map((item) => (
-          <div key={item.type} className="conflict-prod-item">
-            <span className="conflict-prod-type">{item.type}</span>
-            <span className="conflict-prod-count">{typeof item.count === 'number' ? item.count.toLocaleString() : item.count}</span>
-            <span className="conflict-prod-note">{item.note || ''}</span>
-          </div>
-        ))}
-      </div>
+      <>
+        {label && <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', opacity: 0.6, marginTop: 8, marginBottom: 4 }}>{label}</div>}
+        <div className="conflict-prod-list">
+          {items.map((item) => (
+            <div key={item.type} className="conflict-prod-item">
+              <span className="conflict-prod-type">{item.type}</span>
+              <span className="conflict-prod-count" style={color ? { color } : {}}>{typeof item.count === 'number' ? item.count.toLocaleString() : item.count}</span>
+              <span className="conflict-prod-note">{item.note || ''}</span>
+            </div>
+          ))}
+        </div>
+      </>
     );
   };
 
   return (
     <div className="conflict-tab-body">
-      <div className="conflict-section-note">Equipment data. As of {equipment.asOf || 'recent estimates'}.</div>
+      <div className="conflict-section-note" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Equipment data. {equipment.asOf || 'Recent estimates'}.</span>
+        {equipment.asOf?.includes('Ongoing') && <span className="conflict-live-badge">LIVE</span>}
+      </div>
 
       {/* Side A */}
       <div className="conflict-equip-section">
         <div className="conflict-equip-header">
           <span className="conflict-side-dot" style={{ background: sideAColor }} /> {summary.sideA.name}
         </div>
-        {equipment.sideA?.deployed && renderItems(equipment.sideA.deployed, 'Deployed')}
+        {equipment.sideA?.deployed && renderItems(equipment.sideA.deployed, 'Deployed Assets')}
         {equipment.sideA?.assets && renderItems(equipment.sideA.assets, 'Assets')}
-        {equipment.sideA?.losses && renderItems(equipment.sideA.losses, 'Losses')}
+        {equipment.sideA?.losses && renderItems(equipment.sideA.losses, 'Losses', '#ff4444')}
         {equipment.sideA?.lost && (
           <div className="conflict-equip-grid">
             {equipment.sideA.lost.map((item) => (
@@ -401,7 +416,7 @@ function EquipmentTab({ equipment, summary, sideAColor, sideBColor }) {
           <span className="conflict-side-dot" style={{ background: sideBColor }} /> {summary.sideB.name}
         </div>
         {equipment.sideB?.preWar && renderItems(equipment.sideB.preWar, 'Pre-War Arsenal')}
-        {equipment.sideB?.destroyed && renderItems(equipment.sideB.destroyed, 'Destroyed')}
+        {equipment.sideB?.destroyed && equipment.sideB.destroyed.length > 0 && renderItems(equipment.sideB.destroyed, 'Confirmed Destroyed / Damaged (BDA)', '#ff4444')}
         {equipment.sideB?.assets && renderItems(equipment.sideB.assets, 'Assets')}
       </div>
 
@@ -413,44 +428,78 @@ function EquipmentTab({ equipment, summary, sideAColor, sideBColor }) {
 }
 
 /* ─── Command Tab ─── */
+const CMD_STATUS_COLORS = {
+  killed: '#cc0000',
+  wounded: '#ff8c00',
+  unknown: '#888',
+  active: '#44bb44',
+  'in-hiding': '#8844cc',
+};
+const CMD_STATUS_LABELS = {
+  killed: 'KIA',
+  wounded: 'WIA',
+  unknown: 'UNKNOWN',
+  active: 'ACTIVE',
+  'in-hiding': 'IN HIDING',
+};
+
 function CommandTab({ command, summary }) {
   if (!command) return <div className="conflict-tab-body"><div className="conflict-section-note">No command data available.</div></div>;
+
+  const renderCommander = (cmd) => {
+    const statusColor = CMD_STATUS_COLORS[cmd.status] || '#888';
+    const statusLabel = CMD_STATUS_LABELS[cmd.status] || '';
+    return (
+      <div key={cmd.name} className="conflict-cmd-item" style={{ position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span className="conflict-cmd-name">{cmd.name}</span>
+          {cmd.status && (
+            <span style={{
+              fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 3,
+              background: `${statusColor}22`, color: statusColor, border: `1px solid ${statusColor}44`,
+              textTransform: 'uppercase', letterSpacing: '0.5px',
+            }}>{statusLabel}</span>
+          )}
+        </div>
+        <span className="conflict-cmd-role">{cmd.role}</span>
+        {cmd.note && (
+          <div style={{ fontSize: 10, opacity: 0.7, lineHeight: 1.3, marginTop: 2, fontStyle: 'italic' }}>{cmd.note}</div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="conflict-tab-body">
-      <div className="conflict-section-note">Military command structure.</div>
+      <div className="conflict-section-note">Military command structure. Commander statuses from OSINT.</div>
 
       {/* Side A */}
       <div className="conflict-cmd-section">
         <div className="conflict-cmd-header"><span style={{ marginRight: 6 }}><ConflictFlag flag={summary.sideA.flag} color={summary.sideA.color} size={18} /></span>{command.sideA?.title}</div>
-        {command.sideA?.totalPersonnel && <div className="conflict-cmd-personnel">Personnel: {command.sideA.totalPersonnel}</div>}
+        {command.sideA?.totalPersonnel && <div className="conflict-cmd-personnel">Force structure: {command.sideA.totalPersonnel}</div>}
         <div className="conflict-cmd-list">
-          {(command.sideA?.keyCommanders || []).map((cmd) => (
-            <div key={cmd.name} className="conflict-cmd-item">
-              <span className="conflict-cmd-name">{cmd.name}</span>
-              <span className="conflict-cmd-role">{cmd.role}</span>
-            </div>
-          ))}
+          {(command.sideA?.keyCommanders || []).map(renderCommander)}
         </div>
       </div>
 
       {/* Side B */}
       <div className="conflict-cmd-section">
         <div className="conflict-cmd-header"><span style={{ marginRight: 6 }}><ConflictFlag flag={summary.sideB.flag} color={summary.sideB.color} size={18} /></span>{command.sideB?.title}</div>
-        {command.sideB?.totalPersonnel && <div className="conflict-cmd-personnel">Personnel: {command.sideB.totalPersonnel}</div>}
+        {command.sideB?.statusNote && (
+          <div style={{ fontSize: 10, fontWeight: 700, color: '#ff4444', padding: '4px 8px', background: 'rgba(255,68,68,0.08)', borderRadius: 4, marginBottom: 8, lineHeight: 1.3 }}>
+            {command.sideB.statusNote}
+          </div>
+        )}
+        {command.sideB?.totalPersonnel && <div className="conflict-cmd-personnel">Force structure: {command.sideB.totalPersonnel}</div>}
         <div className="conflict-cmd-list">
-          {(command.sideB?.keyCommanders || []).map((cmd) => (
-            <div key={cmd.name} className="conflict-cmd-item">
-              <span className="conflict-cmd-name">{cmd.name}</span>
-              <span className="conflict-cmd-role">{cmd.role}</span>
-            </div>
-          ))}
+          {(command.sideB?.keyCommanders || []).map(renderCommander)}
         </div>
       </div>
 
       {/* International support */}
       {summary.internationalSupport && (
         <div className="conflict-cmd-section">
-          <div className="conflict-cmd-header">International Support</div>
+          <div className="conflict-cmd-header">International Support & Allies</div>
           <div className="conflict-cmd-item">
             <span className="conflict-cmd-name">{summary.sideA.shortName}</span>
             <span className="conflict-cmd-role">{summary.internationalSupport.sideA}</span>
@@ -478,12 +527,48 @@ function TimelineTab({ timeline }) {
     prewar: '#888888', truce: '#44bb44', stalemate: '#888888',
     first_war: '#ff4444', resurgence: '#ff6600', peacekeeping: '#4488cc',
     tigray: '#ff4444', amhara: '#ff6600', oromia: '#ffcc00',
+    // Iran conflict phases
+    'opening-strike': '#ff4444', sead: '#ff6600', 'deep-strike': '#ff4444',
+    retaliation: '#cc0000', naval: '#2266cc', 'naval-strike': '#2266cc',
+    'drone-defense': '#ff8800', 'proxy-activation': '#ff6600',
+    'proxy-hezbollah': '#ff6600', 'proxy-houthi': '#ff6600', 'proxy-iraq': '#ff6600',
+    'information-war': '#888', assessment: '#4488cc', economic: '#ffcc00',
+    'iads-suppression': '#ff4444', nuclear: '#cc0000', decapitation: '#ff0000',
+    general: '#4488cc',
   };
+
+  // Separate static and dynamic events
+  const staticEvents = timeline.filter(e => !e.dynamic);
+  const dynamicEvents = timeline.filter(e => e.dynamic);
+
   return (
     <div className="conflict-tab-body">
-      <div className="conflict-section-note">Key events timeline.</div>
+      {dynamicEvents.length > 0 && (
+        <>
+          <div className="conflict-section-note" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Live updates from OSINT sources</span>
+            <span className="conflict-live-badge">LIVE</span>
+          </div>
+          <div className="conflict-timeline">
+            {dynamicEvents.map((evt, i) => (
+              <div key={`dyn-${i}`} className="conflict-timeline-item">
+                <div className="conflict-timeline-dot" style={{ background: phaseColors[evt.phase] || '#4488cc' }} />
+                <div className="conflict-timeline-date">
+                  {evt.date ? new Date(evt.date).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
+                  {evt.source && <span style={{ marginLeft: 6, fontSize: 9, opacity: 0.6 }}>{evt.source}</span>}
+                </div>
+                <div className="conflict-timeline-event">
+                  {evt.link ? <a href={evt.link} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>{evt.event}</a> : evt.event}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', margin: '12px 0' }} />
+        </>
+      )}
+      <div className="conflict-section-note">Baseline timeline</div>
       <div className="conflict-timeline">
-        {timeline.map((evt, i) => (
+        {staticEvents.map((evt, i) => (
           <div key={i} className="conflict-timeline-item">
             <div className="conflict-timeline-dot" style={{ background: phaseColors[evt.phase] || '#888' }} />
             <div className="conflict-timeline-date">{evt.date}</div>

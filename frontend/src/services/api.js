@@ -34,10 +34,11 @@ export const api = {
   getConflictNewsByType: (conflictId, limit = 20) => api.fetch(`/conflict-news/${conflictId}?limit=${limit}`),
   getAllConflictNews: (limit = 10) => api.fetch(`/conflict-news?limit=${limit}`),
 
-  // Iran Conflict (live data — GDELT events, FIRMS satellite, news)
+  // Iran Conflict (live data — GDELT events, FIRMS satellite, news, status)
   getIranConflictLive: () => api.fetch('/iran-conflict'),
   getIranConflictHotspots: () => api.fetch('/iran-conflict/hotspots'),
   getIranConflictEvents: () => api.fetch('/iran-conflict/events'),
+  getIranConflictStatus: () => api.fetch('/iran-conflict/status'),
 
   // Tariffs (US trade policy live data)
   getTariffLive: () => api.fetch('/tariffs'),

@@ -1351,7 +1351,7 @@ function App({ initialPath }) {
   const [conflictTroops, setConflictTroops] = useState({});
   const [conflictLegends, setConflictLegends] = useState({});
   // ─── Iran conflict live data (GDELT events, FIRMS satellite hotspots, news) ───
-  const { hotspots: iranHotspots, events: iranLiveEvents, news: iranLiveNews, lastUpdated: iranDataUpdated } = useIranConflictData(!!activeConflicts['iran-israel']);
+  const { hotspots: iranHotspots, events: iranLiveEvents, news: iranLiveNews, status: iranLiveStatus, lastUpdated: iranDataUpdated } = useIranConflictData(!!activeConflicts['iran-israel']);
   const ADDITIONAL_CONFLICTS = [
     { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
     { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
@@ -4149,6 +4149,7 @@ function App({ initialPath }) {
                 open={true}
                 onClose={() => setConflictPanels(prev => ({ ...prev, [conflict.id]: false }))}
                 conflictData={conflict.data}
+                {...(conflict.id === 'iran-israel' ? { liveStatus: iranLiveStatus, liveNews: iranLiveNews } : {})}
               />
             </PanelWindow>
           )
@@ -5546,7 +5547,7 @@ function App({ initialPath }) {
                   setConflictPanels(prev => ({ ...prev, [conflict.id]: true }));
                 }
               }}
-              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated } : {})}
+              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, liveStatus: iranLiveStatus } : {})}
             />
           ))}
 

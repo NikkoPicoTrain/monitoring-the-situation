@@ -25,6 +25,7 @@ const CACHE_KEYS = {
   hotspots: 'iran-conflict:hotspots',
   news: 'iran-conflict:news',
   combined: 'iran-conflict:combined',
+  status: 'iran-conflict:status',
 };
 
 const CACHE_TTL = {
@@ -32,6 +33,7 @@ const CACHE_TTL = {
   hotspots: 3600,  // 60 min
   news: 900,       // 15 min
   combined: 1800,  // 30 min
+  status: 900,     // 15 min
 };
 
 // ─── NASA FIRMS configuration ───
@@ -49,6 +51,11 @@ const GDELT_QUERIES = [
   'US CENTCOM Iran Persian Gulf carrier strike',
   'Iran Strait Hormuz conflict naval blockade',
   'IRGC retaliation ballistic missiles drones',
+  'Hezbollah Israel rockets Lebanon front',
+  'Houthi Red Sea shipping attack coalition',
+  'Iran coalition European powers Gulf states',
+  'IRGC commander killed decapitation strike',
+  'Iran nuclear facility damage satellite',
 ];
 
 // ─── RSS news feeds ───
@@ -68,6 +75,22 @@ const RSS_FEEDS = [
   {
     name: 'Strait of Hormuz',
     url: 'https://news.google.com/rss/search?q=Strait+Hormuz+Iran+oil+shipping+when:3d&hl=en-US&gl=US&ceid=US:en',
+  },
+  {
+    name: 'Hezbollah Israel Front',
+    url: 'https://news.google.com/rss/search?q=Hezbollah+Israel+rockets+Lebanon+war+when:3d&hl=en-US&gl=US&ceid=US:en',
+  },
+  {
+    name: 'Iran IRGC Commanders',
+    url: 'https://news.google.com/rss/search?q=IRGC+commander+killed+Iran+strike+when:3d&hl=en-US&gl=US&ceid=US:en',
+  },
+  {
+    name: 'Coalition Gulf States',
+    url: 'https://news.google.com/rss/search?q=coalition+Gulf+states+Iran+war+Saudi+UAE+when:3d&hl=en-US&gl=US&ceid=US:en',
+  },
+  {
+    name: 'Houthi Red Sea',
+    url: 'https://news.google.com/rss/search?q=Houthi+Red+Sea+shipping+attack+when:3d&hl=en-US&gl=US&ceid=US:en',
   },
 ];
 
@@ -300,22 +323,92 @@ class IranConflictService {
   }
 
   /**
-   * Combined endpoint — returns events + hotspots + news in one call.
+   * Dynamic conflict status — aggregates live news into structured updates.
+   * Returns timeline events extracted from latest news headlines.
+   */
+  async getStatus() {
+    const cached = await cacheService.get(CACHE_KEYS.status);
+    if (cached) return cached;
+
+    console.log('[IranConflict] Building dynamic status from live sources...');
+    try {
+      const newsData = await this.getNews(50);
+      const items = newsData?.items || [];
+
+      // Extract timeline events from news headlines
+      const timelineUpdates = items.slice(0, 20).map((item) => ({
+        date: item.publishedAt,
+        event: item.title,
+        source: item.source || item.feedName || 'News',
+        link: item.link,
+        severity: this.classifySeverity(item.title),
+        phase: this.classifyPhase(item.title),
+        dynamic: true,
+      }));
+
+      const result = {
+        timelineUpdates,
+        totalNewsArticles: items.length,
+        lastHeadline: items[0]?.title || null,
+        fetchedAt: new Date().toISOString(),
+      };
+
+      await cacheService.set(CACHE_KEYS.status, result, CACHE_TTL.status);
+      return result;
+    } catch (err) {
+      console.error('[IranConflict] Status build error:', err.message);
+      return { timelineUpdates: [], fetchedAt: new Date().toISOString() };
+    }
+  }
+
+  /**
+   * Classify severity of a headline (1-5 scale).
+   */
+  classifySeverity(title) {
+    const t = (title || '').toLowerCase();
+    if (/breaking|killed|destroyed|nuclear|massive|decapitat/i.test(t)) return 5;
+    if (/struck|attack|missile|bomb|casualties|intercept/i.test(t)) return 4;
+    if (/deploy|escalat|mobiliz|sanction|launch/i.test(t)) return 3;
+    if (/protest|diplomatic|ceasefire|negotiat/i.test(t)) return 2;
+    return 2;
+  }
+
+  /**
+   * Classify phase of a headline.
+   */
+  classifyPhase(title) {
+    const t = (title || '').toLowerCase();
+    if (/hezbollah|lebanon|northern/i.test(t)) return 'proxy-hezbollah';
+    if (/houthi|red sea|shipping/i.test(t)) return 'proxy-houthi';
+    if (/iraqi.*militia|pmf|al.asad/i.test(t)) return 'proxy-iraq';
+    if (/nuclear|natanz|fordow|enrichment/i.test(t)) return 'nuclear';
+    if (/hormuz|naval|strait/i.test(t)) return 'naval';
+    if (/commander|killed|irgc.*leader|decapitat/i.test(t)) return 'decapitation';
+    if (/missile|drone|strike|bomb/i.test(t)) return 'deep-strike';
+    if (/ceasefire|diplomatic|united nations/i.test(t)) return 'diplomatic';
+    if (/oil|market|econom/i.test(t)) return 'economic';
+    return 'general';
+  }
+
+  /**
+   * Combined endpoint — returns events + hotspots + news + status in one call.
    */
   async getCombinedData() {
     const cached = await cacheService.get(CACHE_KEYS.combined);
     if (cached) return cached;
 
-    const [events, hotspots, news] = await Promise.allSettled([
+    const [events, hotspots, news, status] = await Promise.allSettled([
       this.getEvents(),
       this.getHotspots(),
       this.getNews(15),
+      this.getStatus(),
     ]);
 
     const result = {
       events: events.status === 'fulfilled' ? (events.value?.events || []) : [],
       hotspots: hotspots.status === 'fulfilled' ? hotspots.value : null,
       news: news.status === 'fulfilled' ? (news.value?.items || []) : [],
+      status: status.status === 'fulfilled' ? status.value : null,
       fetchedAt: new Date().toISOString(),
     };
 
