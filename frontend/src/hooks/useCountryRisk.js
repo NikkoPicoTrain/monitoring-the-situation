@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { apiFetch } from '../services/api.js';
 
 export function useCountryRisk(enabled = false) {
   const [data, setData] = useState(null);
@@ -10,7 +11,7 @@ export function useCountryRisk(enabled = false) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/risk');
+      const res = await apiFetch('/api/risk');
       const json = await res.json();
       if (json.success && json.data) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {

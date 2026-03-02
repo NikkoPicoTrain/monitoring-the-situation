@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { apiFetch } from '../services/api.js';
 
 export function useTension(enabled = true) {
   const [data, setData] = useState(null);
@@ -10,7 +11,7 @@ export function useTension(enabled = true) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/tension');
+      const res = await apiFetch('/api/tension');
       const json = await res.json();
       if (json.success && json.data) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { apiFetch } from '../services/api.js';
 
 export function useHealth(enabled = false) {
   const [data, setData] = useState(null);
@@ -10,7 +11,7 @@ export function useHealth(enabled = false) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/health-data');
+      const res = await apiFetch('/api/health-data');
       const json = await res.json();
       if (json.success && json.data) { setData(json.data); dataRef.current = json.data; }
     } catch (err) {
