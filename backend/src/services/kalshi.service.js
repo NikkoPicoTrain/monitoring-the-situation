@@ -50,6 +50,7 @@ class KalshiService {
     this.baseUrl = KALSHI_API_BASE;
     this._memCache = null;
     this._memCacheTime = 0;
+    this._pendingFetch = null; // deduplicates concurrent getAllMarkets calls
   }
 
   async fetchEvents(limit = 200) {
@@ -181,6 +182,23 @@ class KalshiService {
     const cached = await cacheService.get(cacheKey);
     if (cached) return cached;
 
+    // Check in-memory cache (valid for 5 minutes)
+    if (this._memCache && (Date.now() - this._memCacheTime) < CACHE_TTL * 1000) {
+      return this._memCache;
+    }
+
+    // Deduplicate concurrent requests — share a single API call
+    if (this._pendingFetch) return this._pendingFetch;
+
+    this._pendingFetch = this._fetchAndCache(cacheKey);
+    try {
+      return await this._pendingFetch;
+    } finally {
+      this._pendingFetch = null;
+    }
+  }
+
+  async _fetchAndCache(cacheKey) {
     try {
       const events = await this.fetchEvents();
       const normalized = this.normalizeMarkets(events);

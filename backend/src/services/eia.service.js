@@ -28,19 +28,19 @@ const CACHE_TTL = 1800; // 30 minutes
 const SERIES_CONFIG = [
   // Petroleum
   { key: 'crude_inventory', name: 'US Crude Oil Inventories', unit: 'thousand barrels',
-    route: '/petroleum/sum/sndw/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { product: ['EPC0'], process: ['SAE'], duoarea: ['NUS'] } }, category: 'petroleum' },
+    route: '/petroleum/sum/sndw/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { product: ['EPC0'], process: ['SAE'], duoarea: ['NUS'] } }, category: 'petroleum' },
   { key: 'crude_production', name: 'US Crude Oil Production', unit: 'thousand barrels/day',
-    route: '/petroleum/crd/crpdn/data/', params: { frequency: 'monthly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 13, facets: { duoarea: ['NUS'] } }, category: 'petroleum' },
+    route: '/petroleum/crd/crpdn/data/', params: { frequency: 'monthly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 13, facets: { duoarea: ['NUS'] } }, category: 'petroleum' },
   { key: 'spr_level', name: 'Strategic Petroleum Reserve', unit: 'thousand barrels',
-    route: '/petroleum/stoc/wstk/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { product: ['EPC0'], process: ['SAR'], duoarea: ['NUS'] } }, category: 'petroleum' },
+    route: '/petroleum/stoc/wstk/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { product: ['EPC0'], process: ['SAR'], duoarea: ['NUS'] } }, category: 'petroleum' },
 
   // Natural Gas
   { key: 'ng_storage', name: 'Natural Gas Storage', unit: 'billion cubic feet',
-    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { process: ['SAT'] } }, category: 'natural-gas' },
+    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { process: ['SAT'] } }, category: 'natural-gas' },
 
   // Electricity
   { key: 'elec_generation', name: 'Total Electricity Generation', unit: 'thousand MWh',
-    route: '/electricity/electric-power-operational-data/data/', params: { frequency: 'monthly', 'data[]': 'generation', sort: '[{"column":"period","direction":"desc"}]', length: 13, facets: { sectorid: ['99'], location: ['US'], fueltypeid: ['ALL'] } }, category: 'electricity' },
+    route: '/electricity/electric-power-operational-data/data/', params: { frequency: 'monthly', 'data[]': 'generation', sort: [{ column: 'period', direction: 'desc' }], length: 13, facets: { sectorid: ['99'], location: ['US'], fueltypeid: ['ALL'] } }, category: 'electricity' },
 ];
 
 class EIAService {
@@ -59,8 +59,16 @@ class EIAService {
 
     // Add standard params
     for (const [k, v] of Object.entries(config.params || {})) {
-      if (k === 'facets') continue;
-      url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+      if (k === 'facets' || k === 'sort') continue;
+      url.searchParams.set(k, String(v));
+    }
+
+    // Add sort with bracket notation: sort[0][column]=period&sort[0][direction]=desc
+    if (config.params?.sort) {
+      config.params.sort.forEach((s, i) => {
+        url.searchParams.append(`sort[${i}][column]`, s.column);
+        url.searchParams.append(`sort[${i}][direction]`, s.direction);
+      });
     }
 
     // Add facets
