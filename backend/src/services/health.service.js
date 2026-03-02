@@ -3,20 +3,19 @@
  * Fetches disease outbreak data from WHO and health-related news.
  *
  * Sources:
- *   - WHO Disease Outbreak News (DON) RSS (official WHO data)
+ *   - WHO Disease Outbreak News (DON) JSON API (official WHO data)
  *   - NewsData.io / Google News RSS / GDELT (3-tier) for pandemic/health news
  *
  * Cache: 30 minutes (health alerts don't change minute-by-minute)
  */
 
-import Parser from 'rss-parser';
 import { cacheService } from './cache.service.js';
 import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'health:combined';
 const CACHE_TTL = 1800; // 30 minutes
 
-const WHO_DON_RSS = 'https://www.who.int/feeds/entity/don/en/rss.xml';
+const WHO_DON_API = 'https://www.who.int/api/hubs/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=30';
 
 const HEALTH_QUERIES = [
   'H5N1 bird flu pandemic human transmission',
@@ -25,62 +24,104 @@ const HEALTH_QUERIES = [
   'drug shortage hospital crisis',
 ];
 
-class HealthService {
-  constructor() {
-    this.rssParser = new Parser({
-      timeout: 15000,
-      headers: { 'User-Agent': 'HealthMonitor/1.0' },
-    });
-  }
+// Diseases considered high-severity when detected in DON reports
+const CRITICAL_DISEASES = new Set([
+  'ebola', 'marburg', 'nipah', 'plague', 'mers', 'sars',
+]);
+const ELEVATED_DISEASES = new Set([
+  'h5n1', 'h7n9', 'bird flu', 'avian influenza', 'cholera',
+  'mpox', 'monkeypox', 'yellow fever', 'lassa', 'dengue',
+]);
 
+class HealthService {
   async getCombinedData() {
     const cached = await cacheService.get(CACHE_KEY);
     if (cached) return cached;
 
     console.log('[Health] Fetching health & pandemic data...');
 
-    const [whoResult, gdeltResult] = await Promise.allSettled([
+    const [whoResult, newsResult] = await Promise.allSettled([
       this.fetchWHOOutbreaks(),
       this.fetchHealthArticles(),
     ]);
 
     const outbreaks = whoResult.status === 'fulfilled' ? whoResult.value : [];
-    const articles = gdeltResult.status === 'fulfilled' ? gdeltResult.value : [];
+    const news = newsResult.status === 'fulfilled' ? newsResult.value : [];
+
+    // Compute threat-level counts
+    let criticalThreats = 0;
+    let elevatedThreats = 0;
+    let monitoringThreats = 0;
+    for (const o of outbreaks) {
+      if (o.threatLevel === 'critical') criticalThreats++;
+      else if (o.threatLevel === 'elevated') elevatedThreats++;
+      else monitoringThreats++;
+    }
+
+    // Top threats = unique diseases from critical + elevated outbreaks
+    const topThreats = [
+      ...new Set(
+        outbreaks
+          .filter(o => o.threatLevel === 'critical' || o.threatLevel === 'elevated')
+          .map(o => o.disease)
+      ),
+    ].slice(0, 5);
 
     const result = {
       outbreaks,
-      articles,
+      news,
       summary: {
         totalOutbreaks: outbreaks.length,
-        totalArticles: articles.length,
+        totalArticles: news.length,
+        criticalThreats,
+        elevatedThreats,
+        monitoringThreats,
+        topThreats,
       },
       dataSource: {
-        outbreaks: 'WHO Disease Outbreak News RSS',
+        outbreaks: 'WHO Disease Outbreak News API',
         articles: 'NewsData.io / Google News RSS / GDELT (3-tier)',
       },
       lastUpdated: new Date().toISOString(),
     };
 
     await cacheService.set(CACHE_KEY, result, CACHE_TTL);
-    console.log(`[Health] ${outbreaks.length} outbreaks, ${articles.length} GDELT articles`);
+    console.log(`[Health] ${outbreaks.length} outbreaks, ${news.length} news articles`);
 
     return result;
   }
 
   async fetchWHOOutbreaks() {
     try {
-      const parsed = await this.rssParser.parseURL(WHO_DON_RSS);
-      return (parsed.items || []).slice(0, 30).map(item => {
-        const title = item.title || '';
+      const resp = await fetch(WHO_DON_API, {
+        headers: { 'User-Agent': 'HealthMonitor/1.0', Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!resp.ok) throw new Error(`WHO API HTTP ${resp.status}`);
+      const data = await resp.json();
+      const items = data.value || [];
+
+      return items.map((item, i) => {
+        const title = item.UseOverrideTitle ? item.OverrideTitle : item.Title || '';
+        const disease = this.extractDisease(title);
+        const region = this.extractRegion(title);
+        const summary = (item.Summary || '')
+          .replace(/<[^>]*>/g, '')
+          .substring(0, 400);
+
         return {
+          id: item.DonId || `who-${i}`,
           title,
-          link: item.link,
-          summary: (item.contentSnippet || item.content || '').replace(/<[^>]*>/g, '').substring(0, 400),
-          publishedAt: item.pubDate || item.isoDate || new Date().toISOString(),
+          link: item.ItemDefaultUrl
+            ? `https://www.who.int${item.ItemDefaultUrl}`
+            : `https://www.who.int/emergencies/disease-outbreak-news/item/${item.UrlName || item.DonId}`,
+          summary,
+          publishedAt: item.PublicationDate || new Date().toISOString(),
           source: 'WHO',
           type: 'outbreak',
-          disease: this.extractDisease(title),
-          region: this.extractRegion(title),
+          disease,
+          region,
+          threatLevel: this.assessThreatLevel(disease, summary),
         };
       });
     } catch (err) {
@@ -110,7 +151,28 @@ class HealthService {
         seen.add(article.url);
         return true;
       })
-      .slice(0, 50);
+      .slice(0, 50)
+      .map((a, i) => ({
+        id: a.id || `health-news-${i}`,
+        title: a.title || '',
+        link: a.url || '',
+        summary: a.summary || '',
+        publishedAt: a.date || new Date().toISOString(),
+        source: a.source || 'News',
+      }));
+  }
+
+  assessThreatLevel(disease, summary) {
+    const lower = disease.toLowerCase();
+    if (CRITICAL_DISEASES.has(lower)) return 'critical';
+    if (ELEVATED_DISEASES.has(lower)) return 'elevated';
+
+    // Check summary text for severity signals
+    const summaryLower = (summary || '').toLowerCase();
+    if (summaryLower.includes('death') || summaryLower.includes('fatal') || summaryLower.includes('emergency')) {
+      return 'elevated';
+    }
+    return 'monitoring';
   }
 
   extractDisease(title) {
@@ -129,11 +191,11 @@ class HealthService {
 
   extractRegion(title) {
     const regions = {
-      Africa: ['africa', 'congo', 'nigeria', 'kenya', 'sudan', 'ethiopia', 'ghana', 'tanzania'],
-      'Middle East': ['iran', 'iraq', 'syria', 'yemen', 'saudi', 'jordan', 'lebanon'],
-      Asia: ['china', 'india', 'indonesia', 'bangladesh', 'vietnam', 'thailand', 'myanmar', 'japan', 'korea'],
-      Europe: ['europe', 'france', 'germany', 'uk', 'italy', 'spain', 'poland'],
-      Americas: ['brazil', 'mexico', 'usa', 'united states', 'colombia', 'argentina', 'peru'],
+      Africa: ['africa', 'congo', 'nigeria', 'kenya', 'sudan', 'ethiopia', 'ghana', 'tanzania', 'uganda', 'mozambique', 'cameroon', 'mali', 'niger', 'zambia', 'zimbabwe', 'south africa'],
+      'Middle East': ['iran', 'iraq', 'syria', 'yemen', 'saudi', 'jordan', 'lebanon', 'qatar', 'oman', 'kuwait'],
+      Asia: ['china', 'india', 'indonesia', 'bangladesh', 'vietnam', 'thailand', 'myanmar', 'japan', 'korea', 'philippines', 'pakistan', 'cambodia', 'nepal'],
+      Europe: ['europe', 'france', 'germany', 'united kingdom', 'italy', 'spain', 'poland', 'romania', 'ukraine'],
+      Americas: ['brazil', 'mexico', 'usa', 'united states', 'colombia', 'argentina', 'peru', 'chile', 'canada'],
     };
     const lower = title.toLowerCase();
     for (const [region, keywords] of Object.entries(regions)) {
