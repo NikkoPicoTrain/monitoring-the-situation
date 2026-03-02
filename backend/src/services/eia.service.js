@@ -83,8 +83,18 @@ class EIAService {
       }
 
       const json = await res.json();
+
+      // EIA returns error objects for invalid keys or bad requests
+      if (json?.error) {
+        console.warn(`[EIA] API error for ${config.key}: ${json.error}`);
+        return null;
+      }
+
       const data = json?.response?.data;
-      if (!Array.isArray(data) || data.length === 0) return null;
+      if (!Array.isArray(data) || data.length === 0) {
+        console.warn(`[EIA] No data returned for ${config.key}`);
+        return null;
+      }
 
       // Extract time series
       const points = data
@@ -139,15 +149,16 @@ class EIAService {
 
     // Fetch all series (sequentially to respect rate limits)
     const results = {};
-    for (const config of SERIES_CONFIG) {
-      const result = await this.fetchSeries(config);
+    for (const seriesConfig of SERIES_CONFIG) {
+      const result = await this.fetchSeries(seriesConfig);
       if (result) {
-        results[config.key] = result;
+        results[seriesConfig.key] = result;
       }
       await new Promise(r => setTimeout(r, 300));
     }
 
     const seriesCount = Object.keys(results).length;
+    console.log(`[EIA] ${seriesCount}/${SERIES_CONFIG.length} series fetched`);
     if (seriesCount === 0) return null;
 
     // Group by category

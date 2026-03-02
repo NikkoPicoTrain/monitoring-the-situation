@@ -46,8 +46,21 @@ async function fetchFmpCommodity(symbol) {
   try {
     const url = `https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(symbol)}?apikey=${apiKey}`;
     const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[Commodities] FMP HTTP ${res.status} for ${symbol}`);
+      return null;
+    }
     const json = await res.json();
+
+    // FMP returns {"Error Message": "..."} for invalid keys or plan limits
+    if (json && json['Error Message']) {
+      if (!fetchFmpCommodity._errorLogged) {
+        console.warn(`[Commodities] FMP API error: ${json['Error Message']}`);
+        fetchFmpCommodity._errorLogged = true;
+      }
+      return null;
+    }
+
     const q = Array.isArray(json) ? json[0] : json;
     if (!q || q.price == null) return null;
 
@@ -65,14 +78,19 @@ async function fetchFmpCommodity(symbol) {
       volume: q.volume ?? null,
     };
   } catch (err) {
+    console.warn(`[Commodities] FMP fetch failed for ${symbol}:`, err.message);
     return null;
   }
 }
 
 async function fetchCommodityPrices() {
   const apiKey = getFmpKey();
-  if (!apiKey) return [];
+  if (!apiKey) {
+    console.warn('[Commodities] No FMP_API_KEY set — commodity prices disabled');
+    return [];
+  }
 
+  console.log('[Commodities] Fetching prices from FMP...');
   const results = [];
   // Fetch in batches to avoid rate limiting
   for (let i = 0; i < COMMODITY_TICKERS.length; i += 5) {
@@ -89,6 +107,7 @@ async function fetchCommodityPrices() {
       }
     });
   }
+  console.log(`[Commodities] ${results.length}/${COMMODITY_TICKERS.length} commodity prices fetched`);
   return results;
 }
 
