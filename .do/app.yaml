@@ -52,7 +52,7 @@ services:
         value: "600"
       # ── CORS (set to your Firebase Hosting URL) ──
       - key: CORS_ORIGIN
-        value: "https://monitr-39bcd.web.app"
+        value: "https://monitr.xyz"
     health_check:
       http_path: /health
       initial_delay_seconds: 30
