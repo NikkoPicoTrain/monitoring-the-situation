@@ -10,7 +10,7 @@ import { timeAgo } from '../../utils/time';
 import ConflictFlag from './ConflictFlag';
 import './conflicts.css';
 
-export default function GenericConflictPanel({ open, onClose, conflictData, liveStatus = null, liveNews: liveNewsProp = null }) {
+export default function GenericConflictPanel({ open, onClose, conflictData, liveStatus = null, liveNews: liveNewsProp = null, liveEmerging = null, liveShipping = null, liveSanctions = null, liveOilPrices = null }) {
   const [tab, setTab] = useState('overview');
 
   const {
@@ -109,22 +109,26 @@ export default function GenericConflictPanel({ open, onClose, conflictData, live
             sideBColor={sideBColor}
             marketKeywords={marketKeywords}
             intlResponse={intlResponse}
+            liveEmerging={liveEmerging}
+            liveShipping={liveShipping}
+            liveSanctions={liveSanctions}
+            liveOilPrices={liveOilPrices}
           />
         )}
         {tab === 'news' && (
           <NewsTab news={liveNews} loading={newsLoading} lastUpdated={newsUpdated} conflictLabel={summary.name} />
         )}
         {tab === 'equipment' && (
-          <EquipmentTab equipment={equipment} summary={summary} sideAColor={sideAColor} sideBColor={sideBColor} />
+          <EquipmentTab equipment={equipment} summary={summary} sideAColor={sideAColor} sideBColor={sideBColor} liveStatus={liveStatus} />
         )}
         {tab === 'command' && (
-          <CommandTab command={command} summary={summary} />
+          <CommandTab command={command} summary={summary} liveStatus={liveStatus} />
         )}
         {tab === 'timeline' && (
           <TimelineTab timeline={timeline} />
         )}
         {tab === 'humanitarian' && (
-          <HumanitarianTab humanitarian={humanitarian} />
+          <HumanitarianTab humanitarian={humanitarian} liveEmerging={liveEmerging} />
         )}
         {tab === 'battles' && (
           <BattlesTab battles={battles} summary={summary} sideAColor={sideAColor} sideBColor={sideBColor} />
@@ -149,13 +153,92 @@ export default function GenericConflictPanel({ open, onClose, conflictData, live
 }
 
 /* ─── Overview Tab ─── */
-function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor, marketKeywords, intlResponse }) {
+function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor, marketKeywords, intlResponse, liveEmerging, liveShipping, liveSanctions, liveOilPrices }) {
+  const emergingWatches = liveEmerging?.watches || [];
   return (
     <div className="conflict-tab-body">
       <div className="conflict-section-note" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{summary.phase}. {casualties?.asOf || 'Recent estimates'}.</span>
         {casualties?.asOf?.includes('Ongoing') && <span className="conflict-live-badge">LIVE</span>}
       </div>
+
+      {/* Emerging Intel Banner */}
+      {emergingWatches.length > 0 && (
+        <div className="conflict-emerging-section">
+          <div className="conflict-emerging-header">
+            <div className="conflict-emerging-dot" />
+            EMERGING INTEL
+          </div>
+          {emergingWatches.filter(w => w.articles?.length > 0).slice(0, 3).map(watch => (
+            <div key={watch.id} className="conflict-emerging-watch">
+              <div className="conflict-emerging-watch-label">{watch.label}</div>
+              {(watch.articles || []).slice(0, 2).map((article, i) => (
+                <a key={i} className="conflict-emerging-article" href={article.url || article.link} target="_blank" rel="noopener noreferrer">
+                  {article.title}
+                </a>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Oil Prices & Strategic Shipping */}
+      {(liveOilPrices?.brent || liveShipping) && (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+          {liveOilPrices?.brent && (
+            <div className="conflict-live-card" style={{ flex: 1 }}>
+              <div className="conflict-live-card-header">BRENT CRUDE</div>
+              <div>
+                <span className="conflict-live-card-value">${liveOilPrices.brent.price?.toFixed(2)}</span>
+                {liveOilPrices.brent.change != null && (
+                  <span className={`conflict-live-card-change ${liveOilPrices.brent.change > 0 ? 'conflict-live-card-change--up' : 'conflict-live-card-change--down'}`}>
+                    {liveOilPrices.brent.change > 0 ? '+' : ''}{liveOilPrices.brent.change}%
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+          {liveOilPrices?.wti && (
+            <div className="conflict-live-card" style={{ flex: 1 }}>
+              <div className="conflict-live-card-header">WTI CRUDE</div>
+              <div>
+                <span className="conflict-live-card-value">${liveOilPrices.wti.price?.toFixed(2)}</span>
+                {liveOilPrices.wti.change != null && (
+                  <span className={`conflict-live-card-change ${liveOilPrices.wti.change > 0 ? 'conflict-live-card-change--up' : 'conflict-live-card-change--down'}`}>
+                    {liveOilPrices.wti.change > 0 ? '+' : ''}{liveOilPrices.wti.change}%
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Shipping / Hormuz Status */}
+      {liveShipping && (liveShipping.hormuz || liveShipping.articles?.length > 0) && (
+        <div className="conflict-live-card">
+          <div className="conflict-live-card-header">STRAIT OF HORMUZ — {liveShipping.hormuz?.traffic || '20% global oil'}</div>
+          {liveShipping.articles?.length > 0 && (
+            <div className="conflict-live-card-articles">
+              {liveShipping.articles.slice(0, 3).map((a, i) => (
+                <a key={i} className="conflict-live-card-article" href={a.url || a.link} target="_blank" rel="noopener noreferrer">{a.title}</a>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sanctions Tracker */}
+      {liveSanctions?.articles?.length > 0 && (
+        <div className="conflict-live-card">
+          <div className="conflict-live-card-header">SANCTIONS — {liveSanctions.regime?.sectors?.join(', ') || 'Iran'}</div>
+          <div className="conflict-live-card-articles">
+            {liveSanctions.articles.slice(0, 3).map((a, i) => (
+              <a key={i} className="conflict-live-card-article" href={a.url || a.link} target="_blank" rel="noopener noreferrer">{a.title}</a>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Territorial control */}
       {territorial && (
@@ -362,7 +445,9 @@ function NewsTab({ news, loading, lastUpdated, conflictLabel }) {
 }
 
 /* ─── Equipment Tab ─── */
-function EquipmentTab({ equipment, summary, sideAColor, sideBColor }) {
+const EQUIPMENT_KEYWORDS = /s-300|s-400|bavar|f-14|f-15|f-35|b-2|b-1b|mig-29|su-35|tomahawk|jassm|drone|shahed|missile|radar|khordad|patriot|thaad|iron dome|torpedo|submarine|destroyer|frigate|aircraft|helicopter|tank|artillery/i;
+
+function EquipmentTab({ equipment, summary, sideAColor, sideBColor, liveStatus }) {
   if (!equipment) return <div className="conflict-tab-body"><div className="conflict-section-note">No equipment data available.</div></div>;
 
   const renderItems = (items, label, color) => {
@@ -420,6 +505,41 @@ function EquipmentTab({ equipment, summary, sideAColor, sideBColor }) {
         {equipment.sideB?.assets && renderItems(equipment.sideB.assets, 'Assets')}
       </div>
 
+      {/* OSINT reports matching equipment keywords from live news */}
+      {(() => {
+        const updates = liveStatus?.timelineUpdates || [];
+        const equipReports = updates.filter(e => EQUIPMENT_KEYWORDS.test(e.event || ''));
+        if (!equipReports.length) return null;
+        return (
+          <div className="conflict-osint-reports-section">
+            <div className="conflict-osint-reports-header">RECENT OSINT REPORTS <span className="conflict-live-badge">LIVE</span></div>
+            {equipReports.slice(0, 6).map((r, i) => (
+              <a key={i} className="conflict-osint-report-item" href={r.link} target="_blank" rel="noopener noreferrer">
+                <span className="conflict-osint-report-time">{r.date ? new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
+                {r.event}
+              </a>
+            ))}
+          </div>
+        );
+      })()}
+
+      {/* Live OSINT equipment reports */}
+      {(() => {
+        const equipReports = (liveStatus?.timelineUpdates || []).filter(e => EQUIPMENT_KEYWORDS.test(e.event || ''));
+        if (!equipReports.length) return null;
+        return (
+          <div className="conflict-osint-reports-section">
+            <div className="conflict-osint-reports-header">RECENT OSINT REPORTS <span className="conflict-live-badge">LIVE</span></div>
+            {equipReports.slice(0, 5).map((r, i) => (
+              <a key={i} className="conflict-osint-report-item" href={r.link} target="_blank" rel="noopener noreferrer">
+                <span className="conflict-osint-report-time">{r.date ? new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
+                {r.event}
+              </a>
+            ))}
+          </div>
+        );
+      })()}
+
       <div className="conflict-sources">
         Sources: {equipment.sideA?.source || ''} {equipment.sideB?.source ? `; ${equipment.sideB.source}` : ''}
       </div>
@@ -443,12 +563,26 @@ const CMD_STATUS_LABELS = {
   'in-hiding': 'IN HIDING',
 };
 
-function CommandTab({ command, summary }) {
+function CommandTab({ command, summary, liveStatus }) {
   if (!command) return <div className="conflict-tab-body"><div className="conflict-section-note">No command data available.</div></div>;
+
+  // Build a map of commander surnames to live news mentions
+  const cmdNewsMap = {};
+  const updates = liveStatus?.timelineUpdates || [];
+  if (updates.length) {
+    const allCmds = [...(command.sideA?.keyCommanders || []), ...(command.sideB?.keyCommanders || [])];
+    allCmds.forEach(cmd => {
+      const surname = cmd.name.split(' ').pop();
+      if (surname.length < 3) return;
+      const mention = updates.find(u => u.event && u.event.toLowerCase().includes(surname.toLowerCase()));
+      if (mention) cmdNewsMap[cmd.name] = mention;
+    });
+  }
 
   const renderCommander = (cmd) => {
     const statusColor = CMD_STATUS_COLORS[cmd.status] || '#888';
     const statusLabel = CMD_STATUS_LABELS[cmd.status] || '';
+    const newsMention = cmdNewsMap[cmd.name];
     return (
       <div key={cmd.name} className="conflict-cmd-item" style={{ position: 'relative' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -460,10 +594,21 @@ function CommandTab({ command, summary }) {
               textTransform: 'uppercase', letterSpacing: '0.5px',
             }}>{statusLabel}</span>
           )}
+          {newsMention && (
+            <span style={{
+              fontSize: 8, fontWeight: 700, padding: '1px 4px', borderRadius: 3,
+              background: 'rgba(255,160,40,0.15)', color: '#ffaa00', border: '1px solid rgba(255,160,40,0.3)',
+            }}>IN NEWS</span>
+          )}
         </div>
         <span className="conflict-cmd-role">{cmd.role}</span>
         {cmd.note && (
           <div style={{ fontSize: 10, opacity: 0.7, lineHeight: 1.3, marginTop: 2, fontStyle: 'italic' }}>{cmd.note}</div>
+        )}
+        {newsMention && (
+          <a href={newsMention.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 9, color: 'rgba(255,160,40,0.7)', textDecoration: 'none', display: 'block', marginTop: 2 }}>
+            {newsMention.event}
+          </a>
         )}
       </div>
     );
@@ -495,6 +640,23 @@ function CommandTab({ command, summary }) {
           {(command.sideB?.keyCommanders || []).map(renderCommander)}
         </div>
       </div>
+
+      {/* Decapitation strike reports */}
+      {(() => {
+        const decapReports = updates.filter(u => u.phase === 'decapitation');
+        if (!decapReports.length) return null;
+        return (
+          <div className="conflict-osint-reports-section">
+            <div className="conflict-osint-reports-header">DECAPITATION STRIKE REPORTS <span className="conflict-live-badge">LIVE</span></div>
+            {decapReports.slice(0, 5).map((r, i) => (
+              <a key={i} className="conflict-osint-report-item" href={r.link} target="_blank" rel="noopener noreferrer">
+                <span className="conflict-osint-report-time">{r.date ? new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
+                {r.event}
+              </a>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* International support */}
       {summary.internationalSupport && (
@@ -581,12 +743,28 @@ function TimelineTab({ timeline }) {
 }
 
 /* ─── Humanitarian Tab ─── */
-function HumanitarianTab({ humanitarian }) {
+function HumanitarianTab({ humanitarian, liveEmerging }) {
   if (!humanitarian) return <div className="conflict-tab-body"><div className="conflict-section-note">No humanitarian data available.</div></div>;
   const h = humanitarian;
+  const internalCrisis = (liveEmerging?.watches || []).find(w => w.id === 'iran-internal-escalation');
   return (
     <div className="conflict-tab-body">
       <div className="conflict-section-note">Humanitarian impact. As of {h.asOf || 'recent data'}.</div>
+
+      {/* Internal stability alerts from emerging news */}
+      {internalCrisis?.articles?.length > 0 && (
+        <div className="conflict-emerging-section">
+          <div className="conflict-emerging-header">
+            <div className="conflict-emerging-dot" />
+            INTERNAL STABILITY
+          </div>
+          {internalCrisis.articles.slice(0, 3).map((article, i) => (
+            <a key={i} className="conflict-emerging-article" href={article.url || article.link} target="_blank" rel="noopener noreferrer">
+              {article.title}
+            </a>
+          ))}
+        </div>
+      )}
 
       {h.refugees && (
         <div className="conflict-stat-group">

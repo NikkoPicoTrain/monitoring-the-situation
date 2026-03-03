@@ -6,6 +6,10 @@
  *   - hotspots: live satellite thermal anomaly data (NASA FIRMS) for Iran
  *   - news: latest Iran war news articles
  *   - status: dynamic conflict status (timeline updates from live sources)
+ *   - emerging: emerging news watches (military buildup, naval tensions, internal crisis)
+ *   - shipping: Strait of Hormuz & Red Sea disruption data
+ *   - sanctions: Iran sanctions news
+ *   - oilPrices: Brent, WTI, natural gas prices
  *   - loading / error states
  *   - lastUpdated timestamp
  *
@@ -23,6 +27,10 @@ export default function useIranConflictData(enabled = true) {
   const [hotspots, setHotspots] = useState(null);
   const [news, setNews] = useState([]);
   const [status, setStatus] = useState(null);
+  const [emerging, setEmerging] = useState(null);
+  const [shipping, setShipping] = useState(null);
+  const [sanctions, setSanctions] = useState(null);
+  const [oilPrices, setOilPrices] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -40,10 +48,15 @@ export default function useIranConflictData(enabled = true) {
       ]);
 
       if (combinedRes.status === 'fulfilled' && combinedRes.value?.success) {
-        setEvents(combinedRes.value.data.events || null);
-        setNews(combinedRes.value.data.news || []);
-        setStatus(combinedRes.value.data.status || null);
-        setLastUpdated(combinedRes.value.data.fetchedAt || new Date().toISOString());
+        const d = combinedRes.value.data;
+        setEvents(d.events || null);
+        setNews(d.news || []);
+        setStatus(d.status || null);
+        setEmerging(d.emerging || null);
+        setShipping(d.shipping || null);
+        setSanctions(d.sanctions || null);
+        setOilPrices(d.oilPrices || null);
+        setLastUpdated(d.fetchedAt || new Date().toISOString());
       }
 
       if (hotspotsRes.status === 'fulfilled' && hotspotsRes.value?.success) {
@@ -76,6 +89,10 @@ export default function useIranConflictData(enabled = true) {
     hotspots,
     news,
     status,
+    emerging,
+    shipping,
+    sanctions,
+    oilPrices,
     loading,
     error,
     lastUpdated,

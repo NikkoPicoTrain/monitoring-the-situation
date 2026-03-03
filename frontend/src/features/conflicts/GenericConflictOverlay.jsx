@@ -440,7 +440,7 @@ function NewsTicker({ liveNews, timeline }) {
 }
 
 /* ─── SITREP HUD (OSINT dashboard — conflict status tracker) ─── */
-function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipment }) {
+function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipment, liveEvents, liveEmerging, liveOilPrices, liveHotspots }) {
   if (!summary?.operationName) return null;
   const totalInfra = infra.length;
   const struck = infra.filter(i => i.status === 'struck' || i.status === 'destroyed').length;
@@ -450,6 +450,10 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipme
   const nukeTotal = infra.filter(i => i.type === 'depot').length;
   const days = summary.daysSince?.() || 0;
   const updatedAt = liveDataUpdated ? new Date(liveDataUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  const gdeltCount = liveEvents?.events?.length || liveEvents?.length || 0;
+  const hotspotCount = liveHotspots?.stats?.totalHotspots || liveHotspots?.geojson?.features?.length || 0;
+  const emergingCount = liveEmerging?.watches?.reduce((sum, w) => sum + (w.articles?.length || 0), 0) || 0;
+  const brentPrice = liveOilPrices?.brent;
   return (
     <div className="conflict-sitrep-hud">
       <div className="conflict-sitrep-header">
@@ -462,6 +466,18 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipme
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
       <div className="conflict-sitrep-divider" />
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">LIVE REPORTS</span><span className="conflict-sitrep-value">{(liveNews || []).length}</span></div>
+      {gdeltCount > 0 && (
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">OSINT EVENTS</span><span className="conflict-sitrep-value">{gdeltCount}</span></div>
+      )}
+      {hotspotCount > 0 && (
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">THERMAL HITS</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{hotspotCount}</span></div>
+      )}
+      {emergingCount > 0 && (
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ALERTS</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{emergingCount}</span></div>
+      )}
+      {brentPrice?.price && (
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">BRENT OIL</span><span className={`conflict-sitrep-value ${brentPrice.change > 0 ? 'conflict-sitrep-value--crit' : 'conflict-sitrep-value--muted'}`}>${brentPrice.price.toFixed(2)} {brentPrice.change != null ? `(${brentPrice.change > 0 ? '+' : ''}${brentPrice.change}%)` : ''}</span></div>
+      )}
       {updatedAt && (
         <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPDATED</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
       )}
@@ -474,6 +490,22 @@ function CarrierGroupMarker({ group }) {
   return (
     <div className="conflict-carrier-marker" title={group.fullName}>
       <span className="conflict-carrier-label">{group.name}</span>
+    </div>
+  );
+}
+
+/* ─── Live GDELT Event Marker ─── */
+const SEVERITY_COLORS = { 5: '#ff2020', 4: '#ff6600', 3: '#ffaa00', 2: '#88aacc', 1: '#667788' };
+function LiveEventMarker({ event }) {
+  const color = SEVERITY_COLORS[event.severity] || SEVERITY_COLORS[2];
+  const timeAgo = (() => {
+    const ms = Date.now() - new Date(event.date || event.publishedAt).getTime();
+    const h = Math.floor(ms / 3600000);
+    return h < 1 ? '<1h ago' : h < 24 ? `${h}h ago` : `${Math.floor(h / 24)}d ago`;
+  })();
+  return (
+    <div className="conflict-live-event-marker" title={`${event.title || event.event}\n${event.source || ''} — ${timeAgo}`}>
+      <div className="conflict-live-event-dot" style={{ background: color, boxShadow: `0 0 6px ${color}` }} />
     </div>
   );
 }
@@ -781,7 +813,7 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
 
 /* ─── Main overlay ─── */
 
-function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null, liveStatus = null }) {
+function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null, liveStatus = null, liveEmerging = null, liveOilPrices = null, liveHotspots = null }) {
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
   const [selectedInfra, setSelectedInfra] = useState(null);
@@ -1075,6 +1107,21 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
+      {/* Live GDELT event markers — pulsing dots at geocoded positions */}
+      {visible && showDetail && (liveEvents?.events || liveEvents || [])
+        .filter(e => e && (e.lat || e.sourceLat) && (e.lon || e.sourceLon))
+        .slice(0, 25)
+        .map((evt, i) => {
+          const eLat = evt.lat || evt.sourceLat;
+          const eLon = evt.lon || evt.sourceLon;
+          if (!mv(eLon, eLat)) return null;
+          return (
+            <Marker key={`live-evt-${i}`} longitude={eLon} latitude={eLat} anchor="center">
+              <LiveEventMarker event={evt} />
+            </Marker>
+          );
+        })}
+
       {/* Threat radius circles for air defense — only at zoom >= 6 to reduce clutter */}
       {visible && zoom >= 6 && infra.filter(i => i.type === 'airdefense' && i.rangeKm && mv(i.lon, i.lat)).map((item, idx) => (
         <Marker key={`threat-${item.id}`} longitude={item.lon} latitude={item.lat} anchor="center">
@@ -1165,7 +1212,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
           <LiveOpsBanner summary={summary} />
-          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} />
+          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} liveEvents={liveEvents} liveEmerging={liveEmerging} liveOilPrices={liveOilPrices} liveHotspots={liveHotspots} />
           <CasualtyTracker casualties={casualties} />
         </div>
       )}

@@ -18,6 +18,10 @@
 import Parser from 'rss-parser';
 import { cacheService } from './cache.service.js';
 import { fetchGDELT } from './gdelt.client.js';
+import { emergingNewsService } from './emergingNews.service.js';
+import { shippingService } from './shipping.service.js';
+import { sanctionsService } from './sanctions.service.js';
+import { commoditiesService } from './commodities.service.js';
 
 // ─── Cache configuration ───
 const CACHE_KEYS = {
@@ -397,18 +401,53 @@ class IranConflictService {
     const cached = await cacheService.get(CACHE_KEYS.combined);
     if (cached) return cached;
 
-    const [events, hotspots, news, status] = await Promise.allSettled([
+    const [events, hotspots, news, status, emerging, shipping, sanctions, commodities] = await Promise.allSettled([
       this.getEvents(),
       this.getHotspots(),
       this.getNews(15),
       this.getStatus(),
+      emergingNewsService.getByConflict('iran-israel'),
+      shippingService.getCombinedData(),
+      sanctionsService.getCombinedData(),
+      commoditiesService.getCombinedData(),
     ]);
+
+    // Filter shipping articles relevant to Iran/Hormuz/Red Sea
+    const shippingData = shipping.status === 'fulfilled' ? shipping.value : null;
+    const iranShipping = shippingData ? {
+      hormuz: shippingData.chokepoints?.find(c => c.id === 'hormuz') || null,
+      babElMandeb: shippingData.chokepoints?.find(c => c.id === 'bab') || null,
+      articles: (shippingData.articles || []).filter(a =>
+        /hormuz|iran|persian gulf|red sea|houthi/i.test(a.title || '')
+      ).slice(0, 10),
+    } : null;
+
+    // Filter sanctions articles relevant to Iran
+    const sanctionsData = sanctions.status === 'fulfilled' ? sanctions.value : null;
+    const iranSanctions = sanctionsData ? {
+      regime: sanctionsData.regimes?.find(r => r.code === 'IR') || null,
+      articles: (sanctionsData.articles || []).filter(a =>
+        /iran/i.test(a.title || '')
+      ).slice(0, 10),
+    } : null;
+
+    // Extract oil prices (Brent, WTI)
+    const commoditiesData = commodities.status === 'fulfilled' ? commodities.value : null;
+    const oilPrices = commoditiesData ? {
+      brent: (commoditiesData.commodities || []).find(c => c.symbol === 'BZUSD') || null,
+      wti: (commoditiesData.commodities || []).find(c => c.symbol === 'CLUSD') || null,
+      natGas: (commoditiesData.commodities || []).find(c => c.symbol === 'NGUSD') || null,
+    } : null;
 
     const result = {
       events: events.status === 'fulfilled' ? (events.value?.events || []) : [],
       hotspots: hotspots.status === 'fulfilled' ? hotspots.value : null,
       news: news.status === 'fulfilled' ? (news.value?.items || []) : [],
       status: status.status === 'fulfilled' ? status.value : null,
+      emerging: emerging.status === 'fulfilled' ? emerging.value : null,
+      shipping: iranShipping,
+      sanctions: iranSanctions,
+      oilPrices,
       fetchedAt: new Date().toISOString(),
     };
 

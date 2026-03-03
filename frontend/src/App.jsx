@@ -1350,8 +1350,8 @@ function App({ initialPath }) {
   const [conflictPanels, setConflictPanels] = useState({});
   const [conflictTroops, setConflictTroops] = useState({});
   const [conflictLegends, setConflictLegends] = useState({});
-  // ─── Iran conflict live data (GDELT events, FIRMS satellite hotspots, news) ───
-  const { hotspots: iranHotspots, events: iranLiveEvents, news: iranLiveNews, status: iranLiveStatus, lastUpdated: iranDataUpdated } = useIranConflictData(!!activeConflicts['iran-israel']);
+  // ─── Iran conflict live data (GDELT events, FIRMS satellite hotspots, news, emerging intel, shipping, sanctions, oil) ───
+  const { hotspots: iranHotspots, events: iranLiveEvents, news: iranLiveNews, status: iranLiveStatus, lastUpdated: iranDataUpdated, emerging: iranEmerging, shipping: iranShipping, sanctions: iranSanctions, oilPrices: iranOilPrices } = useIranConflictData(!!activeConflicts['iran-israel']);
   const ADDITIONAL_CONFLICTS = [
     { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
     { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
@@ -4149,7 +4149,7 @@ function App({ initialPath }) {
                 open={true}
                 onClose={() => setConflictPanels(prev => ({ ...prev, [conflict.id]: false }))}
                 conflictData={conflict.data}
-                {...(conflict.id === 'iran-israel' ? { liveStatus: iranLiveStatus, liveNews: iranLiveNews } : {})}
+                {...(conflict.id === 'iran-israel' ? { liveStatus: iranLiveStatus, liveNews: iranLiveNews, liveEmerging: iranEmerging, liveShipping: iranShipping, liveSanctions: iranSanctions, liveOilPrices: iranOilPrices } : {})}
               />
             </PanelWindow>
           )
@@ -5547,7 +5547,7 @@ function App({ initialPath }) {
                   setConflictPanels(prev => ({ ...prev, [conflict.id]: true }));
                 }
               }}
-              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, liveStatus: iranLiveStatus } : {})}
+              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, liveStatus: iranLiveStatus, liveEmerging: iranEmerging, liveOilPrices: iranOilPrices, liveHotspots: iranHotspots } : {})}
             />
           ))}
 
