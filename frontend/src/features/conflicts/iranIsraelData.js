@@ -97,6 +97,22 @@ export const MAJOR_CITIES = [
   { id: 'dhahran', name: 'Dhahran', lat: 26.43, lon: 50.10, country: 'sideA', note: 'Saudi Arabia — Dhahran oil terminal and King Abdulaziz AB (Iranian BM target)' },
   { id: 'al-asad', name: 'Al Asad AB', lat: 33.79, lon: 42.44, country: 'sideA', note: 'Iraq — Al Asad Air Base, major US military hub (IRGC BM target)' },
   { id: 'haifa', name: 'Haifa', lat: 32.82, lon: 34.99, country: 'sideA', note: 'Israel — northern port city under heavy Hezbollah rocket fire' },
+  // Regional capitals & strategic cities
+  { id: 'ankara', name: 'Ankara', lat: 39.93, lon: 32.85, country: 'neutral', note: 'Turkey — NATO ally capital, Incirlik coordination' },
+  { id: 'baghdad', name: 'Baghdad', lat: 33.31, lon: 44.37, country: 'neutral', note: 'Iraq — frontline capital, PMF militia activity, US embassy Green Zone' },
+  { id: 'beirut', name: 'Beirut', lat: 33.89, lon: 35.50, country: 'neutral', note: 'Lebanon — Hezbollah stronghold, Israeli airstrikes on southern suburbs' },
+  { id: 'damascus', name: 'Damascus', lat: 33.51, lon: 36.29, country: 'neutral', note: 'Syria — IRGC proxy corridor, Israeli strikes on Iranian assets' },
+  { id: 'cairo', name: 'Cairo', lat: 30.04, lon: 31.24, country: 'neutral', note: 'Egypt — Suez Canal security, diplomatic mediation' },
+  { id: 'muscat', name: 'Muscat', lat: 23.59, lon: 58.54, country: 'neutral', note: 'Oman — Gulf of Oman monitoring, backchannel diplomacy' },
+  { id: 'jeddah', name: 'Jeddah', lat: 21.49, lon: 39.19, country: 'sideA', note: 'Saudi Arabia — Red Sea port, Houthi target zone, commercial shipping hub' },
+  { id: 'sanaa', name: "Sana'a", lat: 15.37, lon: 44.19, country: 'sideB', note: 'Yemen — Houthi capital, Red Sea blockade command' },
+  { id: 'djibouti', name: 'Djibouti', lat: 11.59, lon: 43.15, country: 'sideA', note: 'Djibouti — US Camp Lemonnier, Bab el-Mandeb security' },
+  { id: 'basra', name: 'Basra', lat: 30.51, lon: 47.81, country: 'neutral', note: 'Iraq — southern oil hub, Shia militia hotspot' },
+  { id: 'mosul', name: 'Mosul', lat: 36.34, lon: 43.12, country: 'neutral', note: 'Iraq — northern strategic city, Kurdish Peshmerga' },
+  { id: 'tartus', name: 'Tartus', lat: 34.89, lon: 35.89, country: 'neutral', note: 'Syria — Russian Navy base, 720th logistics facility' },
+  { id: 'latakia', name: 'Latakia', lat: 35.52, lon: 35.78, country: 'neutral', note: 'Syria — Russian Khmeimim AB, Su-35/S-400' },
+  { id: 'salalah', name: 'Salalah', lat: 17.02, lon: 54.09, country: 'neutral', note: 'Oman — Arabian Sea logistics hub, naval resupply' },
+  { id: 'islamabad', name: 'Islamabad', lat: 33.69, lon: 73.04, country: 'neutral', note: 'Pakistan — nuclear neighbor, strategic calculus' },
 ];
 
 // ─── Military infrastructure ───
@@ -1092,6 +1108,7 @@ export const CARRIER_GROUPS = [
     fullName: 'USS Abraham Lincoln (CVN-72) CSG',
     lat: 23.0, lon: 58.5,
     type: 'carrier',
+    country: 'us',
     note: 'Carrier Strike Group 3 — F/A-18E/F, E-2D, CG-52 escorts, 3x DDG',
   },
   {
@@ -1100,6 +1117,7 @@ export const CARRIER_GROUPS = [
     fullName: 'USS Dwight D. Eisenhower (CVN-69) CSG',
     lat: 21.5, lon: 62.0,
     type: 'carrier',
+    country: 'us',
     note: 'Carrier Strike Group 2 — Arabian Sea reserve, Tomahawk strike capability',
   },
   {
@@ -1108,6 +1126,7 @@ export const CARRIER_GROUPS = [
     fullName: 'USS Ohio (SSGN-726)',
     lat: 22.0, lon: 60.0,
     type: 'submarine',
+    country: 'us',
     note: 'Guided-missile submarine — 154 Tomahawk TLAM tubes, covert strike platform',
   },
   {
@@ -1116,6 +1135,70 @@ export const CARRIER_GROUPS = [
     fullName: 'USS Bataan (LHD-5) ESG',
     lat: 25.8, lon: 52.5,
     type: 'amphibious',
+    country: 'us',
     note: 'Expeditionary Strike Group — 26th MEU embarked, MV-22 Osprey, AH-1Z',
   },
+  // ── French Marine Nationale ──
+  {
+    id: 'csg-cdg',
+    name: 'CSG CDG',
+    fullName: 'FS Charles de Gaulle (R91) CSG',
+    lat: 34.2, lon: 33.5,
+    type: 'carrier',
+    country: 'fr',
+    note: 'Carrier Strike Group — Rafale-M, E-2C Hawkeye, Horizon-class escorts (Chevalier Paul, Forbin), FREMM Aquitaine',
+  },
+  {
+    id: 'fns-alsace',
+    name: 'FNS ALSACE',
+    fullName: 'FS Alsace (D656) FREMM',
+    lat: 26.0, lon: 54.0,
+    type: 'frigate',
+    country: 'fr',
+    note: 'FREMM multi-mission frigate — Aster-15/30, Exocet MM40, Persian Gulf escort duties',
+  },
+  // ── Royal Navy ──
+  {
+    id: 'hms-qe',
+    name: 'HMS QE CSG',
+    fullName: 'HMS Queen Elizabeth (R08) CSG',
+    lat: 33.8, lon: 32.0,
+    type: 'carrier',
+    country: 'uk',
+    note: 'Carrier Strike Group — F-35B Lightning II, Merlin HM2, Type 45 (HMS Defender) and Type 23 escorts',
+  },
+  {
+    id: 'hms-diamond',
+    name: 'HMS DIAMOND',
+    fullName: 'HMS Diamond (D34) Type 45',
+    lat: 34.5, lon: 33.2,
+    type: 'destroyer',
+    country: 'uk',
+    note: 'Type 45 destroyer — Sea Viper / Aster-30, intercepted Iranian cruise missiles targeting RAF Akrotiri',
+  },
+  {
+    id: 'hms-astute',
+    name: 'HMS ASTUTE',
+    fullName: 'HMS Astute (S119) SSN',
+    lat: 27.0, lon: 57.5,
+    type: 'submarine',
+    country: 'uk',
+    note: 'Astute-class SSN — Tomahawk TLAM, Spearfish torpedoes, Strait of Hormuz patrol',
+  },
+];
+
+// ─── Strategic chokepoints ───
+export const STRATEGIC_CHOKEPOINTS = [
+  { id: 'hormuz', name: 'Strait of Hormuz', lat: 26.6, lon: 56.3, note: '21M bbl/day — ~20% global oil transit. IRGC mine threat + fast-attack boats. Partially contested' },
+  { id: 'bab-el-mandeb', name: 'Bab el-Mandeb', lat: 12.6, lon: 43.3, note: '4.8M bbl/day. Houthi AShBM/drone attacks on commercial shipping. Insurance rates 10x' },
+  { id: 'suez', name: 'Suez Canal', lat: 30.58, lon: 32.35, note: '~12% global trade. Major rerouting via Cape of Good Hope due to Red Sea threat' },
+  { id: 'bosphorus', name: 'Turkish Straits', lat: 41.07, lon: 29.05, note: 'Russian Black Sea Fleet transit point. Montreux Convention restricts warship passage' },
+];
+
+// ─── Oil/energy infrastructure ───
+export const ENERGY_INFRASTRUCTURE = [
+  { id: 'ras-tanura', name: 'Ras Tanura', lat: 26.64, lon: 50.17, status: 'at-risk', note: "Saudi Arabia's largest oil terminal — ~6.5M bbl/day capacity. In Iranian BM range" },
+  { id: 'kharg-island', name: 'Kharg Island', lat: 29.23, lon: 50.33, status: 'operational', note: "Iran's primary oil export terminal — ~90% of Iranian exports. Coalition has not targeted (civilian)" },
+  { id: 'abqaiq', name: 'Abqaiq', lat: 25.94, lon: 49.68, status: 'at-risk', note: "World's largest oil processing facility. Previously targeted by Houthis in 2019" },
+  { id: 'fujairah', name: 'Fujairah', lat: 25.12, lon: 56.33, status: 'operational', note: 'UAE — oil storage hub, bunkering port. Alternative to Strait of Hormuz routing' },
 ];

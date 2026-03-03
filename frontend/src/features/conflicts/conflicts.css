@@ -135,6 +135,19 @@
   cursor: default;
 }
 
+.conflict-city--clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.conflict-city--clickable:hover {
+  transform: scale(1.15);
+}
+
+.conflict-city--clickable:hover .conflict-city-dot {
+  box-shadow: 0 0 8px var(--city-color, #ffa500);
+}
+
 .conflict-city-dot {
   width: 9px;
   height: 9px;
@@ -178,6 +191,157 @@
 .conflict-city--occ .conflict-city-label {
   color: rgba(255, 170, 160, 0.85);
   font-style: italic;
+}
+
+/* ── City stream popup ── */
+
+.conflict-city-stream-popup {
+  width: 360px;
+  background: rgba(8, 10, 18, 0.96);
+  border: 1px solid rgba(100, 200, 255, 0.25);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+  z-index: 1100;
+  pointer-events: auto;
+}
+
+.conflict-city-stream-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(100, 200, 255, 0.08);
+  border-bottom: 1px solid rgba(100, 200, 255, 0.12);
+  cursor: grab;
+  user-select: none;
+}
+
+.conflict-city-stream-header:active {
+  cursor: grabbing;
+}
+
+.conflict-city-stream-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff3333;
+  animation: city-stream-dot-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes city-stream-dot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.conflict-city-stream-title {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(220, 230, 255, 0.9);
+  flex: 1;
+}
+
+.conflict-city-stream-live-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 800;
+  color: #ff3333;
+  background: rgba(255, 50, 50, 0.12);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 50, 50, 0.3);
+  letter-spacing: 1px;
+}
+
+.conflict-city-stream-close {
+  background: none;
+  border: none;
+  color: rgba(200, 210, 230, 0.6);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+.conflict-city-stream-close:hover {
+  color: #fff;
+}
+
+.conflict-city-stream-video {
+  width: 100%;
+  height: 200px;
+  background: #000;
+}
+
+.conflict-city-stream-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.conflict-city-stream-ch {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(100, 200, 255, 0.15);
+  background: rgba(100, 200, 255, 0.05);
+  color: rgba(180, 200, 230, 0.7);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.conflict-city-stream-ch:hover {
+  background: rgba(100, 200, 255, 0.12);
+  color: rgba(200, 220, 255, 0.9);
+}
+
+.conflict-city-stream-ch.active {
+  background: rgba(100, 200, 255, 0.18);
+  color: rgba(100, 200, 255, 0.95);
+  border-color: rgba(100, 200, 255, 0.4);
+}
+
+/* ── Chokepoint markers ── */
+
+.conflict-chokepoint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.conflict-chokepoint-label {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255, 200, 80, 0.8);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-shadow: 0 0 5px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.7);
+  text-transform: uppercase;
+}
+
+/* ── Energy infrastructure markers ── */
+
+.conflict-energy-marker {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  pointer-events: auto;
+}
+
+.conflict-energy-label {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 8px;
+  font-weight: 600;
+  color: rgba(200, 200, 200, 0.65);
+  white-space: nowrap;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
 }
 
 /* ── Military infrastructure markers ── */
@@ -1782,8 +1946,8 @@
 }
 
 @keyframes av-arrowhead-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(0.95); }
-  50% { opacity: 0.8; transform: scale(1.1); }
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
 
 /* ── LIVE OPERATIONS banner ── */
@@ -2549,21 +2713,21 @@
 
 .conflict-av-traveler-icon {
   pointer-events: none;
-  filter: drop-shadow(0 0 4px rgba(100, 200, 255, 0.7));
-  animation: av-icon-travel var(--traveler-duration, 5s) ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(100, 200, 255, 0.9));
+  animation: av-icon-travel var(--traveler-duration, 8s) ease-in-out infinite;
   animation-delay: var(--traveler-delay, 0s);
   opacity: 0;
 }
 
 .conflict-av-traveler-icon--hostile {
-  filter: drop-shadow(0 0 4px rgba(255, 80, 50, 0.7));
+  filter: drop-shadow(0 0 6px rgba(255, 80, 50, 0.9));
 }
 
 @keyframes av-icon-travel {
   0%   { opacity: 0; }
-  8%   { opacity: 0.95; }
-  28%  { opacity: 0.8; }
-  38%  { opacity: 0; }
+  5%   { opacity: 0.95; }
+  45%  { opacity: 0.85; }
+  60%  { opacity: 0; }
   100% { opacity: 0; }
 }
 
@@ -2907,6 +3071,17 @@
   letter-spacing: 1px;
   text-shadow: 0 0 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(100, 200, 255, 0.2);
   white-space: nowrap;
+}
+
+/* Nationality colors for carrier groups */
+.conflict-carrier-marker--uk .conflict-carrier-label {
+  color: rgba(200, 80, 80, 0.85);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(200, 16, 46, 0.3);
+}
+
+.conflict-carrier-marker--fr .conflict-carrier-label {
+  color: rgba(120, 140, 255, 0.85);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(0, 35, 149, 0.3);
 }
 
 /* ═══════════════════════════════════════════════════════════════════

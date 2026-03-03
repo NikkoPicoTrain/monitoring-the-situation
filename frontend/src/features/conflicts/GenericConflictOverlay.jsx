@@ -214,10 +214,11 @@ function CapitalMarker({ city, color }) {
   );
 }
 
-function CityMarker({ city, sideAColor, sideBColor }) {
+function CityMarker({ city, sideAColor, sideBColor, onClick }) {
   const color = city.country === 'sideA' ? sideAColor : city.country === 'sideB' ? sideBColor : '#ffa500';
   return (
-    <div className="conflict-city" title={city.note || city.name} style={{ '--city-color': color }}>
+    <div className="conflict-city conflict-city--clickable" title={city.note || city.name} style={{ '--city-color': color }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(city); }}>
       <span className="conflict-city-dot" style={{ background: color }} />
       <span className="conflict-city-label">{city.name}</span>
     </div>
@@ -470,10 +471,11 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEve
   );
 }
 
-/* ─── Carrier Group Marker — label only, no ship outline ─── */
+/* ─── Carrier Group Marker — label with nationality color ─── */
 function CarrierGroupMarker({ group }) {
+  const countryClass = group.country ? `conflict-carrier-marker--${group.country}` : '';
   return (
-    <div className="conflict-carrier-marker" title={group.fullName}>
+    <div className={`conflict-carrier-marker ${countryClass}`} title={group.fullName}>
       <span className="conflict-carrier-label">{group.name}</span>
     </div>
   );
@@ -520,6 +522,98 @@ function CasualtyTracker({ casualties }) {
       <div className="conflict-casualty-tracker-row"><span>COALITION</span><span>{casualties.sideA?.killed?.low || 0}&ndash;{casualties.sideA?.killed?.high || '?'} KIA</span></div>
       <div className="conflict-casualty-tracker-row"><span>IRAN MIL</span><span>{casualties.sideB?.killed?.low || 0}&ndash;{casualties.sideB?.killed?.high || '?'} KIA</span></div>
       <div className="conflict-casualty-tracker-row"><span>CIVILIAN</span><span className="conflict-sitrep-value--warn">{casualties.civilian?.killed?.low || 0}&ndash;{casualties.civilian?.killed?.high || '?'}</span></div>
+    </div>
+  );
+}
+
+/* ─── City Stream Popup — compact livestream viewer ─── */
+const STREAM_CHANNELS = [
+  { id: 'aljazeera', label: 'Al Jazeera', channelId: 'UCNye-wNBqNL5ZzHSJj3l8Bg' },
+  { id: 'france24-en', label: 'France 24', channelId: 'UCQfwfsi5VrQ8yKZ-UWmAEFg' },
+  { id: 'sky-news', label: 'Sky News', channelId: 'UCoMdktPbSTixAyNGwb-UYkQ' },
+  { id: 'dw-news', label: 'DW News', channelId: 'UCknLrEdhRCp1aegoMqRaCZg' },
+  { id: 'wion', label: 'WION', channelId: 'UC_gUM8rL-Lrg6O3adPW9K1g' },
+  { id: 'euronews', label: 'Euronews', channelId: 'UCSrZ3UV4jOidv8ppoVuvW9Q' },
+];
+
+function CityStreamPopup({ city, onClose }) {
+  const [activeCh, setActiveCh] = useState(STREAM_CHANNELS[0]);
+  const [dragPos, setDragPos] = useState(null);
+  const embedUrl = `https://www.youtube.com/embed/live_stream?channel=${activeCh.channelId}&autoplay=1&mute=1`;
+
+  const handleDragStart = useCallback((e) => {
+    if (e.target.closest('button') || e.target.closest('iframe')) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startPos = dragPos || { x: 0, y: 0 };
+    const onMove = (ev) => {
+      setDragPos({
+        x: startPos.x + (ev.clientX - startX),
+        y: startPos.y + (ev.clientY - startY),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }, [dragPos]);
+
+  return (
+    <div className="conflict-city-stream-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}
+      style={dragPos ? { transform: `translate(${dragPos.x}px, ${dragPos.y}px)` } : undefined}>
+      <div className="conflict-city-stream-header" onMouseDown={handleDragStart}>
+        <span className="conflict-city-stream-live-dot" />
+        <span className="conflict-city-stream-title">{city.name}</span>
+        <span className="conflict-city-stream-live-badge">LIVE</span>
+        <button className="conflict-city-stream-close" onClick={onClose}>{'\u2715'}</button>
+      </div>
+      <div className="conflict-city-stream-video">
+        <iframe
+          key={activeCh.id}
+          src={embedUrl}
+          title={`${city.name} — ${activeCh.label}`}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          frameBorder="0"
+          style={{ width: '100%', height: '100%', border: 0 }}
+        />
+      </div>
+      <div className="conflict-city-stream-channels">
+        {STREAM_CHANNELS.map((ch) => (
+          <button key={ch.id} className={`conflict-city-stream-ch ${activeCh.id === ch.id ? 'active' : ''}`}
+            onClick={() => setActiveCh(ch)}>{ch.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Chokepoint Marker ─── */
+function ChokepointMarker({ point }) {
+  return (
+    <div className="conflict-chokepoint" title={point.note}>
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
+        <path d="M10 2c-2 3-5 4-5 8s3 6 5 8c2-2 5-4 5-8s-3-5-5-8z" fill="rgba(255,180,40,0.6)" stroke="rgba(255,200,80,0.8)" strokeWidth="1"/>
+      </svg>
+      <span className="conflict-chokepoint-label">{point.name}</span>
+    </div>
+  );
+}
+
+/* ─── Energy Infrastructure Marker ─── */
+function EnergyMarker({ item }) {
+  const statusColor = item.status === 'at-risk' ? '#ff8c00' : '#44bb44';
+  return (
+    <div className="conflict-energy-marker" title={item.note}>
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+        <rect x="6" y="4" width="8" height="12" rx="1" fill={statusColor} fillOpacity="0.5" stroke={statusColor} strokeWidth="1"/>
+        <rect x="8" y="2" width="4" height="4" rx="0.5" fill={statusColor} fillOpacity="0.7"/>
+        <line x1="10" y1="8" x2="10" y2="14" stroke={statusColor} strokeWidth="1.5"/>
+      </svg>
+      <span className="conflict-energy-label">{item.name}</span>
     </div>
   );
 }
@@ -802,6 +896,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
   const [selectedInfra, setSelectedInfra] = useState(null);
+  const [activeCity, setActiveCity] = useState(null);
 
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
@@ -823,6 +918,8 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     EQUIPMENT: equipment = null,
     WAR_TIMELINE: warTimeline = [],
     CARRIER_GROUPS: carrierGroups = [],
+    STRATEGIC_CHOKEPOINTS: chokepoints = [],
+    ENERGY_INFRASTRUCTURE: energyInfra = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
 
@@ -979,44 +1076,38 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Attack vector great-circle arcs — smooth curved flight paths */}
+      {/* Attack vector — dashed arrow corridors (military planning aesthetic) */}
       {attackVectorGeoJSON && (
         <Source id={`${conflictId}-attack-vectors`} type="geojson" data={attackVectorGeoJSON}>
-          {/* Wide soft glow */}
+          {/* Wide corridor band */}
           <Layer id={`${conflictId}-av-glow`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.12)', 'rgba(100, 180, 255, 0.12)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 4, 5, 6, 8, 8],
-              'line-blur': ['interpolate', ['linear'], ['zoom'], 2, 3, 5, 5, 8, 6],
+              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 100, 50, 0.14)', 'rgba(80, 180, 255, 0.12)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 14, 5, 20, 8, 28],
+              'line-blur': 0,
             }} />
-          {/* Solid thin core line */}
-          <Layer id={`${conflictId}-av-core`} type="line"
+          {/* Thin border lines along corridor edges */}
+          <Layer id={`${conflictId}-av-border`} type="line"
             layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
-              'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 80, 50, 0.35)',
-                'cruise-missile', 'rgba(100, 200, 255, 0.30)',
-                'stealth-strike', 'rgba(180, 220, 255, 0.28)',
-                'bomber', 'rgba(140, 200, 255, 0.28)',
-                'naval-air', 'rgba(80, 160, 255, 0.30)',
-                'rgba(100, 180, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 1.5, 8, 2],
+              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 100, 50, 0.4)', 'rgba(80, 180, 255, 0.35)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 5, 1, 8, 1.5],
+              'line-gap-width': ['interpolate', ['linear'], ['zoom'], 2, 14, 5, 20, 8, 28],
             }} />
-          {/* Fine dashed overlay for directionality */}
-          <Layer id={`${conflictId}-av-dash`} type="line"
+          {/* Dashed centerline */}
+          <Layer id={`${conflictId}-av-core`} type="line"
             layout={{ visibility, 'line-cap': 'butt', 'line-join': 'round' }}
             paint={{
               'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 100, 60, 0.4)',
-                'cruise-missile', 'rgba(120, 210, 255, 0.35)',
-                'stealth-strike', 'rgba(200, 230, 255, 0.30)',
-                'bomber', 'rgba(160, 210, 255, 0.30)',
-                'naval-air', 'rgba(100, 180, 255, 0.35)',
-                'rgba(120, 200, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 5, 1, 8, 1.5],
-              'line-dasharray': [4, 6],
-              'line-opacity': 0.7,
+                'ballistic-retaliation', 'rgba(255, 100, 50, 0.65)',
+                'cruise-missile', 'rgba(80, 180, 255, 0.60)',
+                'stealth-strike', 'rgba(140, 200, 255, 0.55)',
+                'bomber', 'rgba(120, 190, 255, 0.55)',
+                'naval-air', 'rgba(80, 160, 255, 0.60)',
+                'rgba(80, 180, 255, 0.60)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 5, 2, 8, 3],
+              'line-dasharray': [8, 5],
             }} />
         </Source>
       )}
@@ -1059,7 +1150,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         const pts = interpolateAlongPath(av.arcCoordinates, 2);
         const isRetaliation = av.type === 'ballistic-retaliation';
         const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
-        const cycleDuration = 6 + avIdx * 0.5;
+        const cycleDuration = 8 + avIdx * 0.5;
         return pts.map((pt, ptIdx) => (
           <Marker key={`av-icon-${av.id}-${ptIdx}`} longitude={pt.lon} latitude={pt.lat} anchor="center">
             <div className={`conflict-av-traveler-icon ${isRetaliation ? 'conflict-av-traveler-icon--hostile' : ''}`}
@@ -1073,6 +1164,25 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
             </div>
           </Marker>
         ));
+      })}
+
+      {/* Arrowhead markers at every attack vector target endpoint */}
+      {visible && attackVectors.map(av => {
+        const target = av.coordinates[av.coordinates.length - 1];
+        const prev = av.coordinates.length >= 2 ? av.coordinates[av.coordinates.length - 2] : av.coordinates[0];
+        const heading = getHeading(prev, target);
+        const isRetaliation = av.type === 'ballistic-retaliation';
+        const color = isRetaliation ? 'rgba(255,100,50,0.85)' : 'rgba(80,180,255,0.85)';
+        return (
+          <Marker key={`arrowhead-${av.id}`} longitude={target[0]} latitude={target[1]} anchor="center">
+            <div className={`conflict-av-arrowhead ${isRetaliation ? 'conflict-av-arrowhead--hostile' : ''}`}
+              style={{ transform: `rotate(${heading}deg)`, '--av-delay': `${0}s` }}>
+              <svg viewBox="0 0 24 24" width={16} height={16}>
+                <path d="M12 2 L22 18 L12 14 L2 18 Z" fill={color} stroke="none" />
+              </svg>
+            </div>
+          </Marker>
+        );
       })}
 
       {/* Target reticles at coalition strike endpoints */}
@@ -1089,6 +1199,20 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && carrierGroups.map(group => (
         <Marker key={`carrier-${group.id}`} longitude={group.lon} latitude={group.lat} anchor="center">
           <CarrierGroupMarker group={group} />
+        </Marker>
+      ))}
+
+      {/* Strategic chokepoints */}
+      {visible && chokepoints.map(cp => (
+        <Marker key={`cp-${cp.id}`} longitude={cp.lon} latitude={cp.lat} anchor="center">
+          <ChokepointMarker point={cp} />
+        </Marker>
+      ))}
+
+      {/* Energy infrastructure markers */}
+      {visible && showDetail && energyInfra.map(ei => (
+        <Marker key={`energy-${ei.id}`} longitude={ei.lon} latitude={ei.lat} anchor="center">
+          <EnergyMarker item={ei} />
         </Marker>
       ))}
 
@@ -1142,12 +1266,19 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Major cities */}
+      {/* Major cities — clickable for livestream popup */}
       {visible && showDetail && cities.filter(c => mv(c.lon, c.lat)).map((c) => (
         <Marker key={c.id} longitude={c.lon} latitude={c.lat} anchor="left">
-          <CityMarker city={c} sideAColor={sideAColor} sideBColor={sideBColor} />
+          <CityMarker city={c} sideAColor={sideAColor} sideBColor={sideBColor} onClick={setActiveCity} />
         </Marker>
       ))}
+
+      {/* City livestream popup */}
+      {visible && activeCity && (
+        <Marker longitude={activeCity.lon} latitude={activeCity.lat} anchor="bottom" style={{ zIndex: 1100 }}>
+          <CityStreamPopup city={activeCity} onClose={() => setActiveCity(null)} />
+        </Marker>
+      )}
 
       {/* Military infrastructure */}
       {visible && showDetail && infra.filter(i => mv(i.lon, i.lat)).map((item, idx) => (
