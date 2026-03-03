@@ -351,9 +351,7 @@ function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
       title={`${site.name} \u2014 Click for details`}
       style={{ position: 'relative', '--anim-duration': `${baseDuration}s`, '--anim-delay': `${baseDelay}s` }}>
       <div className="conflict-battle-ripple-container">
-        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}88`, '--ripple-duration': `${baseDuration}s`, '--ripple-delay': `${baseDelay}s` }} />
-        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}55`, '--ripple-duration': `${baseDuration + 0.4}s`, '--ripple-delay': `${baseDelay + baseDuration / 3}s` }} />
-        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}33`, '--ripple-duration': `${baseDuration + 0.8}s`, '--ripple-delay': `${baseDelay + (baseDuration * 2) / 3}s` }} />
+        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}55`, '--ripple-duration': `${baseDuration}s`, '--ripple-delay': `${baseDelay}s` }} />
       </div>
       <span className="conflict-battle-icon conflict-battle-icon--svg"><BattleIcon color={color} /></span>
       <span className="conflict-battle-label">{site.name.replace(/^(Battle of |Siege of |Operation )/, '')}</span>
@@ -439,47 +437,34 @@ function NewsTicker({ liveNews, timeline }) {
   );
 }
 
-/* ─── SITREP HUD (OSINT dashboard — conflict status tracker) ─── */
-function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipment, liveEvents, liveEmerging, liveOilPrices, liveHotspots }) {
+/* ─── SITREP HUD (compact conflict status tracker) ─── */
+function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEvents, liveEmerging, liveOilPrices, liveHotspots }) {
   if (!summary?.operationName) return null;
-  const totalInfra = infra.length;
   const struck = infra.filter(i => i.status === 'struck' || i.status === 'destroyed').length;
-  const adTotal = infra.filter(i => i.type === 'airdefense').length;
-  const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
-  const nukeHit = infra.filter(i => i.type === 'depot' && (i.status === 'struck' || i.status === 'destroyed')).length;
-  const nukeTotal = infra.filter(i => i.type === 'depot').length;
   const days = summary.daysSince?.() || 0;
   const updatedAt = liveDataUpdated ? new Date(liveDataUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
   const gdeltCount = liveEvents?.events?.length || liveEvents?.length || 0;
   const hotspotCount = liveHotspots?.stats?.totalHotspots || liveHotspots?.geojson?.features?.length || 0;
-  const emergingCount = liveEmerging?.watches?.reduce((sum, w) => sum + (w.articles?.length || 0), 0) || 0;
   const brentPrice = liveOilPrices?.brent;
   return (
     <div className="conflict-sitrep-hud">
       <div className="conflict-sitrep-header">
-        <div className="conflict-sitrep-title">CONFLICT STATUS</div>
+        <div className="conflict-sitrep-title">{summary.operationName?.toUpperCase() || 'CONFLICT STATUS'}</div>
       </div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">DAY</span><span className="conflict-sitrep-value">{days}</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">TARGETS HIT</span><span className="conflict-sitrep-value">{struck}/{totalInfra}</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">IADS STATUS</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{adDown}/{adTotal} degraded</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">NUCLEAR SITES</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{nukeHit}/{nukeTotal} struck</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
-      <div className="conflict-sitrep-divider" />
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">LIVE REPORTS</span><span className="conflict-sitrep-value">{(liveNews || []).length}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">TARGETS</span><span className="conflict-sitrep-value">{struck}/{infra.length}</span></div>
+      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">BATTLES</span><span className="conflict-sitrep-value">{battles.length}</span></div>
       {gdeltCount > 0 && (
-        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">OSINT EVENTS</span><span className="conflict-sitrep-value">{gdeltCount}</span></div>
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">OSINT</span><span className="conflict-sitrep-value">{gdeltCount}</span></div>
       )}
       {hotspotCount > 0 && (
-        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">THERMAL HITS</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{hotspotCount}</span></div>
-      )}
-      {emergingCount > 0 && (
-        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ALERTS</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{emergingCount}</span></div>
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">THERMAL</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{hotspotCount}</span></div>
       )}
       {brentPrice?.price && (
-        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">BRENT OIL</span><span className={`conflict-sitrep-value ${brentPrice.change > 0 ? 'conflict-sitrep-value--crit' : 'conflict-sitrep-value--muted'}`}>${brentPrice.price.toFixed(2)} {brentPrice.change != null ? `(${brentPrice.change > 0 ? '+' : ''}${brentPrice.change}%)` : ''}</span></div>
+        <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">BRENT</span><span className={`conflict-sitrep-value ${brentPrice.change > 0 ? 'conflict-sitrep-value--crit' : ''}`}>${brentPrice.price.toFixed(0)}</span></div>
       )}
       {updatedAt && (
-        <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPDATED</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
+        <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPD</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
       )}
     </div>
   );
@@ -1110,7 +1095,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Live GDELT event markers — pulsing dots at geocoded positions */}
       {visible && showDetail && (liveEvents?.events || liveEvents || [])
         .filter(e => e && (e.lat || e.sourceLat) && (e.lon || e.sourceLon))
-        .slice(0, 25)
+        .slice(0, 15)
         .map((evt, i) => {
           const eLat = evt.lat || evt.sourceLat;
           const eLon = evt.lon || evt.sourceLon;
@@ -1208,12 +1193,10 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       )}
 
-      {/* LIVE OPERATIONS HUD — fixed top-right of map viewport */}
+      {/* SITREP HUD — compact status overlay (top-right) */}
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
-          <LiveOpsBanner summary={summary} />
           <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} liveEvents={liveEvents} liveEmerging={liveEmerging} liveOilPrices={liveOilPrices} liveHotspots={liveHotspots} />
-          <CasualtyTracker casualties={casualties} />
         </div>
       )}
 

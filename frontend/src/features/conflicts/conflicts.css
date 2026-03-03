@@ -371,18 +371,17 @@
   top: var(--nav-height, 48px);
   right: 0;
   z-index: 900;
-  width: 420px;
+  width: 340px;
   height: calc(100vh - var(--nav-height, 48px));
-  background: var(--color-bg-primary, #0e0e12);
-  border-left: 1px solid var(--color-border, #1e1e28);
-  box-shadow:
-    -4px 0 24px rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgba(255, 255, 255, 0.04);
+  background: rgba(8, 10, 18, 0.94);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   transform: translateX(100%);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(12px);
 }
 
 .conflict-panel--open {
@@ -393,27 +392,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  background: var(--color-bg-secondary, #141418);
-  border-bottom: 1px solid var(--color-border, #1e1e28);
+  padding: 8px 12px;
+  background: rgba(14, 14, 20, 0.8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
 }
 
 .conflict-panel-header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .conflict-panel-flags {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 22px;
+  gap: 3px;
+  font-size: 18px;
+  flex-shrink: 0;
 }
 
 .conflict-panel-vs {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   color: var(--color-text-muted, #555);
   text-transform: uppercase;
@@ -421,15 +422,30 @@
 
 .conflict-panel-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--color-text-primary, #e8e8f0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .conflict-panel-subtitle {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--color-text-muted, #666);
-  margin-top: 2px;
+  margin-top: 1px;
+}
+
+.conflict-panel-day-badge {
+  font-size: 9px;
+  font-weight: 700;
+  color: #ff5555;
+  background: rgba(255, 50, 50, 0.1);
+  border: 1px solid rgba(255, 50, 50, 0.2);
+  border-radius: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .conflict-panel-close {
@@ -453,11 +469,18 @@
 
 .conflict-panel-tabs {
   display: flex;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--color-border, #1e1e28);
-  background: var(--color-bg-secondary, #141418);
-  padding: 4px 8px 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(14, 14, 20, 0.6);
+  padding: 0 6px;
   gap: 0;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+
+.conflict-panel-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .conflict-panel-tab {
@@ -465,12 +488,13 @@
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--color-text-muted, #666);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 7px 8px;
+  padding: 6px 7px;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .conflict-panel-tab:hover {
@@ -512,7 +536,7 @@
 }
 
 .conflict-tab-body {
-  padding: 14px 16px;
+  padding: 10px 12px;
 }
 
 .conflict-section-note {
@@ -1633,8 +1657,8 @@
 }
 
 @keyframes infra-struck-pulse {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 60, 40, 0.3)); }
-  50% { filter: drop-shadow(0 0 16px rgba(255, 60, 40, 0.8)); }
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 60, 40, 0.2)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255, 60, 40, 0.5)); }
 }
 
 @keyframes infra-degraded-pulse {
@@ -1654,16 +1678,16 @@
   80% { opacity: 0.6; }
 }
 
-/* ── Battle site pulse + ripple animations ── */
+/* ── Battle site pulse (simplified) ── */
 
 .conflict-battle {
-  animation: battle-pulse var(--anim-duration, 2.5s) ease-in-out infinite;
+  animation: battle-pulse var(--anim-duration, 3s) ease-in-out infinite;
   animation-delay: var(--anim-delay, 0s);
 }
 
 @keyframes battle-pulse {
   0%, 100% { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
-  50% { filter: drop-shadow(0 0 14px rgba(255, 165, 0, 0.7)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255, 165, 0, 0.4)); }
 }
 
 .conflict-battle-ripple-container {
@@ -1758,8 +1782,8 @@
 }
 
 @keyframes av-arrowhead-pulse {
-  0%, 100% { opacity: 0.5; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.3); }
+  0%, 100% { opacity: 0.4; transform: scale(0.95); }
+  50% { opacity: 0.8; transform: scale(1.1); }
 }
 
 /* ── LIVE OPERATIONS banner ── */
@@ -2431,7 +2455,7 @@
 
 /* ── Responsive ── */
 
-@media (max-width: 600px) {
+@media (max-width: 480px) {
   .conflict-panel {
     width: 100vw;
   }
@@ -2737,10 +2761,9 @@
 }
 
 .conflict-news-ticker {
-  background: rgba(8, 10, 18, 0.88);
-  border-top: 1px solid rgba(255, 50, 50, 0.25);
-  border-bottom: 1px solid rgba(255, 50, 50, 0.15);
-  padding: 6px 0;
+  background: rgba(8, 10, 18, 0.75);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 4px 0;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -2748,19 +2771,19 @@
 .conflict-news-ticker-track {
   display: inline-flex;
   gap: 0;
-  animation: ticker-scroll 60s linear infinite;
+  animation: ticker-scroll 45s linear infinite;
   will-change: transform;
 }
 
 .conflict-news-ticker-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 10px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.55);
   font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  padding: 0 8px;
+  padding: 0 6px;
   white-space: nowrap;
 }
 
@@ -2793,109 +2816,30 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   SMOKE / FIRE EFFECTS — rising wisps on struck & destroyed infra
+   STRUCK INDICATOR — simple red dot instead of smoke
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-infra--struck::before,
-.conflict-infra--destroyed::before {
+.conflict-infra--struck::before {
   content: '';
   position: absolute;
-  top: -2px;
-  left: 50%;
+  top: -3px;
+  right: -3px;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(80, 80, 80, 0.7) 0%, rgba(40, 40, 40, 0.3) 60%, transparent 100%);
-  animation: smoke-rise 2.5s ease-out infinite;
-  animation-delay: var(--anim-delay, 0s);
+  background: #ff4444;
+  box-shadow: 0 0 4px rgba(255, 68, 68, 0.6);
   pointer-events: none;
   z-index: 5;
 }
 
-.conflict-infra--struck::before {
-  background: radial-gradient(circle, rgba(255, 120, 40, 0.6) 0%, rgba(100, 60, 30, 0.4) 40%, rgba(60, 60, 60, 0.3) 70%, transparent 100%);
-  width: 8px;
-  height: 8px;
-}
-
-@keyframes smoke-rise {
-  0% {
-    opacity: 0.8;
-    transform: translateX(-50%) translateY(0) scale(0.6);
-  }
-  30% {
-    opacity: 0.6;
-    transform: translateX(calc(-50% + 3px)) translateY(-10px) scale(1);
-  }
-  60% {
-    opacity: 0.3;
-    transform: translateX(calc(-50% - 2px)) translateY(-20px) scale(1.3);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(calc(-50% + 1px)) translateY(-30px) scale(1.5);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   RADAR SWEEP — rotating wedge on active air defense threat circles
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-threat-radius--active {
-  position: relative;
-  overflow: hidden;
-}
-
-.conflict-threat-radius--active::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    rgba(68, 220, 68, 0.18) 0deg,
-    rgba(68, 220, 68, 0.06) 30deg,
-    transparent 60deg,
-    transparent 360deg
-  );
-  animation: radar-sweep 4s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes radar-sweep {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+/* Radar sweep removed — static circle only */
 
 /* ═══════════════════════════════════════════════════════════════════
    BATTLE FLASH — brief explosion flicker on battle site icons
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-battle-icon::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 20px;
-  height: 20px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 220, 100, 0.8) 0%, rgba(255, 140, 40, 0.4) 40%, transparent 70%);
-  animation: battle-flash 4s ease-out infinite;
-  animation-delay: var(--anim-delay, 0s);
-  pointer-events: none;
-  z-index: -1;
-}
-
-@keyframes battle-flash {
-  0%, 90%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
-  93% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.2); }
-  95% { opacity: 0.5; transform: translate(-50%, -50%) scale(1.5); }
-  97% { opacity: 0.2; transform: translate(-50%, -50%) scale(1.8); }
-}
+/* Battle flash removed — using simpler pulse only */
 
 /* ═══════════════════════════════════════════════════════════════════
    CONTESTED ZONE — pulsing semi-transparent overlay
@@ -2976,8 +2920,8 @@
 }
 
 @keyframes reticle-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(1.15); }
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.05); }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -3062,73 +3006,11 @@
 }
 
 
-/* ═══════════════════════════════════════════════════════════════════
-   CRT SCANLINE — sweeping line across HUD panels
-   ═══════════════════════════════════════════════════════════════════ */
+/* CRT scanline removed — clean HUD */
 
-.conflict-sitrep-hud,
-.conflict-casualty-tracker {
-  position: relative;
-  overflow: hidden;
-}
+/* CLASSIFIED watermark removed */
 
-.conflict-sitrep-hud::after,
-.conflict-casualty-tracker::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0%,
-    rgba(100, 200, 255, 0.06) 20%,
-    rgba(100, 200, 255, 0.12) 50%,
-    rgba(100, 200, 255, 0.06) 80%,
-    transparent 100%
-  );
-  animation: crt-scanline 4s linear infinite;
-  pointer-events: none;
-  z-index: 10;
-}
-
-@keyframes crt-scanline {
-  0% { transform: translateY(-10px); }
-  100% { transform: translateY(120px); }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   CLASSIFIED WATERMARK on SITREP
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-sitrep-hud::before {
-  content: 'CLASSIFIED';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-20deg);
-  font-size: 18px;
-  font-weight: 900;
-  letter-spacing: 6px;
-  color: rgba(255, 50, 50, 0.04);
-  text-transform: uppercase;
-  pointer-events: none;
-  z-index: 0;
-  white-space: nowrap;
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   ALERT BORDER on HUD container
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-hud-container {
-  animation: hud-alert-border 3s ease-in-out infinite;
-  border-radius: 8px;
-}
-
-@keyframes hud-alert-border {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 50, 50, 0); }
-  50% { box-shadow: 0 0 15px 1px rgba(255, 50, 50, 0.15); }
-}
+/* HUD alert border removed */
 
 /* ═══════════════════════════════════════════════════════════════════
    ENHANCED LIVE OPS BANNER
@@ -3143,12 +3025,6 @@
   border: 1px solid rgba(255, 50, 50, 0.2);
   border-radius: 2px;
   font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  animation: classified-blink 3s ease-in-out infinite;
-}
-
-@keyframes classified-blink {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.9; }
 }
 
 .conflict-live-ops-phase {
@@ -3191,16 +3067,7 @@
   50% { opacity: 0.3; }
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   GRID OVERLAY — military-style coordinate grid on SITREP
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-sitrep-hud {
-  background-image:
-    linear-gradient(rgba(100, 200, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(100, 200, 255, 0.02) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
+/* Grid overlay removed — clean HUD background */
 
 /* ═══════════════════════════════════════════════════════════════════
    LIVE GDELT EVENT MARKERS — pulsing dots on map

@@ -90,6 +90,13 @@ export const MAJOR_CITIES = [
   { id: 'beer-sheva', name: 'Beer Sheva', lat: 31.25, lon: 34.79, country: 'sideA', note: 'Israel — IDF Southern Command. Nevatim AB (15 km E), Hatzerim AB (6 km W)' },
   { id: 'erbil-city', name: 'Erbil', lat: 36.19, lon: 44.01, country: 'sideA', note: 'Iraqi Kurdistan — US Erbil AB, SOF staging, ISR' },
   { id: 'dubai', name: 'Dubai', lat: 25.20, lon: 55.27, country: 'sideA', note: 'UAE — Jebel Ali Port (largest USN port of call in ME), Al Minhad AB' },
+  // Retaliation targets
+  { id: 'incirlik', name: 'Incirlik / Adana', lat: 37.00, lon: 35.43, country: 'sideA', note: 'Turkey — Incirlik AB, NATO Forward Operating Base (targeted by Iranian drone swarm)' },
+  { id: 'akrotiri', name: 'RAF Akrotiri', lat: 34.59, lon: 32.99, country: 'sideA', note: 'Cyprus — RAF Akrotiri SBA (targeted by Iranian cruise missiles)' },
+  { id: 'diego-garcia', name: 'Diego Garcia', lat: -7.32, lon: 72.41, country: 'sideA', note: 'BIOT — Diego Garcia USAF/USN base, B-2 staging (targeted by Sejjil-3 IRBM)' },
+  { id: 'dhahran', name: 'Dhahran', lat: 26.43, lon: 50.10, country: 'sideA', note: 'Saudi Arabia — Dhahran oil terminal and King Abdulaziz AB (Iranian BM target)' },
+  { id: 'al-asad', name: 'Al Asad AB', lat: 33.79, lon: 42.44, country: 'sideA', note: 'Iraq — Al Asad Air Base, major US military hub (IRGC BM target)' },
+  { id: 'haifa', name: 'Haifa', lat: 32.82, lon: 34.99, country: 'sideA', note: 'Israel — northern port city under heavy Hezbollah rocket fire' },
 ];
 
 // ─── Military infrastructure ───
@@ -670,6 +677,108 @@ export const BATTLE_SITES = [
     significance: 'First combat use of Fattah-2 hypersonic glide vehicle — tests limits of Israeli multi-layer BMD',
   },
   {
+    id: 'saudi-retaliation',
+    name: 'Iran BM Strike on Saudi Arabia',
+    lat: 24.71, lon: 46.68,
+    date: '1 Mar 2026, ~03:00 UTC',
+    result: 'Mostly intercepted — oil terminal fire',
+    note: 'IRGC launched Emad and Sejjil BMs at Prince Sultan AB (Riyadh) and Dhahran oil terminal. Saudi Patriot PAC-3 intercepted most. One impact near Dhahran caused minor oil terminal fire, rapidly contained.',
+    sideACommander: 'Saudi Royal Air Defense',
+    sideBCommander: 'IRGC Aerospace Force',
+    sideATroops: 'Patriot PAC-3 MSE, Aegis ships',
+    sideBTroops: 'IRGC Missile TEL units',
+    sideAEquipment: 'Patriot PAC-3 MSE',
+    sideBEquipment: 'Emad MRBM, Sejjil-2',
+    sideACasualties: '3 injured (debris)',
+    sideBCasualties: 'N/A',
+    significance: 'Iran targeting Saudi oil infrastructure threatens global energy supply',
+  },
+  {
+    id: 'bahrain-retaliation',
+    name: 'Iran BM Strike on Bahrain',
+    lat: 26.23, lon: 50.59,
+    date: '1 Mar 2026, ~02:45 UTC',
+    result: 'Intercepted — minor debris',
+    note: 'Fateh-110 and Khalij Fars AShBMs targeting US 5th Fleet HQ at NSA Bahrain. SM-3 and Patriot intercepted all inbound. Debris caused minor damage to port facilities.',
+    sideACommander: 'USN 5th Fleet / NAVCENT',
+    sideBCommander: 'IRGC Aerospace Force',
+    sideATroops: 'Aegis BMD, Patriot',
+    sideBTroops: 'IRGC coastal TELs',
+    sideAEquipment: 'SM-3, Patriot PAC-3',
+    sideBEquipment: 'Fateh-110, Khalij Fars ASBM',
+    sideACasualties: 'None confirmed',
+    sideBCasualties: 'N/A',
+    significance: 'Attack on US 5th Fleet HQ directly challenges US naval presence in the Gulf',
+  },
+  {
+    id: 'turkey-drone-strike',
+    name: 'Shahed Drone Swarm — Turkey',
+    lat: 37.00, lon: 35.43,
+    date: '1 Mar 2026, ~06:00 UTC',
+    result: 'Mostly intercepted — 3 impacts',
+    note: '50+ Shahed-136 one-way drones launched from NW Iran targeting Incirlik AB. Turkish F-16s and Korkut CIWS intercepted most. 3 impacts on base perimeter — limited structural damage, 2 injuries.',
+    sideACommander: 'Turkish Air Force / NATO',
+    sideBCommander: 'IRGC Drone Command',
+    sideATroops: 'F-16 CAP, Korkut SPAAG, HAWK',
+    sideBTroops: 'IRGC Drone Corps',
+    sideAEquipment: 'F-16C/D, Korkut, MIM-23 HAWK',
+    sideBEquipment: 'Shahed-136 OWA drones',
+    sideACasualties: '2 injured',
+    sideBCasualties: 'N/A',
+    significance: 'Iran strikes NATO territory — Article 5 consultation triggered',
+  },
+  {
+    id: 'jordan-retaliation',
+    name: 'Iran BM Strike on Jordan',
+    lat: 32.35, lon: 36.78,
+    date: '1 Mar 2026, ~03:30 UTC',
+    result: 'Intercepted — debris damage',
+    note: 'Fateh-313 and Zolfaghar BMs targeting Muwaffaq al-Salti AB. US Patriot and Jordanian NASAMS intercepted. Debris impacted near runway — operations resumed within hours.',
+    sideACommander: 'RJAF / US CENTCOM',
+    sideBCommander: 'IRGC Aerospace Force',
+    sideATroops: 'Patriot, NASAMS',
+    sideBTroops: 'IRGC western TELs',
+    sideAEquipment: 'Patriot PAC-3, NASAMS',
+    sideBEquipment: 'Fateh-313, Zolfaghar',
+    sideACasualties: 'None confirmed',
+    sideBCasualties: 'N/A',
+    significance: 'Jordan staging area targeted to disrupt coalition F-15E deep strike corridor',
+  },
+  {
+    id: 'cyprus-cruise',
+    name: 'Cruise Missile Strike — Cyprus',
+    lat: 34.59, lon: 32.99,
+    date: '1 Mar 2026, ~05:00 UTC',
+    result: 'Intercepted — Royal Navy engagement',
+    note: 'Soumar/Hoveyzeh cruise missiles launched via Syrian airspace at RAF Akrotiri. HMS Diamond (Type 45) Sea Viper and RAF Typhoons intercepted all. UK invoked mutual defense commitments.',
+    sideACommander: 'Royal Navy / RAF',
+    sideBCommander: 'IRGC Aerospace Force',
+    sideATroops: 'HMS Diamond, RAF Typhoons',
+    sideBTroops: 'IRGC cruise missile TELs',
+    sideAEquipment: 'Sea Viper, AMRAAM, Aster-30',
+    sideBEquipment: 'Soumar LACM, Hoveyzeh LACM',
+    sideACasualties: 'None',
+    sideBCasualties: 'N/A',
+    significance: 'First Iranian attack on European sovereign territory — major escalation',
+  },
+  {
+    id: 'diego-garcia-irbm',
+    name: 'Sejjil-3 Strike — Diego Garcia',
+    lat: -7.32, lon: 72.41,
+    date: '1 Mar 2026, ~04:15 UTC',
+    result: 'Intercepted at midcourse',
+    note: 'Long-range Sejjil-3 IRBM salvo from southern Iran targeting B-2 staging at Diego Garcia. USS Shiloh Aegis BMD and SM-3 Block IIA intercepted at midcourse. Demonstrates IRGC extended-range capability.',
+    sideACommander: 'USN Aegis BMD',
+    sideBCommander: 'IRGC Aerospace Force',
+    sideATroops: 'USS Shiloh CG-67, SM-3 Block IIA',
+    sideBTroops: 'IRGC southern TELs',
+    sideAEquipment: 'SM-3 Block IIA, Aegis BMD',
+    sideBEquipment: 'Sejjil-3 IRBM (~4,000 km range)',
+    sideACasualties: 'None',
+    sideBCasualties: 'TEL units targeted in counter-fire',
+    significance: 'Longest-range Iranian strike attempt — shows IRBM capability threatening Indian Ocean',
+  },
+  {
     id: 'hormuz-naval',
     name: 'Hormuz Naval Battle',
     lat: 26.55, lon: 56.25,
@@ -772,6 +881,80 @@ export const ATTACK_VECTORS = [
     type: 'stealth-strike',
     coordinates: [[36.78, 32.35], [42.0, 33.5], [51.73, 33.72]],  // Jordan → Iraq → Natanz
     note: 'F-15E Strike Eagles from Muwaffaq al-Salti AB Jordan — deep strike with GBU-28',
+  },
+  // ═══════════════════════════════════════
+  // IRANIAN RETALIATION — strikes on 11 countries
+  // ═══════════════════════════════════════
+  {
+    id: 'av-irgc-bm-saudi',
+    label: 'IRGC BM — Riyadh / Dhahran',
+    type: 'ballistic-retaliation',
+    coordinates: [[52.0, 33.5], [49.0, 28.0], [46.68, 24.71]],  // Central Iran → waypoint → Riyadh PSAB
+    note: 'Emad and Sejjil BMs targeting Prince Sultan AB and Dhahran oil terminal — Saudi Patriot engaged, some impacts near oil infra',
+  },
+  {
+    id: 'av-irgc-bm-bahrain',
+    label: 'IRGC BM — Bahrain 5th Fleet',
+    type: 'ballistic-retaliation',
+    coordinates: [[52.0, 27.5], [50.59, 26.23]],  // Southern Iran → Manama
+    note: 'Fateh-110 and Khalij Fars AShBMs targeting US 5th Fleet HQ NSA Bahrain — Patriot and ship-based SM-3 intercepts',
+  },
+  {
+    id: 'av-irgc-bm-uae',
+    label: 'IRGC BM — Al Dhafra AB',
+    type: 'ballistic-retaliation',
+    coordinates: [[55.0, 27.0], [54.65, 24.45]],  // Strait area → Abu Dhabi
+    note: 'Kheibar Shekan and Emad targeting Al Dhafra AB and Jebel Ali port — THAAD and Patriot intercepts, minor damage',
+  },
+  {
+    id: 'av-irgc-drone-turkey',
+    label: 'Shahed Swarm — SE Turkey',
+    type: 'cruise-missile',
+    coordinates: [[45.0, 37.0], [39.0, 37.5], [35.43, 37.0]],  // NW Iran → waypoint → Incirlik area
+    note: 'Shahed-136 one-way attack drones targeting Incirlik AB and Diyarbakir — Turkish F-16 and Korkut CIWS intercepts, some impacts',
+  },
+  {
+    id: 'av-irgc-bm-jordan',
+    label: 'IRGC BM — Jordan ABs',
+    type: 'ballistic-retaliation',
+    coordinates: [[48.35, 33.90], [42.0, 33.0], [36.78, 32.35]],  // Kermanshah → Iraq → Muwaffaq al-Salti
+    note: 'Fateh-313 and Zolfaghar targeting Muwaffaq al-Salti AB — Patriot intercepts, limited debris damage',
+  },
+  {
+    id: 'av-irgc-cruise-cyprus',
+    label: 'Cruise Missiles — RAF Akrotiri',
+    type: 'cruise-missile',
+    coordinates: [[45.0, 35.5], [38.0, 35.0], [32.99, 34.59]],  // W Iran → Med → Cyprus
+    note: 'Soumar/Hoveyzeh cruise missiles via Syrian airspace targeting RAF Akrotiri — Royal Navy and RAF Typhoon intercepts',
+  },
+  {
+    id: 'av-irgc-bm-diego',
+    label: 'Sejjil-3 — Diego Garcia',
+    type: 'ballistic-retaliation',
+    coordinates: [[57.5, 25.5], [65.0, 10.0], [72.41, -7.32]],  // Jask → Indian Ocean → Diego Garcia
+    note: 'Long-range Sejjil-3 IRBM salvo targeting B-2 staging at Diego Garcia — SM-3 Block IIA Aegis engagement at midcourse',
+  },
+  {
+    id: 'av-irgc-bm-iraq',
+    label: 'IRGC BM — Erbil / Al Asad',
+    type: 'ballistic-retaliation',
+    coordinates: [[48.5, 34.8], [44.01, 36.19]],  // Kermanshah → Erbil
+    note: 'Fateh-313 and Qiam targeting US forces at Erbil and Al Asad AB — C-RAM and Patriot intercepts, some impacts',
+  },
+  // ─── Proxy attack corridors ───
+  {
+    id: 'av-hezbollah-barrage',
+    label: 'Hezbollah Rocket Barrage',
+    type: 'ballistic-retaliation',
+    coordinates: [[35.5, 33.85], [35.0, 33.0], [34.78, 32.08]],  // S Lebanon → N Israel → Tel Aviv area
+    note: '2,000+ rockets since Day 1 — Fateh-110 PGMs, Burkan-3, Zelzal toward Haifa, Safed, Tiberias, and deep strikes at Tel Aviv',
+  },
+  {
+    id: 'av-houthi-asbm',
+    label: 'Houthi AShBM — Red Sea',
+    type: 'ballistic-retaliation',
+    coordinates: [[44.21, 15.35], [42.5, 18.0], [40.5, 14.5]],  // Sana'a → Red Sea → Bab el-Mandeb
+    note: 'Houthi anti-ship ballistic missiles and cruise missiles targeting coalition naval vessels and commercial shipping in Red Sea',
   },
 ];
 

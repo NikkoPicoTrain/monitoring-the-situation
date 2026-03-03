@@ -79,16 +79,17 @@ export default function GenericConflictPanel({ open, onClose, conflictData, live
       <div className="conflict-panel-header">
         <div className="conflict-panel-header-left">
           <div className="conflict-panel-flags">
-            <span className="conflict-panel-flag" title={summary.sideA.name}><ConflictFlag flag={summary.sideA.flag} color={summary.sideA.color} size={22} /></span>
-            <span className="conflict-panel-vs">vs</span>
-            <span className="conflict-panel-flag" title={summary.sideB.name}><ConflictFlag flag={summary.sideB.flag} color={summary.sideB.color} size={22} /></span>
+            <span className="conflict-panel-flag" title={summary.sideA.name}><ConflictFlag flag={summary.sideA.flag} color={summary.sideA.color} size={18} /></span>
+            <span className="conflict-panel-flag" title={summary.sideB.name}><ConflictFlag flag={summary.sideB.flag} color={summary.sideB.color} size={18} /></span>
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <h3 className="conflict-panel-title">{summary.name}</h3>
-            <div className="conflict-panel-subtitle">
-              Day {days} — Since {summary.started}
-            </div>
+            <div className="conflict-panel-subtitle">Since {summary.started}</div>
           </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span className="conflict-panel-day-badge">DAY {days}</span>
+          <button className="conflict-panel-close" onClick={onClose} title="Close panel">{'\u2715'}</button>
         </div>
       </div>
 
@@ -155,11 +156,12 @@ export default function GenericConflictPanel({ open, onClose, conflictData, live
 /* ─── Overview Tab ─── */
 function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor, marketKeywords, intlResponse, liveEmerging, liveShipping, liveSanctions, liveOilPrices }) {
   const emergingWatches = liveEmerging?.watches || [];
+  const hasLiveData = emergingWatches.length > 0 || liveOilPrices?.brent || liveShipping || liveSanctions?.articles?.length > 0;
   return (
     <div className="conflict-tab-body">
       <div className="conflict-section-note" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span>{summary.phase}. {casualties?.asOf || 'Recent estimates'}.</span>
-        {casualties?.asOf?.includes('Ongoing') && <span className="conflict-live-badge">LIVE</span>}
+        <span>{summary.phase}</span>
+        {hasLiveData && <span className="conflict-live-badge">LIVE</span>}
       </div>
 
       {/* Emerging Intel Banner */}
@@ -243,7 +245,7 @@ function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor,
       {/* Territorial control */}
       {territorial && (
         <div className="conflict-stat-group">
-          <div className="conflict-stat-group-title">Territorial Control</div>
+          <div className="conflict-stat-group-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Territorial Control <span style={{ fontSize: 8, fontWeight: 600, color: '#555', background: 'rgba(255,255,255,0.04)', padding: '1px 4px', borderRadius: 3, letterSpacing: '0.5px' }}>BASELINE</span></div>
           {Object.entries(territorial).filter(([k]) => !['totalArea', 'asOf', 'source'].includes(k)).map(([key, val]) => (
             typeof val === 'string' && (
               <div key={key} className="conflict-territory-details">
@@ -314,7 +316,7 @@ function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor,
         <>
           {casualties.sideA?.killed && casualties.sideB?.killed && (
             <div className="conflict-stat-group">
-              <div className="conflict-stat-group-title">Military Killed (est.)</div>
+              <div className="conflict-stat-group-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Military Killed (est.) <span style={{ fontSize: 8, fontWeight: 600, color: '#555', background: 'rgba(255,255,255,0.04)', padding: '1px 4px', borderRadius: 3, letterSpacing: '0.5px' }}>BASELINE</span></div>
               <div className="conflict-stat-compare">
                 <div className="conflict-stat-value" style={{ color: sideAColor }}>{casualties.sideA.killed.label}</div>
                 <div className="conflict-stat-value" style={{ color: sideBColor }}>{casualties.sideB.killed.label}</div>
@@ -390,14 +392,6 @@ function OverviewTab({ summary, casualties, territorial, sideAColor, sideBColor,
           ))}
         </div>
       )}
-
-      <InlineMarkets
-        require={marketKeywords.require}
-        boost={marketKeywords.boost}
-        title="Related Markets"
-        enabled={true}
-        maxItems={4}
-      />
     </div>
   );
 }
@@ -512,25 +506,8 @@ function EquipmentTab({ equipment, summary, sideAColor, sideBColor, liveStatus }
         if (!equipReports.length) return null;
         return (
           <div className="conflict-osint-reports-section">
-            <div className="conflict-osint-reports-header">RECENT OSINT REPORTS <span className="conflict-live-badge">LIVE</span></div>
+            <div className="conflict-osint-reports-header">OSINT REPORTS <span className="conflict-live-badge">LIVE</span></div>
             {equipReports.slice(0, 6).map((r, i) => (
-              <a key={i} className="conflict-osint-report-item" href={r.link} target="_blank" rel="noopener noreferrer">
-                <span className="conflict-osint-report-time">{r.date ? new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
-                {r.event}
-              </a>
-            ))}
-          </div>
-        );
-      })()}
-
-      {/* Live OSINT equipment reports */}
-      {(() => {
-        const equipReports = (liveStatus?.timelineUpdates || []).filter(e => EQUIPMENT_KEYWORDS.test(e.event || ''));
-        if (!equipReports.length) return null;
-        return (
-          <div className="conflict-osint-reports-section">
-            <div className="conflict-osint-reports-header">RECENT OSINT REPORTS <span className="conflict-live-badge">LIVE</span></div>
-            {equipReports.slice(0, 5).map((r, i) => (
               <a key={i} className="conflict-osint-report-item" href={r.link} target="_blank" rel="noopener noreferrer">
                 <span className="conflict-osint-report-time">{r.date ? new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}</span>
                 {r.event}
