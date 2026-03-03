@@ -482,49 +482,6 @@
 
 /* ── Sector labels ── */
 
-.conflict-sector-label {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  pointer-events: none;
-  gap: 2px;
-}
-
-.conflict-sector-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary, #aaa);
-  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-}
-
-.conflict-sector-status {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 5px;
-  border-radius: 3px;
-  white-space: nowrap;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.conflict-sector-status--active {
-  background: rgba(255, 50, 50, 0.25);
-  color: #ff5555;
-  border: 1px solid rgba(255, 50, 50, 0.4);
-}
-
-.conflict-sector-status--contested {
-  background: rgba(255, 165, 0, 0.2);
-  color: #ffa500;
-  border: 1px solid rgba(255, 165, 0, 0.35);
-}
-
-.conflict-sector-status--stable {
-  background: rgba(100, 100, 100, 0.2);
-  color: #999;
-  border: 1px solid rgba(100, 100, 100, 0.35);
-}
 
 /* ═══════════════════════════════════════════
    Conflict Panel (side panel)
@@ -1932,72 +1889,6 @@
   50% { border-color: rgba(255, 68, 68, 0.25); }
 }
 
-/* ── Attack vector arrowhead markers ── */
-
-.conflict-av-arrowhead {
-  animation: av-arrowhead-pulse 2s ease-in-out infinite;
-  animation-delay: var(--av-delay, 0s);
-  filter: drop-shadow(0 0 6px rgba(100, 200, 255, 0.5));
-  pointer-events: none;
-}
-
-.conflict-av-arrowhead--hostile {
-  filter: drop-shadow(0 0 6px rgba(255, 80, 50, 0.5));
-}
-
-@keyframes av-arrowhead-pulse {
-  0%, 100% { opacity: 0.6; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.15); }
-}
-
-/* ── LIVE OPERATIONS banner ── */
-
-.conflict-live-ops-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(10, 10, 15, 0.9);
-  border: 1px solid rgba(255, 50, 50, 0.4);
-  border-radius: 6px;
-  padding: 6px 14px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 50, 50, 0.1);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.conflict-live-ops-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff3333;
-  box-shadow: 0 0 8px rgba(255, 50, 50, 0.6);
-  animation: live-ops-blink 1s step-end infinite;
-  flex-shrink: 0;
-}
-
-@keyframes live-ops-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.2; }
-}
-
-.conflict-live-ops-text {
-  font-size: 11px;
-  font-weight: 800;
-  color: #ff5555;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  text-shadow: 0 0 6px rgba(255, 50, 50, 0.3);
-}
-
-.conflict-live-ops-elapsed {
-  font-size: 10px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.5);
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  letter-spacing: 0.5px;
-}
-
 /* ── Infrastructure popup ── */
 
 .conflict-infra-popup {
@@ -2707,31 +2598,6 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   ATTACK VECTOR — TRAVELING ICONS (plane/missile/rocket SVGs)
-   Fade in/out sequentially along path to simulate movement
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-av-traveler-icon {
-  pointer-events: none;
-  filter: drop-shadow(0 0 6px rgba(100, 200, 255, 0.9));
-  animation: av-icon-travel var(--traveler-duration, 8s) ease-in-out infinite;
-  animation-delay: var(--traveler-delay, 0s);
-  opacity: 0;
-}
-
-.conflict-av-traveler-icon--hostile {
-  filter: drop-shadow(0 0 6px rgba(255, 80, 50, 0.9));
-}
-
-@keyframes av-icon-travel {
-  0%   { opacity: 0; }
-  5%   { opacity: 0.95; }
-  45%  { opacity: 0.85; }
-  60%  { opacity: 0; }
-  100% { opacity: 0; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
    HUD CONTAINER — fixed position overlay (top-right of map)
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -2914,70 +2780,6 @@
    NEWS TICKER — scrolling headlines at bottom of viewport
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-ticker-container {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 900;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.conflict-news-ticker {
-  background: rgba(8, 10, 18, 0.75);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 4px 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.conflict-news-ticker-track {
-  display: inline-flex;
-  gap: 0;
-  animation: ticker-scroll 45s linear infinite;
-  will-change: transform;
-}
-
-.conflict-news-ticker-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  padding: 0 6px;
-  white-space: nowrap;
-}
-
-.conflict-news-ticker-item--flash {
-  color: rgba(255, 80, 50, 0.95);
-  font-weight: 700;
-}
-
-.conflict-news-ticker-source {
-  font-size: 9px;
-  font-weight: 800;
-  color: rgba(255, 50, 50, 0.7);
-  background: rgba(255, 50, 50, 0.1);
-  border: 1px solid rgba(255, 50, 50, 0.2);
-  border-radius: 3px;
-  padding: 1px 5px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  flex-shrink: 0;
-}
-
-.conflict-news-ticker-sep {
-  color: rgba(255, 255, 255, 0.2);
-  margin: 0 4px;
-}
-
-@keyframes ticker-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
 
 /* ═══════════════════════════════════════════════════════════════════
    STRUCK INDICATOR — simple red dot instead of smoke
@@ -3085,40 +2887,6 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   TARGET RETICLE — crosshair at strike endpoints
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-target-reticle {
-  pointer-events: none;
-  animation: reticle-pulse 3s ease-in-out infinite;
-  opacity: 0.6;
-}
-
-@keyframes reticle-pulse {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.05); }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   MIF COUNTER — missiles in flight on live ops banner
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-live-ops-mif {
-  font-size: 9px;
-  font-weight: 800;
-  color: rgba(255, 180, 50, 0.9);
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  letter-spacing: 0.5px;
-  text-shadow: 0 0 4px rgba(255, 180, 50, 0.3);
-  animation: mif-pulse 2s ease-in-out infinite;
-}
-
-@keyframes mif-pulse {
-  0%, 100% { opacity: 0.8; }
-  50% { opacity: 1; }
-}
-
-/* ═══════════════════════════════════════════════════════════════════
    CASUALTY TRACKER — fog-of-war estimates
    ═══════════════════════════════════════════════════════════════════ */
 
@@ -3187,60 +2955,7 @@
 
 /* HUD alert border removed */
 
-/* ═══════════════════════════════════════════════════════════════════
-   ENHANCED LIVE OPS BANNER
-   ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-live-ops-classified {
-  font-size: 7px;
-  font-weight: 800;
-  color: rgba(255, 50, 50, 0.5);
-  letter-spacing: 1px;
-  padding: 1px 5px;
-  border: 1px solid rgba(255, 50, 50, 0.2);
-  border-radius: 2px;
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-}
-
-.conflict-live-ops-phase {
-  font-size: 8px;
-  font-weight: 700;
-  color: rgba(100, 200, 255, 0.7);
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  letter-spacing: 0.5px;
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   ENHANCED NEWS TICKER — BREAKING flash + alert mode
-   ═══════════════════════════════════════════════════════════════════ */
-
-.conflict-news-ticker--alert {
-  background: linear-gradient(90deg,
-    rgba(255, 30, 20, 0.1) 0%,
-    rgba(8, 10, 18, 0.88) 20%,
-    rgba(8, 10, 18, 0.88) 80%,
-    rgba(255, 30, 20, 0.1) 100%
-  );
-  border-top-color: rgba(255, 50, 50, 0.5);
-}
-
-.conflict-news-ticker-breaking {
-  font-size: 8px;
-  font-weight: 900;
-  color: #ff3333;
-  background: rgba(255, 50, 50, 0.2);
-  border: 1px solid rgba(255, 50, 50, 0.4);
-  border-radius: 3px;
-  padding: 1px 5px;
-  letter-spacing: 1px;
-  margin-right: 4px;
-  animation: breaking-flash 0.8s step-end infinite;
-}
-
-@keyframes breaking-flash {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
 
 /* Grid overlay removed — clean HUD background */
 
@@ -3422,131 +3137,3 @@
    TIMELINE SCRUBBER — compact temporal event replay
    ═══════════════════════════════════════════════════════════════════ */
 
-.conflict-timeline-container {
-  position: fixed;
-  bottom: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 910;
-  pointer-events: auto;
-  max-width: 560px;
-  width: 85%;
-}
-
-.conflict-timeline-scrubber {
-  background: rgba(8, 10, 18, 0.88);
-  border: 1px solid rgba(100, 200, 255, 0.1);
-  border-radius: 6px;
-  padding: 4px 10px 6px;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
-  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
-}
-
-.conflict-timeline-header {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 3px;
-}
-
-.conflict-timeline-title {
-  font-size: 7px;
-  font-weight: 800;
-  color: rgba(100, 200, 255, 0.5);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.conflict-timeline-range {
-  font-size: 6px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.25);
-  margin-left: auto;
-  letter-spacing: 0.5px;
-}
-
-.conflict-timeline-track {
-  position: relative;
-  height: 16px;
-  margin: 2px 0;
-  cursor: pointer;
-}
-
-.conflict-timeline-bar {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: rgba(100, 200, 255, 0.1);
-  transform: translateY(-50%);
-  border-radius: 1px;
-}
-
-.conflict-timeline-tick {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-  padding: 3px;
-  z-index: 2;
-}
-
-.conflict-timeline-tick-dot {
-  width: var(--tick-size, 4px);
-  height: var(--tick-size, 4px);
-  border-radius: 50%;
-  background: var(--tick-color, rgba(100, 200, 255, 0.6));
-  box-shadow: 0 0 3px var(--tick-color, rgba(100, 200, 255, 0.3));
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.conflict-timeline-tick:hover .conflict-timeline-tick-dot {
-  transform: scale(1.5);
-  box-shadow: 0 0 8px var(--tick-color, rgba(100, 200, 255, 0.5));
-}
-
-.conflict-timeline-tick.active .conflict-timeline-tick-dot {
-  transform: scale(1.8);
-  box-shadow: 0 0 10px var(--tick-color, rgba(100, 200, 255, 0.6));
-}
-
-.conflict-timeline-detail {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 4px 0 0;
-  border-top: 1px solid rgba(100, 200, 255, 0.06);
-  margin-top: 2px;
-}
-
-.conflict-timeline-detail-time {
-  font-size: 8px;
-  font-weight: 700;
-  color: rgba(100, 200, 255, 0.6);
-  flex-shrink: 0;
-}
-
-.conflict-timeline-detail-phase {
-  font-size: 6px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  flex-shrink: 0;
-  padding: 1px 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.conflict-timeline-detail-text {
-  font-size: 8px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.55);
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}

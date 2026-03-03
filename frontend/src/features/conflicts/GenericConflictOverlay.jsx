@@ -218,70 +218,7 @@ function ThreatRadiusCircle({ item, zoom, index }) {
   );
 }
 
-function LiveOpsBanner({ summary }) {
-  const opName = summary.operationName;
-  if (!opName) return null;
-  const [elapsed, setElapsed] = useState('');
-  useEffect(() => {
-    const update = () => {
-      const start = summary.startDate;
-      if (!start) return;
-      const diff = Math.max(0, Date.now() - start.getTime());
-      const h = Math.floor(diff / 3600000);
-      const m = Math.floor((diff % 3600000) / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
-      setElapsed(h < 24 ? `H+${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `D+${Math.floor(h / 24)} ${String(h % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
-    };
-    update();
-    const id = setInterval(update, 1000);
-    return () => clearInterval(id);
-  }, [summary.startDate]);
-  return (
-    <div className="conflict-live-ops-banner">
-      <span className="conflict-live-ops-dot" />
-      <span className="conflict-live-ops-text">OSINT TRACKER &mdash; {opName.toUpperCase()}</span>
-      <span className="conflict-live-ops-phase">{summary.phase?.toUpperCase() || 'ACTIVE'}</span>
-      <span className="conflict-live-ops-elapsed">{elapsed}</span>
-    </div>
-  );
-}
 
-/* ─── Scrolling news ticker ─── */
-function NewsTicker({ liveNews, timeline }) {
-  // Combine live news headlines with timeline events, most recent first
-  const items = useMemo(() => {
-    const newsItems = (liveNews || []).slice(0, 8).map(n => ({
-      text: n.title || n.headline || n.name,
-      source: n.source || n.domain || 'GDELT',
-      time: n.publishedAt || n.seendate || n.date,
-      type: 'news',
-    }));
-    const timelineItems = (timeline || []).slice(-6).reverse().map(t => ({
-      text: t.event,
-      source: 'TIMELINE',
-      time: t.date,
-      type: t.severity >= 5 ? 'flash' : 'timeline',
-      breaking: t.severity >= 5,
-    }));
-    return [...newsItems, ...timelineItems].slice(0, 12);
-  }, [liveNews, timeline]);
-  if (!items.length) return null;
-  const hasBreaking = items.some(i => i.breaking);
-  return (
-    <div className={`conflict-news-ticker ${hasBreaking ? 'conflict-news-ticker--alert' : ''}`}>
-      <div className="conflict-news-ticker-track">
-        {items.concat(items).map((item, i) => (
-          <span key={i} className={`conflict-news-ticker-item ${item.type === 'flash' ? 'conflict-news-ticker-item--flash' : ''}`}>
-            {item.breaking && <span className="conflict-news-ticker-breaking">BREAKING</span>}
-            <span className="conflict-news-ticker-source">{item.source}</span>
-            {item.text}
-            <span className="conflict-news-ticker-sep">&bull;</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /* ─── SITREP HUD (compact conflict status tracker) ─── */
 function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEvents, liveEmerging, liveOilPrices, liveHotspots, gpsZones = [], airspaceClosures = [], isrAssets = [], capOrbits = [] }) {
@@ -483,58 +420,6 @@ function EnergyMarker({ item }) {
   );
 }
 
-/* ─── Timeline Scrubber — temporal event replay (WorldView-inspired) ─── */
-function TimelineScrubber({ timeline, startDate }) {
-  const [selectedIdx, setSelectedIdx] = useState(null);
-  const [hoveredIdx, setHoveredIdx] = useState(null);
-  if (!timeline || !timeline.length) return null;
-  const sorted = [...timeline].sort((a, b) => new Date(a.date) - new Date(b.date));
-  const start = startDate || new Date(sorted[0].date);
-  const end = new Date(sorted[sorted.length - 1].date);
-  const totalMs = end.getTime() - start.getTime() || 1;
-  const activeEvt = selectedIdx !== null ? sorted[selectedIdx] : hoveredIdx !== null ? sorted[hoveredIdx] : null;
-  const PHASE_COLORS = {
-    'opening-strike': '#50b4ff', sead: '#64c8ff', 'iads-suppression': '#82d0ff',
-    'deep-strike': '#50b4ff', retaliation: '#ff6432', 'naval-strike': '#3c96e0',
-    naval: '#3c96e0', 'drone-defense': '#ffb428', 'proxy-activation': '#ffa000',
-    political: '#888', diplomatic: '#aaa', 'information-war': '#bb88dd',
-    assessment: '#66bb66', economic: '#ffcc00',
-  };
-
-  return (
-    <div className="conflict-timeline-scrubber" onClick={(e) => e.stopPropagation()}>
-      <div className="conflict-timeline-header">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(100,200,255,0.6)" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span className="conflict-timeline-title">OPERATION TIMELINE</span>
-        <span className="conflict-timeline-range">{sorted[0].date?.split('T')[0]} — {sorted[sorted.length - 1].date?.split('T')[0]}</span>
-      </div>
-      <div className="conflict-timeline-track">
-        <div className="conflict-timeline-bar" />
-        {sorted.map((evt, i) => {
-          const t = (new Date(evt.date).getTime() - start.getTime()) / totalMs;
-          const color = PHASE_COLORS[evt.phase] || '#64c8ff';
-          return (
-            <div key={i} className={`conflict-timeline-tick ${selectedIdx === i ? 'active' : ''}`}
-              style={{ left: `${t * 100}%`, '--tick-color': color, '--tick-size': `${Math.max(4, (evt.severity || 3) * 2)}px` }}
-              onMouseEnter={() => setHoveredIdx(i)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              onClick={() => setSelectedIdx(selectedIdx === i ? null : i)}
-              title={`${evt.date?.split('T')[1]?.slice(0, 5) || ''} — ${evt.event?.slice(0, 80)}`}>
-              <div className="conflict-timeline-tick-dot" />
-            </div>
-          );
-        })}
-      </div>
-      {activeEvt && (
-        <div className="conflict-timeline-detail">
-          <span className="conflict-timeline-detail-time">{activeEvt.date?.split('T')[1]?.slice(0, 5) || ''} UTC</span>
-          <span className="conflict-timeline-detail-phase" style={{ color: PHASE_COLORS[activeEvt.phase] || '#64c8ff' }}>{activeEvt.phase?.replace(/-/g, ' ').toUpperCase()}</span>
-          <span className="conflict-timeline-detail-text">{activeEvt.event}</span>
-        </div>
-      )}
-    </div>
-  );
-}
 
 
 const UNIT_TYPE_LABELS = { infantry: 'Infantry', mechanized: 'Mechanized Infantry', armor: 'Armor / Tanks', artillery: 'Artillery', marines: 'Marines' };
@@ -834,7 +719,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     PROXY_THREATS: proxyThreats = [],
     CASUALTIES: casualties = null,
     EQUIPMENT: equipment = null,
-    WAR_TIMELINE: warTimeline = [],
     CARRIER_GROUPS: carrierGroups = [],
     STRATEGIC_CHOKEPOINTS: chokepoints = [],
     ENERGY_INFRASTRUCTURE: energyInfra = [],
@@ -901,12 +785,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     };
   }, [exclusionZones]);
 
-  const sectorLabels = useMemo(() =>
-    frontlines.map((seg) => {
-      const mid = seg.points[Math.floor(seg.points.length / 2)];
-      return { id: seg.id, label: seg.label, status: seg.status, lon: mid[0], lat: mid[1] };
-    }), [frontlines]);
-
   const visibility = visible ? 'visible' : 'none';
   const mv = (lon, lat) => !isMarkerVisible || isMarkerVisible(lon, lat);
 
@@ -971,17 +849,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
           paint={{ 'line-color': sideBColor, 'line-width': 1.5, 'line-offset': 2, 'line-opacity': 0.7 }} />
       </Source>
 
-      {/* Sector labels */}
-      {visible && showDetail && sectorLabels.filter(s => mv(s.lon, s.lat)).map((s) => (
-        <Marker key={`${conflictId}-sec-${s.id}`} longitude={s.lon} latitude={s.lat} anchor="right">
-          <div className="conflict-sector-label" style={{ marginRight: 18 }}>
-            <span className="conflict-sector-name">{s.label}</span>
-            <span className={`conflict-sector-status conflict-sector-status--${s.status}`}>
-              {s.status === 'active' ? 'Active Combat' : s.status === 'contested' ? 'Contested' : 'Stable'}
-            </span>
-          </div>
-        </Marker>
-      ))}
 
       {/* Contested zones — pulsing semi-transparent overlays */}
       {contestedZoneGeoJSON && (
@@ -1176,19 +1043,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </div>
       )}
 
-      {/* Timeline scrubber — temporal event replay (WorldView-inspired) */}
-      {visible && summary.operationName && warTimeline.length > 0 && (
-        <div className="conflict-timeline-container">
-          <TimelineScrubber timeline={warTimeline} startDate={summary.startDate} />
-        </div>
-      )}
-
-      {/* Scrolling news ticker — fixed bottom of map viewport */}
-      {visible && summary.operationName && (
-        <div className="conflict-ticker-container">
-          <NewsTicker liveNews={liveNews} timeline={warTimeline} />
-        </div>
-      )}
 
     </>
   );
