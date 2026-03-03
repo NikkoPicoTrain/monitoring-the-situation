@@ -1202,3 +1202,62 @@ export const ENERGY_INFRASTRUCTURE = [
   { id: 'abqaiq', name: 'Abqaiq', lat: 25.94, lon: 49.68, status: 'at-risk', note: "World's largest oil processing facility. Previously targeted by Houthis in 2019" },
   { id: 'fujairah', name: 'Fujairah', lat: 25.12, lon: 56.33, status: 'operational', note: 'UAE — oil storage hub, bunkering port. Alternative to Strait of Hormuz routing' },
 ];
+
+// ─── GPS interference / jamming zones ───
+// Sources: OPSGROUP GPS spoofing reports, NBAA advisories, Eurocontrol GPS outage areas
+export const GPS_INTERFERENCE_ZONES = [
+  {
+    id: 'gps-jam-iran-central',
+    name: 'IRGC GPS Denial Zone — Central Iran',
+    type: 'jamming',
+    center: [52.0, 33.5],
+    radiusKm: 350,
+    note: 'IRGC electronic warfare — GPS L1/L2 jamming from mobile EW platforms. Affecting coalition JDAM/GPS-guided munitions accuracy. Coalition switching to INS/terrain-matching backup.',
+    status: 'active',
+  },
+  {
+    id: 'gps-jam-hormuz',
+    name: 'Strait of Hormuz GPS Spoofing',
+    type: 'spoofing',
+    center: [56.2, 26.5],
+    radiusKm: 180,
+    note: 'IRGC Navy GPS spoofing — maritime vessels reporting false position data. Ships diverted into Iranian waters. Coalition vessels using MILS/INS navigation.',
+    status: 'active',
+  },
+  {
+    id: 'gps-jam-west-iran',
+    name: 'Western Iran EW Corridor',
+    type: 'jamming',
+    center: [47.5, 34.0],
+    radiusKm: 200,
+    note: 'IRGC electronic warfare blocking GPS over Kermanshah–Kurdistan launch corridor. Attempting to degrade coalition precision strike capability.',
+    status: 'degraded',
+  },
+  {
+    id: 'gps-jam-tehran',
+    name: 'Tehran GPS Denial Bubble',
+    type: 'jamming',
+    center: [51.4, 35.7],
+    radiusKm: 120,
+    note: 'Dense GPS jamming around Tehran — protecting leadership bunkers and remaining C2 infrastructure. Coalition using SAR-guided weapons as countermeasure.',
+    status: 'active',
+  },
+];
+
+// ─── NOTAM / Airspace closure areas ───
+export const AIRSPACE_CLOSURES = [
+  { id: 'notam-iran', code: 'OIXX', name: 'Iran FIR', status: 'closed', note: 'NOTAM A0147/26 — Iranian airspace CLOSED to all civil traffic. Coalition no-fly zone enforced', since: '2026-02-28T19:00:00Z' },
+  { id: 'notam-iraq-w', code: 'ORBB', name: 'Baghdad FIR (West)', status: 'restricted', note: 'NOTAM A0198/26 — Western Iraqi airspace restricted FL000-UNL. Active military corridor', since: '2026-02-28T18:55:00Z' },
+  { id: 'notam-gulf', code: 'OBBB', name: 'Bahrain FIR', status: 'restricted', note: 'NOTAM A0062/26 — Persian Gulf upper airspace restricted. Missile defense operations', since: '2026-02-28T20:00:00Z' },
+  { id: 'notam-oman', code: 'OOMM', name: 'Muscat FIR', status: 'restricted', note: 'NOTAM A0034/26 — Gulf of Oman airspace partially restricted. Military ISR operations', since: '2026-02-28T21:00:00Z' },
+  { id: 'notam-med', code: 'LCCC', name: 'Nicosia FIR', status: 'restricted', note: 'NOTAM A0089/26 — Eastern Mediterranean restricted areas active. RAF Akrotiri defense zone', since: '2026-03-01T05:00:00Z' },
+];
+
+// ─── Satellite ISR passes ───
+export const ISR_ASSETS = [
+  { id: 'sat-kh11-1', name: 'KH-11 Block V', type: 'satellite', orbit: 'LEO', alt: '250 km', revisit: '~2 hr', note: 'NRO electro-optical — 10cm resolution. Real-time BDA over Iran' },
+  { id: 'sat-lacrosse', name: 'Lacrosse/Onyx SAR', type: 'satellite', orbit: 'LEO', alt: '700 km', revisit: '~4 hr', note: 'NRO synthetic aperture radar — all-weather imaging through clouds/smoke' },
+  { id: 'sat-mentor', name: 'Mentor/Orion SIGINT', type: 'satellite', orbit: 'GEO', alt: '36,000 km', revisit: 'continuous', note: 'NRO SIGINT — intercepting Iranian military communications and radar emissions' },
+  { id: 'rq4-global-hawk', name: 'RQ-4 Global Hawk', type: 'hale-uav', orbit: 'HALE', alt: '18 km', revisit: '24+ hr loiter', note: 'USAF HALE ISR — persistent EO/IR/SAR surveillance over Iranian theater' },
+  { id: 'sat-planet', name: 'Planet SkySat', type: 'commercial', orbit: 'LEO', alt: '500 km', revisit: '~6 hr', note: 'Commercial — OSINT analysts using for independent BDA verification' },
+];

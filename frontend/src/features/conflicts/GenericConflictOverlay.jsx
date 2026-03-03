@@ -451,6 +451,11 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEve
     <div className="conflict-sitrep-hud">
       <div className="conflict-sitrep-header">
         <div className="conflict-sitrep-title">{summary.operationName?.toUpperCase() || 'CONFLICT STATUS'}</div>
+        <div className="conflict-sitrep-threatcon">
+          <span className="conflict-sitrep-threatcon-label">THREATCON</span>
+          <span className="conflict-sitrep-threatcon-level">DELTA</span>
+          <div className="conflict-sitrep-threatcon-bar"><i/><i/><i/><i/><i/></div>
+        </div>
       </div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">DAY</span><span className="conflict-sitrep-value">{days}</span></div>
       <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">TARGETS</span><span className="conflict-sitrep-value">{struck}/{infra.length}</span></div>
@@ -464,6 +469,16 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEve
       {brentPrice?.price && (
         <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">BRENT</span><span className={`conflict-sitrep-value ${brentPrice.change > 0 ? 'conflict-sitrep-value--crit' : ''}`}>${brentPrice.price.toFixed(0)}</span></div>
       )}
+      <div className="conflict-sitrep-divider" />
+      <div className="conflict-sitrep-phases">
+        <span className="conflict-sitrep-phase--complete">SEAD</span>
+        <span style={{ margin: '0 3px', opacity: 0.3 }}>&rarr;</span>
+        <span className="conflict-sitrep-phase--complete">STRIKE</span>
+        <span style={{ margin: '0 3px', opacity: 0.3 }}>&rarr;</span>
+        <span className="conflict-sitrep-phase--active">SUSTAIN</span>
+        <span style={{ margin: '0 3px', opacity: 0.3 }}>&rarr;</span>
+        <span>BDA</span>
+      </div>
       {updatedAt && (
         <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPD</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
       )}
@@ -614,6 +629,137 @@ function EnergyMarker({ item }) {
         <line x1="10" y1="8" x2="10" y2="14" stroke={statusColor} strokeWidth="1.5"/>
       </svg>
       <span className="conflict-energy-label">{item.name}</span>
+    </div>
+  );
+}
+
+/* ─── GPS Interference Zone Marker ─── */
+function GpsJamZone({ zone, zoom }) {
+  const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
+  const radiusPx = Math.min(Math.max(zone.radiusKm * pixelsPerKm, 30), 600);
+  const isActive = zone.status === 'active';
+  const isSpoofing = zone.type === 'spoofing';
+  return (
+    <div className={`conflict-gps-zone ${isActive ? 'conflict-gps-zone--active' : 'conflict-gps-zone--degraded'} ${isSpoofing ? 'conflict-gps-zone--spoofing' : ''}`}
+      title={zone.note}
+      style={{ width: radiusPx * 2, height: radiusPx * 2 }}>
+      <div className="conflict-gps-zone-ring" />
+      <div className="conflict-gps-zone-ring conflict-gps-zone-ring--inner" />
+      <span className="conflict-gps-zone-label">{isSpoofing ? 'GPS SPOOFING' : 'GPS DENIED'}</span>
+    </div>
+  );
+}
+
+/* ─── CAP Orbit Marker ─── */
+function CapOrbitMarker({ orbit, zoom }) {
+  const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
+  const radiusPx = Math.min(Math.max(orbit.radiusKm * pixelsPerKm, 20), 300);
+  const typeClass = orbit.type === 'awacs' ? 'conflict-cap--awacs' : orbit.type === 'tanker' ? 'conflict-cap--tanker' : 'conflict-cap--isr';
+  return (
+    <div className={`conflict-cap-orbit ${typeClass}`}
+      title={`${orbit.name} — ${orbit.note}`}
+      style={{ width: radiusPx * 2, height: radiusPx * 2 }}>
+      <div className="conflict-cap-orbit-ring" />
+      <span className="conflict-cap-orbit-label">{orbit.name}</span>
+    </div>
+  );
+}
+
+/* ─── Timeline Scrubber — temporal event replay (WorldView-inspired) ─── */
+function TimelineScrubber({ timeline, startDate }) {
+  const [selectedIdx, setSelectedIdx] = useState(null);
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+  if (!timeline || !timeline.length) return null;
+  const sorted = [...timeline].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const start = startDate || new Date(sorted[0].date);
+  const end = new Date(sorted[sorted.length - 1].date);
+  const totalMs = end.getTime() - start.getTime() || 1;
+  const activeEvt = selectedIdx !== null ? sorted[selectedIdx] : hoveredIdx !== null ? sorted[hoveredIdx] : null;
+  const PHASE_COLORS = {
+    'opening-strike': '#50b4ff', sead: '#64c8ff', 'iads-suppression': '#82d0ff',
+    'deep-strike': '#50b4ff', retaliation: '#ff6432', 'naval-strike': '#3c96e0',
+    naval: '#3c96e0', 'drone-defense': '#ffb428', 'proxy-activation': '#ffa000',
+    political: '#888', diplomatic: '#aaa', 'information-war': '#bb88dd',
+    assessment: '#66bb66', economic: '#ffcc00',
+  };
+
+  return (
+    <div className="conflict-timeline-scrubber" onClick={(e) => e.stopPropagation()}>
+      <div className="conflict-timeline-header">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(100,200,255,0.6)" strokeWidth="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span className="conflict-timeline-title">OPERATION TIMELINE</span>
+        <span className="conflict-timeline-range">{sorted[0].date?.split('T')[0]} — {sorted[sorted.length - 1].date?.split('T')[0]}</span>
+      </div>
+      <div className="conflict-timeline-track">
+        <div className="conflict-timeline-bar" />
+        {sorted.map((evt, i) => {
+          const t = (new Date(evt.date).getTime() - start.getTime()) / totalMs;
+          const color = PHASE_COLORS[evt.phase] || '#64c8ff';
+          return (
+            <div key={i} className={`conflict-timeline-tick ${selectedIdx === i ? 'active' : ''}`}
+              style={{ left: `${t * 100}%`, '--tick-color': color, '--tick-size': `${Math.max(4, (evt.severity || 3) * 2)}px` }}
+              onMouseEnter={() => setHoveredIdx(i)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              onClick={() => setSelectedIdx(selectedIdx === i ? null : i)}
+              title={`${evt.date?.split('T')[1]?.slice(0, 5) || ''} — ${evt.event?.slice(0, 80)}`}>
+              <div className="conflict-timeline-tick-dot" />
+            </div>
+          );
+        })}
+      </div>
+      {activeEvt && (
+        <div className="conflict-timeline-detail">
+          <span className="conflict-timeline-detail-time">{activeEvt.date?.split('T')[1]?.slice(0, 5) || ''} UTC</span>
+          <span className="conflict-timeline-detail-phase" style={{ color: PHASE_COLORS[activeEvt.phase] || '#64c8ff' }}>{activeEvt.phase?.replace(/-/g, ' ').toUpperCase()}</span>
+          <span className="conflict-timeline-detail-text">{activeEvt.event}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── NOTAM Banner — airspace closure status ─── */
+function NotamBanner({ closures }) {
+  if (!closures || !closures.length) return null;
+  const closed = closures.filter(c => c.status === 'closed').length;
+  const restricted = closures.filter(c => c.status === 'restricted').length;
+  return (
+    <div className="conflict-notam-banner">
+      <div className="conflict-notam-header">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,180,40,0.8)" strokeWidth="2"><path d="M12 2L2 22h20L12 2z"/><line x1="12" y1="9" x2="12" y2="14"/><circle cx="12" cy="17" r="0.5" fill="rgba(255,180,40,0.8)"/></svg>
+        <span>NOTAM ACTIVE</span>
+      </div>
+      <div className="conflict-notam-stats">
+        {closed > 0 && <span className="conflict-notam-stat conflict-notam-stat--closed">{closed} CLOSED</span>}
+        {restricted > 0 && <span className="conflict-notam-stat conflict-notam-stat--restricted">{restricted} RESTRICTED</span>}
+      </div>
+      {closures.map(c => (
+        <div key={c.id} className={`conflict-notam-item conflict-notam-item--${c.status}`}>
+          <span className="conflict-notam-code">{c.code}</span>
+          <span className="conflict-notam-name">{c.name}</span>
+          <span className={`conflict-notam-status conflict-notam-status--${c.status}`}>{c.status.toUpperCase()}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── ISR Status Panel — satellite/UAV coverage ─── */
+function IsrStatusPanel({ assets }) {
+  if (!assets || !assets.length) return null;
+  return (
+    <div className="conflict-isr-panel">
+      <div className="conflict-isr-header">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(100,200,255,0.6)" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M2 12h4M18 12h4M12 2v4M12 18v4"/><circle cx="12" cy="12" r="9" strokeDasharray="4 3"/></svg>
+        <span>ISR COVERAGE</span>
+      </div>
+      {assets.map(a => (
+        <div key={a.id} className="conflict-isr-item">
+          <span className="conflict-isr-type">{a.type === 'satellite' ? 'SAT' : a.type === 'hale-uav' ? 'HALE' : 'COM'}</span>
+          <span className="conflict-isr-name">{a.name}</span>
+          <span className="conflict-isr-revisit">{a.revisit}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -920,6 +1066,11 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     CARRIER_GROUPS: carrierGroups = [],
     STRATEGIC_CHOKEPOINTS: chokepoints = [],
     ENERGY_INFRASTRUCTURE: energyInfra = [],
+    EXCLUSION_ZONES: exclusionZones = [],
+    CAP_ORBITS: capOrbits = [],
+    GPS_INTERFERENCE_ZONES: gpsZones = [],
+    AIRSPACE_CLOSURES: airspaceClosures = [],
+    ISR_ASSETS: isrAssets = [],
   } = conflictData;
   const getColor = conflictData.getFrontlineColor || defaultGetColor;
 
@@ -993,6 +1144,19 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       })),
     };
   }, [contestedZones]);
+
+  // Exclusion zones (NFZ, maritime exclusion) — polygons
+  const exclusionZoneGeoJSON = useMemo(() => {
+    if (!exclusionZones.length) return null;
+    return {
+      type: 'FeatureCollection',
+      features: exclusionZones.map((zone) => ({
+        type: 'Feature',
+        properties: { id: zone.id, name: zone.name, type: zone.type, label: zone.label },
+        geometry: { type: 'Polygon', coordinates: [zone.coordinates] },
+      })),
+    };
+  }, [exclusionZones]);
 
   const sectorLabels = useMemo(() =>
     frontlines.map((seg) => {
@@ -1131,6 +1295,53 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Source>
       )}
 
+      {/* Exclusion zones — no-fly zones and maritime exclusion */}
+      {exclusionZoneGeoJSON && (
+        <Source id={`${conflictId}-exclusion-zones`} type="geojson" data={exclusionZoneGeoJSON}>
+          <Layer id={`${conflictId}-exclusion-fill`} type="fill"
+            layout={{ visibility }}
+            paint={{
+              'fill-color': ['match', ['get', 'type'],
+                'nofly', 'rgba(255, 60, 40, 0.04)',
+                'maritime', 'rgba(255, 180, 40, 0.03)',
+                'rgba(255, 100, 50, 0.04)'],
+              'fill-outline-color': 'rgba(255, 60, 40, 0.2)',
+            }} />
+          <Layer id={`${conflictId}-exclusion-border`} type="line"
+            layout={{ visibility }}
+            paint={{
+              'line-color': ['match', ['get', 'type'],
+                'nofly', 'rgba(255, 60, 40, 0.35)',
+                'maritime', 'rgba(255, 180, 40, 0.3)',
+                'rgba(255, 100, 50, 0.3)'],
+              'line-width': 1.5,
+              'line-dasharray': [10, 5, 2, 5],
+            }} />
+          <Layer id={`${conflictId}-exclusion-hash`} type="line"
+            layout={{ visibility }}
+            paint={{
+              'line-color': ['match', ['get', 'type'],
+                'nofly', 'rgba(255, 60, 40, 0.08)',
+                'maritime', 'rgba(255, 180, 40, 0.06)',
+                'rgba(255, 100, 50, 0.06)'],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 6, 5, 10, 8, 16],
+              'line-gap-width': ['interpolate', ['linear'], ['zoom'], 2, 6, 5, 10, 8, 16],
+              'line-dasharray': [1, 3],
+            }} />
+        </Source>
+      )}
+
+      {/* Exclusion zone labels */}
+      {visible && exclusionZones.map((zone) => {
+        const center = zone.coordinates.reduce((acc, c) => [acc[0] + c[0], acc[1] + c[1]], [0, 0]);
+        const len = zone.coordinates.length - 1;
+        return (
+          <Marker key={`excl-${zone.id}`} longitude={center[0] / len} latitude={center[1] / len} anchor="center">
+            <span className={`conflict-exclusion-label conflict-exclusion-label--${zone.type}`}>{zone.label}</span>
+          </Marker>
+        );
+      })}
+
       {/* Contested zone labels */}
       {visible && contestedZones.map((zone) => {
         const center = zone.coordinates.reduce(
@@ -1213,6 +1424,20 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && showDetail && energyInfra.map(ei => (
         <Marker key={`energy-${ei.id}`} longitude={ei.lon} latitude={ei.lat} anchor="center">
           <EnergyMarker item={ei} />
+        </Marker>
+      ))}
+
+      {/* GPS interference / jamming zones — pulsing rings */}
+      {visible && gpsZones.map(zone => (
+        <Marker key={`gps-${zone.id}`} longitude={zone.center[0]} latitude={zone.center[1]} anchor="center">
+          <GpsJamZone zone={zone} zoom={zoom} />
+        </Marker>
+      ))}
+
+      {/* CAP orbits — AWACS, tanker, ISR racetrack patterns */}
+      {visible && showDetail && capOrbits.map(orbit => (
+        <Marker key={`cap-${orbit.id}`} longitude={orbit.center[0]} latitude={orbit.center[1]} anchor="center">
+          <CapOrbitMarker orbit={orbit} zoom={zoom} />
         </Marker>
       ))}
 
@@ -1328,6 +1553,15 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
           <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} liveEvents={liveEvents} liveEmerging={liveEmerging} liveOilPrices={liveOilPrices} liveHotspots={liveHotspots} />
+          <NotamBanner closures={airspaceClosures} />
+          <IsrStatusPanel assets={isrAssets} />
+        </div>
+      )}
+
+      {/* Timeline scrubber — temporal event replay (WorldView-inspired) */}
+      {visible && summary.operationName && warTimeline.length > 0 && (
+        <div className="conflict-timeline-container">
+          <TimelineScrubber timeline={warTimeline} startDate={summary.startDate} />
         </div>
       )}
 
@@ -1335,6 +1569,13 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && (
         <div className="conflict-ticker-container">
           <NewsTicker liveNews={liveNews} timeline={warTimeline} />
+        </div>
+      )}
+
+      {/* CLASSIFIED watermark — cinematic OSINT aesthetic */}
+      {visible && summary.operationName && (
+        <div className="conflict-classified-watermark">
+          <span>UNCLASSIFIED // OSINT</span>
         </div>
       )}
 
