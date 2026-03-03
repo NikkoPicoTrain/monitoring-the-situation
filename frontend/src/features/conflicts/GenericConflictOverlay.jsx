@@ -7,163 +7,8 @@
  */
 import { useState, useMemo, useCallback, useEffect, memo } from 'react';
 import { Source, Layer, Marker } from '@vis.gl/react-maplibre';
-import { geoInterpolate } from 'd3-geo';
 import { getFrontlineColor as defaultGetColor } from './utils';
 import ConflictFlag from './ConflictFlag';
-
-/* ─── Attack vector icon SVGs — high-res white silhouettes ─── */
-const AV_ICONS = {
-  // Tomahawk / JASSM cruise missile — sleek body, swept wings, turbofan intake
-  'cruise-missile': (_, size = 22) => (
-    <svg viewBox="0 0 64 64" width={size} height={size}>
-      {/* Exhaust plume */}
-      <ellipse cx="10" cy="32" rx="5" ry="3" fill="rgba(255,180,60,0.5)" />
-      <ellipse cx="8" cy="32" rx="3" ry="1.8" fill="rgba(255,220,120,0.4)" />
-      {/* Fuselage */}
-      <path d="M56 32 L50 28 L18 28 L12 30 L12 34 L18 36 L50 36 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
-      {/* Nose cone */}
-      <path d="M56 32 L50 28 L50 36 Z" fill="#e8e8e8" stroke="rgba(0,0,0,0.4)" strokeWidth="0.5" />
-      {/* Main wings */}
-      <path d="M34 28 L28 20 L26 20 L30 28" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <path d="M34 36 L28 44 L26 44 L30 36" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      {/* Tail fins */}
-      <path d="M16 28 L13 22 L11 23 L14 28" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      <path d="M16 36 L13 42 L11 41 L14 36" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      {/* Engine intake */}
-      <ellipse cx="22" cy="37" rx="2" ry="1.2" fill="rgba(80,80,80,0.5)" />
-    </svg>
-  ),
-  // B-2 Spirit flying wing — iconic boomerang shape
-  'bomber': (_, size = 28) => (
-    <svg viewBox="0 0 64 64" width={size} height={size}>
-      {/* Engine glow */}
-      <ellipse cx="28" cy="30" rx="1.5" ry="1" fill="rgba(255,180,60,0.3)" />
-      <ellipse cx="28" cy="34" rx="1.5" ry="1" fill="rgba(255,180,60,0.3)" />
-      {/* Main flying wing body */}
-      <path d="M48 32 L56 22 L52 18 L34 24 L20 22 L14 26 L10 28 L10 30 L22 30 L22 34 L10 34 L10 36 L14 38 L20 42 L34 40 L52 46 L56 42 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
-      {/* Cockpit windows */}
-      <path d="M42 30 L46 30 L48 32 L46 34 L42 34 Z" fill="rgba(100,180,255,0.3)" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
-      {/* Wing panel lines */}
-      <line x1="34" y1="26" x2="20" y2="24" stroke="rgba(0,0,0,0.15)" strokeWidth="0.4" />
-      <line x1="34" y1="38" x2="20" y2="40" stroke="rgba(0,0,0,0.15)" strokeWidth="0.4" />
-      {/* Engine nacelle details */}
-      <rect x="26" y="29" width="4" height="2" rx="0.5" fill="rgba(180,180,180,0.4)" />
-      <rect x="26" y="33" width="4" height="2" rx="0.5" fill="rgba(180,180,180,0.4)" />
-    </svg>
-  ),
-  // F-35 Lightning II — stealthy angular shape with twin tails
-  'stealth-strike': (_, size = 24) => (
-    <svg viewBox="0 0 64 64" width={size} height={size}>
-      {/* Afterburner */}
-      <ellipse cx="10" cy="32" rx="4" ry="2.5" fill="rgba(255,160,40,0.45)" />
-      <ellipse cx="8" cy="32" rx="2.5" ry="1.5" fill="rgba(255,220,100,0.35)" />
-      {/* Fuselage */}
-      <path d="M54 32 L48 27 L20 27 L14 30 L12 32 L14 34 L20 37 L48 37 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
-      {/* Nose */}
-      <path d="M54 32 L48 27 L48 37 Z" fill="#e0e0e0" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      {/* Canopy */}
-      <path d="M46 29 L42 29 L40 31 L42 33 L46 33 Z" fill="rgba(100,200,255,0.25)" stroke="rgba(100,200,255,0.4)" strokeWidth="0.5" />
-      {/* Main wings — swept back */}
-      <path d="M36 27 L32 16 L28 16 L28 18 L34 27" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <path d="M36 37 L32 48 L28 48 L28 46 L34 37" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      {/* Horizontal stabilizers */}
-      <path d="M18 27 L16 21 L14 22 L16 27" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      <path d="M18 37 L16 43 L14 42 L16 37" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      {/* Twin vertical tails */}
-      <path d="M17 28 L15 24 L14 25 L16 28" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
-      <path d="M17 36 L15 40 L14 39 L16 36" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
-    </svg>
-  ),
-  // F/A-18 Super Hornet — carrier-based, wider wings, twin engines
-  'naval-air': (_, size = 22) => (
-    <svg viewBox="0 0 64 64" width={size} height={size}>
-      {/* Twin afterburners */}
-      <ellipse cx="10" cy="30" rx="3" ry="1.8" fill="rgba(255,160,40,0.4)" />
-      <ellipse cx="10" cy="34" rx="3" ry="1.8" fill="rgba(255,160,40,0.4)" />
-      {/* Fuselage */}
-      <path d="M52 32 L46 27 L18 27 L14 30 L12 32 L14 34 L18 37 L46 37 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
-      {/* Nose radome */}
-      <path d="M52 32 L46 27 L46 37 Z" fill="#d8d8d8" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      {/* Canopy */}
-      <ellipse cx="42" cy="31" rx="3" ry="1.5" fill="rgba(100,200,255,0.25)" stroke="rgba(100,200,255,0.4)" strokeWidth="0.5" />
-      {/* Wings — slightly less swept than F-35 */}
-      <path d="M34 27 L28 16 L24 16 L26 18 L32 27" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <path d="M34 37 L28 48 L24 48 L26 46 L32 37" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      {/* Twin tails — canted outward */}
-      <path d="M17 28 L14 22 L12 23 L16 28" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
-      <path d="M17 36 L14 42 L12 41 L16 36" fill="#ddd" stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
-      {/* Wing pylons (weapon hardpoints) */}
-      <rect x="30" y="19" width="1.5" height="3" rx="0.3" fill="rgba(200,200,200,0.5)" />
-      <rect x="30" y="42" width="1.5" height="3" rx="0.3" fill="rgba(200,200,200,0.5)" />
-    </svg>
-  ),
-  // Shahab / Emad ballistic missile — tall rocket with pointed warhead and fiery exhaust
-  'ballistic-retaliation': (_, size = 26) => (
-    <svg viewBox="0 0 64 64" width={size} height={size}>
-      {/* Main exhaust plume */}
-      <path d="M8 32 L14 27 L12 32 L14 37 Z" fill="rgba(255,120,20,0.6)" />
-      <path d="M4 32 L10 29 L8 32 L10 35 Z" fill="rgba(255,200,60,0.4)" />
-      <ellipse cx="5" cy="32" rx="4" ry="3" fill="rgba(255,100,20,0.25)" />
-      {/* Rocket body */}
-      <path d="M56 32 L52 27 L20 27 L14 30 L14 34 L20 37 L52 37 Z"
-        fill="#fff" stroke="rgba(0,0,0,0.6)" strokeWidth="0.8" />
-      {/* Warhead cone */}
-      <path d="M56 32 L52 27 L52 37 Z" fill="#e0e0e0" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      {/* Body bands / stage separations */}
-      <rect x="34" y="27" width="1.5" height="10" fill="rgba(0,0,0,0.12)" />
-      <rect x="26" y="27" width="1.5" height="10" fill="rgba(0,0,0,0.12)" />
-      {/* Stabilizer fins */}
-      <path d="M18 27 L16 20 L14 21 L16 27" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <path d="M18 37 L16 44 L14 43 L16 37" fill="#fff" stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" />
-      <path d="M18 32 L14 32 L16 28" fill="#fff" stroke="rgba(0,0,0,0.4)" strokeWidth="0.4" />
-      {/* Nozzle */}
-      <rect x="14" y="29" width="3" height="6" rx="1" fill="rgba(120,120,120,0.4)" />
-    </svg>
-  ),
-};
-
-/* ─── Path interpolation helper — returns [{lon, lat, heading}] ─── */
-function interpolateAlongPath(coordinates, numPoints) {
-  if (coordinates.length < 2) return [];
-  let totalLen = 0;
-  const segLens = [];
-  for (let i = 1; i < coordinates.length; i++) {
-    const dx = coordinates[i][0] - coordinates[i - 1][0];
-    const dy = coordinates[i][1] - coordinates[i - 1][1];
-    segLens.push(Math.sqrt(dx * dx + dy * dy));
-    totalLen += segLens[segLens.length - 1];
-  }
-  if (totalLen === 0) return [];
-  const points = [];
-  for (let p = 0; p < numPoints; p++) {
-    const t = (p + 0.5) / numPoints; // offset from endpoints
-    let targetDist = t * totalLen;
-    let accumulated = 0;
-    for (let i = 0; i < segLens.length; i++) {
-      if (accumulated + segLens[i] >= targetDist) {
-        const segT = (targetDist - accumulated) / segLens[i];
-        const lon = coordinates[i][0] + segT * (coordinates[i + 1][0] - coordinates[i][0]);
-        const lat = coordinates[i][1] + segT * (coordinates[i + 1][1] - coordinates[i][1]);
-        const heading = getHeading(coordinates[i], coordinates[i + 1]);
-        points.push({ lon, lat, heading });
-        break;
-      }
-      accumulated += segLens[i];
-    }
-  }
-  return points;
-}
-
-/* ─── Heading calculation for rotation ─── */
-function getHeading(from, to) {
-  const dx = to[0] - from[0];
-  const dy = to[1] - from[1];
-  return (Math.atan2(dx, dy) * 180) / Math.PI;
-}
 
 const ZOOM_SHOW_DETAIL = 4;
 const ZOOM_SHOW_LABELS = 5;
@@ -439,7 +284,7 @@ function NewsTicker({ liveNews, timeline }) {
 }
 
 /* ─── SITREP HUD (compact conflict status tracker) ─── */
-function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEvents, liveEmerging, liveOilPrices, liveHotspots }) {
+function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEvents, liveEmerging, liveOilPrices, liveHotspots, gpsZones = [], airspaceClosures = [], isrAssets = [], capOrbits = [] }) {
   if (!summary?.operationName) return null;
   const struck = infra.filter(i => i.status === 'struck' || i.status === 'destroyed').length;
   const days = summary.daysSince?.() || 0;
@@ -447,6 +292,10 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEve
   const gdeltCount = liveEvents?.events?.length || liveEvents?.length || 0;
   const hotspotCount = liveHotspots?.stats?.totalHotspots || liveHotspots?.geojson?.features?.length || 0;
   const brentPrice = liveOilPrices?.brent;
+  const closedFirs = airspaceClosures.filter(c => c.status === 'closed').length;
+  const restrictedFirs = airspaceClosures.filter(c => c.status === 'restricted').length;
+  const activeGps = gpsZones.filter(z => z.status === 'active').length;
+  const degradedGps = gpsZones.filter(z => z.status === 'degraded').length;
   return (
     <div className="conflict-sitrep-hud">
       <div className="conflict-sitrep-header">
@@ -479,6 +328,23 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, liveEve
         <span style={{ margin: '0 3px', opacity: 0.3 }}>&rarr;</span>
         <span>BDA</span>
       </div>
+      {(airspaceClosures.length > 0 || gpsZones.length > 0 || isrAssets.length > 0 || capOrbits.length > 0) && (
+        <>
+          <div className="conflict-sitrep-divider" />
+          {airspaceClosures.length > 0 && (
+            <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">AIRSPACE</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{closedFirs} CLSD {restrictedFirs} RSTR</span></div>
+          )}
+          {gpsZones.length > 0 && (
+            <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">GPS JAM</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{activeGps} ACTV {degradedGps} DRGD</span></div>
+          )}
+          {isrAssets.length > 0 && (
+            <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ISR</span><span className="conflict-sitrep-value">{isrAssets.length} ASSETS</span></div>
+          )}
+          {capOrbits.length > 0 && (
+            <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">CAP</span><span className="conflict-sitrep-value">{capOrbits.length} ORBITS</span></div>
+          )}
+        </>
+      )}
       {updatedAt && (
         <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPD</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
       )}
@@ -508,22 +374,6 @@ function LiveEventMarker({ event }) {
   return (
     <div className="conflict-live-event-marker" title={`${event.title || event.event}\n${event.source || ''} — ${timeAgo}`}>
       <div className="conflict-live-event-dot" style={{ background: color, boxShadow: `0 0 6px ${color}` }} />
-    </div>
-  );
-}
-
-/* ─── Target Reticle ─── */
-function TargetReticle() {
-  return (
-    <div className="conflict-target-reticle">
-      <svg viewBox="0 0 32 32" width={20} height={20}>
-        <circle cx="16" cy="16" r="10" fill="none" stroke="rgba(255,80,50,0.35)" strokeWidth="0.8" />
-        <circle cx="16" cy="16" r="5" fill="none" stroke="rgba(255,80,50,0.25)" strokeWidth="0.6" />
-        <line x1="16" y1="2" x2="16" y2="10" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-        <line x1="16" y1="22" x2="16" y2="30" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-        <line x1="2" y1="16" x2="10" y2="16" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-        <line x1="22" y1="16" x2="30" y2="16" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-      </svg>
     </div>
   );
 }
@@ -633,38 +483,6 @@ function EnergyMarker({ item }) {
   );
 }
 
-/* ─── GPS Interference Zone Marker ─── */
-function GpsJamZone({ zone, zoom }) {
-  const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
-  const radiusPx = Math.min(Math.max(zone.radiusKm * pixelsPerKm, 30), 600);
-  const isActive = zone.status === 'active';
-  const isSpoofing = zone.type === 'spoofing';
-  return (
-    <div className={`conflict-gps-zone ${isActive ? 'conflict-gps-zone--active' : 'conflict-gps-zone--degraded'} ${isSpoofing ? 'conflict-gps-zone--spoofing' : ''}`}
-      title={zone.note}
-      style={{ width: radiusPx * 2, height: radiusPx * 2 }}>
-      <div className="conflict-gps-zone-ring" />
-      <div className="conflict-gps-zone-ring conflict-gps-zone-ring--inner" />
-      <span className="conflict-gps-zone-label">{isSpoofing ? 'GPS SPOOFING' : 'GPS DENIED'}</span>
-    </div>
-  );
-}
-
-/* ─── CAP Orbit Marker ─── */
-function CapOrbitMarker({ orbit, zoom }) {
-  const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
-  const radiusPx = Math.min(Math.max(orbit.radiusKm * pixelsPerKm, 20), 300);
-  const typeClass = orbit.type === 'awacs' ? 'conflict-cap--awacs' : orbit.type === 'tanker' ? 'conflict-cap--tanker' : 'conflict-cap--isr';
-  return (
-    <div className={`conflict-cap-orbit ${typeClass}`}
-      title={`${orbit.name} — ${orbit.note}`}
-      style={{ width: radiusPx * 2, height: radiusPx * 2 }}>
-      <div className="conflict-cap-orbit-ring" />
-      <span className="conflict-cap-orbit-label">{orbit.name}</span>
-    </div>
-  );
-}
-
 /* ─── Timeline Scrubber — temporal event replay (WorldView-inspired) ─── */
 function TimelineScrubber({ timeline, startDate }) {
   const [selectedIdx, setSelectedIdx] = useState(null);
@@ -718,51 +536,6 @@ function TimelineScrubber({ timeline, startDate }) {
   );
 }
 
-/* ─── NOTAM Banner — airspace closure status ─── */
-function NotamBanner({ closures }) {
-  if (!closures || !closures.length) return null;
-  const closed = closures.filter(c => c.status === 'closed').length;
-  const restricted = closures.filter(c => c.status === 'restricted').length;
-  return (
-    <div className="conflict-notam-banner">
-      <div className="conflict-notam-header">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,180,40,0.8)" strokeWidth="2"><path d="M12 2L2 22h20L12 2z"/><line x1="12" y1="9" x2="12" y2="14"/><circle cx="12" cy="17" r="0.5" fill="rgba(255,180,40,0.8)"/></svg>
-        <span>NOTAM ACTIVE</span>
-      </div>
-      <div className="conflict-notam-stats">
-        {closed > 0 && <span className="conflict-notam-stat conflict-notam-stat--closed">{closed} CLOSED</span>}
-        {restricted > 0 && <span className="conflict-notam-stat conflict-notam-stat--restricted">{restricted} RESTRICTED</span>}
-      </div>
-      {closures.map(c => (
-        <div key={c.id} className={`conflict-notam-item conflict-notam-item--${c.status}`}>
-          <span className="conflict-notam-code">{c.code}</span>
-          <span className="conflict-notam-name">{c.name}</span>
-          <span className={`conflict-notam-status conflict-notam-status--${c.status}`}>{c.status.toUpperCase()}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ─── ISR Status Panel — satellite/UAV coverage ─── */
-function IsrStatusPanel({ assets }) {
-  if (!assets || !assets.length) return null;
-  return (
-    <div className="conflict-isr-panel">
-      <div className="conflict-isr-header">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(100,200,255,0.6)" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M2 12h4M18 12h4M12 2v4M12 18v4"/><circle cx="12" cy="12" r="9" strokeDasharray="4 3"/></svg>
-        <span>ISR COVERAGE</span>
-      </div>
-      {assets.map(a => (
-        <div key={a.id} className="conflict-isr-item">
-          <span className="conflict-isr-type">{a.type === 'satellite' ? 'SAT' : a.type === 'hale-uav' ? 'HALE' : 'COM'}</span>
-          <span className="conflict-isr-name">{a.name}</span>
-          <span className="conflict-isr-revisit">{a.revisit}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 const UNIT_TYPE_LABELS = { infantry: 'Infantry', mechanized: 'Mechanized Infantry', armor: 'Armor / Tanks', artillery: 'Artillery', marines: 'Marines' };
 const UNIT_SIZE_LABELS = { battalion: 'Battalion (~300–1,000)', regiment: 'Regiment (~1,000–3,000)', brigade: 'Brigade (~3,000–5,000)', division: 'Division (~10,000–20,000)', corps: 'Corps (~20,000–40,000)' };
@@ -1057,7 +830,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
     TROOP_POSITIONS: troops = [],
     BATTLE_SITES: battles = [],
     FORTIFICATION_LINES: fortLines = [],
-    ATTACK_VECTORS: attackVectors = [],
     CONTESTED_ZONES: contestedZones = [],
     PROXY_THREATS: proxyThreats = [],
     CASUALTIES: casualties = null,
@@ -1103,35 +875,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       })),
     };
   }, [fortLines]);
-
-  // Generate smooth great-circle arc coordinates for attack vectors
-  const attackVectorArcs = useMemo(() => {
-    return attackVectors.map((av) => {
-      const arcCoords = [];
-      for (let i = 0; i < av.coordinates.length - 1; i++) {
-        const start = av.coordinates[i];
-        const end = av.coordinates[i + 1];
-        const interp = geoInterpolate(start, end);
-        const nPts = 40;
-        for (let t = 0; t <= nPts; t++) {
-          arcCoords.push(interp(t / nPts));
-        }
-      }
-      return { ...av, arcCoordinates: arcCoords };
-    });
-  }, [attackVectors]);
-
-  const attackVectorGeoJSON = useMemo(() => {
-    if (!attackVectorArcs.length) return null;
-    return {
-      type: 'FeatureCollection',
-      features: attackVectorArcs.map((av) => ({
-        type: 'Feature',
-        properties: { id: av.id, label: av.label, type: av.type },
-        geometry: { type: 'LineString', coordinates: av.arcCoordinates },
-      })),
-    };
-  }, [attackVectorArcs]);
 
   const contestedZoneGeoJSON = useMemo(() => {
     if (!contestedZones.length) return null;
@@ -1240,42 +983,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Attack vector — dashed arrow corridors (military planning aesthetic) */}
-      {attackVectorGeoJSON && (
-        <Source id={`${conflictId}-attack-vectors`} type="geojson" data={attackVectorGeoJSON}>
-          {/* Wide corridor band */}
-          <Layer id={`${conflictId}-av-glow`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 100, 50, 0.14)', 'rgba(80, 180, 255, 0.12)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 14, 5, 20, 8, 28],
-              'line-blur': 0,
-            }} />
-          {/* Thin border lines along corridor edges */}
-          <Layer id={`${conflictId}-av-border`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 100, 50, 0.4)', 'rgba(80, 180, 255, 0.35)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 5, 1, 8, 1.5],
-              'line-gap-width': ['interpolate', ['linear'], ['zoom'], 2, 14, 5, 20, 8, 28],
-            }} />
-          {/* Dashed centerline */}
-          <Layer id={`${conflictId}-av-core`} type="line"
-            layout={{ visibility, 'line-cap': 'butt', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 100, 50, 0.65)',
-                'cruise-missile', 'rgba(80, 180, 255, 0.60)',
-                'stealth-strike', 'rgba(140, 200, 255, 0.55)',
-                'bomber', 'rgba(120, 190, 255, 0.55)',
-                'naval-air', 'rgba(80, 160, 255, 0.60)',
-                'rgba(80, 180, 255, 0.60)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 5, 2, 8, 3],
-              'line-dasharray': [8, 5],
-            }} />
-        </Source>
-      )}
-
       {/* Contested zones — pulsing semi-transparent overlays */}
       {contestedZoneGeoJSON && (
         <Source id={`${conflictId}-contested-zones`} type="geojson" data={contestedZoneGeoJSON}>
@@ -1295,52 +1002,29 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Source>
       )}
 
-      {/* Exclusion zones — no-fly zones and maritime exclusion */}
+      {/* Exclusion zones — no-fly zones and maritime exclusion (subtle background tint) */}
       {exclusionZoneGeoJSON && (
         <Source id={`${conflictId}-exclusion-zones`} type="geojson" data={exclusionZoneGeoJSON}>
           <Layer id={`${conflictId}-exclusion-fill`} type="fill"
             layout={{ visibility }}
             paint={{
               'fill-color': ['match', ['get', 'type'],
-                'nofly', 'rgba(255, 60, 40, 0.04)',
-                'maritime', 'rgba(255, 180, 40, 0.03)',
-                'rgba(255, 100, 50, 0.04)'],
-              'fill-outline-color': 'rgba(255, 60, 40, 0.2)',
+                'nofly', 'rgba(255, 60, 40, 0.02)',
+                'maritime', 'rgba(255, 180, 40, 0.015)',
+                'rgba(255, 100, 50, 0.02)'],
             }} />
           <Layer id={`${conflictId}-exclusion-border`} type="line"
             layout={{ visibility }}
             paint={{
               'line-color': ['match', ['get', 'type'],
-                'nofly', 'rgba(255, 60, 40, 0.35)',
-                'maritime', 'rgba(255, 180, 40, 0.3)',
-                'rgba(255, 100, 50, 0.3)'],
-              'line-width': 1.5,
+                'nofly', 'rgba(255, 60, 40, 0.15)',
+                'maritime', 'rgba(255, 180, 40, 0.12)',
+                'rgba(255, 100, 50, 0.15)'],
+              'line-width': 1,
               'line-dasharray': [10, 5, 2, 5],
-            }} />
-          <Layer id={`${conflictId}-exclusion-hash`} type="line"
-            layout={{ visibility }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'nofly', 'rgba(255, 60, 40, 0.08)',
-                'maritime', 'rgba(255, 180, 40, 0.06)',
-                'rgba(255, 100, 50, 0.06)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 6, 5, 10, 8, 16],
-              'line-gap-width': ['interpolate', ['linear'], ['zoom'], 2, 6, 5, 10, 8, 16],
-              'line-dasharray': [1, 3],
             }} />
         </Source>
       )}
-
-      {/* Exclusion zone labels */}
-      {visible && exclusionZones.map((zone) => {
-        const center = zone.coordinates.reduce((acc, c) => [acc[0] + c[0], acc[1] + c[1]], [0, 0]);
-        const len = zone.coordinates.length - 1;
-        return (
-          <Marker key={`excl-${zone.id}`} longitude={center[0] / len} latitude={center[1] / len} anchor="center">
-            <span className={`conflict-exclusion-label conflict-exclusion-label--${zone.type}`}>{zone.label}</span>
-          </Marker>
-        );
-      })}
 
       {/* Contested zone labels */}
       {visible && contestedZones.map((zone) => {
@@ -1352,56 +1036,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         return (
           <Marker key={`contested-${zone.id}`} longitude={center[0] / len} latitude={center[1] / len} anchor="center">
             <span className="conflict-contested-label">{zone.label}</span>
-          </Marker>
-        );
-      })}
-
-      {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
-      {visible && attackVectorArcs.map((av, avIdx) => {
-        const pts = interpolateAlongPath(av.arcCoordinates, 2);
-        const isRetaliation = av.type === 'ballistic-retaliation';
-        const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
-        const cycleDuration = 8 + avIdx * 0.5;
-        return pts.map((pt, ptIdx) => (
-          <Marker key={`av-icon-${av.id}-${ptIdx}`} longitude={pt.lon} latitude={pt.lat} anchor="center">
-            <div className={`conflict-av-traveler-icon ${isRetaliation ? 'conflict-av-traveler-icon--hostile' : ''}`}
-              style={{
-                '--traveler-duration': `${cycleDuration}s`,
-                '--traveler-delay': `${(ptIdx / 2) * cycleDuration + avIdx * 1.1}s`,
-                transform: `rotate(${pt.heading}deg)`,
-              }}
-              title={av.label}>
-              {iconFn(null, undefined)}
-            </div>
-          </Marker>
-        ));
-      })}
-
-      {/* Arrowhead markers at every attack vector target endpoint */}
-      {visible && attackVectors.map(av => {
-        const target = av.coordinates[av.coordinates.length - 1];
-        const prev = av.coordinates.length >= 2 ? av.coordinates[av.coordinates.length - 2] : av.coordinates[0];
-        const heading = getHeading(prev, target);
-        const isRetaliation = av.type === 'ballistic-retaliation';
-        const color = isRetaliation ? 'rgba(255,100,50,0.85)' : 'rgba(80,180,255,0.85)';
-        return (
-          <Marker key={`arrowhead-${av.id}`} longitude={target[0]} latitude={target[1]} anchor="center">
-            <div className={`conflict-av-arrowhead ${isRetaliation ? 'conflict-av-arrowhead--hostile' : ''}`}
-              style={{ transform: `rotate(${heading}deg)`, '--av-delay': `${0}s` }}>
-              <svg viewBox="0 0 24 24" width={16} height={16}>
-                <path d="M12 2 L22 18 L12 14 L2 18 Z" fill={color} stroke="none" />
-              </svg>
-            </div>
-          </Marker>
-        );
-      })}
-
-      {/* Target reticles at coalition strike endpoints */}
-      {visible && attackVectors.filter(av => av.type !== 'ballistic-retaliation').map(av => {
-        const target = av.coordinates[av.coordinates.length - 1];
-        return (
-          <Marker key={`reticle-${av.id}`} longitude={target[0]} latitude={target[1]} anchor="center">
-            <TargetReticle />
           </Marker>
         );
       })}
@@ -1424,20 +1058,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && showDetail && energyInfra.map(ei => (
         <Marker key={`energy-${ei.id}`} longitude={ei.lon} latitude={ei.lat} anchor="center">
           <EnergyMarker item={ei} />
-        </Marker>
-      ))}
-
-      {/* GPS interference / jamming zones — pulsing rings */}
-      {visible && gpsZones.map(zone => (
-        <Marker key={`gps-${zone.id}`} longitude={zone.center[0]} latitude={zone.center[1]} anchor="center">
-          <GpsJamZone zone={zone} zoom={zoom} />
-        </Marker>
-      ))}
-
-      {/* CAP orbits — AWACS, tanker, ISR racetrack patterns */}
-      {visible && showDetail && capOrbits.map(orbit => (
-        <Marker key={`cap-${orbit.id}`} longitude={orbit.center[0]} latitude={orbit.center[1]} anchor="center">
-          <CapOrbitMarker orbit={orbit} zoom={zoom} />
         </Marker>
       ))}
 
@@ -1552,9 +1172,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* SITREP HUD — compact status overlay (top-right) */}
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
-          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} liveEvents={liveEvents} liveEmerging={liveEmerging} liveOilPrices={liveOilPrices} liveHotspots={liveHotspots} />
-          <NotamBanner closures={airspaceClosures} />
-          <IsrStatusPanel assets={isrAssets} />
+          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} liveEvents={liveEvents} liveEmerging={liveEmerging} liveOilPrices={liveOilPrices} liveHotspots={liveHotspots} gpsZones={gpsZones} airspaceClosures={airspaceClosures} isrAssets={isrAssets} capOrbits={capOrbits} />
         </div>
       )}
 
@@ -1569,13 +1187,6 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {visible && summary.operationName && (
         <div className="conflict-ticker-container">
           <NewsTicker liveNews={liveNews} timeline={warTimeline} />
-        </div>
-      )}
-
-      {/* CLASSIFIED watermark — cinematic OSINT aesthetic */}
-      {visible && summary.operationName && (
-        <div className="conflict-classified-watermark">
-          <span>UNCLASSIFIED // OSINT</span>
         </div>
       )}
 
