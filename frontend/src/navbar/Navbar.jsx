@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { NAV_PAGES } from './navData';
 import { useAuth } from '../hooks/useAuth';
+import { isLegacyGuestName } from '../utils/guestName';
 import './navbar.css';
 
 function getLocalTzAbbr() {
@@ -139,7 +140,8 @@ const Navbar = forwardRef(function Navbar({
   };
 
   // Determine display name for the button label
-  const displayName = profile?.display_name || guestDisplayName || null;
+  const profileName = isLegacyGuestName(profile?.display_name) ? null : profile?.display_name;
+  const displayName = profileName || guestDisplayName || null;
 
   return (
     <div className={`navbar-frame ${collapsed ? 'collapsed' : ''}`}>

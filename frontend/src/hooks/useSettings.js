@@ -16,6 +16,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './useAuth.js';
+import { isLegacyGuestName } from '../utils/guestName.js';
 import { saveSettings as saveSettingsCallable } from '../firebase/firestore.js';
 import { validateThemeId } from '../themes/index.js';
 
@@ -174,6 +175,6 @@ export function useSettings({ onThemeRestored } = {}) {
     saveDashboardLayout,
     saveDesktopPreferences,
     save,
-    displayName: profile?.display_name || guestDisplayName || user?.displayName || null,
+    displayName: (isLegacyGuestName(profile?.display_name) ? null : profile?.display_name) || guestDisplayName || user?.displayName || null,
   };
 }
