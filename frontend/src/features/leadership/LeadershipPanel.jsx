@@ -598,7 +598,7 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', height: '100%',
-      background: '#0b0f19', color: '#e2e8f0', fontFamily: 'inherit',
+      background: 'transparent', color: '#e2e8f0', fontFamily: 'inherit',
       borderRadius: '12px', overflow: 'hidden',
     }}>
       {/* ── Header ── */}

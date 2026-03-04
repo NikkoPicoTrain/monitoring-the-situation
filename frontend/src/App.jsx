@@ -1327,7 +1327,7 @@ function App({ initialPath }) {
         setShowCommoditiesPanel(true); setShowShippingMode(true); setShowShippingPanel(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
-        setShowSeverePanel(true);
+        setShowSeverePanel(true); setEnabledLayers(prev => ({ ...prev, severeWeather: true }));
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
       }),
