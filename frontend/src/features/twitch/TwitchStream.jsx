@@ -2,11 +2,9 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import './twitchstream.css';
 
 const TWITCH_CHANNELS = [
-  { id: 'hasanabi', label: 'HasanAbi' },
-  { id: 'moistcr1tikal', label: 'moistcr1tikal' },
-  { id: 'shroud', label: 'shroud' },
   { id: 'wwlivecams', label: 'wwlivecams'},
   { id: 'Mezmorised', label: 'Mezmorised'},
+  { id: 'agendafreetv', label: 'agendafreetv'},
 ];
 
 function getTwitchEmbedUrl(channel) {
