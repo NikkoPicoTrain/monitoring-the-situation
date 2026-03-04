@@ -109,6 +109,7 @@ import { DemographicPanel } from './features/demographic/DemographicPanel';
 import { CredibilityPanel } from './features/credibility/CredibilityPanel';
 import { LeadershipPanel } from './features/leadership/LeadershipPanel';
 import LiveVideoFeed from './features/livefeed/LiveVideoFeed';
+import TwitchStream from './features/twitch/TwitchStream';
 import { TimelineNavigator } from './components/TimelineNavigator';
 import { useI18n } from './i18n/I18nContext';
 import IN_STATE_INFO from './indiaStateInfo';
@@ -1357,6 +1358,7 @@ function App({ initialPath }) {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [liveFeedOpen, setLiveFeedOpen] = useState(false);
+  const [twitchOpen, setTwitchOpen] = useState(false);
   const [visualLayers, setVisualLayers] = useState(getInitialVisualLayers);
   const [conflictMode, setConflictMode] = useState(false);
   const [conflictPanelOpen, setConflictPanelOpen] = useState(false);
@@ -3254,6 +3256,8 @@ function App({ initialPath }) {
         onToggleGlobe={handleToggleGlobe}
         liveFeedOpen={liveFeedOpen}
         onToggleLiveFeed={() => setLiveFeedOpen(prev => !prev)}
+        twitchOpen={twitchOpen}
+        onToggleTwitch={() => setTwitchOpen(prev => !prev)}
         chatOpen={chatOpen}
         onToggleChat={() => setChatOpen(prev => !prev)}
         musicPlaying={musicPlaying}
@@ -6033,6 +6037,7 @@ function App({ initialPath }) {
     {showTerms && <TermsOfUse onClose={handleCloseTerms} />}
     {showAccount && <AccountPanel onClose={() => setShowAccount(false)} />}
     {liveFeedOpen && <LiveVideoFeed onClose={() => setLiveFeedOpen(false)} />}
+    {twitchOpen && <TwitchStream onClose={() => setTwitchOpen(false)} />}
     {chatOpen && (
       <PanelWindow
         id="chat"

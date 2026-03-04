@@ -29,6 +29,8 @@ const Navbar = forwardRef(function Navbar({
   onToggleGlobe,
   liveFeedOpen,
   onToggleLiveFeed,
+  twitchOpen,
+  onToggleTwitch,
   chatOpen,
   onToggleChat,
   musicPlaying,
@@ -336,6 +338,19 @@ const Navbar = forwardRef(function Navbar({
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="23 7 16 12 23 17 23 7" fill={liveFeedOpen ? 'currentColor' : 'none'} />
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            className={`navbar-icon-btn ${twitchOpen ? 'navbar-icon-btn--active' : ''}`}
+            onClick={onToggleTwitch}
+            aria-label={twitchOpen ? 'Close Twitch stream' : 'Open Twitch stream'}
+            title={twitchOpen ? 'Close Twitch' : 'Open Twitch'}
+            style={twitchOpen ? { color: '#9146ff' } : {}}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill={twitchOpen ? '#9146ff' : 'none'} stroke={twitchOpen ? '#9146ff' : 'currentColor'} strokeWidth="1.5">
+              <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" />
             </svg>
           </button>
 
