@@ -24,7 +24,7 @@ import { SevereWeatherPanel } from './features/severeWeather/SevereWeatherPanel'
 import { TariffPanel } from './features/tariffs/TariffPanel';
 import { getUniversalRate, getTariffColor, getTariffColorLight, TARIFF_LEGEND } from './features/tariffs/tariffData';
 import { timeAgo } from './utils/time';
-import { resolveDisplayName } from './utils/guestName';
+import { resolveDisplayName, isLegacyGuestName } from './utils/guestName';
 import Navbar, { PagePanel } from './navbar/Navbar';
 import { useStarfield } from './StarfieldCanvas';
 import EarthOverlay from './EarthOverlay';
@@ -927,7 +927,13 @@ function ChatPanel({ chatId, onSignInClick }) {
           return (
             <div key={msg.id} className={`chat-msg ${isOwn ? 'chat-msg-own' : ''}`}>
               <div className="chat-msg-header">
-                <span className="chat-msg-sender">{(resolveDisplayName(msg.sender_display_name, msg.sender_id) || (isOwn && guestDisplayName) || 'Anonymous')}{isOwn ? ' (You)' : ''}</span>
+                <span className="chat-msg-sender">
+                  {resolveDisplayName(msg.sender_display_name, msg.sender_id) || (isOwn && guestDisplayName) || 'Anonymous'}
+                  {isOwn ? ' (You)' : ''}
+                  {(msg.sender_anonymous === true || isLegacyGuestName(msg.sender_display_name)) && (
+                    <span className="chat-msg-anon-badge">anon</span>
+                  )}
+                </span>
                 <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
                 {canModerate && (
                   <span className="chat-msg-admin-wrap">

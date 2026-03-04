@@ -146,9 +146,10 @@ export async function handleSendMessage(request) {
     // in read queries for other users. The sender sees their own
     // messages normally, unaware of the shadowban.
     shadowbanned: isShadowbanned,
-    // SECURITY: Store subscription status for badge rendering.
-    // This is set server-side, not by the client.
+    // SECURITY: Store subscription status and anon flag for badge rendering.
+    // These are set server-side, not by the client.
     sender_tier: user.subscription_status,
+    sender_anonymous: user.is_anonymous === true,
   };
 
   const msgRef = await db

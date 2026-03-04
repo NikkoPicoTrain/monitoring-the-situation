@@ -3113,6 +3113,21 @@ body {
   color: var(--color-accent-2);
 }
 
+.chat-msg-anon-badge {
+  display: inline-block;
+  font-size: 0.5rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 4px;
+  margin-left: 5px;
+  border-radius: 3px;
+  background: rgba(236, 72, 153, 0.15);
+  border: 1px solid rgba(236, 72, 153, 0.35);
+  color: #ec4899;
+  vertical-align: middle;
+}
+
 .chat-msg-time {
   font-size: 0.65rem;
   color: var(--color-text-muted);
