@@ -24,10 +24,13 @@ export function useLeadership(enabled = false) {
   useEffect(() => {
     if (!enabled) return;
     fetchData();
-    // Auto-retry after 8s if initial load returned no data
-    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 8000);
+    // Auto-retry with increasing delays if initial load returned no data
+    const retries = [8000, 20000, 45000];
+    const timers = retries.map((delay) =>
+      setTimeout(() => { if (!dataRef.current) fetchData(); }, delay)
+    );
     const interval = setInterval(fetchData, 60 * 60 * 1000);
-    return () => { clearInterval(interval); clearTimeout(retryRef.current); };
+    return () => { clearInterval(interval); timers.forEach(clearTimeout); };
   }, [fetchData, enabled]);
 
   return { data, loading, refresh: fetchData };
