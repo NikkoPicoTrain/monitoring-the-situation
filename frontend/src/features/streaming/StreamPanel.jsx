@@ -15,17 +15,32 @@ const YOUTUBE_CHANNELS = [
   { id: 'india-today', label: 'India Today', channelId: 'UCYPvAwZP8pZhSMW8qs7cVCw' },
 ];
 
-const KICK_CHANNELS = [
+const TWITCH_CHANNELS = [
   { id: 'wwlivecams', label: 'wwlivecams' },
   { id: 'Mezmorised', label: 'Mezmorised' },
   { id: 'agendafreetv', label: 'agendafreetv' },
 ];
 
-function getYouTubeEmbedUrl(channel) {
-  return `https://www.youtube.com/embed/live_stream?channel=${channel.channelId}&autoplay=1&mute=0`;
-}
+const KICK_CHANNELS = [
+  { id: 'wwlivecams', label: 'wwlivecams' },
+  { id: 'agendafreetv', label: 'agendafreetv' },
+];
 
-function getKickEmbedUrl(channel) {
+const PLATFORMS = {
+  youtube: { channels: YOUTUBE_CHANNELS, placeholder: 'YouTube channel ID...' },
+  twitch: { channels: TWITCH_CHANNELS, placeholder: 'Twitch channel name...' },
+  kick: { channels: KICK_CHANNELS, placeholder: 'Kick channel name...' },
+};
+
+function getEmbedUrl(platform, channel) {
+  if (platform === 'youtube') {
+    return `https://www.youtube.com/embed/live_stream?channel=${channel.channelId}&autoplay=1&mute=0`;
+  }
+  if (platform === 'twitch') {
+    const parent = window.location.hostname || 'localhost';
+    return `https://embed.twitch.tv/?channel=${channel.id}&parent=${parent}&muted=false&autoplay=true&layout=video`;
+  }
+  // kick
   return `https://player.kick.com/${channel.id}`;
 }
 
@@ -33,12 +48,18 @@ const MIN_WIDTH = 300;
 const MIN_HEIGHT = 220;
 
 export default function StreamPanel({ onClose }) {
-  const [platform, setPlatform] = useState('youtube'); // 'youtube' | 'kick'
-  const channels = platform === 'youtube' ? YOUTUBE_CHANNELS : KICK_CHANNELS;
+  const [platform, setPlatform] = useState('youtube');
+  const channels = PLATFORMS[platform].channels;
+
+  // Each platform remembers its own selected channel
   const [ytChannel, setYtChannel] = useState(YOUTUBE_CHANNELS[0]);
+  const [twitchChannel, setTwitchChannel] = useState(TWITCH_CHANNELS[0]);
   const [kickChannel, setKickChannel] = useState(KICK_CHANNELS[0]);
-  const activeChannel = platform === 'youtube' ? ytChannel : kickChannel;
-  const setActiveChannel = platform === 'youtube' ? setYtChannel : setKickChannel;
+
+  const channelMap = { youtube: ytChannel, twitch: twitchChannel, kick: kickChannel };
+  const setterMap = { youtube: setYtChannel, twitch: setTwitchChannel, kick: setKickChannel };
+  const activeChannel = channelMap[platform];
+  const setActiveChannel = setterMap[platform];
 
   const [collapsed, setCollapsed] = useState(false);
   const [customChannel, setCustomChannel] = useState('');
@@ -132,15 +153,15 @@ export default function StreamPanel({ onClose }) {
     if (!trimmed) return;
     if (platform === 'youtube') {
       setYtChannel({ id: trimmed, label: trimmed, channelId: trimmed });
+    } else if (platform === 'twitch') {
+      setTwitchChannel({ id: trimmed, label: trimmed });
     } else {
       setKickChannel({ id: trimmed, label: trimmed });
     }
     setCustomChannel('');
   };
 
-  const embedUrl = platform === 'youtube'
-    ? getYouTubeEmbedUrl(activeChannel)
-    : getKickEmbedUrl(activeChannel);
+  const embedUrl = getEmbedUrl(platform, activeChannel);
 
   const panelStyle = {
     left: pos.x,
@@ -207,11 +228,11 @@ export default function StreamPanel({ onClose }) {
 
       {!collapsed && (
         <>
-          {/* Platform tabs */}
+          {/* Platform tabs — YouTube / Twitch / Kick */}
           <div className="stp-platform-tabs">
             <button
               type="button"
-              className={`stp-platform-tab ${platform === 'youtube' ? 'active' : ''}`}
+              className={`stp-platform-tab stp-tab-youtube ${platform === 'youtube' ? 'active' : ''}`}
               onClick={() => setPlatform('youtube')}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -221,7 +242,17 @@ export default function StreamPanel({ onClose }) {
             </button>
             <button
               type="button"
-              className={`stp-platform-tab ${platform === 'kick' ? 'active' : ''}`}
+              className={`stp-platform-tab stp-tab-twitch ${platform === 'twitch' ? 'active' : ''}`}
+              onClick={() => setPlatform('twitch')}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z" />
+              </svg>
+              Twitch
+            </button>
+            <button
+              type="button"
+              className={`stp-platform-tab stp-tab-kick ${platform === 'kick' ? 'active' : ''}`}
               onClick={() => setPlatform('kick')}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -249,7 +280,7 @@ export default function StreamPanel({ onClose }) {
             <input
               type="text"
               className="stp-custom-input"
-              placeholder={platform === 'youtube' ? 'YouTube channel ID...' : 'Kick channel name...'}
+              placeholder={PLATFORMS[platform].placeholder}
               value={customChannel}
               onChange={(e) => setCustomChannel(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleCustomGo()}

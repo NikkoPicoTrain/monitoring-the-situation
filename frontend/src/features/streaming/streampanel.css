@@ -155,16 +155,9 @@
   background: rgba(255, 255, 255, 0.03);
 }
 
-.stp-platform-tab.active[class*="active"]:nth-child(1),
-.stp-platform-tab:first-child.active {
-  color: #ff0000;
-  border-bottom-color: #ff0000;
-}
-
-.stp-platform-tab:last-child.active {
-  color: #53fc18;
-  border-bottom-color: #53fc18;
-}
+.stp-tab-youtube.active { color: #ff0000; border-bottom-color: #ff0000; }
+.stp-tab-twitch.active  { color: #9146ff; border-bottom-color: #9146ff; }
+.stp-tab-kick.active    { color: #53fc18; border-bottom-color: #53fc18; }
 
 /* ─── Video area ─────────────────────────────────────────────────────────── */
 
