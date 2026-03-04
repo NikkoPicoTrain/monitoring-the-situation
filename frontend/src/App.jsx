@@ -1553,7 +1553,7 @@ function App({ initialPath }) {
     return () => clearInterval(timer);
   }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
-  const [useGlobe, setUseGlobe] = useState(true);
+  const [useGlobe, setUseGlobe] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
@@ -2094,7 +2094,9 @@ function App({ initialPath }) {
   }, [mapLoaded]);
 
   // Starfield — WebGL custom layer rendered directly in the map's pipeline
-  useStarfield(mapRef.current, useGlobe && mapLoaded, { starCount: isMobile ? 1000 : 5000 });
+  // Disabled on mobile: sharing Three.js WebGLRenderer with MapLibre's GL
+  // context causes WebGL context loss on iOS Safari and low-end Android GPUs.
+  useStarfield(mapRef.current, !isMobile && useGlobe && mapLoaded);
 
   // ── Keyboard Navigation ──
   useEffect(() => {
@@ -2507,46 +2509,55 @@ function App({ initialPath }) {
       };
     }
 
+    const sources = {
+      'basemap-tiles': {
+        type: 'raster',
+        tiles: [basemapUrl],
+        tileSize: 256,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+      },
+    };
+
+    const layers = [
+      {
+        id: 'background',
+        type: 'background',
+        paint: { 'background-color': bgColor },
+      },
+      {
+        id: 'basemap-raster',
+        type: 'raster',
+        source: 'basemap-tiles',
+        paint: basemapPaint,
+      },
+    ];
+
+    // Skip terrain DEM + hillshade on mobile — saves a full texture pipeline
+    // and avoids GPU memory pressure that causes WebGL context loss.
+    if (!isMobile) {
+      sources['terrain-dem'] = {
+        type: 'raster-dem',
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        encoding: 'terrarium',
+        tileSize: 256,
+        maxzoom: 7,
+      };
+      layers.push({
+        id: 'hillshade-layer',
+        type: 'hillshade',
+        source: 'terrain-dem',
+        paint: hillshadePaint,
+      });
+    }
+
     return {
       version: 8,
       name: 'monitoring',
-      sources: {
-        'basemap-tiles': {
-          type: 'raster',
-          tiles: [basemapUrl],
-          tileSize: 256,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-        },
-        'terrain-dem': {
-          type: 'raster-dem',
-          tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-          encoding: 'terrarium',
-          tileSize: 256,
-          maxzoom: 7,
-        },
-      },
-      layers: [
-        {
-          id: 'background',
-          type: 'background',
-          paint: { 'background-color': bgColor },
-        },
-        {
-          id: 'basemap-raster',
-          type: 'raster',
-          source: 'basemap-tiles',
-          paint: basemapPaint,
-        },
-        {
-          id: 'hillshade-layer',
-          type: 'hillshade',
-          source: 'terrain-dem',
-          paint: hillshadePaint,
-        },
-      ],
+      sources,
+      layers,
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     };
-  }, [isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode]);
+  }, [isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode, isMobile]);
 
   // Selected region filters for MapLibre layers
   const selectedCountryFilter = useMemo(() => {
@@ -4025,7 +4036,7 @@ function App({ initialPath }) {
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
         )}
         {/* Earth Overlay - scan line, atmospheric glow */}
-        <EarthOverlay useGlobe={useGlobe} earthGlow={visualLayers.earthGlow} map={mapRef.current} />
+        <EarthOverlay useGlobe={!isMobile && useGlobe} earthGlow={visualLayers.earthGlow} map={mapRef.current} />
 
         {/* ═══ Snap-Zone Floating Drawers ═══ */}
         {[
