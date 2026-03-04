@@ -4,12 +4,9 @@ import './twitchstream.css';
 const TWITCH_CHANNELS = [
   { id: 'hasanabi', label: 'HasanAbi' },
   { id: 'moistcr1tikal', label: 'moistcr1tikal' },
-  { id: 'piratesoftware', label: 'PirateSoftware' },
-  { id: 'kaicenat', label: 'Kai Cenat' },
-  { id: 'ironmouse', label: 'ironmouse' },
-  { id: 'xqc', label: 'xQc' },
-  { id: 'taikibot', label: 'Taiki' },
   { id: 'shroud', label: 'shroud' },
+  { id: 'wwlivecams', label: 'wwlivecams'},
+  { id: 'Mezmorised', label: 'Mezmorised'},
 ];
 
 function getTwitchEmbedUrl(channel) {
