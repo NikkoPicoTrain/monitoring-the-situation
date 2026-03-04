@@ -38,26 +38,33 @@ export async function fetchNews(query, opts = {}) {
     caller = 'unknown',
   } = opts;
 
+  const shortQuery = query.substring(0, 50);
+
   // ── Tier 1: NewsData.io ──
   try {
     const articles = await fetchNewsData(query, { maxResults, language, caller });
-    if (articles.length > 0) return articles;
-  } catch {
-    // NewsData.io unavailable, continue to next tier
+    if (articles.length > 0) {
+      console.log(`[News:${caller}] Tier1 (NewsData) returned ${articles.length} articles for "${shortQuery}"`);
+      return articles;
+    }
+  } catch (err) {
+    console.warn(`[News:${caller}] Tier1 (NewsData) error: ${err.message}`);
   }
 
   // ── Tier 2: Google News RSS ──
   try {
     const articles = await fetchGoogleNews(query, { maxResults, timespan, caller });
     if (articles.length > 0) {
+      console.log(`[News:${caller}] Tier2 (GoogleNews) returned ${articles.length} articles for "${shortQuery}"`);
       // Enrich with local sentiment (Google News has no sentiment)
       return articles.map(a => ({
         ...a,
         sentiment: a.sentiment || toneToSentiment(computeTone(a.title || '')),
       }));
     }
-  } catch {
-    // Google News RSS unavailable, continue to GDELT
+    console.warn(`[News:${caller}] Tier2 (GoogleNews) returned 0 articles for "${shortQuery}"`);
+  } catch (err) {
+    console.warn(`[News:${caller}] Tier2 (GoogleNews) error: ${err.message}`);
   }
 
   // ── Tier 3: GDELT fallback ──
@@ -68,6 +75,7 @@ export async function fetchNews(query, opts = {}) {
       caller,
     });
     if (Array.isArray(articles) && articles.length > 0) {
+      console.log(`[News:${caller}] Tier3 (GDELT) returned ${articles.length} articles for "${shortQuery}"`);
       return articles.map(a => ({
         id: a.id || `gdelt-${a.url || a.title}`,
         title: a.title || '',
@@ -81,10 +89,11 @@ export async function fetchNews(query, opts = {}) {
         sentiment: toneToSentiment(computeTone(a.title || '')),
       }));
     }
-  } catch {
-    // All tiers failed
+  } catch (err) {
+    console.warn(`[News:${caller}] Tier3 (GDELT) error: ${err.message}`);
   }
 
+  console.warn(`[News:${caller}] All tiers returned 0 articles for "${shortQuery}"`);
   return [];
 }
 

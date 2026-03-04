@@ -79,7 +79,10 @@ function processQueue() {
 
   executeRSSFetch(item.rssUrl)
     .then(item.resolve)
-    .catch(() => item.resolve([]))
+    .catch((err) => {
+      console.warn(`[GoogleNews] Queue fetch failed for ${item.rssUrl.substring(0, 80)}: ${err.message}`);
+      item.resolve([]);
+    })
     .finally(() => {
       inFlight--;
       setTimeout(processQueue, MIN_GAP_MS);
@@ -92,6 +95,8 @@ function processQueue() {
 }
 
 async function executeRSSFetch(url) {
+  const shortUrl = url.substring(0, 100);
+
   // Try native fetch first (more reliable, no XML parser dependency issues)
   try {
     const resp = await fetch(url, {
@@ -104,22 +109,31 @@ async function executeRSSFetch(url) {
     if (resp.ok) {
       const xml = await resp.text();
       const items = parseRSSNative(xml);
-      if (items.length > 0) return items;
+      if (items.length > 0) {
+        console.log(`[GoogleNews] Fetched ${items.length} items (${xml.length} bytes) from ${shortUrl}`);
+        return items;
+      }
+      console.warn(`[GoogleNews] RSS returned OK but parsed 0 items from ${xml.length} bytes — ${shortUrl}`);
+    } else {
+      console.warn(`[GoogleNews] HTTP ${resp.status} from ${shortUrl}`);
     }
-  } catch {
-    // Native fetch failed, try rss-parser
+  } catch (err) {
+    console.warn(`[GoogleNews] Native fetch error: ${err.message} — ${shortUrl}`);
   }
 
   // Fallback to rss-parser if available
   if (rssParser) {
     try {
       const parsed = await rssParser.parseURL(url);
-      return parsed.items || [];
-    } catch {
-      // Both methods failed
+      const items = parsed.items || [];
+      console.log(`[GoogleNews] rss-parser fallback returned ${items.length} items — ${shortUrl}`);
+      return items;
+    } catch (err) {
+      console.warn(`[GoogleNews] rss-parser fallback failed: ${err.message} — ${shortUrl}`);
     }
   }
 
+  console.warn(`[GoogleNews] All fetch methods failed — ${shortUrl}`);
   return [];
 }
 
