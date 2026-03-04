@@ -14,7 +14,7 @@ const TWITCH_CHANNELS = [
 
 function getTwitchEmbedUrl(channel) {
   const parent = window.location.hostname || 'localhost';
-  return `https://player.twitch.tv/?channel=${channel.id}&parent=${parent}&muted=false`;
+  return `https://embed.twitch.tv/?channel=${channel.id}&parent=${parent}&muted=false&autoplay=true&layout=video`;
 }
 
 const MIN_WIDTH = 300;
