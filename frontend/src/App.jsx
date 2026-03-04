@@ -2029,6 +2029,27 @@ function App({ initialPath }) {
 
   const hotspots = useMemo(() => deriveHotspots(layerFilteredFeed), [layerFilteredFeed]);
 
+  // Spread co-located hotspots so overlapping bubbles can be clicked
+  const spreadHotspots = useMemo(() => {
+    const buckets = {};
+    hotspots.forEach((h) => {
+      const key = `${Math.round(h.lat * 10)}:${Math.round(h.lon * 10)}`;
+      (buckets[key] ||= []).push(h);
+    });
+    const result = [];
+    const OFFSET = 0.8;
+    Object.values(buckets).forEach((group) => {
+      if (group.length < 2) { result.push(...group); return; }
+      const cx = group.reduce((s, h) => s + h.lat, 0) / group.length;
+      const cy = group.reduce((s, h) => s + h.lon, 0) / group.length;
+      const step = (2 * Math.PI) / group.length;
+      group.forEach((h, i) => {
+        result.push({ ...h, lat: cx + OFFSET * Math.cos(step * i - Math.PI / 2), lon: cy + OFFSET * Math.sin(step * i - Math.PI / 2) });
+      });
+    });
+    return result;
+  }, [hotspots]);
+
   // Get display feed based on view mode
   const displayFeed = useMemo(() => {
     if (viewMode === 'world') {
@@ -5805,7 +5826,7 @@ function App({ initialPath }) {
           )}
 
           {/* Hotspots — dot size scales with article count */}
-          {hotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
+          {spreadHotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
             const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
