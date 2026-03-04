@@ -1122,6 +1122,8 @@ function App({ initialPath }) {
 
   // Sidebar state
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(400);
+  const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [sidebarTabOrder, setSidebarTabOrder] = useState([
     { id: 'world', label: 'World' },
@@ -1133,6 +1135,24 @@ function App({ initialPath }) {
   const [chatOpen, setChatOpen] = useState(false);
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
+  const handleSidebarResizeStart = useCallback((e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarWidth;
+    setSidebarResizing(true);
+    const onMove = (ev) => {
+      const newW = Math.max(280, Math.min(560, startW + (ev.clientX - startX)));
+      setSidebarWidth(newW);
+    };
+    const onUp = () => {
+      setSidebarResizing(false);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }, [sidebarWidth]);
+
   // Collapsible sidebar sections — all closed by default for a clean start
   const [openSections, setOpenSections] = useState(new Set());
   const [panelOpacity, setPanelOpacity] = useState(0.75);
@@ -3273,7 +3293,7 @@ function App({ initialPath }) {
 
       <div className="app-body">
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity }}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? { width: sidebarWidth } : {}) }}>
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">
@@ -3769,26 +3789,10 @@ function App({ initialPath }) {
               </div>
             )}
           </div>
-          {/* Eye indicator — bottom-left corner; shows expanded/collapsed state */}
-          <button
-            className={`sidebar-eye-btn${sidebarExpanded ? ' sidebar-eye-front' : ''}`}
-            onClick={() => setSidebarExpanded(prev => !prev)}
-            title={sidebarExpanded ? 'Panel visible — click to collapse' : 'Panel hidden — click to expand'}
-            aria-label={sidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-          >
-            {sidebarExpanded ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                <line x1="1" y1="1" x2="23" y2="23" />
-              </svg>
-            )}
-          </button>
+          {/* Right-edge resize handle */}
+          {sidebarExpanded && (
+            <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
+          )}
         </div>
 
         {/* Map */}
