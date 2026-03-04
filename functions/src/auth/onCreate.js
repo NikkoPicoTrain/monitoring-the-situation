@@ -56,7 +56,7 @@ const DRINKS = [
   'Buttermilk', 'Sparkling', 'Punch', 'Refresher', 'Slushie', 'Fizz'
 ];
 
-function generateGuestName(uid) {
+export function generateGuestName(uid) {
   // Deterministic pick based on UID so the same user always gets the same name
   let hash = 0;
   for (let i = 0; i < uid.length; i++) {
@@ -84,8 +84,18 @@ export async function handleEnsureProfile(request) {
   const existing = await docRef.get();
 
   if (existing.exists) {
-    // Update last_login and return — doc already created
-    await docRef.update({ last_login: FieldValue.serverTimestamp() });
+    const data = existing.data();
+    const updates = { last_login: FieldValue.serverTimestamp() };
+
+    // Migrate legacy GUEST_ display names to Color+Drink format
+    if (data.display_name && /^GUEST_/i.test(data.display_name)) {
+      const newName = generateGuestName(uid);
+      updates.display_name = newName;
+      updates.display_name_lower = newName.toLowerCase();
+      console.log(`[Auth] Migrated GUEST_ name to ${newName} for ${uid}`);
+    }
+
+    await docRef.update(updates);
     return { created: false };
   }
 

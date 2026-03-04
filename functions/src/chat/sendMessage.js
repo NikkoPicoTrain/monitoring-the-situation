@@ -18,6 +18,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getVerifiedUser } from '../middleware/auth.js';
 import { checkRateLimit, shouldAutoMute } from '../middleware/rateLimit.js';
 import { validateMessage } from '../middleware/validate.js';
+import { generateGuestName } from '../auth/onCreate.js';
 import { scoreToxicity, shouldBlockMessage } from './moderation.js';
 
 const db = getFirestore();
@@ -137,7 +138,7 @@ export async function handleSendMessage(request) {
   // 8. Create the message document
   const messageDoc = {
     sender_id: uid,
-    sender_display_name: user.display_name,
+    sender_display_name: (/^GUEST_/i.test(user.display_name) ? generateGuestName(uid) : user.display_name),
     message: filteredMessage,
     created_at: FieldValue.serverTimestamp(),
     toxicity_score: score,
