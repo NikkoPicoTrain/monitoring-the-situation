@@ -149,6 +149,7 @@ export async function handleSendMessage(request) {
     // SECURITY: Store subscription status and anon flag for badge rendering.
     // These are set server-side, not by the client.
     sender_tier: user.subscription_status,
+    sender_role: user.role || null,
     sender_anonymous: user.is_anonymous === true,
   };
 

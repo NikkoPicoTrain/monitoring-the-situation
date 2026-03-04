@@ -930,6 +930,12 @@ function ChatPanel({ chatId, onSignInClick }) {
                 <span className="chat-msg-sender">
                   {resolveDisplayName(msg.sender_display_name, msg.sender_id) || (isOwn && guestDisplayName) || 'Anonymous'}
                   {isOwn ? ' (You)' : ''}
+                  {msg.sender_role === 'admin' && (
+                    <span className="chat-msg-admin-badge">admin</span>
+                  )}
+                  {msg.sender_role === 'mod' && (
+                    <span className="chat-msg-mod-badge">mod</span>
+                  )}
                   {(msg.sender_anonymous === true || isLegacyGuestName(msg.sender_display_name)) && (
                     <span className="chat-msg-anon-badge">anon</span>
                   )}
