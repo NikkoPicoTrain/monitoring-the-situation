@@ -23,12 +23,11 @@ export function useLeadership(enabled = false) {
 
   useEffect(() => {
     if (!enabled) return;
-    // Stagger initial fetch to avoid flooding the backend news queue
-    const startDelay = setTimeout(fetchData, 7000);
+    fetchData();
     // Auto-retry after 8s if initial load returned no data
-    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 7000 + 8000);
+    retryRef.current = setTimeout(() => { if (!dataRef.current) fetchData(); }, 8000);
     const interval = setInterval(fetchData, 60 * 60 * 1000);
-    return () => { clearTimeout(startDelay); clearInterval(interval); clearTimeout(retryRef.current); };
+    return () => { clearInterval(interval); clearTimeout(retryRef.current); };
   }, [fetchData, enabled]);
 
   return { data, loading, refresh: fetchData };
