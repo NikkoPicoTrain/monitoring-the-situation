@@ -536,3 +536,22 @@
     display: none;
   }
 }
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 6px 10px;
+    gap: 8px;
+    min-height: 48px;
+  }
+  .navbar-logo-text {
+    font-size: 14px;
+  }
+  .navbar-right {
+    gap: 4px;
+  }
+  .navbar-right button,
+  .navbar-right .navbar-icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

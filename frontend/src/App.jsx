@@ -144,6 +144,7 @@ import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
 import { SupplyChainPanel } from './features/supply-chain/SupplyChainPanel';
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
+import { useIsMobile } from './hooks/useIsMobile';
 
 // Fix polygons for MapLibre rendering:
 // 1. Clamp latitudes to ±85 (Mercator can't handle ±90)
@@ -1242,6 +1243,7 @@ const getInitialVisualLayers = () => {
 function App({ initialPath }) {
   const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
   const { t, lang, setLang, languages: supportedLanguages } = useI18n();
+  const isMobile = useIsMobile();
 
   // View state machine: 'world' | 'region' | 'hotspot'
   const [viewMode, setViewMode] = useState('world');
@@ -1301,8 +1303,8 @@ function App({ initialPath }) {
   const weatherCity = countryPanel.open ? countryPanel.data?.capital : null;
   const { weather: panelWeather, loading: panelWeatherLoading } = useWeather(weatherCity);
 
-  // Sidebar state
-  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  // Sidebar state — start collapsed on mobile so the map is visible
+  const [sidebarExpanded, setSidebarExpanded] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
   const [sidebarWidth, setSidebarWidth] = useState(400);
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
@@ -1314,6 +1316,12 @@ function App({ initialPath }) {
     { id: 'settings', label: 'Settings' },
   ]);
   const [chatOpen, setChatOpen] = useState(false);
+
+  // Auto-collapse sidebar when switching to mobile viewport
+  useEffect(() => {
+    if (isMobile) setSidebarExpanded(false);
+  }, [isMobile]);
+
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
   const handleSidebarResizeStart = useCallback((e) => {
@@ -2086,7 +2094,7 @@ function App({ initialPath }) {
   }, [mapLoaded]);
 
   // Starfield — WebGL custom layer rendered directly in the map's pipeline
-  useStarfield(mapRef.current, useGlobe && mapLoaded);
+  useStarfield(mapRef.current, useGlobe && mapLoaded, { starCount: isMobile ? 1000 : 5000 });
 
   // ── Keyboard Navigation ──
   useEffect(() => {
@@ -3503,8 +3511,12 @@ function App({ initialPath }) {
       />
 
       <div className="app-body">
+        {/* Mobile sidebar backdrop — tap to close */}
+        {isMobile && sidebarExpanded && (
+          <div className="mobile-sidebar-backdrop" onClick={() => setSidebarExpanded(false)} />
+        )}
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? { width: sidebarWidth } : {}) }}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">

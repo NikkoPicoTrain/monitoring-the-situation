@@ -13,7 +13,7 @@ const LAYER_ID = 'starfield';
  * Listens for style reloads (e.g. projection changes) and re-adds the layer
  * so stars survive globe ↔ mercator toggles without a page refresh.
  */
-export function useStarfield(map, enabled) {
+export function useStarfield(map, enabled, { starCount = 5000 } = {}) {
   const layerRef = useRef(null);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function useStarfield(map, enabled) {
 
       const layer = new TwinklingStarfieldLayer({
         id: LAYER_ID,
-        starCount: 5000,
+        starCount,
         starSize: 3.5,
       });
       layerRef.current = layer;
