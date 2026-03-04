@@ -32,7 +32,7 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
   const cooldownRef = useRef(null);
   const lastSnapshotRef = useRef(null);
   const optimisticIdRef = useRef(null);
-  const { user, profile } = useAuth();
+  const { user, profile, guestDisplayName } = useAuth();
 
   // Clean up cooldown interval on unmount
   useEffect(() => {
@@ -104,7 +104,7 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
         {
           id: tempId,
           sender_id: user?.uid,
-          sender_display_name: profile?.display_name || 'You',
+          sender_display_name: profile?.display_name || guestDisplayName || 'You',
           message: trimmed,
           created_at: new Date().toISOString(),
           _optimistic: true,
@@ -136,7 +136,7 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
         setSending(false);
       }
     },
-    [chatId, cooldownLeft, startCooldown, user, profile],
+    [chatId, cooldownLeft, startCooldown, user, profile, guestDisplayName],
   );
 
   // Report a message via Cloud Function

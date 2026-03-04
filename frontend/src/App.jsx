@@ -683,7 +683,7 @@ const THEMES = [
 
 // Chat Panel Component (sidebar inline)
 function ChatPanel({ chatId, onSignInClick }) {
-  const { user, isAuthenticated, isAdmin, isMod } = useAuth();
+  const { user, isAuthenticated, isAdmin, isMod, guestDisplayName } = useAuth();
   const { messages, loading, error, sending, send, cooldownLeft } = useChat(chatId || 'global');
   const [draft, setDraft] = useState('');
   const messagesEndRef = useRef(null);
@@ -927,7 +927,7 @@ function ChatPanel({ chatId, onSignInClick }) {
           return (
             <div key={msg.id} className={`chat-msg ${isOwn ? 'chat-msg-own' : ''}`}>
               <div className="chat-msg-header">
-                <span className="chat-msg-sender">{(msg.sender_display_name || 'Anonymous')}{isOwn ? ' (You)' : ''}</span>
+                <span className="chat-msg-sender">{(msg.sender_display_name || (isOwn && guestDisplayName) || 'Anonymous')}{isOwn ? ' (You)' : ''}</span>
                 <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
                 {canModerate && (
                   <span className="chat-msg-admin-wrap">

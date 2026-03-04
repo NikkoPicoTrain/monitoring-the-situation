@@ -17,6 +17,7 @@ import {
   signInAnonymously,
   linkWithPopup,
   signOut as firebaseSignOut,
+  deleteUser,
 } from 'firebase/auth';
 import { auth } from './config.js';
 
@@ -101,6 +102,19 @@ export async function upgradeAnonymousToTwitter() {
  */
 export async function signOut() {
   return firebaseSignOut(auth);
+}
+
+/**
+ * Delete the current Firebase Auth user directly.
+ * Used for reliable cleanup of anonymous accounts on tab close,
+ * since Cloud Function callables can't complete in beforeunload/pagehide.
+ *
+ * @returns {Promise<void>}
+ */
+export async function deleteCurrentUser() {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return;
+  return deleteUser(currentUser);
 }
 
 /**

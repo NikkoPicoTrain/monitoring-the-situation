@@ -23,8 +23,58 @@ import {
   upgradeAnonymousToGoogle,
   upgradeAnonymousToTwitter,
   signOut,
+  deleteCurrentUser,
 } from '../firebase/auth.js';
 import { subscribeToUserProfile, deleteAccount } from '../firebase/firestore.js';
+
+/* ── Client-side Color + Drink name generator (mirrors Cloud Function) ── */
+const COLORS = [
+  'Alabaster','Almond','Amber','Amethyst','Antique','Apricot','Aqua','Aquamarine',
+  'Ash','Azure','Beige','Berry','Black','Blossom','Blush','Bone',
+  'Brass','Bronze','Brown','Burgundy','Buttercream','Camel','Canary','Caramel',
+  'Cardinal','Carmine','Champagne','Charcoal','Cherry','Chestnut','Chocolate','Cinnamon',
+  'Citrine','Claret','Clay','Cobalt','Coffee','Copper','Coral','Cornflower',
+  'Cream','Crimson','Denim','Ebony','Emerald','Fawn','Fern','Flax',
+  'Forest','Frost','Fuchsia','Garnet','Ginger','Gold','Goldenrod','Granite',
+  'Graphite','Gray','Green','Harbor','Hazel','Heather','Honey','Ice',
+  'Indigo','Ink','Ivory','Jade','Jasper','Jet','Juniper','Khaki',
+  'Lavender','Lemon','Lilac','Lime','Linen','Mahogany','Marigold','Maroon',
+  'Mauve','Midnight','Mint','Mocha','Mulberry','Mustard','Navy','Nickel',
+  'Ochre','Olive','Onyx','Opal','Orchid','Pearl','Peach','Periwinkle',
+  'Pewter','Pink','Platinum','Plum','Porcelain','Primrose','Quartz','Raven',
+  'Red','Rose','Rosewood','Ruby','Russet','Saffron','Sage','Sand',
+  'Sapphire','Scarlet','Seafoam','Sepia','Shadow','Silver','Slate','Smoke',
+  'Snow','Stone','Straw','Sunset','Tan','Taupe','Teal','Terracotta',
+  'Thistle','Topaz','Turquoise','Ultramarine','Umber','Vanilla','Vermilion','Violet',
+  'Walnut','White','Wine','Wisteria','Zaffre','Alizarin','Arctic','Aureolin',
+  'Azuremist','Bittersweet','Blue','Bluestone','Boysenberry','Brindle','Buff','Burlap',
+  'Cadet','Calico','Celadon','Cerise','Cerulean','Champagnepink','Chartreuse','Cocoa',
+  'Coolgray','Cornsilk','Cranberry','Daffodil','Dahlia','Denimblue','Desert','Driftwood',
+  'Dune','Dust','Eggshell','Evergreen','Flint','Fog','Gainsboro','Glacier',
+  'Grape','Harlequin','Hickory','Honeydew','Iris','Ivorycream','Keppel','Lagoon',
+];
+const DRINKS = [
+  'Americano','Arabica','Assam','Barley','Boba','Bourbon','Brandy','Cappuccino',
+  'Carajillo','Ceylon','Chai','Cider','Coldbrew','Cortado','Daiquiri','Darjeeling',
+  'Decaf','Drip','Eggnog','Elixir','Espresso','Flatwhite','Frappe','Gingerale',
+  'Herbal','Horchata','Infusion','Irish','Jasmine','Julep','Kombucha','Latte',
+  'Lemonade','Lungo','Macchiato','Madeira','Matcha','Mazagran','Mead','Milkshake',
+  'Mimosa','Mocha','Negroni','Oolong','Orangeade','Paloma','Pinot','Pisco',
+  'Porter','Prosecco','Puerrh','Ristretto','Rootbeer','Sake','Sangria',
+  'Sazerac','Shandy','Smoothie','Soda','Spritz','Stout','Syrah',
+  'Tisane','Toddy','Tonic','Turmeric','Vanilla','Vermouth','Whiskey',
+  'Yerba','Yunnan','Zinfandel','Affogato','Cascara','Kefir','Kvass',
+  'Shrub','Switchel','Cola','Chocolatte','Icedtea','Greentea',
+  'Blacktea','Whitetea','Oatmilk','Almondmilk','Soymilk','Coconutmilk',
+  'Buttermilk','Sparkling','Punch','Refresher','Slushie','Fizz',
+];
+function generateGuestName(uid) {
+  let hash = 0;
+  for (let i = 0; i < uid.length; i++) {
+    hash = ((hash << 5) - hash + uid.charCodeAt(i)) | 0;
+  }
+  return `${COLORS[Math.abs(hash) % COLORS.length]}${DRINKS[Math.abs(hash >> 8) % DRINKS.length]}`;
+}
 
 export const AuthContext = createContext(null);
 
@@ -84,18 +134,25 @@ export function AuthProvider({ children }) {
     return () => unsubProfile();
   }, [user]);
 
-  // Delete anonymous profile on tab close so the Guest_ name stays
-  // in chat but the profile is removed. expireGuests is the safety net
-  // if this doesn't fire (e.g., browser crash).
+  // Delete anonymous account on tab close. Uses the client-side
+  // deleteUser API (more reliable in pagehide/beforeunload than a
+  // Cloud Function callable). expireGuests is the safety net if
+  // this doesn't fire (e.g., browser crash).
   useEffect(() => {
     if (!user?.isAnonymous) return;
 
     const cleanup = () => {
       deleteAccount().catch(() => {});
+      deleteCurrentUser().catch(() => {});
     };
 
+    // pagehide is more reliable than beforeunload on mobile
+    window.addEventListener('pagehide', cleanup);
     window.addEventListener('beforeunload', cleanup);
-    return () => window.removeEventListener('beforeunload', cleanup);
+    return () => {
+      window.removeEventListener('pagehide', cleanup);
+      window.removeEventListener('beforeunload', cleanup);
+    };
   }, [user]);
 
   const handleSignInWithGoogle = useCallback(async () => {
@@ -159,12 +216,18 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Client-side guest name: mirrors the Cloud Function's deterministic
+  // hash so anonymous users see their Color+Drink name immediately,
+  // even if ensureProfile hasn't completed yet.
+  const guestDisplayName = user?.isAnonymous ? generateGuestName(user.uid) : null;
+
   const value = {
     // Auth state
     user,
     profile,
     loading,
     error,
+    guestDisplayName,
 
     // Derived state
     isAuthenticated: !!user,
