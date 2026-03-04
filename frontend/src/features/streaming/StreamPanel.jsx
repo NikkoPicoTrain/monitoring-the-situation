@@ -22,8 +22,7 @@ const TWITCH_CHANNELS = [
 ];
 
 const KICK_CHANNELS = [
-  { id: 'wwlivecams', label: 'wwlivecams' },
-  { id: 'agendafreetv', label: 'agendafreetv' },
+  { id: 'crannofonix', label: 'crannofonix'},
 ];
 
 const PLATFORMS = {
