@@ -32,7 +32,7 @@ import { useSettings } from './hooks/useSettings';
 import { getStoredTheme, applyTheme } from './themes/index.js';
 import { useChat } from './hooks/useChat';
 import { useAuth } from './hooks/useAuth';
-import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords } from './firebase/firestore.js';
+import { clearChat, banUser, shadowbanUser, setUserRole, muteUser, adminDeleteUser, adminFilterWords, deleteMessage, listMutedUsers } from './firebase/firestore.js';
 import ConflictOverlay from './features/conflicts/ConflictOverlay';
 import ConflictHeatmap from './features/conflicts/ConflictHeatmap';
 import ConflictPanel from './features/conflicts/ConflictPanel';
@@ -697,6 +697,11 @@ function ChatPanel({ chatId, onSignInClick }) {
   const [filterWords, setFilterWords] = useState([]);
   const [filterDraft, setFilterDraft] = useState('');
   const [filterLoading, setFilterLoading] = useState(false);
+  const [mutedPanelOpen, setMutedPanelOpen] = useState(false);
+  const [mutedUsers, setMutedUsers] = useState([]);
+  const [mutedLoading, setMutedLoading] = useState(false);
+  const [muteDuration, setMuteDuration] = useState(30);
+  const [muteMenuFor, setMuteMenuFor] = useState(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -835,6 +840,94 @@ function ChatPanel({ chatId, onSignInClick }) {
     if (next) loadFilterWords();
   };
 
+  const handleDeleteMessage = async (messageId) => {
+    try {
+      const result = await deleteMessage({ chatId: chatId || 'global', messageId });
+      if (result.data?.success) {
+        showFeedback(true, 'Message deleted');
+      } else {
+        showFeedback(false, result.data?.error || 'Delete failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Delete failed'));
+    }
+  };
+
+  const loadMutedUsers = async () => {
+    setMutedLoading(true);
+    try {
+      const result = await listMutedUsers({});
+      if (result.data?.success) setMutedUsers(result.data.users || []);
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Failed to load moderation list'));
+    } finally {
+      setMutedLoading(false);
+    }
+  };
+
+  const handleToggleMutedPanel = () => {
+    const next = !mutedPanelOpen;
+    setMutedPanelOpen(next);
+    if (next) loadMutedUsers();
+  };
+
+  const handleUnmute = async (targetUserId) => {
+    try {
+      const result = await muteUser({ targetUserId, muted: false });
+      if (result.data?.success) {
+        showFeedback(true, 'User unmuted');
+        loadMutedUsers();
+      } else {
+        showFeedback(false, result.data?.error || 'Unmute failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Unmute failed'));
+    }
+  };
+
+  const handleUnban = async (targetUserId) => {
+    try {
+      const result = await banUser({ targetUserId, banned: false });
+      if (result.data?.success) {
+        showFeedback(true, 'User unbanned');
+        loadMutedUsers();
+      } else {
+        showFeedback(false, result.data?.error || 'Unban failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Unban failed'));
+    }
+  };
+
+  const handleUnshadowban = async (targetUserId) => {
+    try {
+      const result = await shadowbanUser({ targetUserId, shadowbanned: false });
+      if (result.data?.success) {
+        showFeedback(true, 'Shadowban removed');
+        loadMutedUsers();
+      } else {
+        showFeedback(false, result.data?.error || 'Unshadowban failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Unshadowban failed'));
+    }
+  };
+
+  const handleMuteWithDuration = async (targetUserId, duration) => {
+    setActiveMenu(null);
+    setMuteMenuFor(null);
+    try {
+      const result = await muteUser({ targetUserId, muted: true, duration, reason: 'Muted by admin via chat' });
+      if (result.data?.success) {
+        showFeedback(true, result.data.message || `Muted for ${duration} min`);
+      } else {
+        showFeedback(false, result.data?.error || 'Mute failed');
+      }
+    } catch (err) {
+      showFeedback(false, friendlyError(err, 'Mute failed'));
+    }
+  };
+
   return (
     <div className="chat-panel">
       {/* Admin toolbar */}
@@ -873,6 +966,17 @@ function ChatPanel({ chatId, onSignInClick }) {
             </svg>
             Filters
           </button>
+          <button
+            type="button"
+            className={`chat-admin-btn ${mutedPanelOpen ? 'chat-admin-btn--confirm' : ''}`}
+            onClick={handleToggleMutedPanel}
+            title="View muted/banned users"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2" /><circle cx="9" cy="7" r="4" /><line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
+            Moderation
+          </button>
         </div>
       )}
 
@@ -901,6 +1005,34 @@ function ChatPanel({ chatId, onSignInClick }) {
               </span>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Muted/banned users panel */}
+      {mutedPanelOpen && isAdmin && (
+        <div className="chat-filter-panel chat-mod-panel">
+          {mutedLoading && <span className="chat-filter-hint">Loading...</span>}
+          {!mutedLoading && mutedUsers.length === 0 && <span className="chat-filter-hint">No muted, banned, or shadowbanned users</span>}
+          {!mutedLoading && mutedUsers.map((u) => (
+            <div key={`${u.uid}-${u.type}`} className="chat-mod-row">
+              <span className="chat-mod-name">{u.display_name}</span>
+              <span className={`chat-mod-type chat-mod-type--${u.type}`}>{u.type}</span>
+              {u.type === 'muted' && u.muted_until && (
+                <span className="chat-mod-detail">until {new Date(u.muted_until).toLocaleTimeString()}</span>
+              )}
+              <button
+                type="button"
+                className="chat-mod-action"
+                onClick={() => {
+                  if (u.type === 'muted') handleUnmute(u.uid);
+                  else if (u.type === 'banned') handleUnban(u.uid);
+                  else if (u.type === 'shadowbanned') handleUnshadowban(u.uid);
+                }}
+              >
+                {u.type === 'muted' ? 'Unmute' : u.type === 'banned' ? 'Unban' : 'Unshadowban'}
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
@@ -940,13 +1072,26 @@ function ChatPanel({ chatId, onSignInClick }) {
                     <span className="chat-msg-anon-badge">anon</span>
                   )}
                 </span>
-                <span className="chat-msg-time">{msg.created_at ? timeAgo(msg.created_at.toDate ? msg.created_at.toDate() : msg.created_at) : ''}</span>
+                <span className="chat-msg-time">{msg.created_at ? new Date(msg.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span>
+                {/* Self-delete for own messages */}
+                {isOwn && (
+                  <button
+                    type="button"
+                    className="chat-msg-delete-btn"
+                    onClick={() => handleDeleteMessage(msg.id)}
+                    title="Delete message"
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                )}
                 {canModerate && (
                   <span className="chat-msg-admin-wrap">
                     <button
                       type="button"
                       className="chat-msg-admin-btn"
-                      onClick={() => setActiveMenu(activeMenu === msg.id ? null : msg.id)}
+                      onClick={() => { setActiveMenu(activeMenu === msg.id ? null : msg.id); setMuteMenuFor(null); }}
                       title="Moderation actions"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -955,6 +1100,7 @@ function ChatPanel({ chatId, onSignInClick }) {
                     </button>
                     {activeMenu === msg.id && (
                       <div className="chat-msg-admin-menu">
+                        <button type="button" className="chat-msg-admin-menu-danger" onClick={() => handleDeleteMessage(msg.id)}>Delete message</button>
                         {isAdmin && (
                           <>
                             <button type="button" onClick={() => handleAdminAction('make_mod', msg.sender_id)}>Set as Mod</button>
@@ -962,7 +1108,30 @@ function ChatPanel({ chatId, onSignInClick }) {
                             <button type="button" onClick={() => handleAdminAction('demote', msg.sender_id)}>Set as User</button>
                           </>
                         )}
-                        <button type="button" onClick={() => handleAdminAction('mute', msg.sender_id)}>Mute (30 min)</button>
+                        <button type="button" onClick={() => setMuteMenuFor(muteMenuFor === msg.id ? null : msg.id)}>
+                          Mute...
+                        </button>
+                        {muteMenuFor === msg.id && (
+                          <div className="chat-mute-durations">
+                            {[5, 15, 30, 60, 1440].map((d) => (
+                              <button key={d} type="button" onClick={() => handleMuteWithDuration(msg.sender_id, d)}>
+                                {d < 60 ? `${d}m` : d === 60 ? '1h' : '24h'}
+                              </button>
+                            ))}
+                            <div className="chat-mute-custom">
+                              <input
+                                type="number"
+                                min="1"
+                                max="10080"
+                                value={muteDuration}
+                                onChange={(e) => setMuteDuration(Number(e.target.value))}
+                                className="chat-mute-input"
+                                placeholder="min"
+                              />
+                              <button type="button" onClick={() => handleMuteWithDuration(msg.sender_id, muteDuration)}>Mute</button>
+                            </div>
+                          </div>
+                        )}
                         <button type="button" onClick={() => handleAdminAction('shadowban', msg.sender_id)}>Shadowban</button>
                         {isAdmin && (
                           <>
@@ -993,7 +1162,7 @@ function ChatPanel({ chatId, onSignInClick }) {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={sending || cooldownLeft > 0}
-            maxLength={500}
+            maxLength={250}
           />
           <button
             className={`chat-send-btn ${cooldownLeft > 0 ? 'chat-send-btn--cooldown' : ''}`}
