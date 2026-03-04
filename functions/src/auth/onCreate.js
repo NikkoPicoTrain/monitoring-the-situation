@@ -85,10 +85,26 @@ export async function handleEnsureProfile(request) {
 
   if (existing.exists) {
     const data = existing.data();
+    const currentProvider = token?.firebase?.sign_in_provider;
     const updates = { last_login: FieldValue.serverTimestamp() };
 
+    // Handle account upgrade: anonymous → Google/Twitter
+    // When a guest upgrades, the UID stays the same but the provider changes.
+    // Update the profile with the real account info.
+    if (data.is_anonymous === true && currentProvider && currentProvider !== 'anonymous') {
+      updates.is_anonymous = false;
+      if (token?.email) updates.email = token.email;
+
+      // Use the Google/Twitter display name if the user hasn't set a custom username
+      if (!data.display_name_set && token?.name) {
+        updates.display_name = token.name;
+        updates.display_name_lower = token.name.toLowerCase();
+      }
+
+      console.log(`[Auth] Upgraded anonymous account ${uid} to ${currentProvider}`);
+    }
     // Migrate legacy GUEST_ display names to Color+Drink format
-    if (data.display_name && /^GUEST_/i.test(data.display_name)) {
+    else if (data.display_name && /^GUEST_/i.test(data.display_name)) {
       const newName = generateGuestName(uid);
       updates.display_name = newName;
       updates.display_name_lower = newName.toLowerCase();
