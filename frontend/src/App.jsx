@@ -1620,6 +1620,7 @@ function App({ initialPath }) {
   const rotateCCWRef = useRef(rotateCCW);
   const useGlobeRef = useRef(useGlobe);
   const userInteractingRef = useRef(false);
+  const wasAutoRotatingRef = useRef(false);
   const hoveredCountryIdRef = useRef(null);
   const hoveredStateIdRef = useRef(null);
   const hoveredProvinceIdRef = useRef(null);
@@ -3014,6 +3015,12 @@ function App({ initialPath }) {
     event.stopPropagation();
     event.preventDefault();
 
+    // Pause globe rotation while popover is open
+    if (autoRotate) {
+      wasAutoRotatingRef.current = true;
+      setAutoRotate(false);
+    }
+
     if (mapContainerRef.current && event.currentTarget) {
       const mapRect = mapContainerRef.current.getBoundingClientRect();
       const markerRect = event.currentTarget.getBoundingClientRect();
@@ -3072,6 +3079,11 @@ function App({ initialPath }) {
   const handleClosePopover = () => {
     setPopoverHotspot(null);
     setPopoverPosition(null);
+    // Resume globe rotation if it was spinning before the popover opened
+    if (wasAutoRotatingRef.current) {
+      wasAutoRotatingRef.current = false;
+      setAutoRotate(true);
+    }
   };
 
   const handleCloseNewsPanel = () => {
