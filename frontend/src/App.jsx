@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Map as MapGL, Source, Layer, Marker, NavigationControl } from '@vis.gl/react-maplibre';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -486,7 +487,7 @@ function isRecentlyUpdated(dateString) {
 // Compact news item for sidebar
 
 // Congressional District Popup — shown when clicking a district on the map
-function DistrictPopup({ districtCode, position, onClose, liveData }) {
+function DistrictPopup({ districtCode, position, onClose, liveData, mapContainerRef }) {
   const popupRef = useRef(null);
 
   useEffect(() => {
@@ -497,7 +498,7 @@ function DistrictPopup({ districtCode, position, onClose, liveData }) {
     // Delay registering click-outside so the opening click doesn't immediately close it
     const timer = setTimeout(() => {
       document.addEventListener('mousedown', handleClickOutside);
-    }, 100);
+    }, 200);
     document.addEventListener('keydown', handleEscape);
     return () => {
       clearTimeout(timer);
@@ -507,6 +508,11 @@ function DistrictPopup({ districtCode, position, onClose, liveData }) {
   }, [onClose]);
 
   if (!districtCode || !position) return null;
+
+  // Convert map-relative coordinates to page-fixed coordinates
+  const mapRect = mapContainerRef?.current?.getBoundingClientRect();
+  const screenX = (mapRect?.left || 0) + position.x;
+  const screenY = (mapRect?.top || 0) + position.y;
 
   const stateAbbr = districtCode.split('-')[0];
   const distNum = districtCode.split('-')[1];
@@ -522,16 +528,16 @@ function DistrictPopup({ districtCode, position, onClose, liveData }) {
   const ratingColor = RATING_COLORS[rating] || '#666';
   const ratingLabel = RATING_LABELS[rating] || rating;
 
-  return (
+  return createPortal(
     <div
       ref={popupRef}
       className="district-popup"
       style={{
-        position: 'absolute',
-        left: position.x,
-        top: position.y,
+        position: 'fixed',
+        left: screenX,
+        top: screenY,
         transform: 'translate(-50%, -100%) translateY(-12px)',
-        zIndex: 9999,
+        zIndex: 99999,
       }}
     >
       <div className="district-popup-inner">
@@ -654,7 +660,8 @@ function DistrictPopup({ districtCode, position, onClose, liveData }) {
         )}
       </div>
       <div className="district-popup-arrow" />
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -4355,32 +4362,6 @@ function App({ initialPath }) {
                 <label className="switch switch-neutral"><span className="switch-label">US Installations<InfoTip tip="Map overlay of US military bases and installations worldwide. Sources: DoD public records." /></span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet<InfoTip tip="Tracks US Navy Carrier Strike Group positions and fleet deployments globally. Sources: OSINT naval tracking, public DoD updates." /></span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
               </div>
-              {electionMode && (
-                <div className="election-map-view-toggle" style={{ marginTop: '6px', display: 'flex', gap: '4px', padding: '0 4px' }}>
-                  <button
-                    className={`el-map-view-btn ${electionMapView === 'senate' ? 'active' : ''}`}
-                    onClick={() => setElectionMapView('senate')}
-                    style={{
-                      flex: 1, padding: '4px 8px', fontSize: '10px', fontWeight: 600,
-                      background: electionMapView === 'senate' ? 'rgba(166, 123, 194, 0.2)' : 'rgba(255,255,255,0.04)',
-                      border: `1px solid ${electionMapView === 'senate' ? 'rgba(166, 123, 194, 0.4)' : 'rgba(255,255,255,0.08)'}`,
-                      borderRadius: '4px', color: electionMapView === 'senate' ? '#c9a0dc' : 'rgba(255,255,255,0.5)',
-                      cursor: 'pointer', transition: 'all 0.15s',
-                    }}
-                  >Senate/Gov</button>
-                  <button
-                    className={`el-map-view-btn ${electionMapView === 'house' ? 'active' : ''}`}
-                    onClick={() => setElectionMapView('house')}
-                    style={{
-                      flex: 1, padding: '4px 8px', fontSize: '10px', fontWeight: 600,
-                      background: electionMapView === 'house' ? 'rgba(166, 123, 194, 0.2)' : 'rgba(255,255,255,0.04)',
-                      border: `1px solid ${electionMapView === 'house' ? 'rgba(166, 123, 194, 0.4)' : 'rgba(255,255,255,0.08)'}`,
-                      borderRadius: '4px', color: electionMapView === 'house' ? '#c9a0dc' : 'rgba(255,255,255,0.5)',
-                      cursor: 'pointer', transition: 'all 0.15s',
-                    }}
-                  >House</button>
-                </div>
-              )}
               {showTariffHeatmap && (
                 <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
                   <div className="tariff-heatmap-active-badge"><span className="tariff-heatmap-active-dot" />Heatmap active</div>
@@ -4584,6 +4565,7 @@ function App({ initialPath }) {
             districtCode={districtPopup.code}
             position={districtPopup.pos}
             liveData={electionLiveData}
+            mapContainerRef={mapContainerRef}
             onClose={() => setDistrictPopup({ open: false, code: null, pos: null })}
           />
         )}
