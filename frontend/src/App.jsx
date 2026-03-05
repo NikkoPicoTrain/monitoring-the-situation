@@ -1714,6 +1714,8 @@ function App({ initialPath }) {
   const [vesselFilter, setVesselFilter] = useState('all');
   const [selectedVessel, setSelectedVessel] = useState(null);
   const [vesselPopupPos, setVesselPopupPos] = useState(null);
+  const [selectedFlight, setSelectedFlight] = useState(null);
+  const [flightPopupPos, setFlightPopupPos] = useState(null);
   const [showSeverePanel, setShowSeverePanel] = useState(false);
   const [selectedSevereEventId, setSelectedSevereEventId] = useState(null);
 
@@ -2924,9 +2926,11 @@ function App({ initialPath }) {
   const clickTimerRef = useRef(null);
 
   const handleMapClick = useCallback((event) => {
-    // Clear vessel popup on any map click (re-set if vessel is clicked below)
+    // Clear popups on any map click (re-set if target is clicked below)
     setSelectedVessel(null);
     setVesselPopupPos(null);
+    setSelectedFlight(null);
+    setFlightPopupPos(null);
 
     // In globe mode, ignore clicks on "space" outside the globe
     if (useGlobeRef.current) {
@@ -2965,6 +2969,24 @@ function App({ initialPath }) {
               heading: typeof props.heading === 'string' ? parseFloat(props.heading) : props.heading,
             });
             setVesselPopupPos({ x: point.x, y: point.y });
+            return;
+          }
+        } catch (_) { /* layer may not exist */ }
+      }
+
+      // Check for flight click
+      if (map && point && map.getLayer('flight-points')) {
+        try {
+          const flightHits = map.queryRenderedFeatures([point.x, point.y], { layers: ['flight-points'] });
+          if (flightHits.length > 0) {
+            const props = flightHits[0].properties;
+            const coords = flightHits[0].geometry.coordinates;
+            setSelectedFlight({
+              ...props,
+              lon: coords[0],
+              lat: coords[1],
+            });
+            setFlightPopupPos({ x: point.x, y: point.y });
             return;
           }
         } catch (_) { /* layer may not exist */ }
@@ -4451,6 +4473,37 @@ function App({ initialPath }) {
             position={vesselPopupPos}
             onClose={() => { setSelectedVessel(null); setVesselPopupPos(null); }}
           />
+        )}
+
+        {selectedFlight && flightPopupPos && (
+          <div
+            className="vessel-popup"
+            style={{
+              position: 'fixed',
+              left: Math.min(flightPopupPos.x + 12, window.innerWidth - 240),
+              top: Math.max(flightPopupPos.y - 80, 10),
+              zIndex: 9999,
+              background: 'rgba(12, 20, 30, 0.95)',
+              border: '1px solid rgba(100, 160, 255, 0.25)',
+              borderRadius: 8,
+              padding: '10px 14px',
+              minWidth: 200,
+              backdropFilter: 'blur(12px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <strong style={{ fontSize: 13, color: '#a5b4fc' }}>{selectedFlight.callsign || selectedFlight.icao24}</strong>
+              <button onClick={() => { setSelectedFlight(null); setFlightPopupPos(null); }} style={{ background: 'none', border: 'none', color: '#667', cursor: 'pointer', fontSize: 14 }}>x</button>
+            </div>
+            <div style={{ fontSize: 11, color: '#8899aa', lineHeight: 1.7 }}>
+              {selectedFlight.callsign && <div>ICAO24: {selectedFlight.icao24}</div>}
+              <div>Country: {selectedFlight.originCountry}</div>
+              <div>Altitude: {Number(selectedFlight.altitudeFt || 0).toLocaleString()} ft ({Number(selectedFlight.altitude || 0).toLocaleString()} m)</div>
+              <div>Speed: {selectedFlight.speedKts || 0} kts ({Math.round(Number(selectedFlight.velocity || 0) * 3.6)} km/h)</div>
+              <div>Heading: {Math.round(Number(selectedFlight.heading || 0))}&deg;</div>
+            </div>
+          </div>
         )}
 
         {/* News Panel */}
