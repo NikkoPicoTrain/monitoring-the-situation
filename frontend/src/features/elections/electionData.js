@@ -2383,6 +2383,31 @@ export function getElectionColor(stateName) {
 }
 
 /**
+ * Get House delegation color for a state (for map overlay).
+ * Colors by net partisan lean of the House delegation.
+ */
+export function getHouseColor(stateName) {
+  const forecast = HOUSE_FORECAST[stateName];
+  if (!forecast) return 'rgba(80, 80, 80, 0.15)';
+
+  const { safeR, safeD, competitive, total } = forecast;
+  if (total === 0) return 'rgba(80, 80, 80, 0.15)';
+
+  // Net advantage: positive = R lean, negative = D lean
+  const netR = safeR - safeD;
+  const ratio = netR / total;
+
+  if (competitive > 0 && Math.abs(netR) <= competitive) return RATING_COLORS['toss-up'];
+  if (ratio > 0.6) return RATING_COLORS['safe-r'];
+  if (ratio > 0.2) return RATING_COLORS['likely-r'];
+  if (ratio > 0) return RATING_COLORS['lean-r'];
+  if (ratio < -0.6) return RATING_COLORS['safe-d'];
+  if (ratio < -0.2) return RATING_COLORS['likely-d'];
+  if (ratio < 0) return RATING_COLORS['lean-d'];
+  return RATING_COLORS['toss-up'];
+}
+
+/**
  * Get all competitive House districts for a state
  */
 export function getStateHouseDistricts(stateName) {
@@ -2390,6 +2415,79 @@ export function getStateHouseDistricts(stateName) {
     .filter(([, d]) => d.state === stateName)
     .map(([code, data]) => enrichRaceWithFundamentals({ code, ...data }, data.pvi));
 }
+
+/**
+ * House cartogram layout — geographic grid position for each state.
+ * row/col define where the state label goes; districts fill as small squares
+ * within each state's allocated area on an 11-row × 13-column grid.
+ * Abbr is used for compact labels on the cartogram.
+ */
+export const HOUSE_CARTOGRAM_LAYOUT = [
+  // Row 0: AK far left, ME/VT/NH far right
+  { state: 'Alaska', abbr: 'AK', row: 0, col: 0 },
+  { state: 'Maine', abbr: 'ME', row: 0, col: 11 },
+
+  // Row 1: Pacific NW + Mountain + Upper Midwest + Northeast
+  { state: 'Washington', abbr: 'WA', row: 1, col: 0 },
+  { state: 'Montana', abbr: 'MT', row: 1, col: 2 },
+  { state: 'North Dakota', abbr: 'ND', row: 1, col: 3 },
+  { state: 'Minnesota', abbr: 'MN', row: 1, col: 4 },
+  { state: 'Wisconsin', abbr: 'WI', row: 1, col: 6 },
+  { state: 'Michigan', abbr: 'MI', row: 1, col: 8 },
+  { state: 'Vermont', abbr: 'VT', row: 1, col: 10 },
+  { state: 'New Hampshire', abbr: 'NH', row: 1, col: 11 },
+  { state: 'Massachusetts', abbr: 'MA', row: 1, col: 12 },
+
+  // Row 2: OR, ID, WY, SD, IA, IL, IN, OH, PA, NY, CT, RI
+  { state: 'Oregon', abbr: 'OR', row: 2, col: 0 },
+  { state: 'Idaho', abbr: 'ID', row: 2, col: 2 },
+  { state: 'Wyoming', abbr: 'WY', row: 2, col: 3 },
+  { state: 'South Dakota', abbr: 'SD', row: 2, col: 4 },
+  { state: 'Iowa', abbr: 'IA', row: 2, col: 5 },
+  { state: 'Illinois', abbr: 'IL', row: 2, col: 6 },
+  { state: 'Indiana', abbr: 'IN', row: 2, col: 7 },
+  { state: 'Ohio', abbr: 'OH', row: 2, col: 8 },
+  { state: 'Pennsylvania', abbr: 'PA', row: 2, col: 9 },
+  { state: 'New York', abbr: 'NY', row: 2, col: 10 },
+  { state: 'Connecticut', abbr: 'CT', row: 2, col: 12 },
+  { state: 'Rhode Island', abbr: 'RI', row: 2, col: 13 },
+
+  // Row 3: CA, NV, UT, CO, NE, KS, MO, KY, WV, VA, MD, NJ, DE
+  { state: 'California', abbr: 'CA', row: 3, col: 0 },
+  { state: 'Nevada', abbr: 'NV', row: 3, col: 2 },
+  { state: 'Utah', abbr: 'UT', row: 3, col: 3 },
+  { state: 'Colorado', abbr: 'CO', row: 3, col: 4 },
+  { state: 'Nebraska', abbr: 'NE', row: 3, col: 5 },
+  { state: 'Kansas', abbr: 'KS', row: 3, col: 6 },
+  { state: 'Missouri', abbr: 'MO', row: 3, col: 7 },
+  { state: 'Kentucky', abbr: 'KY', row: 3, col: 8 },
+  { state: 'West Virginia', abbr: 'WV', row: 3, col: 9 },
+  { state: 'Virginia', abbr: 'VA', row: 3, col: 10 },
+  { state: 'Maryland', abbr: 'MD', row: 3, col: 11 },
+  { state: 'New Jersey', abbr: 'NJ', row: 3, col: 12 },
+  { state: 'Delaware', abbr: 'DE', row: 3, col: 13 },
+
+  // Row 4: AZ, NM, OK, AR, TN, NC, SC, DC
+  { state: 'Arizona', abbr: 'AZ', row: 4, col: 1 },
+  { state: 'New Mexico', abbr: 'NM', row: 4, col: 2 },
+  { state: 'Oklahoma', abbr: 'OK', row: 4, col: 4 },
+  { state: 'Arkansas', abbr: 'AR', row: 4, col: 5 },
+  { state: 'Tennessee', abbr: 'TN', row: 4, col: 6 },
+  { state: 'North Carolina', abbr: 'NC', row: 4, col: 8 },
+  { state: 'South Carolina', abbr: 'SC', row: 4, col: 10 },
+  { state: 'District of Columbia', abbr: 'DC', row: 4, col: 12 },
+
+  // Row 5: TX, LA, MS, AL, GA, FL
+  { state: 'Texas', abbr: 'TX', row: 5, col: 2 },
+  { state: 'Louisiana', abbr: 'LA', row: 5, col: 5 },
+  { state: 'Mississippi', abbr: 'MS', row: 5, col: 6 },
+  { state: 'Alabama', abbr: 'AL', row: 5, col: 7 },
+  { state: 'Georgia', abbr: 'GA', row: 5, col: 8 },
+  { state: 'Florida', abbr: 'FL', row: 5, col: 10 },
+
+  // Row 6: HI
+  { state: 'Hawaii', abbr: 'HI', row: 6, col: 0 },
+];
 
 /**
  * Convert Cook PVI to a D-win probability (same formula as backend electionModel).

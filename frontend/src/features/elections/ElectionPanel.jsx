@@ -4,7 +4,7 @@
  * Shows Senate, Governor, and House races with polling, graphs, and dates
  */
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   getStateElectionData,
   RATING_LABELS,
@@ -14,6 +14,9 @@ import {
   GENERAL_ELECTION_DATE,
   DATA_LAST_UPDATED,
   REDISTRICTING_STATUS_COLORS,
+  HOUSE_FORECAST,
+  HOUSE_DISTRICTS,
+  HOUSE_CARTOGRAM_LAYOUT,
 } from './electionData';
 import { useElectionLive } from '../../hooks/useElectionLive';
 import { API_URL } from '../../services/api';
@@ -280,6 +283,219 @@ function PrimaryProjectionView({ projection, party }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * HouseCartogram — Grid cartogram showing all 435 House districts as colored squares,
+ * arranged geographically by state. Each square is colored by race rating.
+ * Competitive districts are clickable and show tooltips.
+ */
+function HouseCartogram({ liveData, onDistrictClick, selectedDistrict, filterState }) {
+  const [tooltip, setTooltip] = useState(null);
+  const svgRef = useRef(null);
+
+  // Build district data for each state
+  const stateDistricts = useMemo(() => {
+    const layout = HOUSE_CARTOGRAM_LAYOUT;
+    if (!layout) return [];
+
+    const result = [];
+    for (const entry of layout) {
+      const forecast = HOUSE_FORECAST[entry.state];
+      if (!forecast) continue;
+
+      const districts = [];
+      const competitiveDistricts = {};
+
+      // Index competitive districts by number
+      const stateCode = entry.abbr;
+      for (const [code, data] of Object.entries(HOUSE_DISTRICTS)) {
+        if (data.state === entry.state) {
+          const num = parseInt(code.split('-')[1], 10);
+          competitiveDistricts[num] = { code, ...data };
+        }
+      }
+
+      // Check live data for district market odds
+      const liveHouseRaces = liveData?.house?.races || [];
+      const liveByCode = {};
+      for (const race of liveHouseRaces) {
+        if (race.district) liveByCode[race.district] = race;
+      }
+
+      // Build all districts: safe seats first, then competitive
+      let safeRCount = forecast.safeR;
+      let safeDCount = forecast.safeD;
+      const total = forecast.total;
+
+      for (let i = 1; i <= total; i++) {
+        const districtCode = total === 1 ? `${stateCode}-AL` : `${stateCode}-${String(i).padStart(2, '0')}`;
+        const competitive = competitiveDistricts[i] || competitiveDistricts[0]; // 0 for at-large
+        const live = liveByCode[districtCode] || liveByCode[`${stateCode}-${i}`];
+
+        if (competitive) {
+          const rating = live?.liveRating || competitive.rating || 'toss-up';
+          districts.push({
+            code: competitive.code || districtCode,
+            rating,
+            isCompetitive: true,
+            incumbent: competitive.incumbent,
+            live,
+          });
+        } else if (safeRCount > 0) {
+          safeRCount--;
+          districts.push({ code: districtCode, rating: 'safe-r', isCompetitive: false });
+        } else if (safeDCount > 0) {
+          safeDCount--;
+          districts.push({ code: districtCode, rating: 'safe-d', isCompetitive: false });
+        } else {
+          // Remaining seats (shouldn't happen with correct data)
+          districts.push({ code: districtCode, rating: 'toss-up', isCompetitive: false });
+        }
+      }
+
+      result.push({ ...entry, districts, total });
+    }
+    return result;
+  }, [liveData]);
+
+  // Filter to single state if specified
+  const displayStates = filterState
+    ? stateDistricts.filter(s => s.state === filterState)
+    : stateDistricts;
+
+  if (displayStates.length === 0) return null;
+
+  // Calculate grid positions for districts within each state block
+  const CELL = 7;    // District square size
+  const GAP = 1;     // Gap between squares
+  const STEP = CELL + GAP;
+  const STATE_PAD = 2; // Padding around state blocks
+  const LABEL_H = 9;   // Height for state label
+
+  // For full national view: position state blocks on geographic grid
+  // For single state view: just show that state's districts in a row
+  if (filterState) {
+    const state = displayStates[0];
+    const cols = Math.min(state.total, 10);
+    const rows = Math.ceil(state.total / cols);
+    const w = cols * STEP + STATE_PAD * 2;
+    const h = rows * STEP + STATE_PAD * 2 + LABEL_H;
+
+    return (
+      <div className="el-cartogram el-cartogram-state">
+        <svg width={w} height={h} ref={svgRef}>
+          <text x={w / 2} y={8} textAnchor="middle" className="el-cartogram-state-label">
+            {state.abbr} Districts
+          </text>
+          {state.districts.map((d, i) => {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const x = STATE_PAD + col * STEP;
+            const y = LABEL_H + STATE_PAD + row * STEP;
+            const color = RATING_COLORS[d.rating] || '#555';
+            const isSelected = selectedDistrict === d.code;
+            return (
+              <rect
+                key={d.code}
+                x={x} y={y} width={CELL} height={CELL}
+                rx={1}
+                fill={color}
+                stroke={isSelected ? '#fff' : 'none'}
+                strokeWidth={isSelected ? 1.5 : 0}
+                opacity={d.isCompetitive ? 1 : 0.7}
+                className={d.isCompetitive ? 'el-cartogram-district el-cartogram-competitive' : 'el-cartogram-district'}
+                onMouseEnter={(e) => setTooltip({ x: e.clientX, y: e.clientY, district: d })}
+                onMouseLeave={() => setTooltip(null)}
+                onClick={() => d.isCompetitive && onDistrictClick?.(d.code)}
+              />
+            );
+          })}
+        </svg>
+        {tooltip && (
+          <div className="el-cartogram-tooltip" style={{ left: tooltip.x + 8, top: tooltip.y - 30, position: 'fixed' }}>
+            <strong>{tooltip.district.code}</strong>
+            {' '}{RATING_LABELS[tooltip.district.rating] || tooltip.district.rating}
+            {tooltip.district.live && ` • R ${tooltip.district.live.rPct || '?'}% / D ${tooltip.district.live.dPct || '?'}%`}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // National cartogram: arrange all states geographically
+  // Calculate bounding box for each state, then compute positions
+  const maxCol = Math.max(...displayStates.map(s => s.col));
+  const maxRow = Math.max(...displayStates.map(s => s.row));
+
+  // Each state cell in the grid gets a fixed width
+  const STATE_CELL_W = 46;
+  const STATE_CELL_H = 42;
+  const totalW = (maxCol + 1) * STATE_CELL_W + 8;
+  const totalH = (maxRow + 1) * STATE_CELL_H + 8;
+
+  return (
+    <div className="el-cartogram el-cartogram-national">
+      <svg width="100%" viewBox={`0 0 ${totalW} ${totalH}`} ref={svgRef} preserveAspectRatio="xMidYMid meet">
+        {displayStates.map(state => {
+          const bx = 4 + state.col * STATE_CELL_W;
+          const by = 4 + state.row * STATE_CELL_H;
+          const cols = Math.ceil(Math.sqrt(state.total * 1.5));
+          const districtSize = Math.max(2, Math.min(5, Math.floor((STATE_CELL_W - 6) / (cols || 1))));
+          const dStep = districtSize + 1;
+
+          return (
+            <g key={state.state}>
+              {/* State label */}
+              <text x={bx + 1} y={by + 7} className="el-cartogram-label">
+                {state.abbr}
+              </text>
+              {/* District squares */}
+              {state.districts.map((d, i) => {
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                const x = bx + 1 + col * dStep;
+                const y = by + 10 + row * dStep;
+                const color = RATING_COLORS[d.rating] || '#555';
+                const isSelected = selectedDistrict === d.code;
+                return (
+                  <rect
+                    key={d.code}
+                    x={x} y={y}
+                    width={districtSize} height={districtSize}
+                    rx={0.5}
+                    fill={color}
+                    stroke={isSelected ? '#fff' : 'none'}
+                    strokeWidth={isSelected ? 1 : 0}
+                    opacity={d.isCompetitive ? 1 : 0.65}
+                    className={d.isCompetitive ? 'el-cartogram-district el-cartogram-competitive' : 'el-cartogram-district'}
+                    onMouseEnter={(e) => setTooltip({ x: e.clientX, y: e.clientY, district: d })}
+                    onMouseLeave={() => setTooltip(null)}
+                    onClick={() => d.isCompetitive && onDistrictClick?.(d.code)}
+                  />
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+      {tooltip && (
+        <div className="el-cartogram-tooltip" style={{ left: tooltip.x + 8, top: tooltip.y - 30, position: 'fixed' }}>
+          <strong>{tooltip.district.code}</strong>
+          {' '}{RATING_LABELS[tooltip.district.rating] || tooltip.district.rating}
+          {tooltip.district.incumbent && ` • ${tooltip.district.incumbent}`}
+        </div>
+      )}
+      <div className="el-cartogram-legend">
+        {[['safe-d', 'Safe D'], ['lean-d', 'Lean D'], ['toss-up', 'Toss-Up'], ['lean-r', 'Lean R'], ['safe-r', 'Safe R']].map(([key, label]) => (
+          <span key={key} className="el-cartogram-legend-item">
+            <span className="el-cartogram-legend-dot" style={{ background: RATING_COLORS[key] }} />
+            {label}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -1144,7 +1360,7 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
   const [electionView, setElectionView] = useState('general'); // 'primary' | 'general'
   const [selectedDistrict, setSelectedDistrict] = useState(null);
 
-  const { getStateData, isLive, hasLoaded, lastUpdated: liveUpdated, fetchStateNews, resultsData } = useElectionLive(stateName);
+  const { getStateData, isLive, hasLoaded, lastUpdated: liveUpdated, fetchStateNews, resultsData, liveData } = useElectionLive(stateName);
   const data = getStateData(stateName);
   const [stateNews, setStateNews] = useState(null);
   const [newsLoading, setNewsLoading] = useState(false);
@@ -1413,6 +1629,14 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
           <div className="el-race">
             <div className="el-section-title">House Delegation</div>
             <HouseMapMini house={house} />
+
+            {/* District Cartogram */}
+            <HouseCartogram
+              liveData={liveData}
+              onDistrictClick={(code) => setSelectedDistrict(selectedDistrict === code ? null : code)}
+              selectedDistrict={selectedDistrict}
+              filterState={stateName}
+            />
 
             {/* Competitive District Selector */}
             {houseDistricts.length > 0 && (

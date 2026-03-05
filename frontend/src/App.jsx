@@ -51,7 +51,7 @@ import * as iranIsraelData from './features/conflicts/iranIsraelData';
 import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
 import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
-import { getElectionColor, hasElectionRaces, RATING_COLORS } from './features/elections/electionData';
+import { getElectionColor, getHouseColor, hasElectionRaces, RATING_COLORS, HOUSE_FORECAST } from './features/elections/electionData';
 import WorldElectionPanel from './features/elections/WorldElectionPanel';
 import { WORLD_ELECTIONS } from './features/elections/worldElectionData';
 import ProtestHeatmap from './features/stability/ProtestHeatmap';
@@ -1599,6 +1599,7 @@ function App({ initialPath }) {
   const [mapZoom, setMapZoom] = useState(2);
   const [showTariffHeatmap, setShowTariffHeatmap] = useState(false);
   const [electionMode, setElectionMode] = useState(false);
+  const [electionMapView, setElectionMapView] = useState('senate'); // 'senate' | 'house'
   const [electionPanel, setElectionPanel] = useState({ open: false, state: null, pos: { x: 160, y: 120 } });
 
 
@@ -2305,6 +2306,9 @@ function App({ initialPath }) {
           name,
           originalId: String(f.id),
           electionColor: getElectionColor(name),
+          houseColor: getHouseColor(name),
+          houseDistricts: HOUSE_FORECAST[name]?.total || 0,
+          houseCompetitive: HOUSE_FORECAST[name]?.competitive || 0,
           hasElection: hasElectionRaces(name),
         },
       };
@@ -4084,6 +4088,32 @@ function App({ initialPath }) {
                 <label className="switch switch-neutral"><span className="switch-label">US Installations<InfoTip tip="Map overlay of US military bases and installations worldwide. Sources: DoD public records." /></span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet<InfoTip tip="Tracks US Navy Carrier Strike Group positions and fleet deployments globally. Sources: OSINT naval tracking, public DoD updates." /></span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
               </div>
+              {electionMode && (
+                <div className="election-map-view-toggle" style={{ marginTop: '6px', display: 'flex', gap: '4px', padding: '0 4px' }}>
+                  <button
+                    className={`el-map-view-btn ${electionMapView === 'senate' ? 'active' : ''}`}
+                    onClick={() => setElectionMapView('senate')}
+                    style={{
+                      flex: 1, padding: '4px 8px', fontSize: '10px', fontWeight: 600,
+                      background: electionMapView === 'senate' ? 'rgba(166, 123, 194, 0.2)' : 'rgba(255,255,255,0.04)',
+                      border: `1px solid ${electionMapView === 'senate' ? 'rgba(166, 123, 194, 0.4)' : 'rgba(255,255,255,0.08)'}`,
+                      borderRadius: '4px', color: electionMapView === 'senate' ? '#c9a0dc' : 'rgba(255,255,255,0.5)',
+                      cursor: 'pointer', transition: 'all 0.15s',
+                    }}
+                  >Senate/Gov</button>
+                  <button
+                    className={`el-map-view-btn ${electionMapView === 'house' ? 'active' : ''}`}
+                    onClick={() => setElectionMapView('house')}
+                    style={{
+                      flex: 1, padding: '4px 8px', fontSize: '10px', fontWeight: 600,
+                      background: electionMapView === 'house' ? 'rgba(166, 123, 194, 0.2)' : 'rgba(255,255,255,0.04)',
+                      border: `1px solid ${electionMapView === 'house' ? 'rgba(166, 123, 194, 0.4)' : 'rgba(255,255,255,0.08)'}`,
+                      borderRadius: '4px', color: electionMapView === 'house' ? '#c9a0dc' : 'rgba(255,255,255,0.5)',
+                      cursor: 'pointer', transition: 'all 0.15s',
+                    }}
+                  >House</button>
+                </div>
+              )}
               {showTariffHeatmap && (
                 <div className="tariff-sidebar" style={{ marginTop: '8px' }}>
                   <div className="tariff-heatmap-active-badge"><span className="tariff-heatmap-active-dot" />Heatmap active</div>
@@ -5459,7 +5489,7 @@ function App({ initialPath }) {
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
                         isLightTheme ? 'rgba(153, 0, 0, 0.8)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.3)', 'rgba(224, 48, 80, 0.3)', 'rgba(48, 192, 80, 0.3)', 'rgba(200, 180, 255, 0.3)') : 'rgba(200, 180, 255, 0.3)',
-                        ['get', 'electionColor'],
+                        ['get', electionMapView === 'house' ? 'houseColor' : 'electionColor'],
                       ]
                     : [
                         'case',
