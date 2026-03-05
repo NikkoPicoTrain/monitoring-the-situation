@@ -5,11 +5,29 @@
  */
 
 import { cacheService } from './cache.service.js';
+import { SENATE_STATES, GOVERNOR_STATES } from '../utils/electionConstants.js';
 
 const CACHE_KEY_PREFIX = 'kalshi:markets';
 const CACHE_TTL = 300; // 5 minutes
 const KALSHI_API_BASE = 'https://api.elections.kalshi.com/trade-api/v2';
 const MIN_VOLUME = 1000; // $1k minimum
+
+// State name → 2-letter code mapping for Kalshi series tickers
+const STATE_CODES = {
+  'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR',
+  'California': 'CA', 'Colorado': 'CO', 'Connecticut': 'CT', 'Delaware': 'DE',
+  'Florida': 'FL', 'Georgia': 'GA', 'Hawaii': 'HI', 'Idaho': 'ID',
+  'Illinois': 'IL', 'Indiana': 'IN', 'Iowa': 'IA', 'Kansas': 'KS',
+  'Kentucky': 'KY', 'Louisiana': 'LA', 'Maine': 'ME', 'Maryland': 'MD',
+  'Massachusetts': 'MA', 'Michigan': 'MI', 'Minnesota': 'MN', 'Mississippi': 'MS',
+  'Missouri': 'MO', 'Montana': 'MT', 'Nebraska': 'NE', 'Nevada': 'NV',
+  'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY',
+  'North Carolina': 'NC', 'North Dakota': 'ND', 'Ohio': 'OH', 'Oklahoma': 'OK',
+  'Oregon': 'OR', 'Pennsylvania': 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC',
+  'South Dakota': 'SD', 'Tennessee': 'TN', 'Texas': 'TX', 'Utah': 'UT',
+  'Vermont': 'VT', 'Virginia': 'VA', 'Washington': 'WA', 'West Virginia': 'WV',
+  'Wisconsin': 'WI', 'Wyoming': 'WY',
+};
 
 function normalizeText(value) {
   if (!value) return '';
@@ -99,28 +117,63 @@ class KalshiService {
   }
 
   /**
+   * Generate all known Kalshi election series tickers for 2026.
+   * Confirmed via live API testing: CONTROLS, CONTROLH, KXHOUSERACE,
+   * SENATE{ST} (per-state), GOVPARTY{ST} (per-state), KXRHOUSESEATS.
+   */
+  _getElectionSeriesTickers() {
+    const series = [
+      'CONTROLS',       // Senate control
+      'CONTROLH',       // House control
+      'KXHOUSERACE',    // Individual House races
+      'KXRHOUSESEATS',  // Republican House seat count
+    ];
+
+    // Per-state Senate series: SENATE{ST} (e.g., SENATEGA, SENATETX)
+    for (const state of SENATE_STATES) {
+      const code = STATE_CODES[state];
+      if (code) series.push(`SENATE${code}`);
+    }
+
+    // Per-state Governor series: GOVPARTY{ST} (e.g., GOVPARTYCA, GOVPARTYGA)
+    for (const state of GOVERNOR_STATES) {
+      const code = STATE_CODES[state];
+      if (code) series.push(`GOVPARTY${code}`);
+    }
+
+    return series;
+  }
+
+  /**
    * Fetch events from known election series tickers.
-   * These are confirmed Kalshi series for 2026 midterms.
+   * Runs in batches to avoid overwhelming the API.
    */
   async fetchElectionSeries() {
-    const ELECTION_SERIES = ['CONTROLS', 'CONTROLH'];
-    const results = await Promise.allSettled(
-      ELECTION_SERIES.map(ticker => this.fetchEvents(200, { seriesTicker: ticker }))
-    );
+    const allTickers = this._getElectionSeriesTickers();
 
+    // Batch into groups of 10 for parallel requests
+    const batchSize = 10;
     const events = [];
     const seen = new Set();
-    for (const r of results) {
-      if (r.status !== 'fulfilled') continue;
-      for (const event of r.value.events) {
-        if (!seen.has(event.event_ticker)) {
-          seen.add(event.event_ticker);
-          events.push(event);
+
+    for (let i = 0; i < allTickers.length; i += batchSize) {
+      const batch = allTickers.slice(i, i + batchSize);
+      const results = await Promise.allSettled(
+        batch.map(ticker => this.fetchEvents(200, { seriesTicker: ticker }))
+      );
+
+      for (const r of results) {
+        if (r.status !== 'fulfilled') continue;
+        for (const event of r.value.events) {
+          if (!seen.has(event.event_ticker)) {
+            seen.add(event.event_ticker);
+            events.push(event);
+          }
         }
       }
     }
 
-    console.log(`[Kalshi] Election series fetch: ${events.length} events from ${ELECTION_SERIES.length} series`);
+    console.log(`[Kalshi] Election series fetch: ${events.length} events from ${allTickers.length} series tickers`);
     return events;
   }
 

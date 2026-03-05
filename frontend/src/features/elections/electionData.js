@@ -2464,6 +2464,79 @@ export function hasElectionRaces(stateName) {
 }
 
 /**
+ * Primary election results for completed primaries.
+ * Updated as primaries occur throughout the 2026 cycle.
+ * Sources: State Secretary of State official results, AP race calls.
+ */
+export const PRIMARY_RESULTS = {
+  'Texas': {
+    date: '2026-03-04',
+    lastUpdated: '2026-03-05',
+    senate: {
+      R: {
+        status: 'runoff',
+        results: [
+          { name: 'John Cornyn', pct: 42.3, winner: false },
+          { name: 'Ken Paxton', pct: 33.8, winner: false },
+        ],
+        note: 'Cornyn and Paxton advance to May 26 runoff',
+      },
+      D: {
+        status: 'decided',
+        results: [
+          { name: 'James Talarico', pct: 58.2, winner: true },
+          { name: 'Jasmine Crockett', pct: 34.1, winner: false },
+        ],
+        winner: 'James Talarico',
+      },
+    },
+    governor: {
+      R: {
+        status: 'decided',
+        results: [
+          { name: 'Greg Abbott', pct: 81.8, winner: true },
+        ],
+        winner: 'Greg Abbott',
+        note: 'Incumbent renominated',
+      },
+    },
+  },
+  'North Carolina': {
+    date: '2026-03-04',
+    lastUpdated: '2026-03-05',
+    senate: {
+      R: {
+        status: 'decided',
+        results: [
+          { name: 'Michael Whatley', pct: 64.6, winner: true },
+        ],
+        winner: 'Michael Whatley',
+      },
+      D: {
+        status: 'decided',
+        results: [
+          { name: 'Roy Cooper', pct: 92.0, winner: true },
+        ],
+        winner: 'Roy Cooper',
+      },
+    },
+  },
+  'Arkansas': {
+    date: '2026-03-03',
+    lastUpdated: '2026-03-05',
+    senate: {
+      D: {
+        status: 'decided',
+        results: [
+          { name: 'Crystal Shoffner', pct: 78.2, winner: true },
+        ],
+        winner: 'Crystal Shoffner',
+      },
+    },
+  },
+};
+
+/**
  * Get all election data for a state
  */
 export function getStateElectionData(stateName) {
@@ -2478,6 +2551,7 @@ export function getStateElectionData(stateName) {
     houseDistricts: getStateHouseDistricts(stateName),
     redistricting: REDISTRICTING[stateName] || null,
     primaryDate: PRIMARY_DATES[stateName] || null,
+    primaryResults: PRIMARY_RESULTS[stateName] || null,
     generalDate: GENERAL_ELECTION_DATE,
     pvi,
     lastUpdated: DATA_LAST_UPDATED,

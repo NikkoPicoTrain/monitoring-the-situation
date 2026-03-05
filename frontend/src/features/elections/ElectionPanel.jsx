@@ -193,6 +193,46 @@ function LivePrimaryCandidates({ primary, party }) {
   );
 }
 
+function PrimaryResultsView({ results, party }) {
+  if (!results || !results.results || results.results.length === 0) return null;
+
+  const color = PARTY_COLORS[party] || '#888';
+  const statusLabel = results.status === 'runoff' ? 'Heading to Runoff'
+    : results.status === 'decided' ? 'Called' : 'Counting';
+  const statusClass = results.status === 'decided' ? 'el-result-called'
+    : results.status === 'runoff' ? 'el-result-runoff' : '';
+
+  return (
+    <div className="el-primary-results-block">
+      <div className="el-primary-results-header">
+        <span className={`el-result-status-badge ${statusClass}`}>{statusLabel}</span>
+        {results.note && <span className="el-result-note">{results.note}</span>}
+      </div>
+      <div className="el-primary-list">
+        {results.results.map((c, i) => (
+          <div key={i} className={`el-primary-row ${c.winner ? 'el-primary-winner' : ''}`}>
+            <span className="el-primary-rank">
+              {c.winner ? '✓' : i + 1}
+            </span>
+            <span className="el-primary-name">{c.name}</span>
+            <div className="el-primary-bar-track">
+              <div
+                className="el-primary-bar-fill"
+                style={{
+                  width: `${Math.max(c.pct, 3)}%`,
+                  background: color,
+                  opacity: c.winner ? 1 : 0.5,
+                }}
+              />
+            </div>
+            <span className="el-primary-pct" style={{ color }}>{c.pct}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PrimaryProjectionView({ projection, party }) {
   if (!projection || !projection.candidates || projection.candidates.length === 0) return null;
 
@@ -1174,6 +1214,7 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
   const houseDistricts = data.houseDistricts || [];
   const redistricting = data.redistricting;
   const dates = data.primaryDate;
+  const primaryResults = data.primaryResults || null;
   const upcomingElections = data.upcomingElections || [];
 
   const tabs = [];
@@ -1316,6 +1357,27 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
 
             {electionView === 'primary' && (
               <>
+                {/* Official primary results (for completed primaries) */}
+                {primaryResults && (() => {
+                  const raceKey = activeTab; // 'senate' or 'governor'
+                  const raceResults = primaryResults[raceKey];
+                  if (!raceResults) return null;
+                  return ['R', 'D'].map(party => {
+                    const partyResults = raceResults[party];
+                    if (!partyResults) return null;
+                    return (
+                      <div key={`results-${party}`} className="el-primary-section">
+                        <div className="el-section-title">
+                          <span className="el-party-dot" style={{ background: PARTY_COLORS[party] }} />
+                          {party === 'D' ? 'Democratic' : 'Republican'} Primary Results
+                        </div>
+                        <PrimaryResultsView results={partyResults} party={party} />
+                      </div>
+                    );
+                  });
+                })()}
+
+                {/* Live market odds for primaries */}
                 {!hasLoaded && (
                   <div className="el-market-loading">Loading market data...</div>
                 )}
@@ -1324,6 +1386,9 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
                   const livePrimary = activeRace[liveKey];
                   const hasLive = livePrimary && livePrimary.candidates?.length > 0;
                   if (!hasLive) return null;
+                  // Don't show market odds if we have actual results for this party
+                  const raceKey = activeTab;
+                  if (primaryResults?.[raceKey]?.[party]?.status === 'decided') return null;
                   return (
                     <div key={party} className="el-primary-section">
                       <div className="el-section-title">
