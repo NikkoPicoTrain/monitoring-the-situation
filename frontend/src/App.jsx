@@ -79,6 +79,10 @@ import { CommoditiesPanel } from './features/commodities/CommoditiesPanel';
 import { RefugeePanel } from './features/refugees/RefugeePanel';
 import { ShippingPanel } from './features/shipping/ShippingPanel';
 import ShippingOverlay from './features/shipping/ShippingOverlay';
+import { VesselOverlay } from './features/shipping/VesselOverlay';
+import { VesselPopup } from './features/shipping/VesselPopup';
+import { useVessels } from './hooks/useVessels';
+import { FlightOverlay } from './features/flights/FlightOverlay';
 import { RefugeeOverlay } from './features/refugees/RefugeeOverlay';
 import { RiskOverlay } from './features/risk/RiskOverlay';
 import { TensionPanel } from './features/tension/TensionPanel';
@@ -129,13 +133,13 @@ import { useEarthquakes } from './hooks/useEarthquakes';
 import { useEnergy } from './hooks/useEnergy';
 import { useEdgar } from './hooks/useEdgar';
 import { useFoodSecurity } from './hooks/useFoodSecurity';
-import { useSupplyChain } from './hooks/useSupplyChain';
+// useSupplyChain is now merged into useShipping
 import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
 import EarthquakeOverlay from './features/earthquakes/EarthquakeOverlay';
 import { EnergyPanel } from './features/energy/EnergyPanel';
 import { EdgarPanel } from './features/edgar/EdgarPanel';
 import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
-import { SupplyChainPanel } from './features/supply-chain/SupplyChainPanel';
+// SupplyChainPanel is now merged into ShippingPanel
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 import { useIsMobile } from './hooks/useIsMobile';
@@ -1492,7 +1496,7 @@ function App({ initialPath }) {
         setShowWatchlistPanel(false); setShowDemographicPanel(false);
         setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
         setShowSeverePanel(false);
-        setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false); setShowSupplyChainPanel(false);
+        setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false);
         setOpenSections(new Set());
       }),
     },
@@ -1537,7 +1541,7 @@ function App({ initialPath }) {
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
         setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
         setShowSeverePanel(true); setEnabledLayers(prev => ({ ...prev, severeWeather: true }));
-        setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true); setShowSupplyChainPanel(true);
+        setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
       }),
     },
@@ -1705,7 +1709,13 @@ function App({ initialPath }) {
     reddit: true,
     flights: false,
     severeWeather: false,
+    vessels: false,
   });
+  const [vesselFilter, setVesselFilter] = useState('all');
+  const [selectedVessel, setSelectedVessel] = useState(null);
+  const [vesselPopupPos, setVesselPopupPos] = useState(null);
+  const [selectedFlight, setSelectedFlight] = useState(null);
+  const [flightPopupPos, setFlightPopupPos] = useState(null);
   const [showSeverePanel, setShowSeverePanel] = useState(false);
   const [selectedSevereEventId, setSelectedSevereEventId] = useState(null);
 
@@ -1718,7 +1728,7 @@ function App({ initialPath }) {
   const [showCSGs, setShowCSGs] = useState(false);
 
   const { feed, loading: feedLoading, error: feedError } = useFeed(80);
-  const { flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
+  const { data: flightData, flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
   const {
     events: severeEvents,
     loading: severeLoading,
@@ -1903,7 +1913,8 @@ function App({ initialPath }) {
   const { data: cyberData, loading: cyberLoading, refresh: refreshCyber } = useCyber(showCyberPanel || showTimeline);
   const { data: healthData, loading: healthLoading, refresh: refreshHealth } = useHealth(showHealthPanel);
   const { data: commoditiesData, loading: commoditiesLoading, refresh: refreshCommodities } = useCommodities(showCommoditiesPanel);
-  const { data: shippingData, loading: shippingLoading, refresh: refreshShipping } = useShipping(showShippingMode);
+  const { data: shippingData, loading: shippingLoading, refresh: refreshShipping } = useShipping(showShippingMode || showShippingPanel);
+  const { data: vesselData, loading: vesselLoading, refresh: refreshVessels } = useVessels(enabledLayers.vessels, vesselFilter);
   const { data: tensionData, loading: tensionLoading, refresh: refreshTension } = useTension(true);
   const { data: briefingData, loading: briefingLoading, refresh: refreshBriefing } = useBriefing(showBriefingPanel);
   const { data: countryRiskData, loading: countryRiskLoading, refresh: refreshCountryRisk } = useCountryRisk(showCountryRiskMode);
@@ -1924,7 +1935,7 @@ function App({ initialPath }) {
   const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
-  const { data: supplyChainData, loading: supplyChainLoading, refresh: refreshSupplyChain } = useSupplyChain(showSupplyChainPanel);
+  // Supply chain data is now merged into the unified shipping endpoint
 
   // Notifications system
   const notifications = useNotifications();
@@ -2824,6 +2835,8 @@ function App({ initialPath }) {
         ? (feat.properties?.districtCode || 'District')
         : sourceId === 'eu-countries'
         ? 'European Union'
+        : sourceId === 'flight-positions'
+        ? (feat.properties?.callsign || feat.properties?.icao24 || 'Aircraft')
         : (feat.properties?.name || 'Unknown');
       const tariffRate = feat.properties?.tariffRate;
       let tooltipText = tooltipName;
@@ -2915,6 +2928,12 @@ function App({ initialPath }) {
   const clickTimerRef = useRef(null);
 
   const handleMapClick = useCallback((event) => {
+    // Clear popups on any map click (re-set if target is clicked below)
+    setSelectedVessel(null);
+    setVesselPopupPos(null);
+    setSelectedFlight(null);
+    setFlightPopupPos(null);
+
     // In globe mode, ignore clicks on "space" outside the globe
     if (useGlobeRef.current) {
       const map = mapRef.current;
@@ -2935,8 +2954,47 @@ function App({ initialPath }) {
     clickTimerRef.current = setTimeout(() => {
       clickTimerRef.current = null;
 
-      // Skip country selection if click hit a conflict troop symbol
+      // Check for vessel click
       const map = mapRef.current;
+      if (map && point && map.getLayer('vessel-points')) {
+        try {
+          const vesselHits = map.queryRenderedFeatures([point.x, point.y], { layers: ['vessel-points'] });
+          if (vesselHits.length > 0) {
+            const props = vesselHits[0].properties;
+            const coords = vesselHits[0].geometry.coordinates;
+            setSelectedVessel({
+              ...props,
+              lon: coords[0],
+              lat: coords[1],
+              speed: typeof props.speed === 'string' ? parseFloat(props.speed) : props.speed,
+              course: typeof props.course === 'string' ? parseFloat(props.course) : props.course,
+              heading: typeof props.heading === 'string' ? parseFloat(props.heading) : props.heading,
+            });
+            setVesselPopupPos({ x: point.x, y: point.y });
+            return;
+          }
+        } catch (_) { /* layer may not exist */ }
+      }
+
+      // Check for flight click
+      if (map && point && map.getLayer('flight-points')) {
+        try {
+          const flightHits = map.queryRenderedFeatures([point.x, point.y], { layers: ['flight-points'] });
+          if (flightHits.length > 0) {
+            const props = flightHits[0].properties;
+            const coords = flightHits[0].geometry.coordinates;
+            setSelectedFlight({
+              ...props,
+              lon: coords[0],
+              lat: coords[1],
+            });
+            setFlightPopupPos({ x: point.x, y: point.y });
+            return;
+          }
+        } catch (_) { /* layer may not exist */ }
+      }
+
+      // Skip country selection if click hit a conflict troop symbol
       if (map && point) {
         try {
           const troopHit = map.getLayer('conflict-troops-symbols')
@@ -2969,6 +3027,10 @@ function App({ initialPath }) {
 
       const feat = features[0];
       const sourceId = feat.source;
+
+      // Skip flight features — handled by queryRenderedFeatures above
+      if (sourceId === 'flight-positions') return;
+
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
 
@@ -3694,7 +3756,7 @@ function App({ initialPath }) {
                                 bls: () => openCountryPanel('United States'),
                                 energy: setShowEnergyPanel, edgar: setShowEdgarPanel,
                                 treasury: () => openCountryPanel('United States'), 'food-security': setShowFoodSecurityPanel,
-                                'recession-index': () => openCountryPanel('United States'), 'supply-chain': setShowSupplyChainPanel,
+                                'recession-index': () => openCountryPanel('United States'), 'supply-chain': () => { setShowShippingPanel(true); setShowShippingMode(true); },
                                 census: () => openCountryPanel('United States'),
                               };
                               const setter = panelMap[item.id];
@@ -4139,7 +4201,7 @@ function App({ initialPath }) {
                 </label>
                 {[
                   { id: 'severeWeather', label: 'Severe Weather', tone: 'flights', disabled: false, kbd: '5', tip: 'Earthquakes, storms, volcanoes, and natural disaster tracking with map overlays. Sources: USGS, NWS, NASA EONET, ReliefWeb API.' },
-                  { id: 'flights', label: 'Flights (WIP)', tone: 'flights', disabled: true, tip: 'Real-time global flight tracking overlay. Coming soon.' },
+                  { id: 'flights', label: 'Flights', tone: 'flights', disabled: false, tip: 'Real-time global flight tracking — 10,000+ live aircraft positions from OpenSky Network ADS-B data.' },
                 ].map((layer) => (
                   <label key={layer.id} className={`switch switch-${layer.tone} ${layer.disabled ? 'switch-disabled' : ''}`}>
                     <span className="switch-label">{layer.label}{layer.kbd && <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>{layer.kbd}</kbd>}<InfoTip tip={layer.tip} /></span>
@@ -4238,9 +4300,38 @@ function App({ initialPath }) {
                 <label className="switch switch-neutral"><span className="switch-label">Commodities<InfoTip tip="Live commodity pricing for energy, metals, agriculture, and softs. Includes price sparklines, trends, and market data. Sources: Market data APIs, commodity exchanges." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>4</kbd></span><input type="checkbox" checked={showCommoditiesPanel} onChange={() => setShowCommoditiesPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
-                <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, and earthquake data." /></span><input type="checkbox" checked={showSupplyChainPanel} onChange={() => setShowSupplyChainPanel(p => !p)} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, earthquake, and live incident data. Now merged into Maritime Security panel." /></span><input type="checkbox" checked={showShippingPanel} onChange={() => { setShowShippingPanel(p => !p); if (!showShippingMode) setShowShippingMode(true); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Maritime Traffic<InfoTip tip="Live vessel positions from AIS (Automatic Identification System). Shows commercial ships, tankers, cargo vessels, and military vessels that broadcast AIS. Updates every 30 seconds. Source: aisstream.io" /></span><input type="checkbox" checked={enabledLayers.vessels} onChange={() => { setEnabledLayers(p => ({ ...p, vessels: !p.vessels })); if (!enabledLayers.vessels) { setSelectedVessel(null); setVesselPopupPos(null); } }} /><span className="slider" /></label>
               </div>
-              {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Chokepoints</strong><p>{shippingData.summary?.disrupted || 0} disrupted</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Shipping</button></div>)}
+              {enabledLayers.vessels && (
+                <div style={{ padding: '6px 12px 2px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 10, color: '#667788' }}>Filter:</span>
+                  {[
+                    { value: 'all', label: 'All', color: '#8899aa' },
+                    { value: 'tanker', label: 'Tankers', color: '#f59e0b' },
+                    { value: 'cargo', label: 'Cargo', color: '#3b82f6' },
+                    { value: 'passenger', label: 'Passenger', color: '#10b981' },
+                    { value: 'military', label: 'Military', color: '#ff4444' },
+                    { value: 'fishing', label: 'Fishing', color: '#06b6d4' },
+                  ].map(f => (
+                    <button key={f.value} onClick={() => setVesselFilter(f.value)} style={{
+                      fontSize: 9, padding: '2px 6px', borderRadius: 8, cursor: 'pointer',
+                      border: `1px solid ${vesselFilter === f.value ? f.color : 'rgba(255,255,255,0.1)'}`,
+                      background: vesselFilter === f.value ? `${f.color}22` : 'transparent',
+                      color: vesselFilter === f.value ? f.color : '#8899aa',
+                      fontWeight: vesselFilter === f.value ? 600 : 400,
+                    }}>{f.label}</button>
+                  ))}
+                </div>
+              )}
+              {enabledLayers.vessels && vesselData && (
+                <div className="stability-sidebar-info" style={{ marginTop:'4px' }}>
+                  <strong>Live Vessels</strong>
+                  <p>{vesselData.summary?.filtered || 0} tracked{vesselFilter !== 'all' ? ` (${vesselFilter})` : ''} · {vesselData.summary?.connected ? 'Connected' : 'Disconnected'}</p>
+                  <p style={{ fontSize: 9, color: '#667788', marginTop: 2 }}>Coverage: Baltic Sea &amp; Nordic waters (Digitraffic AIS)</p>
+                </div>
+              )}
+              {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'4px' }}><strong>Maritime Security</strong><p>{shippingData.summary?.disrupted || 0} disrupted · {shippingData.summary?.criticalCount || 0} critical · {shippingData.summary?.totalIncidents || 0} incidents</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Panel</button></div>)}
             </>
           )},
           { id: 'elections', icon: '⬡', label: 'Elections', content: (
@@ -4379,6 +4470,46 @@ function App({ initialPath }) {
             onOpenInPanel={handleOpenHotspotInPanel}
             onPositionChange={updatePopoverPosition}
           />
+        )}
+
+        {/* Vessel info popup */}
+        {selectedVessel && vesselPopupPos && (
+          <VesselPopup
+            vessel={selectedVessel}
+            position={vesselPopupPos}
+            onClose={() => { setSelectedVessel(null); setVesselPopupPos(null); }}
+          />
+        )}
+
+        {selectedFlight && flightPopupPos && (
+          <div
+            className="vessel-popup"
+            style={{
+              position: 'fixed',
+              left: Math.min(flightPopupPos.x + 12, window.innerWidth - 240),
+              top: Math.max(flightPopupPos.y - 80, 10),
+              zIndex: 9999,
+              background: 'rgba(12, 20, 30, 0.95)',
+              border: '1px solid rgba(100, 160, 255, 0.25)',
+              borderRadius: 8,
+              padding: '10px 14px',
+              minWidth: 200,
+              backdropFilter: 'blur(12px)',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <strong style={{ fontSize: 13, color: '#a5b4fc' }}>{selectedFlight.callsign || selectedFlight.icao24}</strong>
+              <button onClick={() => { setSelectedFlight(null); setFlightPopupPos(null); }} style={{ background: 'none', border: 'none', color: '#667', cursor: 'pointer', fontSize: 14 }}>x</button>
+            </div>
+            <div style={{ fontSize: 11, color: '#8899aa', lineHeight: 1.7 }}>
+              {selectedFlight.callsign && <div>ICAO24: {selectedFlight.icao24}</div>}
+              <div>Country: {selectedFlight.originCountry}</div>
+              <div>Altitude: {Number(selectedFlight.altitudeFt || 0).toLocaleString()} ft ({Number(selectedFlight.altitude || 0).toLocaleString()} m)</div>
+              <div>Speed: {selectedFlight.speedKts || 0} kts ({Math.round(Number(selectedFlight.velocity || 0) * 3.6)} km/h)</div>
+              <div>Heading: {Math.round(Number(selectedFlight.heading || 0))}&deg;</div>
+            </div>
+          </div>
         )}
 
         {/* News Panel */}
@@ -4715,13 +4846,13 @@ function App({ initialPath }) {
         )}
 
         {/* ══════════ Shipping Panel ══════════ */}
-        {showShippingMode && showShippingPanel && (
+        {(showShippingMode || showShippingPanel) && showShippingPanel && (
           <PanelWindow
             id="shipping"
-            title="Shipping & Trade Flows"
+            title="Maritime Security & Trade Flows"
             onClose={() => setShowShippingPanel(false)}
-            defaultWidth={420}
-            defaultHeight={560}
+            defaultWidth={480}
+            defaultHeight={640}
             defaultMode="floating"
           >
             <ShippingPanel
@@ -5091,23 +5222,7 @@ function App({ initialPath }) {
         )}
 
 
-        {/* ══════════ Supply Chain Vulnerability ══════════ */}
-        {showSupplyChainPanel && (
-          <PanelWindow
-            id="supply-chain"
-            title="Supply Chain Vulnerability"
-            onClose={() => setShowSupplyChainPanel(false)}
-            defaultWidth={440}
-            defaultHeight={580}
-            defaultMode="floating"
-          >
-            <SupplyChainPanel
-              data={supplyChainData}
-              loading={supplyChainLoading}
-              onRefresh={refreshSupplyChain}
-            />
-          </PanelWindow>
-        )}
+        {/* Supply Chain is now merged into Maritime Security & Trade Flows panel */}
 
 
         {/* ══════════ Timeline Navigator ══════════ */}
@@ -5236,6 +5351,8 @@ function App({ initialPath }) {
             ...(showUKNations && ukNationsGeoJSON ? ['uk-nations-fill'] : []),
             ...(showEUCountries ? ['eu-countries-fill'] : []),
             ...(showDistrictLayer && electionMode ? ['cd-districts-fill'] : []),
+            ...(enabledLayers.vessels ? ['vessel-points'] : []),
+            ...(enabledLayers.flights ? ['flight-points'] : []),
           ]}
           onMove={handleMapMove}
           onMouseMove={handleMapMouseMove}
@@ -6039,6 +6156,11 @@ function App({ initialPath }) {
             />
           )}
 
+          {/* Live AIS vessel positions */}
+          {enabledLayers.vessels && vesselData?.vessels && (
+            <VesselOverlay vessels={vesselData.vessels} />
+          )}
+
           {/* Refugee displacement markers on map */}
           {showRefugeePanel && refugeeData?.situations && (
             <RefugeeOverlay
@@ -6080,7 +6202,7 @@ function App({ initialPath }) {
             />
           </Source>
 
-          {/* Flight paths */}
+          {/* Flight paths (legacy from/to line rendering) */}
           {enabledLayers.flights && flightPaths.length > 0 && (
             <Source id="flights" type="geojson" data={flightPathsGeoJSON}>
               <Layer
@@ -6098,6 +6220,11 @@ function App({ initialPath }) {
                 }}
               />
             </Source>
+          )}
+
+          {/* Live aircraft positions from OpenSky */}
+          {enabledLayers.flights && flightData?.flights && (
+            <FlightOverlay flights={flightData.flights} />
           )}
 
           {/* Severe weather event markers */}
@@ -6543,7 +6670,7 @@ function App({ initialPath }) {
             treasury: () => openCountryPanel('United States'),
             'food-security': setShowFoodSecurityPanel,
             'recession-index': () => openCountryPanel('United States'),
-            'supply-chain': setShowSupplyChainPanel,
+            'supply-chain': () => { setShowShippingPanel(true); setShowShippingMode(true); },
             census: () => openCountryPanel('United States'),
             narrative: setShowNarrativePanel,
             regime: setShowRegimePanel,

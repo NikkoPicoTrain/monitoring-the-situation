@@ -22,7 +22,8 @@ export function useShipping(enabled = false) {
   useEffect(() => {
     fetchData();
     if (!enabled) return;
-    const interval = setInterval(fetchData, 15 * 60 * 1000);
+    // Poll every 10 minutes to match faster backend cache TTL
+    const interval = setInterval(fetchData, 10 * 60 * 1000);
     return () => clearInterval(interval);
   }, [fetchData, enabled]);
 
