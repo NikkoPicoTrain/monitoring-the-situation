@@ -1582,6 +1582,124 @@
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.3));
 }
 
+/* ── NATO-style airbase markers (box + symbol + flag) ── */
+
+.conflict-airbase-nato {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+  position: relative;
+}
+
+.conflict-airbase-nato:hover {
+  transform: scale(1.3);
+  z-index: 10;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.9)) brightness(1.15);
+}
+
+.conflict-airbase-nato-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.conflict-airbase-nato-box {
+  width: 22px;
+  height: 16px;
+  background: var(--nato-bg, #003078);
+  border: 1.8px solid var(--nato-border, #5baaff);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.conflict-airbase-nato-icon {
+  font-size: 11px;
+  color: #fff;
+  line-height: 1;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+}
+
+.conflict-airbase-nato-flag {
+  font-size: 12px;
+  line-height: 1;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+.conflict-airbase-nato-label {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  margin-top: 1px;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.8);
+  font-family: var(--font-mono, 'Courier New', monospace);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conflict-airbase-nato-status {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  z-index: 2;
+  box-shadow: 0 0 4px currentColor;
+}
+
+/* Status effects for NATO airbase markers */
+.conflict-airbase-nato.conflict-infra--struck {
+  animation: infra-struck-pulse var(--anim-duration, 1.5s) ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+}
+
+.conflict-airbase-nato.conflict-infra--struck .conflict-airbase-nato-box {
+  border-color: #ff4444;
+  box-shadow: 0 0 6px rgba(255, 60, 40, 0.4);
+}
+
+.conflict-airbase-nato.conflict-infra--destroyed {
+  opacity: 0.35;
+  filter: drop-shadow(0 0 3px rgba(255, 0, 0, 0.3)) grayscale(0.6);
+}
+
+.conflict-airbase-nato.conflict-infra--destroyed::after {
+  content: '\2715';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 22px;
+  font-weight: 900;
+  color: rgba(255, 0, 0, 0.6);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  line-height: 1;
+  z-index: 3;
+}
+
+.conflict-airbase-nato.conflict-infra--degraded {
+  animation: infra-degraded-pulse var(--anim-duration, 2.5s) ease-in-out infinite;
+  animation-delay: var(--anim-delay, 0s);
+}
+
+.conflict-airbase-nato.conflict-infra--degraded .conflict-airbase-nato-box {
+  border-color: #ff8c00;
+  box-shadow: 0 0 4px rgba(255, 140, 0, 0.3);
+}
+
+.conflict-airbase-nato.conflict-infra--active .conflict-airbase-nato-box {
+  box-shadow: 0 0 5px rgba(68, 187, 68, 0.3);
+}
+
 /* ── Status-based visual hierarchy for infrastructure ── */
 
 .conflict-infra--struck {

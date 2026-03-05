@@ -137,17 +137,21 @@ export const MILITARY_INFRASTRUCTURE = [
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN AIRBASES (IRIAF / IRGC)
   // status: struck = hit by coalition, degraded = partially damaged, active = operational
+  // Sources: ICAO, Wikipedia, Iranian military open-source references
   // ══════════════════════════════════════════════════════════════════
-  { id: 'mehrabad-ab', type: 'airbase', side: 'sideB', name: 'Mehrabad AFB', lat: 35.689, lon: 51.314, status: 'struck', note: 'Tehran — IRIAF F-14AM Tomcat interceptors. Runways cratered by JASSM-ER in opening wave' },
-  { id: 'isfahan-ab', type: 'airbase', side: 'sideB', name: 'Isfahan 8th TAB', lat: 32.751, lon: 51.862, status: 'struck', note: 'IRIAF — F-14, Su-24 Fencer. Struck alongside nearby nuclear sites. HAS damaged' },
-  { id: 'tabriz-ab', type: 'airbase', side: 'sideB', name: 'Tabriz AFB', lat: 38.134, lon: 46.240, status: 'struck', note: 'IRIAF NW sector — MiG-29, Su-35SE. Runways and shelters targeted by Tomahawk' },
-  { id: 'shiraz-ab', type: 'airbase', side: 'sideB', name: 'Shiraz AFB', lat: 29.540, lon: 52.590, status: 'active', note: 'IRIAF — southern tactical fighter base. Not yet targeted — lower priority' },
-  { id: 'bushehr-ab', type: 'airbase', side: 'sideB', name: 'Bushehr AB', lat: 28.948, lon: 50.835, status: 'active', note: 'Coastal air defense, maritime patrol. Avoided due to proximity to civilian NPP' },
-  { id: 'bandar-ab', type: 'airbase', side: 'sideB', name: 'Bandar Abbas AB', lat: 27.218, lon: 56.168, status: 'struck', note: 'IRIAF/IRGC — Strait of Hormuz air cover. Struck by carrier-based F/A-18E/F' },
-  { id: 'dezful-ab', type: 'airbase', side: 'sideB', name: 'Dezful AB', lat: 32.434, lon: 48.398, status: 'struck', note: 'IRIAF — western Iran fighter base. Struck by JASSM-ER to clear IAF corridor' },
-  { id: 'nojeh-ab', type: 'airbase', side: 'sideB', name: 'Nojeh AB (Hamadan)', lat: 34.946, lon: 48.652, status: 'struck', note: 'IRIAF — Su-24 Fencer strike base. Runway and shelters targeted' },
-  { id: 'omidiyeh-ab', type: 'airbase', side: 'sideB', name: 'Omidiyeh AB', lat: 30.835, lon: 49.536, status: 'degraded', note: 'IRIAF — Khuzestan sector. Partial damage to runway, some aircraft dispersed' },
-  { id: 'chahbahar-ab', type: 'airbase', side: 'sideB', name: 'Chahbahar AB', lat: 25.443, lon: 60.382, status: 'active', note: 'IRIAF — Indian Ocean sector. Outside main strike corridor, not yet targeted' },
+  { id: 'mehrabad-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Mehrabad AFB (Tehran)', lat: 35.689, lon: 51.314, status: 'struck', note: 'Tehran — IRIAF 1st TFB. F-14AM Tomcat interceptors. Runways cratered by JASSM-ER in opening wave' },
+  { id: 'isfahan-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Babaei AB (Isfahan)', lat: 32.751, lon: 51.862, status: 'struck', note: 'IRIAF 8th TFB — F-14, Su-24 Fencer. Struck alongside nearby nuclear sites. HAS damaged' },
+  { id: 'tabriz-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Fakouri AB (Tabriz)', lat: 38.134, lon: 46.240, status: 'struck', note: 'IRIAF 2nd TFB NW sector — MiG-29, Su-35SE. Runways and shelters targeted by Tomahawk' },
+  { id: 'shiraz-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Doran AB (Shiraz)', lat: 29.540, lon: 52.590, status: 'active', note: 'IRIAF 7th TFB — F-4E Phantom, F-7. Southern tactical fighter base. Not yet targeted — lower priority' },
+  { id: 'bushehr-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Bushehr AB', lat: 28.948, lon: 50.835, status: 'active', note: 'IRIAF — coastal air defense, maritime patrol. Avoided due to proximity to civilian NPP' },
+  { id: 'bandar-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Havadarya AB (Bandar Abbas)', lat: 27.218, lon: 56.168, status: 'struck', note: 'IRIAF 9th TFB / IRGC Navy air — Strait of Hormuz air cover. Struck by carrier-based F/A-18E/F' },
+  { id: 'dezful-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Vahdati AB (Dezful)', lat: 32.434, lon: 48.398, status: 'struck', note: 'IRIAF 3rd TFB — western Iran fighter base. Struck by JASSM-ER to clear IAF corridor' },
+  { id: 'nojeh-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Nojeh AB (Hamadan)', lat: 34.946, lon: 48.652, status: 'struck', note: 'IRIAF — Su-24MK Fencer strike base. Runway and shelters targeted' },
+  { id: 'omidiyeh-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Lashkari AB (Omidiyeh)', lat: 30.835, lon: 49.536, status: 'degraded', note: 'IRIAF 5th TFB — Khuzestan sector. F-4E/RF-4E. Partial runway damage, some aircraft dispersed' },
+  { id: 'chahbahar-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Konarak AB (Chahbahar)', lat: 25.443, lon: 60.382, status: 'active', note: 'IRIAF — Indian Ocean sector. Outside main strike corridor, not yet targeted' },
+  { id: 'khatami-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Khatami AB (Isfahan)', lat: 32.750, lon: 51.691, status: 'struck', note: 'IRIAF 10th TFB — Su-24MK/MiG-29. Second Isfahan-area airbase struck by JASSM-ER' },
+  { id: 'mashhad-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Shahid Hashemi-Nejad AB (Mashhad)', lat: 36.236, lon: 59.641, status: 'active', note: 'IRIAF 4th TFB — NE Iran, far from strike corridors. F-4E/F-5. Not yet targeted' },
+  { id: 'birjand-ab', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'Birjand AB', lat: 32.898, lon: 59.266, status: 'active', note: 'IRIAF — eastern Iran. Minimal strategic value, not targeted' },
 
   // ══════════════════════════════════════════════════════════════════
   // IRANIAN PORTS / NAVAL BASES (IRGC NAVY + IRIN)
@@ -196,14 +200,14 @@ export const MILITARY_INFRASTRUCTURE = [
   { id: 'kataib-mosul', type: 'depot', side: 'sideB', name: 'PMF Depot (Mosul)', lat: 36.38, lon: 43.10, status: 'struck', note: 'Kataib Hezbollah weapons cache — Nineveh province. Struck after drone attacks on Erbil AB' },
   { id: 'camp-ashraf', type: 'depot', side: 'sideB', name: 'Camp Ashraf (PMF)', lat: 33.84, lon: 44.85, status: 'struck', note: 'Former MEK site — now PMF/IRGC Quds Force logistics hub. Struck by F-15E' },
   { id: 'al-taji-pmf', type: 'depot', side: 'sideB', name: 'Al-Taji PMF Base', lat: 33.52, lon: 44.26, status: 'struck', note: 'North of Baghdad — PMF command post and rocket launch site. Struck after Green Zone attacks' },
-  { id: 'balad-ab', type: 'airbase', side: 'sideA', name: 'Balad AB (Iraq)', lat: 33.94, lon: 44.36, status: 'degraded', note: 'US/Iraqi airbase — targeted by Iranian ballistic missiles in retaliation. Runway cratered, minor US casualties' },
+  { id: 'balad-ab', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Balad AB (Iraq)', lat: 33.94, lon: 44.36, status: 'degraded', note: 'US/Iraqi airbase — targeted by Iranian ballistic missiles in retaliation. Runway cratered, minor US casualties' },
 
   // ══════════════════════════════════════════════════════════════════
   // SYRIA — IRGC/HEZBOLLAH FORWARD BASES struck by coalition/Israel
   // ══════════════════════════════════════════════════════════════════
   { id: 'deir-ez-zor-irgc', type: 'depot', side: 'sideB', name: 'Deir ez-Zor IRGC Base', lat: 35.30, lon: 40.10, status: 'struck', note: 'IRGC forward operations — Euphrates valley. Struck by F-15E after militia rocket attacks on US Al-Omar garrison' },
   { id: 'al-bukamal', type: 'depot', side: 'sideB', name: 'Al-Bukamal Crossing', lat: 34.46, lon: 40.34, status: 'struck', note: 'Syria-Iraq border — critical IRGC land bridge node. Struck by JASSM-ER to sever Tehran-Beirut corridor' },
-  { id: 't4-airbase', type: 'airbase', side: 'sideB', name: 'T-4 Airbase (Tiyas)', lat: 34.52, lon: 37.63, status: 'struck', note: 'IRGC drone operations — Shahed-136 staging. Struck by IAF F-35I. Previous Israeli strikes in 2018/2024' },
+  { id: 't4-airbase', type: 'airbase', side: 'sideB', countryCode: 'IR', name: 'T-4 Airbase (Tiyas)', lat: 34.522, lon: 37.627, status: 'struck', note: 'IRGC drone operations — Shahed-136 staging. Struck by IAF F-35I. Previous Israeli strikes in 2018/2024' },
   { id: 'damascus-irgc', type: 'depot', side: 'sideB', name: 'Damascus IRGC Compound', lat: 33.48, lon: 36.32, status: 'struck', note: 'IRGC Quds Force logistics HQ — Sayyida Zeinab district. Struck by IAF airstrike' },
   { id: 'aleppo-irgc-depot', type: 'depot', side: 'sideB', name: 'Aleppo IRGC Depot', lat: 36.18, lon: 37.22, status: 'struck', note: 'IRGC weapons storage — Nairab area. Struck to prevent Hezbollah resupply via northern route' },
 
@@ -221,11 +225,41 @@ export const MILITARY_INFRASTRUCTURE = [
   { id: 'houthi-saada', type: 'depot', side: 'sideB', name: 'Saada Missile Storage', lat: 16.94, lon: 43.76, status: 'struck', note: 'Houthi IRGC-supplied ballistic missile depot — Saada province. Struck by RAF Typhoon/Storm Shadow' },
 
   // ══════════════════════════════════════════════════════════════════
-  // IRANIAN RETALIATORY STRIKE IMPACTS on coalition bases
+  // COALITION AIRBASES (US, UK, France, Germany, Israel)
   // ══════════════════════════════════════════════════════════════════
-  { id: 'al-udeid-impact', type: 'airbase', side: 'sideA', name: 'Al Udeid AB (Qatar)', lat: 25.12, lon: 51.32, status: 'degraded', note: 'CAOC HQ — targeted by 12 Emad MRBMs. THAAD/Patriot intercepted 10. Minor infrastructure damage, 3 WIA' },
-  { id: 'nevatim-impact', type: 'airbase', side: 'sideA', name: 'Nevatim AB (Israel)', lat: 31.21, lon: 35.01, status: 'degraded', note: 'IAF F-35I home base — targeted by Fattah-2 HGV salvo. Arrow-3 engaged. Taxiway damaged, ops continue' },
-  { id: 'dhafra-impact', type: 'airbase', side: 'sideA', name: 'Al Dhafra AB (UAE)', lat: 24.25, lon: 54.55, status: 'active', note: 'USAF F-35A / RQ-4 — targeted by Paveh LACM. All intercepted by THAAD battery. No damage' },
+  // US bases
+  { id: 'al-udeid-impact', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Al Udeid AB (Qatar)', lat: 25.117, lon: 51.315, status: 'degraded', note: 'USAF 379th AEW / CAOC HQ — Combined Air Operations Center. Targeted by 12 Emad MRBMs. THAAD/Patriot intercepted 10. Minor infrastructure damage, 3 WIA' },
+  { id: 'dhafra-impact', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Al Dhafra AB (UAE)', lat: 24.248, lon: 54.547, status: 'active', note: 'USAF 380th AEW — F-22, F-35A, U-2, RQ-4 Global Hawk. Also hosts French Air Force contingent. Targeted by Paveh LACM. All intercepted by THAAD. No damage' },
+  { id: 'ali-al-salem', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Ali Al Salem AB (Kuwait)', lat: 29.347, lon: 47.521, status: 'active', note: 'USAF 386th AEW — theater airlift and personnel transit hub. KC-135 tanker operations supporting deep-strike sorties' },
+  { id: 'prince-sultan', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Prince Sultan AB (Saudi)', lat: 24.063, lon: 47.580, status: 'active', note: 'USAF — CAOC alternate. Patriot/THAAD air defense. F-15E Strike Eagle rotational deployment' },
+  { id: 'al-asad-ab', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Al Asad AB (Iraq)', lat: 33.786, lon: 42.441, status: 'degraded', note: 'USAF/USMC — western Iraq. Targeted by Shahed-136 drone swarm. Runway cratered. V-22 and rotary-wing ops continue' },
+  { id: 'erbil-ab', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Erbil AB (Kurdistan)', lat: 36.237, lon: 43.963, status: 'active', note: 'US SOF staging / ISR — Iraqi Kurdistan. Targeted by Kataib Hezbollah drones, intercepted by C-RAM/Coyote' },
+  { id: 'incirlik-ab', type: 'airbase', side: 'sideA', countryCode: 'US', name: 'Incirlik AB (Turkey)', lat: 37.002, lon: 35.426, status: 'active', note: 'USAF 39th ABW — strategic NATO base in southern Turkey. KC-135 tanker ops. Turkey closed airspace to strike sorties but allows ISR/tanker missions' },
+  // Israeli bases
+  { id: 'nevatim-impact', type: 'airbase', side: 'sideA', countryCode: 'IL', name: 'Nevatim AB (Israel)', lat: 31.208, lon: 35.012, status: 'degraded', note: 'IAF — F-35I Adir home base (140 Sqn, 116 Sqn). Targeted by Fattah-2 HGV salvo. Arrow-3 engaged. Taxiway damaged, ops continue' },
+  { id: 'hatzerim-ab', type: 'airbase', side: 'sideA', countryCode: 'IL', name: 'Hatzerim AB (Israel)', lat: 31.234, lon: 34.662, status: 'active', note: 'IAF — F-16I Sufa (253 Sqn). Negev Desert. Fully operational, conducting strike sorties into Iran via Jordan corridor' },
+  { id: 'ramat-david-ab', type: 'airbase', side: 'sideA', countryCode: 'IL', name: 'Ramat David AB (Israel)', lat: 32.665, lon: 35.179, status: 'active', note: 'IAF — F-16C/D (109/110 Sqn). Northern Israel, within Hezbollah rocket range. Air defense umbrella active' },
+  { id: 'ramon-ab', type: 'airbase', side: 'sideA', countryCode: 'IL', name: 'Ramon AB (Israel)', lat: 30.776, lon: 34.667, status: 'active', note: 'IAF — F-15I Ra\'am (69 Sqn). Deep-strike coordination. Southern Negev, dispersal base for long-range operations' },
+
+  // ══════════════════════════════════════════════════════════════════
+  // ALLIED COALITION AIRBASES (UK, France, Germany)
+  // ══════════════════════════════════════════════════════════════════
+  // United Kingdom (Royal Air Force)
+  { id: 'raf-akrotiri', type: 'airbase', side: 'sideA', countryCode: 'GB', name: 'RAF Akrotiri (Cyprus)', lat: 34.590, lon: 32.988, status: 'active', note: 'RAF Sovereign Base Area — Typhoon FGR4 (No. 1, 11 Sqn), Voyager tankers, Shadow R1 SIGINT. Primary UK staging base for Middle East operations. Storm Shadow cruise missile launch platform' },
+  { id: 'raf-thumrait', type: 'airbase', side: 'sideA', countryCode: 'GB', name: 'RAF Thumrait (Oman)', lat: 17.666, lon: 54.025, status: 'active', note: 'RAF forward operating base — Oman southern desert. Typhoon detachment for Red Sea/Yemen ops. Used for Houthi strikes. UK-Oman defense agreement (2024)' },
+  { id: 'raf-duqm', type: 'airbase', side: 'sideA', countryCode: 'GB', name: 'UK Joint Logistics (Duqm, Oman)', lat: 19.500, lon: 57.634, status: 'active', note: 'Port of Duqm — UK Joint Logistics Support Base. RN dry dock, logistics staging. Used by UK P-8A Poseidon maritime patrol for ASW in Gulf of Oman' },
+  { id: 'raf-al-udeid', type: 'airbase', side: 'sideA', countryCode: 'GB', name: 'UK Det. Al Udeid (Qatar)', lat: 25.125, lon: 51.330, status: 'degraded', note: 'No. 83 Expeditionary Air Group — RAF Reaper/Protector ISR, C-17 airlift, UK CAOC liaison. Co-located with USAF at Al Udeid' },
+  { id: 'raf-minhad', type: 'airbase', side: 'sideA', countryCode: 'GB', name: 'UK Det. Al Minhad (UAE)', lat: 25.027, lon: 55.366, status: 'active', note: 'RAF logistics/transit hub — Al Minhad AB, Dubai. C-17 and A400M airlift. UK staging for Gulf operations' },
+
+  // France (Armée de l'Air et de l'Espace)
+  { id: 'faf-dhafra', type: 'airbase', side: 'sideA', countryCode: 'FR', name: 'BA 104 Al Dhafra (UAE)', lat: 24.240, lon: 54.555, status: 'active', note: 'French Air Force Base 104 — Rafale F4 multirole fighters (6-8 aircraft), C-135FR tanker. Co-located with USAF. Part of French Forces in the UAE (FFEAU). Active strike sorties' },
+  { id: 'faf-djibouti', type: 'airbase', side: 'sideA', countryCode: 'FR', name: 'BA 188 Djibouti', lat: 11.547, lon: 43.159, status: 'active', note: 'French Air Base 188 (Djibouti-Ambouli) — Rafale, Mirage 2000, C-160 Transall. Largest French overseas military base (~1,500 personnel). Red Sea/Gulf of Aden air cover' },
+  { id: 'faf-jordan', type: 'airbase', side: 'sideA', countryCode: 'FR', name: 'French Det. H5 (Jordan)', lat: 32.163, lon: 37.149, status: 'active', note: 'French Rafale detachment at Prince Hassan AB (H5) — northern Jordan. ISR and strike sorties over Iraq/Syria. Part of Opération Chammal anti-ISIS operations, expanded for Iran campaign' },
+  { id: 'french-naval-abudhabi', type: 'airbase', side: 'sideA', countryCode: 'FR', name: 'French Naval (Abu Dhabi)', lat: 24.530, lon: 54.650, status: 'active', note: 'French Navy ALINDIEN HQ — Mina Zayed naval facility. Charles de Gaulle CSG coordination when deployed. French frigates with Aster-30 BMD in Gulf' },
+
+  // Germany (Luftwaffe)
+  { id: 'gaf-azraq', type: 'airbase', side: 'sideA', countryCode: 'DE', name: 'Luftwaffe Det. Al Azraq (Jordan)', lat: 31.826, lon: 36.789, status: 'active', note: 'Luftwaffe Tornado ECR/IDS electronic warfare and reconnaissance detachment at Muwaffaq al-Salti AB (Al Azraq). Providing SEAD support and tactical reconnaissance. Part of German contribution under Bundeswehr mandate' },
+  { id: 'gaf-incirlik', type: 'airbase', side: 'sideA', countryCode: 'DE', name: 'Luftwaffe Det. Incirlik (Turkey)', lat: 37.005, lon: 35.430, status: 'active', note: 'German Luftwaffe A400M transport aircraft and Heron TP drone detachment. Logistics and ISR support. Operating under restrictive Bundestag mandate' },
 ];
 
 // ─── Occupied territory ───

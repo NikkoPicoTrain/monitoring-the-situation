@@ -261,6 +261,30 @@ const INFRA_SVG = {
   ),
 };
 
+/* ─── Country code → flag emoji ─── */
+function countryFlag(code) {
+  if (!code || code.length !== 2) return '';
+  return String.fromCodePoint(
+    ...code.toUpperCase().split('').map((c) => 0x1F1E6 + c.charCodeAt(0) - 65)
+  );
+}
+
+/* ─── Airbase affiliation colors (for NATO-style box) ─── */
+const AIRBASE_COLORS = {
+  US: { bg: '#003078', border: '#5baaff' },
+  GB: { bg: '#1a1a5c', border: '#cc3333' },
+  FR: { bg: '#002654', border: '#ef4135' },
+  DE: { bg: '#1a1a1a', border: '#dd0000' },
+  IR: { bg: '#1a4a1a', border: '#239f40' },
+  IL: { bg: '#002060', border: '#0038b8' },
+  SA: { bg: '#003a00', border: '#006c35' },
+  AE: { bg: '#1a1a1a', border: '#cc0000' },
+  BH: { bg: '#3a0000', border: '#cc0000' },
+  QA: { bg: '#3a0a1a', border: '#8a1538' },
+  KW: { bg: '#003a00', border: '#007a3d' },
+};
+const DEFAULT_AIRBASE_COLOR = { bg: '#2a2a2a', border: '#999' };
+
 function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }) {
   const isA = item.side === 'sideA';
   const color = isA ? sideAColor : sideBColor;
@@ -269,6 +293,29 @@ function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }
   const statusClass = item.status ? `conflict-infra--${item.status}` : '';
   const staggerDuration = (item.status === 'struck' ? 1.5 : item.status === 'degraded' ? 2.5 : 4) + ((index || 0) * 0.17) % 0.8;
   const staggerDelay = ((index || 0) * 0.43) % 2.5;
+
+  // NATO-style box marker for airbases
+  if (item.type === 'airbase' && item.countryCode) {
+    const aff = AIRBASE_COLORS[item.countryCode] || DEFAULT_AIRBASE_COLOR;
+    const flag = countryFlag(item.countryCode);
+    const statusColor = item.status === 'struck' ? '#ff4444' : item.status === 'destroyed' ? '#cc0000' : item.status === 'degraded' ? '#ff8c00' : null;
+    return (
+      <div className={`conflict-airbase-nato ${statusClass} conflict-infra--clickable`}
+        onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
+        title={`${item.name} \u2014 Click for details`}
+        style={{ '--anim-duration': `${staggerDuration}s`, '--anim-delay': `${staggerDelay}s` }}>
+        {statusColor && <span className="conflict-airbase-nato-status" style={{ background: statusColor }} />}
+        <div className="conflict-airbase-nato-row">
+          <div className="conflict-airbase-nato-box" style={{ '--nato-bg': aff.bg, '--nato-border': statusColor || aff.border }}>
+            <span className="conflict-airbase-nato-icon">{'\u2708'}</span>
+          </div>
+          <span className="conflict-airbase-nato-flag">{flag}</span>
+        </div>
+        {showLabel && <span className="conflict-airbase-nato-label" style={{ color: statusColor || aff.border }}>{item.name}</span>}
+      </div>
+    );
+  }
+
   return (
     <div className={`conflict-infra conflict-infra--${item.type} ${statusClass} conflict-infra--clickable`}
       onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
