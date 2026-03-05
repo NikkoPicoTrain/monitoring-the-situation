@@ -42,15 +42,7 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfUse from './pages/TermsOfUse';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
-import * as israelGazaData from './features/conflicts/israelGazaData';
-import * as sudanData from './features/conflicts/sudanData';
-import * as myanmarData from './features/conflicts/myanmarData';
-import * as yemenData from './features/conflicts/yemenData';
-import * as ethiopiaData from './features/conflicts/ethiopiaData';
-import * as drcData from './features/conflicts/drcData';
 import * as iranIsraelData from './features/conflicts/iranIsraelData';
-import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
-import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
 import { getElectionColor, getHouseColor, getDistrictColor, hasElectionRaces, RATING_COLORS, RATING_LABELS, PARTY_COLORS, HOUSE_FORECAST, HOUSE_DISTRICTS, FIPS_TO_STATE, STATE_ABBR_TO_NAME } from './features/elections/electionData';
 import { useElectionLive } from './hooks/useElectionLive';
@@ -1588,15 +1580,15 @@ function App({ initialPath }) {
   const { hotspots: iranHotspots, events: iranLiveEvents, news: iranLiveNews, lastUpdated: iranDataUpdated } = useIranConflictData(!!activeConflicts['iran-israel']);
   const ADDITIONAL_CONFLICTS = [
     { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
-    { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
-    { id: 'israel-gaza', label: 'Israel\u2013Gaza War', data: israelGazaData },
-    { id: 'sudan', label: 'Sudan Civil War', data: sudanData },
-    { id: 'myanmar', label: 'Myanmar Civil War', data: myanmarData },
-    { id: 'yemen', label: 'Yemen / Houthi Crisis', data: yemenData },
-    { id: 'ethiopia', label: 'Ethiopia Conflicts', data: ethiopiaData },
-    { id: 'drc', label: 'Eastern Congo (M23)', data: drcData },
-    { id: 'sahel', label: 'Sahel Insurgency', data: sahelData },
   ];
+
+  // Map country names to conflict IDs for auto-toggle on country click
+  const COUNTRY_CONFLICT_MAP = {
+    'Ukraine': 'russia-ukraine',
+    'Russia': 'russia-ukraine',
+    'Iran': 'iran-israel',
+    'Israel': 'iran-israel',
+  };
   const [showUSStates, setShowUSStates] = useState(false);
   const [showCAProvinces, setShowCAProvinces] = useState(false);
   const [showINStates, setShowINStates] = useState(false);
@@ -2992,6 +2984,19 @@ function App({ initialPath }) {
         const capital = CAPITAL_MARKERS.find(m => m.id === `capital-${originalId}`);
         setSelectedCapital(capital || null);
 
+        // Auto-toggle conflict mode when clicking a conflict-related country
+        const conflictId = COUNTRY_CONFLICT_MAP[name];
+        if (conflictId) {
+          if (conflictId === 'russia-ukraine') {
+            if (!conflictMode) setConflictMode(true);
+          } else {
+            if (!activeConflicts[conflictId]) {
+              setActiveConflicts(prev => ({ ...prev, [conflictId]: true }));
+              setConflictTroops(prev => ({ ...prev, [conflictId]: true }));
+            }
+          }
+        }
+
         if (mapContainerRef.current && point) {
           const mapRect = mapContainerRef.current.getBoundingClientRect();
           const clickX = point.x;
@@ -3492,15 +3497,7 @@ function App({ initialPath }) {
 
     // Additional conflicts toggled on (skip during preset application)
     const CONFLICT_CENTERS = {
-      'israel-gaza': { lat: 31.5, lon: 34.8 },
-      'sudan': { lat: 15.5, lon: 32.5 },
-      'myanmar': { lat: 20.5, lon: 96.0 },
-      'yemen': { lat: 15.0, lon: 44.2 },
-      'ethiopia': { lat: 9.0, lon: 38.7 },
-      'drc': { lat: -2.5, lon: 28.8 },
       'iran-israel': { lat: 32.5, lon: 53.0 },
-      'india-pakistan': { lat: 33.5, lon: 74.5 },
-      'sahel': { lat: 14.0, lon: -2.0 },
     };
     for (const id of Object.keys(activeConflicts)) {
       if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id] && !presetApplyingRef.current) {
@@ -4171,7 +4168,6 @@ function App({ initialPath }) {
           { id: 'us-politics', icon: '⚑', label: 'US Politics', content: (
             <>
               <div className="source-group-items">
-                <label className="switch switch-elections"><span className="switch-label">2026 Midterms<InfoTip tip="US midterm election tracking — Senate, House, and Governor races with live polling data, race ratings, and state-by-state results. Sources: Ballotpedia, polling aggregators." /></span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Tariffs & Trade<InfoTip tip="Heatmap of US import tariff rates by country. Click any country for detailed sectoral rates, legal authorities (Sec 122/232/301/IEEPA), Federal Register orders, and live news. Sources: Federal Register, USTR." /></span><input type="checkbox" checked={showTariffHeatmap} onChange={() => setShowTariffHeatmap(prev => !prev)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">US Installations<InfoTip tip="Map overlay of US military bases and installations worldwide. Sources: DoD public records." /></span><input type="checkbox" checked={showUSBases} onChange={() => setShowUSBases(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">US CSGs / Fleet<InfoTip tip="Tracks US Navy Carrier Strike Group positions and fleet deployments globally. Sources: OSINT naval tracking, public DoD updates." /></span><input type="checkbox" checked={showCSGs} onChange={() => setShowCSGs(p => !p)} /><span className="slider" /></label>
@@ -4249,9 +4245,14 @@ function App({ initialPath }) {
           )},
           { id: 'elections', icon: '⬡', label: 'Elections', content: (
             <div className="source-group-items" style={{ maxHeight: '260px', overflowY: 'auto' }}>
+              <label className="switch switch-elections"><span className="switch-label">2026 Midterms<InfoTip tip="US midterm election tracking — Senate, House, and Governor races with live polling data, race ratings, and state-by-state results. Sources: Ballotpedia, polling aggregators." /></span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
               <div className="wel-drawer-section-title">Completed <InfoTip tip="World election tracking — toggle individual countries to open election panels with polling data, race types, and results. Sources: Ballotpedia, national election commissions." /></div>
               {[
+                { code: 'PT', flag: '\u{1F1F5}\u{1F1F9}', label: 'Portugal', date: 'Jan 18' },
+                { code: 'CR', flag: '\u{1F1E8}\u{1F1F7}', label: 'Costa Rica', date: 'Feb 1' },
                 { code: 'JP', flag: '\u{1F1EF}\u{1F1F5}', label: 'Japan', date: 'Feb 8' },
+                { code: 'TH', flag: '\u{1F1F9}\u{1F1ED}', label: 'Thailand', date: 'Feb 8' },
+                { code: 'BD', flag: '\u{1F1E7}\u{1F1E9}', label: 'Bangladesh', date: 'Feb 12' },
               ].map(c => (
                 <label key={c.code} className="switch switch-neutral">
                   <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
@@ -4262,16 +4263,23 @@ function App({ initialPath }) {
               <div className="wel-drawer-section-title" style={{ marginTop: '4px' }}>Upcoming</div>
               {[
                 { code: 'NP', flag: '\u{1F1F3}\u{1F1F5}', label: 'Nepal', date: 'Mar 5' },
+                { code: 'SI', flag: '\u{1F1F8}\u{1F1EE}', label: 'Slovenia', date: 'Mar 22' },
                 { code: 'HU', flag: '\u{1F1ED}\u{1F1FA}', label: 'Hungary', date: 'Apr 12' },
+                { code: 'PE', flag: '\u{1F1F5}\u{1F1EA}', label: 'Peru', date: 'Apr 13' },
+                { code: 'BG', flag: '\u{1F1E7}\u{1F1EC}', label: 'Bulgaria', date: 'Apr 19' },
                 { code: 'LB', flag: '\u{1F1F1}\u{1F1E7}', label: 'Lebanon', date: 'May 10' },
                 { code: 'CO', flag: '\u{1F1E8}\u{1F1F4}', label: 'Colombia', date: 'May 31' },
                 { code: 'ET', flag: '\u{1F1EA}\u{1F1F9}', label: 'Ethiopia', date: 'Jun 1' },
                 { code: 'KR', flag: '\u{1F1F0}\u{1F1F7}', label: 'S. Korea', date: 'Jun 3' },
+                { code: 'AM', flag: '\u{1F1E6}\u{1F1F2}', label: 'Armenia', date: 'Jun 7' },
                 { code: 'SE', flag: '\u{1F1F8}\u{1F1EA}', label: 'Sweden', date: 'Sep 13' },
+                { code: 'MA', flag: '\u{1F1F2}\u{1F1E6}', label: 'Morocco', date: '~Sep' },
                 { code: 'RU', flag: '\u{1F1F7}\u{1F1FA}', label: 'Russia', date: 'Sep 18' },
+                { code: 'LV', flag: '\u{1F1F1}\u{1F1FB}', label: 'Latvia', date: 'Oct 3' },
                 { code: 'BR', flag: '\u{1F1E7}\u{1F1F7}', label: 'Brazil', date: 'Oct 4' },
                 { code: 'IL', flag: '\u{1F1EE}\u{1F1F1}', label: 'Israel', date: '~Oct' },
                 { code: 'DK', flag: '\u{1F1E9}\u{1F1F0}', label: 'Denmark', date: '~Oct' },
+                { code: 'NZ', flag: '\u{1F1F3}\u{1F1FF}', label: 'New Zealand', date: 'Nov 7' },
               ].map(c => (
                 <label key={c.code} className="switch switch-neutral">
                   <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
