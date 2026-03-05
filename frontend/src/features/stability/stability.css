@@ -752,7 +752,7 @@
 
 /* ── Severity pip above the box ── */
 .mil-nato-pip {
-  font-size: 9px;
+  font-size: 7px;
   font-weight: 800;
   line-height: 1;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
@@ -761,7 +761,7 @@
 
 .mil-nato-pip--base {
   color: #5baaff;
-  font-size: 10px;
+  font-size: 8px;
 }
 
 /* ── NATO box + flag row ── */
@@ -774,10 +774,10 @@
 /* ── The rectangular NATO unit box ── */
 .mil-nato-box {
   position: relative;
-  width: 32px;
-  height: 22px;
+  width: 20px;
+  height: 14px;
   background: var(--nato-bg, #2a2a2a);
-  border: 2px solid var(--nato-border, #999);
+  border: 1.5px solid var(--nato-border, #999);
   border-radius: 2px;
   display: flex;
   align-items: center;
@@ -786,7 +786,7 @@
 
 .mil-nato--base .mil-nato-box {
   border-style: double;
-  border-width: 3px;
+  border-width: 2px;
 }
 
 .mil-nato--baseline .mil-nato-box {
@@ -795,7 +795,7 @@
 }
 
 .mil-nato-icon {
-  font-size: 12px;
+  font-size: 9px;
   font-weight: 700;
   color: #fff;
   line-height: 1;
@@ -803,7 +803,7 @@
 
 /* ── Country flag next to box ── */
 .mil-nato-flag {
-  font-size: 14px;
+  font-size: 10px;
   line-height: 1;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
 }
@@ -814,26 +814,26 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 22px;
-  border: 2px solid;
+  width: 20px;
+  height: 14px;
+  border: 1.5px solid;
   border-radius: 3px;
   animation: mil-nato-pulse 2s infinite ease-out;
   pointer-events: none;
 }
 
 @keyframes mil-nato-pulse {
-  0% { width: 32px; height: 22px; opacity: 0.6; }
-  100% { width: 56px; height: 40px; opacity: 0; }
+  0% { width: 20px; height: 14px; opacity: 0.6; }
+  100% { width: 40px; height: 28px; opacity: 0; }
 }
 
 /* ── Label below the symbol ── */
 .mil-nato-label {
-  font-size: 9px;
+  font-size: 7px;
   font-weight: 700;
   text-shadow: 0 0 5px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
-  max-width: 110px;
+  max-width: 90px;
   overflow: hidden;
   text-overflow: ellipsis;
   margin-top: 1px;
@@ -1129,12 +1129,12 @@
 /* CSG marker style */
 .mil-nato--csg .mil-nato-box {
   border-style: solid;
-  border-width: 2px;
-  border-radius: 4px;
+  border-width: 1.5px;
+  border-radius: 3px;
 }
 
 .mil-nato-box--csg {
-  box-shadow: 0 0 8px rgba(91, 170, 255, 0.3);
+  box-shadow: 0 0 6px rgba(91, 170, 255, 0.3);
 }
 
 /* CSG-specific popup width — wider to show composition */

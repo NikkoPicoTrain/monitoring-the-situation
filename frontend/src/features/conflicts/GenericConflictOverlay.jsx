@@ -374,7 +374,7 @@ function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBNam
 
 function BattleIcon({ color }) {
   return (
-    <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+    <svg viewBox="0 0 28 28" width="16" height="16" fill="none">
       <line x1="4" y1="4" x2="24" y2="24" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
       <line x1="24" y1="4" x2="4" y2="24" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
       <line x1="2" y1="6" x2="6" y2="2" stroke={color} strokeWidth="2" strokeLinecap="round"/>
@@ -1236,7 +1236,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       ))}
 
       {/* Military infrastructure (with dynamic strike overrides) */}
-      {visible && showDetail && mergedInfra.filter(i => mv(i.lon, i.lat)).map((item, idx) => (
+      {visible && showDetail && mergedInfra.filter(i => i.countryCode !== 'US' && mv(i.lon, i.lat)).map((item, idx) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
           <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} index={idx} />
         </Marker>
