@@ -528,18 +528,37 @@ function DistrictPopup({ districtCode, position, onClose, liveData, mapContainer
   const ratingColor = RATING_COLORS[rating] || '#666';
   const ratingLabel = RATING_LABELS[rating] || rating;
 
+  // Position popup above the click point, clamped to viewport
+  const popupWidth = 280;
+  const popupHeight = 220;
+  const clampedX = Math.max(popupWidth / 2 + 8, Math.min(screenX, window.innerWidth - popupWidth / 2 - 8));
+  const clampedY = Math.max(popupHeight + 16, screenY);
+
   return createPortal(
     <div
       ref={popupRef}
-      className="district-popup"
       style={{
         position: 'fixed',
-        left: screenX,
-        top: screenY,
+        left: clampedX,
+        top: clampedY,
+        transform: 'translate(-50%, -100%) translateY(-12px)',
         zIndex: 99999,
+        pointerEvents: 'all',
+        filter: 'drop-shadow(0 4px 20px rgba(0,0,0,0.55))',
       }}
     >
-      <div className="district-popup-inner">
+      <div style={{
+        background: 'rgba(10, 14, 20, 0.95)',
+        border: '1px solid rgba(255, 255, 255, 0.12)',
+        borderRadius: 10,
+        padding: '12px 14px',
+        minWidth: 240,
+        maxWidth: 320,
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+        color: 'rgba(255,255,255,0.92)',
+        fontSize: 12,
+      }}>
         {/* Header */}
         <div className="district-popup-header">
           <span className="district-popup-code">{districtCode}</span>
@@ -658,7 +677,17 @@ function DistrictPopup({ districtCode, position, onClose, liveData, mapContainer
           </div>
         )}
       </div>
-      <div className="district-popup-arrow" />
+      <div style={{
+        position: 'absolute',
+        bottom: -6,
+        left: '50%',
+        transform: 'translateX(-50%) rotate(45deg)',
+        width: 12,
+        height: 12,
+        background: 'rgba(10, 14, 20, 0.95)',
+        borderRight: '1px solid rgba(255, 255, 255, 0.12)',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
+      }} />
     </div>,
     document.body
   );
