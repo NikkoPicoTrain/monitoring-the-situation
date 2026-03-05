@@ -39,13 +39,18 @@ export default function NewsTicker({ items = [], visible = true }) {
       seen.add(key);
       deduped.push(item);
     }
-    // Sort: tier-1 sources first, then by date
-    deduped.sort((a, b) => {
-      const aT1 = TIER1_DOMAINS.has(extractDomain(a.url || '')) ? 1 : 0;
-      const bT1 = TIER1_DOMAINS.has(extractDomain(b.url || '')) ? 1 : 0;
-      if (bT1 !== aT1) return bT1 - aT1;
-      return new Date(b.publishedAt) - new Date(a.publishedAt);
+    // Precompute sort keys to avoid repeated Date/domain parsing in comparisons
+    const keyed = deduped.map(item => ({
+      item,
+      tier1: TIER1_DOMAINS.has(extractDomain(item.url || '')) ? 1 : 0,
+      ts: new Date(item.publishedAt).getTime() || 0,
+    }));
+    keyed.sort((a, b) => {
+      if (b.tier1 !== a.tier1) return b.tier1 - a.tier1;
+      return b.ts - a.ts;
     });
+    deduped.length = 0;
+    for (const k of keyed) deduped.push(k.item);
     return deduped.slice(0, 50);
   }, [items]);
 

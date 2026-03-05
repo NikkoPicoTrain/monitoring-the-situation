@@ -328,9 +328,43 @@ const INFRA_SVG = {
     </svg>
   ),
 };
+/* ─── Country code → flag emoji ─── */
+function countryFlag(code) {
+  if (!code || code.length !== 2) return '';
+  return String.fromCodePoint(
+    ...code.toUpperCase().split('').map((c) => 0x1F1E6 + c.charCodeAt(0) - 65)
+  );
+}
+
+/* ─── Airbase affiliation colors (NATO-style box) ─── */
+const AIRBASE_COLORS = {
+  UA: { bg: '#003078', border: '#005BBB' },
+  RU: { bg: '#5c1a1a', border: '#D52B1E' },
+};
+const DEFAULT_AIRBASE_COLOR = { bg: '#2a2a2a', border: '#999' };
+
 function InfraMarker({ item, showLabel }) {
   const isUA = item.side === 'ukraine';
   const color = isUA ? '#9ec8ff' : '#ff9d91';
+
+  // NATO-style box for airbases (matching GenericConflictOverlay style)
+  if (item.type === 'airbase' && item.countryCode) {
+    const aff = AIRBASE_COLORS[item.countryCode] || DEFAULT_AIRBASE_COLOR;
+    const flag = countryFlag(item.countryCode);
+    return (
+      <div className={`conflict-airbase-nato conflict-infra--${isUA ? 'ua' : 'ru'}`}
+        title={`${item.name}${item.note ? ` — ${item.note}` : ''}`}>
+        <div className="conflict-airbase-nato-row">
+          <div className="conflict-airbase-nato-box" style={{ '--nato-bg': aff.bg, '--nato-border': aff.border }}>
+            <span className="conflict-airbase-nato-icon">{'\u2708'}</span>
+          </div>
+          <span className="conflict-airbase-nato-flag">{flag}</span>
+        </div>
+        {showLabel && <span className="conflict-airbase-nato-label">{item.name}</span>}
+      </div>
+    );
+  }
+
   const svgRenderer = INFRA_SVG[item.type];
   return (
     <div className={`conflict-infra conflict-infra--${item.type} conflict-infra--${isUA ? 'ua' : 'ru'}`}

@@ -48,11 +48,13 @@ export default function EarthOverlay({ useGlobe = false, earthGlow = true, map =
   useEffect(() => {
     if (!map || !useGlobe) return;
 
+    let rafPending = false;
     const update = () => {
+      rafPending = false;
       const r = getGlobeScreenRadius(map);
       if (r > 0 && haloRef.current) {
-        // Only update DOM when radius changes meaningfully
-        if (Math.abs(r - lastRadiusRef.current) > 2) {
+        // Only update DOM when radius changes meaningfully (4px tolerance)
+        if (Math.abs(r - lastRadiusRef.current) > 4) {
           lastRadiusRef.current = r;
           haloRef.current.style.width = r * 2 + 'px';
           haloRef.current.style.height = r * 2 + 'px';
@@ -62,8 +64,15 @@ export default function EarthOverlay({ useGlobe = false, earthGlow = true, map =
     };
 
     update();
-    map.on('render', update);
-    return () => map.off('render', update);
+    // Debounce render events through rAF to avoid running on every composited frame
+    const onRender = () => {
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(update);
+      }
+    };
+    map.on('render', onRender);
+    return () => map.off('render', onRender);
   }, [map, useGlobe]);
 
   return (

@@ -475,16 +475,16 @@ export const MAJOR_CITIES = [
 // ─── Military infrastructure ───
 export const MILITARY_INFRASTRUCTURE = [
   // Ukrainian airbases
-  { id: 'ab-starokonstantiniv', type: 'airbase', side: 'ukraine', name: 'Starokostiantyniv AB', lat: 49.3929, lon: 27.1008, note: 'F-16 ops rumored' },
-  { id: 'ab-myrhorod', type: 'airbase', side: 'ukraine', name: 'Myrhorod AB', lat: 49.9722, lon: 33.6000, note: 'Fighter base' },
-  { id: 'ab-kulbakino', type: 'airbase', side: 'ukraine', name: 'Kulbakino AB', lat: 46.9750, lon: 32.0500, note: 'Near Mykolaiv' },
-  { id: 'ab-ozerne', type: 'airbase', side: 'ukraine', name: 'Ozerne AB', lat: 49.8333, lon: 28.7500, note: 'Zhytomyr region' },
+  { id: 'ab-starokonstantiniv', type: 'airbase', side: 'ukraine', countryCode: 'UA', name: 'Starokostiantyniv AB', lat: 49.3929, lon: 27.1008, note: 'F-16 ops rumored' },
+  { id: 'ab-myrhorod', type: 'airbase', side: 'ukraine', countryCode: 'UA', name: 'Myrhorod AB', lat: 49.9722, lon: 33.6000, note: 'Fighter base' },
+  { id: 'ab-kulbakino', type: 'airbase', side: 'ukraine', countryCode: 'UA', name: 'Kulbakino AB', lat: 46.9750, lon: 32.0500, note: 'Near Mykolaiv' },
+  { id: 'ab-ozerne', type: 'airbase', side: 'ukraine', countryCode: 'UA', name: 'Ozerne AB', lat: 49.8333, lon: 28.7500, note: 'Zhytomyr region' },
   // Russian / occupied airbases
-  { id: 'ab-belbek', type: 'airbase', side: 'russia', name: 'Belbek AB', lat: 44.6900, lon: 33.5700, note: 'Crimea — damaged by strikes' },
-  { id: 'ab-saky', type: 'airbase', side: 'russia', name: 'Saky / Novofedorivka AB', lat: 45.0928, lon: 33.5811, note: 'Crimea — hit Aug 2022' },
-  { id: 'ab-morozovsk', type: 'airbase', side: 'russia', name: 'Morozovsk AB', lat: 48.3167, lon: 41.7833, note: 'Rostov Oblast — bomber ops' },
-  { id: 'ab-millerovo', type: 'airbase', side: 'russia', name: 'Millerovo AB', lat: 48.9333, lon: 40.3500, note: 'Rostov Oblast' },
-  { id: 'ab-mariupol', type: 'airbase', side: 'russia', name: 'Mariupol AB', lat: 47.0761, lon: 37.4497, note: 'Occupied — rotary wing ops' },
+  { id: 'ab-belbek', type: 'airbase', side: 'russia', countryCode: 'RU', name: 'Belbek AB', lat: 44.6900, lon: 33.5700, note: 'Crimea — damaged by strikes' },
+  { id: 'ab-saky', type: 'airbase', side: 'russia', countryCode: 'RU', name: 'Saky / Novofedorivka AB', lat: 45.0928, lon: 33.5811, note: 'Crimea — hit Aug 2022' },
+  { id: 'ab-morozovsk', type: 'airbase', side: 'russia', countryCode: 'RU', name: 'Morozovsk AB', lat: 48.3167, lon: 41.7833, note: 'Rostov Oblast — bomber ops' },
+  { id: 'ab-millerovo', type: 'airbase', side: 'russia', countryCode: 'RU', name: 'Millerovo AB', lat: 48.9333, lon: 40.3500, note: 'Rostov Oblast' },
+  { id: 'ab-mariupol', type: 'airbase', side: 'russia', countryCode: 'RU', name: 'Mariupol AB', lat: 47.0761, lon: 37.4497, note: 'Occupied — rotary wing ops' },
   // Ukrainian ports
   { id: 'port-odesa', type: 'port', side: 'ukraine', name: 'Port of Odesa', lat: 46.4886, lon: 30.7400, note: 'Grain corridor hub' },
   { id: 'port-pivdennyi', type: 'port', side: 'ukraine', name: 'Pivdennyi Port', lat: 46.3750, lon: 30.7500, note: 'Major bulk cargo terminal' },

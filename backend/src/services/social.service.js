@@ -17,7 +17,6 @@ const CACHE_KEYS = {
   bluesky: 'social:bluesky',
   blueskyByUser: (user) => `social:bluesky:${user}`,
   truthsocial: 'social:truthsocial',
-  instagram: 'social:instagram',
 };
 
 class SocialService {
@@ -26,7 +25,6 @@ class SocialService {
     this.hasReddit = Boolean(config.reddit.clientId && config.reddit.clientSecret);
     this.hasBluesky = Boolean(config.bluesky?.enabled);
     this.hasTruthSocial = Boolean(config.truthSocial?.enabled);
-    this.hasInstagram = Boolean(config.instagram?.accessToken);
   }
 
   // ==========================================
@@ -390,95 +388,6 @@ class SocialService {
     allPosts.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
     await cacheService.set(cacheKey, allPosts, config.cache.tweets);
     return allPosts;
-  }
-
-  // ==========================================
-  // INSTAGRAM (Meta Graph API)
-  // ==========================================
-
-  /**
-   * Fetch Instagram posts via Meta Graph API
-   * Requires Instagram Basic Display API or Instagram Graph API token
-   * Free tier: 200 calls/user/hour (Basic Display), 200 calls/hour (Graph API)
-   */
-  async fetchInstagramPosts() {
-    if (!this.hasInstagram) return [];
-
-    try {
-      const token = config.instagram.accessToken;
-      // Instagram Basic Display API — fetch user's own media
-      const res = await fetch(
-        `https://graph.instagram.com/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count&limit=15&access_token=${encodeURIComponent(token)}`
-      );
-      if (!res.ok) {
-        console.warn(`[Instagram] API error: ${res.status}`);
-        return [];
-      }
-      const data = await res.json();
-      return (data.data || []).map(post => this.normalizeInstagramPost(post));
-    } catch (err) {
-      console.error('[Instagram] Error:', err.message);
-      return [];
-    }
-  }
-
-  normalizeInstagramPost(post) {
-    return {
-      id: `ig-${post.id}`,
-      contentType: 'instagram_post',
-      source: 'instagram',
-      sourceName: 'Instagram',
-      title: null,
-      content: post.caption || '',
-      summary: (post.caption || '').substring(0, 200),
-      url: post.permalink,
-      imageUrl: post.media_type === 'VIDEO' ? post.thumbnail_url : post.media_url,
-      author: null,
-      authorHandle: null,
-      authorAvatarUrl: null,
-      publishedAt: post.timestamp || new Date().toISOString(),
-      likesCount: post.like_count || 0,
-      repliesCount: post.comments_count || 0,
-      fetchedAt: new Date().toISOString(),
-    };
-  }
-
-  async getInstagramPosts() {
-    if (!this.hasInstagram) return [];
-
-    const cacheKey = CACHE_KEYS.instagram;
-    const cached = await cacheService.get(cacheKey);
-    if (cached) return cached;
-
-    const posts = await this.fetchInstagramPosts();
-    await cacheService.set(cacheKey, posts, config.cache.tweets);
-    return posts;
-  }
-
-  // ==========================================
-  // COMBINED SOCIAL FEED
-  // ==========================================
-
-  /**
-   * Get all social posts from all enabled platforms
-   */
-  async getAllSocialPosts() {
-    const results = await Promise.allSettled([
-      this.getTweets(),
-      this.getRedditPosts(),
-      this.getBlueskyPosts(),
-      this.getTruthSocialPosts(),
-      this.getInstagramPosts(),
-    ]);
-
-    const all = [];
-    for (const r of results) {
-      if (r.status === 'fulfilled' && Array.isArray(r.value)) {
-        all.push(...r.value);
-      }
-    }
-    all.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-    return all;
   }
 
   // ==========================================

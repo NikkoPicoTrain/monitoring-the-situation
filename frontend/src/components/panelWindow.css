@@ -8,6 +8,7 @@
   flex-direction: column;
   overflow: hidden;
   pointer-events: auto;
+  contain: layout style;
 }
 
 /* ── Docked (right sidebar) ── */

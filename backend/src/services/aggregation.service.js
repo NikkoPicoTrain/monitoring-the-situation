@@ -11,7 +11,6 @@ import config from '../config/index.js';
 
 const CACHE_KEYS = {
   combined: 'aggregated:all',
-  byType: (type) => `aggregated:type:${type}`,
 };
 
 class AggregationService {
@@ -118,41 +117,6 @@ class AggregationService {
 
     // Limit results
     return filtered.slice(0, limit);
-  }
-
-  /**
-   * Get content by type only
-   */
-  async getByType(contentType, limit = 20) {
-    const cacheKey = CACHE_KEYS.byType(contentType);
-    
-    const cached = await cacheService.get(cacheKey);
-    if (cached) return cached.slice(0, limit);
-
-    let items = [];
-    
-    switch (contentType) {
-      case 'article':
-        const [news, rss] = await Promise.all([
-          newsService.getTopHeadlines(),
-          feedService.getAllFeeds(),
-        ]);
-        items = [...news, ...rss];
-        break;
-      case 'tweet':
-        items = await socialService.getTweets();
-        break;
-      case 'reddit_post':
-        items = await socialService.getRedditPosts();
-        break;
-      default:
-        return [];
-    }
-
-    items.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-    await cacheService.set(cacheKey, items, config.cache.combined);
-    
-    return items.slice(0, limit);
   }
 
   /**

@@ -606,6 +606,7 @@ body {
   flex-shrink: 0;
   z-index: 10;
   min-height: 0;
+  contain: layout style;
 }
 
 /* Sidebar top neon accent line */
@@ -1326,6 +1327,7 @@ body {
   animation: scanSweep 8s linear infinite;
   pointer-events: none;
   will-change: transform;
+  contain: strict;
 }
 
 @keyframes scanSweep {
@@ -1900,6 +1902,8 @@ body {
   animation: hs-ping 2.5s cubic-bezier(0, 0, 0.2, 1) infinite;
   pointer-events: none;
   z-index: 1;
+  will-change: transform, opacity;
+  contain: strict;
 }
 
 .hs-high .hs-ping { border-color: var(--hs-glow-high, rgba(255,140,107,0.6)); }
@@ -2362,6 +2366,20 @@ body {
   /* Simplify map container pseudo-element aura effects */
   .map-container::before {
     display: none !important;
+  }
+}
+
+/* Respect prefers-reduced-motion — kill continuous animations to save GPU */
+@media (prefers-reduced-motion: reduce) {
+  .earth-scan-line,
+  .hs-ping {
+    animation: none !important;
+  }
+  .globe-halo-ring {
+    animation: none !important;
+  }
+  .news-ticker-content {
+    animation: none !important;
   }
 }
 
@@ -4319,6 +4337,7 @@ body {
   -webkit-backdrop-filter: blur(12px);
   transition: left 0.25s ease, top 0.25s ease;
   box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  contain: layout style;
 }
 /* When sidebar is collapsed, extend ticker to match */
 .sidebar-is-collapsed .news-ticker-bar {
