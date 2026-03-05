@@ -579,6 +579,21 @@ router.get('/iran-conflict/events', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/iran-conflict/strikes
+ * Get dynamically detected conflict activity events (strikes, naval, movements, etc.)
+ * Location-extracted from GDELT + RSS headlines.
+ */
+router.get('/iran-conflict/strikes', async (req, res) => {
+  try {
+    const data = await iranConflictService.getDynamicStrikes();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Iran conflict strikes error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch dynamic strike events' });
+  }
+});
+
 // ===========================================
 // EMERGING NEWS (Cross-cutting development capture)
 // ===========================================

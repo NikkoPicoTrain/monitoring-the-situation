@@ -43,6 +43,7 @@ export const api = {
   getIranConflictLive: () => api.fetch('/iran-conflict'),
   getIranConflictHotspots: () => api.fetch('/iran-conflict/hotspots'),
   getIranConflictEvents: () => api.fetch('/iran-conflict/events'),
+  getIranConflictStrikes: () => api.fetch('/iran-conflict/strikes'),
 
   // Tariffs (US trade policy live data)
   getTariffLive: () => api.fetch('/tariffs'),
