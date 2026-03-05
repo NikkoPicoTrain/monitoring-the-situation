@@ -7,7 +7,9 @@ const STORAGE_KEY = 'notification-rules';
  * Uses the Notification API (no server needed).
  */
 export function useNotifications() {
-  const [permission, setPermission] = useState(Notification?.permission || 'default');
+  const [permission, setPermission] = useState(
+    () => (typeof Notification !== 'undefined' ? Notification.permission : 'denied'),
+  );
   const [rules, setRules] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
@@ -63,11 +65,14 @@ export function useNotifications() {
       if (triggered && Date.now() - lastTime > 30 * 60 * 1000) {
         lastChecked.current[rule.id] = Date.now();
 
-        const notification = new Notification(`Alert: ${rule.name}`, {
-          body: `${rule.metric} is ${value} (threshold: ${rule.operator} ${rule.threshold})`,
-          icon: '/favicon.ico',
-          tag: rule.id,
-        });
+        if (typeof Notification !== 'undefined') {
+          const notification = new Notification(`Alert: ${rule.name}`, {
+            body: `${rule.metric} is ${value} (threshold: ${rule.operator} ${rule.threshold})`,
+            icon: '/favicon.ico',
+            tag: rule.id,
+          });
+          setTimeout(() => notification.close(), 10000);
+        }
 
         setHistory(prev => [{
           id: Date.now().toString(),
@@ -76,9 +81,6 @@ export function useNotifications() {
           threshold: rule.threshold,
           timestamp: new Date().toISOString(),
         }, ...prev].slice(0, 50));
-
-        // Auto-close after 10 seconds
-        setTimeout(() => notification.close(), 10000);
       }
     }
   }, [permission, rules]);

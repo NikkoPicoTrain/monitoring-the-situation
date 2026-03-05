@@ -1,6 +1,11 @@
-// In dev, use empty string so requests go through the Vite proxy (avoids CORS/IPv6 issues).
-// In production, VITE_API_URL should point to the backend origin.
-export const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '');
+// When VITE_API_URL is set (production), use it.  When empty/unset (dev), requests
+// go through the Vite dev-server proxy which avoids CORS/IPv6 issues.
+export const API_URL = import.meta.env.VITE_API_URL || '';
+
+// Drop-in fetch replacement that prepends API_URL in production.
+export function apiFetch(path, options) {
+  return fetch(`${API_URL}${path}`, options);
+}
 
 export const api = {
   async fetch(endpoint) {
@@ -33,6 +38,11 @@ export const api = {
   // Per-conflict news (all tracked conflicts)
   getConflictNewsByType: (conflictId, limit = 20) => api.fetch(`/conflict-news/${conflictId}?limit=${limit}`),
   getAllConflictNews: (limit = 10) => api.fetch(`/conflict-news?limit=${limit}`),
+
+  // Iran Conflict (live data — GDELT events, FIRMS satellite, news)
+  getIranConflictLive: () => api.fetch('/iran-conflict'),
+  getIranConflictHotspots: () => api.fetch('/iran-conflict/hotspots'),
+  getIranConflictEvents: () => api.fetch('/iran-conflict/events'),
 
   // Tariffs (US trade policy live data)
   getTariffLive: () => api.fetch('/tariffs'),

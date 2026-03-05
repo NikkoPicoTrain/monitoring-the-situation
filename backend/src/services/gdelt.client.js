@@ -27,8 +27,8 @@ const MAX_CONCURRENT = parseInt(process.env.GDELT_MAX_CONCURRENT || (IS_DEV_MODE
 const MIN_GAP_MS     = parseInt(process.env.GDELT_MIN_GAP_MS     || (IS_DEV_MODE ? '800'   : '250'),   10);
 const RETRY_MAX      = parseInt(process.env.GDELT_RETRY_MAX      || '2',                                10);
 const RETRY_BASE_MS  = parseInt(process.env.GDELT_RETRY_BASE_MS  || (IS_DEV_MODE ? '3000'  : '1500'),  10);
-const CIRCUIT_THRESHOLD = parseInt(process.env.GDELT_CIRCUIT_THRESHOLD || (IS_DEV_MODE ? '5' : '15'),   10);
-const CIRCUIT_RESET_MS  = parseInt(process.env.GDELT_CIRCUIT_RESET_MS  || (IS_DEV_MODE ? '60000' : '30000'), 10);
+const CIRCUIT_THRESHOLD = parseInt(process.env.GDELT_CIRCUIT_THRESHOLD || (IS_DEV_MODE ? '15' : '20'),   10);
+const CIRCUIT_RESET_MS  = parseInt(process.env.GDELT_CIRCUIT_RESET_MS  || (IS_DEV_MODE ? '30000' : '15000'), 10);
 const DEDUP_TTL_MS      = parseInt(process.env.GDELT_DEDUP_TTL_MS      || (IS_DEV_MODE ? '60000' : '30000'), 10);
 
 console.log(`[GDELT] Mode: ${IS_DEV_MODE ? 'DEV' : 'PROD'} | concurrent=${MAX_CONCURRENT} gap=${MIN_GAP_MS}ms timeout=${FETCH_TIMEOUT}ms circuit=${CIRCUIT_THRESHOLD}/${CIRCUIT_RESET_MS}ms`);
@@ -37,6 +37,7 @@ console.log(`[GDELT] Mode: ${IS_DEV_MODE ? 'DEV' : 'PROD'} | concurrent=${MAX_CO
 let inFlight = 0;
 let lastRequestTime = 0;
 let consecutive429s = 0;
+let consecutiveFailures = 0;
 let circuitOpen = false;
 let circuitOpenedAt = 0;
 const pendingQueue = [];           // { resolve, reject, url, options }
@@ -68,6 +69,7 @@ function processQueue() {
     if (Date.now() - circuitOpenedAt > CIRCUIT_RESET_MS) {
       circuitOpen = false;
       consecutive429s = 0;
+      consecutiveFailures = 0;
       console.log('[GDELT] Circuit breaker reset — resuming requests');
     } else {
       // Drain any waiting items so their Promises resolve (with empty data)
@@ -115,12 +117,9 @@ async function executeRequest(url, options, attempt) {
 
     if (resp.status === 429) {
       consecutive429s++;
+      consecutiveFailures++;
       if (consecutive429s >= CIRCUIT_THRESHOLD) {
-        circuitOpen = true;
-        circuitOpenedAt = Date.now();
-        console.warn(`[GDELT] Circuit breaker OPEN — ${consecutive429s} consecutive 429s. Pausing for ${CIRCUIT_RESET_MS / 1000}s`);
-        // Drain remaining queued items so they don't hang
-        drainQueueWithEmpty();
+        tripCircuit(`${consecutive429s} consecutive 429s`);
         throw new Error('GDELT rate limited (circuit open)');
       }
       if (attempt < RETRY_MAX) {
@@ -131,17 +130,39 @@ async function executeRequest(url, options, attempt) {
       throw new Error('GDELT HTTP 429');
     }
 
-    if (!resp.ok) throw new Error(`GDELT HTTP ${resp.status}`);
+    if (!resp.ok) {
+      consecutiveFailures++;
+      if (consecutiveFailures >= CIRCUIT_THRESHOLD) {
+        tripCircuit(`${consecutiveFailures} consecutive failures`);
+        throw new Error(`GDELT HTTP ${resp.status} (circuit open)`);
+      }
+      throw new Error(`GDELT HTTP ${resp.status}`);
+    }
 
-    // Success — reset consecutive 429 counter
+    // Success — reset failure counters
     consecutive429s = Math.max(0, consecutive429s - 1);
+    consecutiveFailures = 0;
     return await resp.json();
   } catch (err) {
+    // Track network-level failures (DNS, connection refused, timeout)
+    if (!err.message?.includes('circuit open')) {
+      consecutiveFailures++;
+      if (consecutiveFailures >= CIRCUIT_THRESHOLD) {
+        tripCircuit(`${consecutiveFailures} consecutive network failures`);
+      }
+    }
     if (err.name === 'TimeoutError' || err.name === 'AbortError') {
       throw new Error('GDELT request timed out');
     }
     throw err;
   }
+}
+
+function tripCircuit(reason) {
+  circuitOpen = true;
+  circuitOpenedAt = Date.now();
+  console.warn(`[GDELT] Circuit breaker OPEN — ${reason}. Pausing for ${CIRCUIT_RESET_MS / 1000}s`);
+  drainQueueWithEmpty();
 }
 
 // ── Public API ────────────────────────────────────────────────────────────

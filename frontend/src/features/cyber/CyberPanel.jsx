@@ -16,7 +16,7 @@ const SEVERITY_COLORS = {
 };
 
 const TYPE_META = {
-  cyberattack: { label: 'CYBER', color: '#ff4444', icon: '🛡️' },
+  cyber: { label: 'CYBER', color: '#ff4444', icon: '🛡️' },
   outage: { label: 'OUTAGE', color: '#ff8c00', icon: '⚡' },
 };
 
@@ -61,7 +61,7 @@ function ThreatSummaryBar({ summary }) {
 }
 
 function IncidentCard({ item }) {
-  const meta = TYPE_META[item.type] || TYPE_META.cyberattack;
+  const meta = TYPE_META[item.type] || TYPE_META.cyber;
   return (
     <a
       className="cp-incident-card"
@@ -226,7 +226,7 @@ export function CyberPanel({ data, loading, onRefresh }) {
             </div>
             <div className="cp-type-toggle">
               <span className="cp-filter-label">Type:</span>
-              {['all', 'cyberattack', 'outage'].map((t) => (
+              {['all', 'cyber', 'outage'].map((t) => (
                 <button
                   key={t}
                   className={`cp-filter-btn${typeFilter === t ? ' active' : ''}`}

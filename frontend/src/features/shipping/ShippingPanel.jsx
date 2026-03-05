@@ -116,7 +116,7 @@ function ChokepointCard({ chokepoint, onClick }) {
 /* ── TradeNewsItem ── */
 function TradeNewsItem({ item }) {
   return (
-    <a className="sp-news-item" href={item.link} target="_blank" rel="noopener noreferrer"
+    <a className="sp-news-item" href={item.link || item.url} target="_blank" rel="noopener noreferrer"
       style={{ display: 'block', padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,0.04)', textDecoration: 'none' }}>
       <div style={{ fontSize: 12, color: 'var(--text-primary, #e0e8f0)', marginBottom: 2 }}>{item.title}</div>
       <div style={{ fontSize: 10, color: '#8899aa', display: 'flex', gap: 8 }}>

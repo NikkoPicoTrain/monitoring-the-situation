@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../services/api.js';
 
 export function useCensus(enabled = false) {
   const [data, setData] = useState(null);
@@ -8,7 +9,7 @@ export function useCensus(enabled = false) {
     if (!enabled) return;
     setLoading(true);
     try {
-      const res = await fetch('/api/census');
+      const res = await apiFetch('/api/census');
       const json = await res.json();
       if (json.success) setData(json.data);
     } catch (err) {

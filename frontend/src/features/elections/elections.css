@@ -198,6 +198,49 @@
   text-transform: uppercase;
 }
 
+/* Primary status badges */
+.el-primary-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.el-primary-voting {
+  background: rgba(255, 59, 48, 0.15);
+  color: #ff3b30;
+  border: 1px solid rgba(255, 59, 48, 0.3);
+  animation: el-pulse-voting 1.5s ease-in-out infinite;
+}
+
+@keyframes el-pulse-voting {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.el-primary-soon {
+  background: rgba(255, 179, 0, 0.12);
+  color: #ffb300;
+  border: 1px solid rgba(255, 179, 0, 0.25);
+}
+
+.el-primary-runoff {
+  background: rgba(255, 140, 0, 0.12);
+  color: #ff8c00;
+  border: 1px solid rgba(255, 140, 0, 0.25);
+}
+
+.el-primary-complete {
+  background: rgba(76, 175, 80, 0.12);
+  color: #4caf50;
+  border: 1px solid rgba(76, 175, 80, 0.25);
+}
+
 .el-special-badge,
 .el-open-badge {
   display: inline-block;
@@ -536,6 +579,87 @@
   letter-spacing: 0.3px;
 }
 
+/* ── House Cartogram ── */
+
+.el-cartogram {
+  margin: 6px 0;
+}
+
+.el-cartogram-national svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.el-cartogram-state svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.el-cartogram-label {
+  font-size: 6px;
+  fill: var(--color-text-muted, rgba(255, 255, 255, 0.5));
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.el-cartogram-state-label {
+  font-size: 8px;
+  fill: var(--color-text-secondary, rgba(255, 255, 255, 0.7));
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.el-cartogram-district {
+  transition: opacity 0.15s;
+}
+
+.el-cartogram-competitive {
+  cursor: pointer;
+}
+
+.el-cartogram-competitive:hover {
+  opacity: 1 !important;
+  filter: brightness(1.3);
+}
+
+.el-cartogram-tooltip {
+  position: fixed;
+  z-index: 10000;
+  padding: 4px 8px;
+  background: rgba(20, 20, 30, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  font-size: 10px;
+  color: #eee;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.el-cartogram-legend {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.el-cartogram-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9px;
+  color: var(--color-text-muted, rgba(255, 255, 255, 0.5));
+}
+
+.el-cartogram-legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+
 /* ── National context ── */
 
 .el-national-context {
@@ -626,6 +750,91 @@
   background: rgba(255, 255, 255, 0.05);
   color: var(--color-text-muted);
   font-weight: 500;
+}
+
+/* Primary Results News */
+.el-results-news {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.el-result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s;
+}
+
+.el-result-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.el-result-title {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+
+.el-result-source {
+  font-size: 9px;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Primary Results Block (official results) */
+.el-primary-results-block {
+  margin-bottom: 4px;
+}
+
+.el-primary-results-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.el-result-status-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  background: rgba(255, 179, 0, 0.12);
+  color: #ffb300;
+  border: 1px solid rgba(255, 179, 0, 0.25);
+}
+
+.el-result-status-badge.el-result-called {
+  background: rgba(76, 175, 80, 0.12);
+  color: #4caf50;
+  border: 1px solid rgba(76, 175, 80, 0.25);
+}
+
+.el-result-status-badge.el-result-runoff {
+  background: rgba(255, 140, 0, 0.12);
+  color: #ff8c00;
+  border: 1px solid rgba(255, 140, 0, 0.25);
+}
+
+.el-result-note {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.el-primary-row.el-primary-winner .el-primary-rank {
+  color: #4caf50;
+  font-weight: 700;
 }
 
 /* ── State context bar (PVI) ── */

@@ -216,11 +216,30 @@ export const countryRiskService = {
         currentAccount: wb.currentAccount ?? null,
       } : null;
 
+      // Compute composite risk score (0–100)
+      const conflictSignal = Math.min(35, ucdp.eventCount * 3 + ucdp.totalDeaths * 0.5 + (ucdp.hasActiveWar ? 20 : 0));
+      const stabilitySignal = Math.min(25, (stability.protestCount || 0) * 2 + stability.militaryIndicators.length * 5 + stability.instabilityAlerts.length * 4);
+      const sanctionsSignal = sanctions ? (sanctions.level === 'comprehensive' ? 20 : 10) : 0;
+      const econSignal = economics
+        ? Math.min(20, Math.max(0, (economics.inflation > 10 ? 8 : 0) + (economics.gdpGrowth < 0 ? 6 : 0) + (economics.unemployment > 15 ? 6 : 0)))
+        : 0;
+      const score = Math.round(Math.min(100, conflictSignal + stabilitySignal + sanctionsSignal + econSignal));
+      const level = score >= 75 ? 'critical' : score >= 55 ? 'high' : score >= 35 ? 'elevated' : score >= 15 ? 'moderate' : 'low';
+
       return {
         country,
         isoCode,
         lat: coords.lat || null,
         lon: coords.lon || null,
+        score,
+        level,
+        sanctioned: sanctions !== null,
+        breakdown: {
+          ucdpConflict: Math.round(conflictSignal),
+          stability: Math.round(stabilitySignal),
+          sanctions: sanctionsSignal,
+          economic: econSignal,
+        },
         ucdp: {
           eventCount: ucdp.eventCount,
           totalDeaths: ucdp.totalDeaths,
@@ -232,10 +251,17 @@ export const countryRiskService = {
       };
     });
 
+    // Sort by score descending
+    countryData.sort((a, b) => b.score - a.score);
+
     const result = {
-      countries: countryData,
+      scores: countryData,
       summary: {
         total: countryData.length,
+        critical: countryData.filter(c => c.level === 'critical').length,
+        high: countryData.filter(c => c.level === 'high').length,
+        elevated: countryData.filter(c => c.level === 'elevated').length,
+        avgScore: countryData.length > 0 ? Math.round(countryData.reduce((s, c) => s + c.score, 0) / countryData.length) : 0,
         withUcdpEvents: countryData.filter(c => c.ucdp.eventCount > 0).length,
         withActiveWar: countryData.filter(c => c.ucdp.hasActiveWar).length,
         withSanctions: countryData.filter(c => c.sanctions !== null).length,

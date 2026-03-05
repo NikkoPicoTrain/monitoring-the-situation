@@ -61,6 +61,7 @@ export const accountDelete = onCall(
 
 import { handleSendMessage } from './chat/sendMessage.js';
 import { handleReportMessage } from './chat/reportMessage.js';
+import { handleDeleteMessage } from './chat/deleteMessage.js';
 
 /**
  * Callable: Send a chat message.
@@ -78,6 +79,15 @@ export const chatSendMessage = onCall(
 export const chatReportMessage = onCall(
   { enforceAppCheck: false },
   handleReportMessage,
+);
+
+/**
+ * Callable: Delete a single chat message.
+ * SECURITY: Admins/mods can delete any message. Users can delete their own.
+ */
+export const chatDeleteMessage = onCall(
+  { enforceAppCheck: false },
+  handleDeleteMessage,
 );
 
 // ===========================================
@@ -172,6 +182,7 @@ import { handleClearChat } from './admin/clearChat.js';
 import { handleMuteUser } from './admin/muteUser.js';
 import { handleAdminDeleteUser } from './admin/deleteUser.js';
 import { handleSetFilterWords } from './admin/filterWords.js';
+import { handleListMutedUsers } from './admin/listMutedUsers.js';
 
 /**
  * Callable: Ban or unban a user.
@@ -234,6 +245,15 @@ export const adminDeleteUser = onCall(
 export const adminFilterWords = onCall(
   { enforceAppCheck: false },
   handleSetFilterWords,
+);
+
+/**
+ * Callable: List muted, banned, and shadowbanned users.
+ * SECURITY: Admin-only.
+ */
+export const adminListMutedUsers = onCall(
+  { enforceAppCheck: false },
+  handleListMutedUsers,
 );
 
 // ===========================================

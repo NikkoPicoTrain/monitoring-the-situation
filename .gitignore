@@ -35,6 +35,9 @@ coverage/
 .DS_Store
 Thumbs.db
 
+# SSL certificates (Cloudflare Origin Cert — never commit these)
+nginx/ssl/*.pem
+
 # Docker volumes
 data/
 !backend/data/

@@ -1,8 +1,7 @@
 /**
  * Briefing Service
- * Aggregates raw data from upstream services into structured briefings.
- * No custom scoring or composite analysis — just raw data passthrough
- * with clear attribution to upstream data sources.
+ * Aggregates data from upstream services into structured briefings
+ * with categorized headlines and overview statistics.
  */
 
 import { cacheService } from './cache.service.js';
@@ -14,6 +13,23 @@ import { cyberService } from './cyber.service.js';
 
 const CACHE_KEY = 'briefing:global';
 const CACHE_TTL = 600; // 10 minutes
+
+const CATEGORY_KEYWORDS = {
+  conflict: ['war', 'military', 'attack', 'bomb', 'missile', 'troops', 'killed', 'battle', 'strike', 'invasion', 'ceasefire', 'conflict', 'airstrike', 'frontline'],
+  politics: ['election', 'president', 'congress', 'parliament', 'vote', 'legislation', 'political', 'government', 'minister', 'summit', 'diplomacy', 'sanctions', 'treaty'],
+  economy: ['economy', 'gdp', 'inflation', 'trade', 'tariff', 'stock', 'market', 'recession', 'fed', 'interest rate', 'unemployment', 'fiscal', 'debt'],
+  disaster: ['earthquake', 'hurricane', 'flood', 'wildfire', 'tsunami', 'storm', 'disaster', 'evacuate', 'emergency', 'climate', 'drought', 'volcano'],
+  technology: ['ai', 'artificial intelligence', 'tech', 'startup', 'innovation', 'software', 'semiconductor', 'quantum'],
+  cyber: ['hack', 'cyber', 'ransomware', 'data breach', 'malware', 'vulnerability', 'ddos'],
+};
+
+function categorize(title) {
+  const lower = (title || '').toLowerCase();
+  for (const [cat, words] of Object.entries(CATEGORY_KEYWORDS)) {
+    if (words.some(w => lower.includes(w))) return cat;
+  }
+  return 'other';
+}
 
 export const briefingService = {
   async getGlobalBriefing() {
@@ -34,36 +50,47 @@ export const briefingService = {
     const disasters = disasterResult.status === 'fulfilled' ? disasterResult.value : null;
     const cyber = cyberResult.status === 'fulfilled' ? cyberResult.value : null;
 
-    const result = {
-      generatedAt: new Date().toISOString(),
-
-      // Raw tension data from upstream tensionIndexService
-      globalTension: tension || null,
-
-      // Raw country risk scores from upstream countryRiskService (top 10)
-      topRisks: risk ? risk.scores.slice(0, 10) : [],
-
-      // Raw disaster data from upstream disastersService
-      activeDisasters: disasters || null,
-
-      // Raw cyber incident data from upstream cyberService
-      cyberThreats: cyber || null,
-
-      // Recent headlines from aggregated feeds (no categorization or scoring)
-      headlines: feed.slice(0, 20).map(item => ({
+    // Categorize headlines into buckets
+    const categorizedHeadlines = {};
+    for (const item of feed.slice(0, 40)) {
+      const cat = categorize(item.title);
+      if (!categorizedHeadlines[cat]) categorizedHeadlines[cat] = [];
+      categorizedHeadlines[cat].push({
         title: item.title,
         source: item.sourceName || item.source,
         date: item.publishedAt,
         url: item.url,
-        type: item.contentType,
-      })),
+        category: cat,
+      });
+    }
 
-      // Key developments — raw feed items
+    // Numeric counts for overview stats
+    const disasterCount = disasters?.events?.length || disasters?.totalEvents || 0;
+    const cyberCount = cyber?.incidents?.length || cyber?.summary?.total || 0;
+    const conflictCount = tension?.activeConflicts?.length || tension?.ucdpSummary?.activeConflictCount || 0;
+
+    // Top risks with score/level
+    const topRisks = (risk?.countries || risk?.scores || []).slice(0, 10).map(r => ({
+      country: r.country || r.name,
+      score: r.score || 0,
+      level: r.level || r.riskLevel || 'moderate',
+    }));
+
+    const result = {
+      generatedAt: new Date().toISOString(),
+      globalTension: tension ? { index: tension.index || 0, label: tension.label || '' } : null,
+      topRisks,
+      activeDisasters: disasterCount,
+      cyberThreats: cyberCount,
+      activeConflicts: conflictCount,
+      electionsUpcoming: 0,
+      headlines: categorizedHeadlines,
       keyDevelopments: feed.slice(0, 10).map(item => ({
         title: item.title,
         source: item.sourceName || item.source,
         date: item.publishedAt,
         url: item.url,
+        category: categorize(item.title),
         type: item.contentType,
       })),
     };
@@ -85,10 +112,10 @@ export const briefingService = {
     const feed = feedResult.status === 'fulfilled' ? feedResult.value : [];
     const risk = riskResult.status === 'fulfilled' ? riskResult.value : null;
 
-    // Raw country risk data from upstream (no recomputation)
-    const countryRisk = risk?.scores?.find(s => s.country.toLowerCase() === countryName.toLowerCase()) || null;
+    const countryRisk = (risk?.countries || risk?.scores || []).find(s =>
+      (s.country || s.name || '').toLowerCase() === countryName.toLowerCase()
+    ) || null;
 
-    // Filter news for this country
     const countryNews = feed.filter(item => {
       const text = `${item.title || ''} ${item.summary || ''}`.toLowerCase();
       return text.includes(countryName.toLowerCase());

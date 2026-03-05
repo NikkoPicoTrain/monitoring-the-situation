@@ -4,6 +4,59 @@
  * Sources: Cook Political Report, Sabato's Crystal Ball, 270toWin, Ballotpedia, OpenSecrets
  */
 
+// FIPS state code → state abbreviation mapping (for congressional district data)
+export const FIPS_TO_STATE = {
+  '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO',
+  '09': 'CT', '10': 'DE', '11': 'DC', '12': 'FL', '13': 'GA', '15': 'HI',
+  '16': 'ID', '17': 'IL', '18': 'IN', '19': 'IA', '20': 'KS', '21': 'KY',
+  '22': 'LA', '23': 'ME', '24': 'MD', '25': 'MA', '26': 'MI', '27': 'MN',
+  '28': 'MS', '29': 'MO', '30': 'MT', '31': 'NE', '32': 'NV', '33': 'NH',
+  '34': 'NJ', '35': 'NM', '36': 'NY', '37': 'NC', '38': 'ND', '39': 'OH',
+  '40': 'OK', '41': 'OR', '42': 'PA', '44': 'RI', '45': 'SC', '46': 'SD',
+  '47': 'TN', '48': 'TX', '49': 'UT', '50': 'VT', '51': 'VA', '53': 'WA',
+  '54': 'WV', '55': 'WI', '56': 'WY', '60': 'AS', '66': 'GU', '69': 'MP',
+  '72': 'PR', '78': 'VI',
+};
+
+// State abbreviation → full name mapping
+export const STATE_ABBR_TO_NAME = {
+  'AL': 'Alabama', 'AK': 'Alaska', 'AZ': 'Arizona', 'AR': 'Arkansas',
+  'CA': 'California', 'CO': 'Colorado', 'CT': 'Connecticut', 'DE': 'Delaware',
+  'DC': 'District of Columbia', 'FL': 'Florida', 'GA': 'Georgia', 'HI': 'Hawaii',
+  'ID': 'Idaho', 'IL': 'Illinois', 'IN': 'Indiana', 'IA': 'Iowa',
+  'KS': 'Kansas', 'KY': 'Kentucky', 'LA': 'Louisiana', 'ME': 'Maine',
+  'MD': 'Maryland', 'MA': 'Massachusetts', 'MI': 'Michigan', 'MN': 'Minnesota',
+  'MS': 'Mississippi', 'MO': 'Missouri', 'MT': 'Montana', 'NE': 'Nebraska',
+  'NV': 'Nevada', 'NH': 'New Hampshire', 'NJ': 'New Jersey', 'NM': 'New Mexico',
+  'NY': 'New York', 'NC': 'North Carolina', 'ND': 'North Dakota', 'OH': 'Ohio',
+  'OK': 'Oklahoma', 'OR': 'Oregon', 'PA': 'Pennsylvania', 'RI': 'Rhode Island',
+  'SC': 'South Carolina', 'SD': 'South Dakota', 'TN': 'Tennessee', 'TX': 'Texas',
+  'UT': 'Utah', 'VT': 'Vermont', 'VA': 'Virginia', 'WA': 'Washington',
+  'WV': 'West Virginia', 'WI': 'Wisconsin', 'WY': 'Wyoming',
+};
+
+/**
+ * Get district color by looking up HOUSE_DISTRICTS for competitive races,
+ * falling back to state-level delegation lean for safe seats.
+ */
+export function getDistrictColor(stateAbbr, districtNum) {
+  const districtCode = `${stateAbbr}-${String(districtNum).padStart(2, '0')}`;
+  const district = HOUSE_DISTRICTS[districtCode];
+  if (district) {
+    return RATING_COLORS[district.rating] || RATING_COLORS['toss-up'];
+  }
+
+  // Not a tracked competitive district — determine from HOUSE_FORECAST
+  const stateName = STATE_ABBR_TO_NAME[stateAbbr];
+  const forecast = stateName ? HOUSE_FORECAST[stateName] : null;
+  if (!forecast) return 'rgba(80, 80, 80, 0.3)';
+
+  // Simple heuristic: if more R seats, untracked districts default to safe-r, and vice versa
+  if (forecast.safeR > forecast.safeD) return RATING_COLORS['safe-r'];
+  if (forecast.safeD > forecast.safeR) return RATING_COLORS['safe-d'];
+  return RATING_COLORS['toss-up'];
+}
+
 export const GENERAL_ELECTION_DATE = '2026-11-03';
 export const DATA_LAST_UPDATED = '2026-02-17';
 
@@ -2383,6 +2436,31 @@ export function getElectionColor(stateName) {
 }
 
 /**
+ * Get House delegation color for a state (for map overlay).
+ * Colors by net partisan lean of the House delegation.
+ */
+export function getHouseColor(stateName) {
+  const forecast = HOUSE_FORECAST[stateName];
+  if (!forecast) return 'rgba(80, 80, 80, 0.15)';
+
+  const { safeR, safeD, competitive, total } = forecast;
+  if (total === 0) return 'rgba(80, 80, 80, 0.15)';
+
+  // Net advantage: positive = R lean, negative = D lean
+  const netR = safeR - safeD;
+  const ratio = netR / total;
+
+  if (competitive > 0 && Math.abs(netR) <= competitive) return RATING_COLORS['toss-up'];
+  if (ratio > 0.6) return RATING_COLORS['safe-r'];
+  if (ratio > 0.2) return RATING_COLORS['likely-r'];
+  if (ratio > 0) return RATING_COLORS['lean-r'];
+  if (ratio < -0.6) return RATING_COLORS['safe-d'];
+  if (ratio < -0.2) return RATING_COLORS['likely-d'];
+  if (ratio < 0) return RATING_COLORS['lean-d'];
+  return RATING_COLORS['toss-up'];
+}
+
+/**
  * Get all competitive House districts for a state
  */
 export function getStateHouseDistricts(stateName) {
@@ -2390,6 +2468,79 @@ export function getStateHouseDistricts(stateName) {
     .filter(([, d]) => d.state === stateName)
     .map(([code, data]) => enrichRaceWithFundamentals({ code, ...data }, data.pvi));
 }
+
+/**
+ * House cartogram layout — geographic grid position for each state.
+ * row/col define where the state label goes; districts fill as small squares
+ * within each state's allocated area on an 11-row × 13-column grid.
+ * Abbr is used for compact labels on the cartogram.
+ */
+export const HOUSE_CARTOGRAM_LAYOUT = [
+  // Row 0: AK far left, ME/VT/NH far right
+  { state: 'Alaska', abbr: 'AK', row: 0, col: 0 },
+  { state: 'Maine', abbr: 'ME', row: 0, col: 11 },
+
+  // Row 1: Pacific NW + Mountain + Upper Midwest + Northeast
+  { state: 'Washington', abbr: 'WA', row: 1, col: 0 },
+  { state: 'Montana', abbr: 'MT', row: 1, col: 2 },
+  { state: 'North Dakota', abbr: 'ND', row: 1, col: 3 },
+  { state: 'Minnesota', abbr: 'MN', row: 1, col: 4 },
+  { state: 'Wisconsin', abbr: 'WI', row: 1, col: 6 },
+  { state: 'Michigan', abbr: 'MI', row: 1, col: 8 },
+  { state: 'Vermont', abbr: 'VT', row: 1, col: 10 },
+  { state: 'New Hampshire', abbr: 'NH', row: 1, col: 11 },
+  { state: 'Massachusetts', abbr: 'MA', row: 1, col: 12 },
+
+  // Row 2: OR, ID, WY, SD, IA, IL, IN, OH, PA, NY, CT, RI
+  { state: 'Oregon', abbr: 'OR', row: 2, col: 0 },
+  { state: 'Idaho', abbr: 'ID', row: 2, col: 2 },
+  { state: 'Wyoming', abbr: 'WY', row: 2, col: 3 },
+  { state: 'South Dakota', abbr: 'SD', row: 2, col: 4 },
+  { state: 'Iowa', abbr: 'IA', row: 2, col: 5 },
+  { state: 'Illinois', abbr: 'IL', row: 2, col: 6 },
+  { state: 'Indiana', abbr: 'IN', row: 2, col: 7 },
+  { state: 'Ohio', abbr: 'OH', row: 2, col: 8 },
+  { state: 'Pennsylvania', abbr: 'PA', row: 2, col: 9 },
+  { state: 'New York', abbr: 'NY', row: 2, col: 10 },
+  { state: 'Connecticut', abbr: 'CT', row: 2, col: 12 },
+  { state: 'Rhode Island', abbr: 'RI', row: 2, col: 13 },
+
+  // Row 3: CA, NV, UT, CO, NE, KS, MO, KY, WV, VA, MD, NJ, DE
+  { state: 'California', abbr: 'CA', row: 3, col: 0 },
+  { state: 'Nevada', abbr: 'NV', row: 3, col: 2 },
+  { state: 'Utah', abbr: 'UT', row: 3, col: 3 },
+  { state: 'Colorado', abbr: 'CO', row: 3, col: 4 },
+  { state: 'Nebraska', abbr: 'NE', row: 3, col: 5 },
+  { state: 'Kansas', abbr: 'KS', row: 3, col: 6 },
+  { state: 'Missouri', abbr: 'MO', row: 3, col: 7 },
+  { state: 'Kentucky', abbr: 'KY', row: 3, col: 8 },
+  { state: 'West Virginia', abbr: 'WV', row: 3, col: 9 },
+  { state: 'Virginia', abbr: 'VA', row: 3, col: 10 },
+  { state: 'Maryland', abbr: 'MD', row: 3, col: 11 },
+  { state: 'New Jersey', abbr: 'NJ', row: 3, col: 12 },
+  { state: 'Delaware', abbr: 'DE', row: 3, col: 13 },
+
+  // Row 4: AZ, NM, OK, AR, TN, NC, SC, DC
+  { state: 'Arizona', abbr: 'AZ', row: 4, col: 1 },
+  { state: 'New Mexico', abbr: 'NM', row: 4, col: 2 },
+  { state: 'Oklahoma', abbr: 'OK', row: 4, col: 4 },
+  { state: 'Arkansas', abbr: 'AR', row: 4, col: 5 },
+  { state: 'Tennessee', abbr: 'TN', row: 4, col: 6 },
+  { state: 'North Carolina', abbr: 'NC', row: 4, col: 8 },
+  { state: 'South Carolina', abbr: 'SC', row: 4, col: 10 },
+  { state: 'District of Columbia', abbr: 'DC', row: 4, col: 12 },
+
+  // Row 5: TX, LA, MS, AL, GA, FL
+  { state: 'Texas', abbr: 'TX', row: 5, col: 2 },
+  { state: 'Louisiana', abbr: 'LA', row: 5, col: 5 },
+  { state: 'Mississippi', abbr: 'MS', row: 5, col: 6 },
+  { state: 'Alabama', abbr: 'AL', row: 5, col: 7 },
+  { state: 'Georgia', abbr: 'GA', row: 5, col: 8 },
+  { state: 'Florida', abbr: 'FL', row: 5, col: 10 },
+
+  // Row 6: HI
+  { state: 'Hawaii', abbr: 'HI', row: 6, col: 0 },
+];
 
 /**
  * Convert Cook PVI to a D-win probability (same formula as backend electionModel).
@@ -2464,6 +2615,79 @@ export function hasElectionRaces(stateName) {
 }
 
 /**
+ * Primary election results for completed primaries.
+ * Updated as primaries occur throughout the 2026 cycle.
+ * Sources: State Secretary of State official results, AP race calls.
+ */
+export const PRIMARY_RESULTS = {
+  'Texas': {
+    date: '2026-03-04',
+    lastUpdated: '2026-03-05',
+    senate: {
+      R: {
+        status: 'runoff',
+        results: [
+          { name: 'John Cornyn', pct: 42.3, winner: false },
+          { name: 'Ken Paxton', pct: 33.8, winner: false },
+        ],
+        note: 'Cornyn and Paxton advance to May 26 runoff',
+      },
+      D: {
+        status: 'decided',
+        results: [
+          { name: 'James Talarico', pct: 58.2, winner: true },
+          { name: 'Jasmine Crockett', pct: 34.1, winner: false },
+        ],
+        winner: 'James Talarico',
+      },
+    },
+    governor: {
+      R: {
+        status: 'decided',
+        results: [
+          { name: 'Greg Abbott', pct: 81.8, winner: true },
+        ],
+        winner: 'Greg Abbott',
+        note: 'Incumbent renominated',
+      },
+    },
+  },
+  'North Carolina': {
+    date: '2026-03-04',
+    lastUpdated: '2026-03-05',
+    senate: {
+      R: {
+        status: 'decided',
+        results: [
+          { name: 'Michael Whatley', pct: 64.6, winner: true },
+        ],
+        winner: 'Michael Whatley',
+      },
+      D: {
+        status: 'decided',
+        results: [
+          { name: 'Roy Cooper', pct: 92.0, winner: true },
+        ],
+        winner: 'Roy Cooper',
+      },
+    },
+  },
+  'Arkansas': {
+    date: '2026-03-03',
+    lastUpdated: '2026-03-05',
+    senate: {
+      D: {
+        status: 'decided',
+        results: [
+          { name: 'Crystal Shoffner', pct: 78.2, winner: true },
+        ],
+        winner: 'Crystal Shoffner',
+      },
+    },
+  },
+};
+
+/**
  * Get all election data for a state
  */
 export function getStateElectionData(stateName) {
@@ -2478,6 +2702,7 @@ export function getStateElectionData(stateName) {
     houseDistricts: getStateHouseDistricts(stateName),
     redistricting: REDISTRICTING[stateName] || null,
     primaryDate: PRIMARY_DATES[stateName] || null,
+    primaryResults: PRIMARY_RESULTS[stateName] || null,
     generalDate: GENERAL_ELECTION_DATE,
     pvi,
     lastUpdated: DATA_LAST_UPDATED,

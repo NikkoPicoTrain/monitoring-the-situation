@@ -287,6 +287,26 @@ class RegimeService {
           const data = regimeData.status === 'fulfilled' ? regimeData.value : null;
           const regime = REGIME_DATA[code];
 
+          const gdelt = data?.gdelt || { articleCount: 0, articles: [] };
+          const wb = data?.worldBank || null;
+          const events = recentEvents.status === 'fulfilled' ? recentEvents.value : [];
+
+          // Compute coup risk from article volume, economic distress, military role
+          const artSignal = Math.min(25, (gdelt.articleCount || 0) * 2);
+          const milSignal = regime.militaryRole === 'dominant' ? 20 : regime.militaryRole === 'strong' ? 12 : regime.militaryRole === 'moderate' ? 6 : 0;
+          const succSignal = regime.succession === 'unclear' ? 15 : regime.succession === 'hereditary' ? 8 : 0;
+          const econSignal = wb ? Math.min(15, Math.max(0, (wb.inflation > 15 ? 8 : 0) + (wb.gdpGrowth < -2 ? 7 : 0))) : 0;
+          const eventSignal = Math.min(15, events.length * 3);
+          const coupRisk = Math.round(Math.min(100, artSignal + milSignal + succSignal + econSignal + eventSignal));
+          const riskLevel = coupRisk >= 70 ? 'extreme' : coupRisk >= 50 ? 'high' : coupRisk >= 30 ? 'elevated' : coupRisk >= 15 ? 'moderate' : 'low';
+
+          // Compute risk factors
+          const factors = [];
+          if (milSignal >= 12) factors.push({ label: 'Military influence', severity: 'high' });
+          if (succSignal >= 15) factors.push({ label: 'Unclear succession', severity: 'high' });
+          if (econSignal >= 8) factors.push({ label: 'Economic distress', severity: 'moderate' });
+          if (events.length >= 3) factors.push({ label: 'Recent instability events', severity: 'moderate' });
+
           return {
             country: regime.country,
             iso2: regime.iso2,
@@ -294,9 +314,11 @@ class RegimeService {
             leaderSince: regime.leaderSince,
             succession: regime.succession,
             militaryRole: regime.militaryRole,
-            gdelt: data?.gdelt || { articleCount: 0, articles: [] },
-            worldBank: data?.worldBank || null,
-            recentEvents: recentEvents.status === 'fulfilled' ? recentEvents.value : [],
+            coupRisk: { score: coupRisk, level: riskLevel },
+            factors,
+            gdelt,
+            worldBank: wb,
+            recentEvents: events,
           };
         })
       );
@@ -327,14 +349,21 @@ class RegimeService {
 
     const profiles = await this.getRegimeProfiles();
 
-    // Build summary statistics (raw counts only)
+    // Build summary statistics with risk-level counts
     const regimeTypeCounts = {};
+    const riskCounts = { extreme: 0, high: 0, elevated: 0, moderate: 0, low: 0 };
+    let totalScore = 0;
     for (const profile of profiles) {
       regimeTypeCounts[profile.regimeType] = (regimeTypeCounts[profile.regimeType] || 0) + 1;
+      const level = profile.coupRisk?.level || 'low';
+      if (riskCounts[level] !== undefined) riskCounts[level]++;
+      totalScore += profile.coupRisk?.score || 0;
     }
 
     const summary = {
       total: profiles.length,
+      ...riskCounts,
+      avgScore: profiles.length > 0 ? Math.round(totalScore / profiles.length) : 0,
       byRegimeType: regimeTypeCounts,
       withGdeltArticles: profiles.filter(p => p.gdelt.articleCount > 0).length,
       withWorldBankData: profiles.filter(p => p.worldBank !== null).length,

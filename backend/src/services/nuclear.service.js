@@ -97,8 +97,33 @@ class NuclearService {
       mentionCount: articles.filter(a => mentionsState(a, state)).length,
     }));
 
+    // Compute risk score from article tone
+    const tones = articles.map(a => a.tone).filter(t => typeof t === 'number');
+    const avgTone = tones.length > 0 ? tones.reduce((a, b) => a + b, 0) / tones.length : 0;
+    // More negative tone + more articles = higher risk
+    const volumeSignal = Math.min(30, articles.length * 1.5);
+    const toneSignal = Math.min(50, Math.max(0, (-avgTone) * 8));
+    const riskScore = Math.round(Math.min(100, Math.max(5, 20 + volumeSignal + toneSignal)));
+    const riskLabel = riskScore >= 80 ? 'CRITICAL' : riskScore >= 60 ? 'HIGH' : riskScore >= 40 ? 'ELEVATED' : riskScore >= 20 ? 'GUARDED' : 'LOW';
+
+    // Map articles to the news shape the panel expects
+    const news = articles.map(a => {
+      const sev = a.tone <= -4 ? 'critical' : a.tone <= -2 ? 'high' : 'medium';
+      return {
+        id: a.id,
+        title: a.title,
+        link: a.url,
+        source: a.source,
+        summary: '',
+        severity: sev,
+        publishedAt: a.date,
+      };
+    });
+
     const result = {
-      articles,
+      riskScore,
+      riskLabel,
+      news,
       nuclearStates,
       summary: {
         totalArticles: articles.length,

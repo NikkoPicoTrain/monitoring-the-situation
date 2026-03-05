@@ -63,7 +63,7 @@ export const shippingService = {
 
     const result = {
       chokepoints: CHOKEPOINTS,
-      articles,
+      tradeNews: articles,
       summary: {
         totalChokepoints: CHOKEPOINTS.length,
         totalArticles: articles.length,

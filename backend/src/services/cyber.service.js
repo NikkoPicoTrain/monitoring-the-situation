@@ -135,6 +135,7 @@ export const cyberService = {
         cyberAttacks: allIncidents.filter(i => i.type === 'cyber').length,
         outages: allIncidents.filter(i => i.type === 'outage').length,
       },
+      lastUpdated: new Date().toISOString(),
     };
 
     await cacheService.set(CACHE_KEY, result, CACHE_TTL);

@@ -198,6 +198,37 @@ export function useElectionLive(stateName) {
     }
   }, []);
 
+  // Fetch primary election results for a state
+  const [resultsData, setResultsData] = useState(null);
+
+  const fetchStateResults = useCallback(async (state) => {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+
+      const response = await fetch(`${API_URL}/api/elections/results/${encodeURIComponent(state)}`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+
+      if (!response.ok) return null;
+      const result = await response.json();
+      if (!isMounted.current) return null;
+      if (result.success && result.data) {
+        setResultsData(result.data);
+        return result.data;
+      }
+      return null;
+    } catch (err) {
+      return null;
+    }
+  }, []);
+
+  // Auto-fetch results when a state is selected
+  useEffect(() => {
+    if (stateName) fetchStateResults(stateName);
+  }, [stateName, fetchStateResults]);
+
   // Fetch news on mount
   useEffect(() => {
     if (!newsCache.current) fetchElectionNews();
@@ -215,6 +246,8 @@ export function useElectionLive(stateName) {
     isLive: !!liveData && Object.keys(liveData.marketRatings || {}).length > 0,
     newsData,
     fetchStateNews,
+    resultsData,
+    fetchStateResults,
   };
 }
 

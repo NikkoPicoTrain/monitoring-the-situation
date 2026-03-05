@@ -551,7 +551,10 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
 
   const leaders = data?.leaders || [];
   const changeAlerts = data?.changeAlerts || [];
-  const powerRankings = data?.powerRankings || [];
+  const powerRankings = data?.powerRankings || [...leaders].sort((a, b) =>
+    (b.influence?.score || b.gdpiMediaActivity?.articleCount || 0) -
+    (a.influence?.score || a.gdpiMediaActivity?.articleCount || 0)
+  );
   const summary = data?.summary || {};
 
   // Filtered leader list for All Leaders tab
@@ -595,7 +598,7 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', height: '100%',
-      background: '#0b0f19', color: '#e2e8f0', fontFamily: 'inherit',
+      background: 'transparent', color: '#e2e8f0', fontFamily: 'inherit',
       borderRadius: '12px', overflow: 'hidden',
     }}>
       {/* ── Header ── */}

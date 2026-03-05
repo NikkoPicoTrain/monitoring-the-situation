@@ -50,6 +50,7 @@ class PredictItService {
   constructor() {
     this._memCache = null;
     this._memCacheTime = 0;
+    this._pendingFetch = null;
   }
 
   async fetchAllMarkets() {
@@ -163,11 +164,23 @@ class PredictItService {
     const cached = await cacheService.get(cacheKey);
     if (cached) return cached;
 
-    // Memory fallback
-    if (this._memCache && (Date.now() - this._memCacheTime) < 30 * 60 * 1000) {
+    // Memory fallback (valid for cache TTL)
+    if (this._memCache && (Date.now() - this._memCacheTime) < CACHE_TTL * 1000) {
       return this._memCache;
     }
 
+    // Deduplicate concurrent requests
+    if (this._pendingFetch) return this._pendingFetch;
+
+    this._pendingFetch = this._fetchAndCache(cacheKey);
+    try {
+      return await this._pendingFetch;
+    } finally {
+      this._pendingFetch = null;
+    }
+  }
+
+  async _fetchAndCache(cacheKey) {
     try {
       const raw = await this.fetchAllMarkets();
       const normalized = this.normalizeMarkets(raw);

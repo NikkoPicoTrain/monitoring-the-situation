@@ -214,6 +214,36 @@ function ProtestMarker({ protest, showLabel, isSelected, onClick }) {
 function ProtestHeatmap({ visible, protests = [], zoom = 2, isMarkerVisible, mapCenter, useGlobe, transparentGlobe }) {
   const [selectedProtest, setSelectedProtest] = useState(null);
 
+  // Spread co-located markers so they don't stack on top of each other
+  const spreadProtests = useMemo(() => {
+    const items = protests.filter((p) => p.lat && p.lon);
+    // Group by approximate location (within ~0.05 degree ≈ 5.5 km)
+    const buckets = {};
+    items.forEach((p) => {
+      const key = `${Math.round(p.lat * 20)}:${Math.round(p.lon * 20)}`;
+      (buckets[key] ||= []).push(p);
+    });
+    const result = [];
+    const OFFSET = 0.35; // degrees offset — visible at typical zoom levels
+    Object.values(buckets).forEach((group) => {
+      if (group.length < 2) {
+        result.push(...group);
+        return;
+      }
+      const cx = group.reduce((s, p) => s + p.lat, 0) / group.length;
+      const cy = group.reduce((s, p) => s + p.lon, 0) / group.length;
+      const step = (2 * Math.PI) / group.length;
+      group.forEach((p, i) => {
+        result.push({
+          ...p,
+          lat: cx + OFFSET * Math.cos(step * i - Math.PI / 2),
+          lon: cy + OFFSET * Math.sin(step * i - Math.PI / 2),
+        });
+      });
+    });
+    return result;
+  }, [protests]);
+
   // Build GeoJSON only when protest data changes — MapLibre handles globe culling
   // for heatmap layers natively, so we don't need to rebuild on every pan.
   const geoJSON = useMemo(() => ({
@@ -270,8 +300,8 @@ function ProtestHeatmap({ visible, protests = [], zoom = 2, isMarkerVisible, map
       </Source>
 
       {/* Clickable protest markers */}
-      {showMarkers && protests
-        .filter((p) => p.lat && p.lon && (!isMarkerVisible || isMarkerVisible(p.lon, p.lat)))
+      {showMarkers && spreadProtests
+        .filter((p) => !isMarkerVisible || isMarkerVisible(p.lon, p.lat))
         .map((p) => (
           <Marker key={`pm-${p.id}`} longitude={p.lon} latitude={p.lat} anchor="center">
             <ProtestMarker

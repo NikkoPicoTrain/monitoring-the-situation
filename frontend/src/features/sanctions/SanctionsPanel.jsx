@@ -100,7 +100,7 @@ function NewsItem({ item }) {
   return (
     <a
       className="sn-news-item"
-      href={item.link}
+      href={item.link || item.url}
       target="_blank"
       rel="noopener noreferrer"
     >

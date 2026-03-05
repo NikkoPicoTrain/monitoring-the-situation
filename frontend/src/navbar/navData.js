@@ -93,7 +93,7 @@ export const NAV_PAGES = [
   {
     id: 'privacy',
     label: 'Privacy',
-    summary: 'High-level privacy and data handling notes.',
+    summary: 'Our privacy policy and data handling practices.',
     sections: [
       {
         title: 'Data sources',
@@ -107,6 +107,34 @@ export const NAV_PAGES = [
         items: [
           'Preferences stored locally in the browser',
           'No analytics sent until explicitly enabled',
+        ],
+      },
+      {
+        title: 'Legal',
+        items: [
+          'Privacy Policy',
+          'Terms of Use',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'terms',
+    label: 'Terms',
+    summary: 'Our terms of use and legal agreements.',
+    sections: [
+      {
+        title: 'Key points',
+        items: [
+          'Governs your use of monitr.xyz and related services',
+          'You agree by accessing or using the Services',
+        ],
+      },
+      {
+        title: 'Legal',
+        items: [
+          'Terms of Use',
+          'Privacy Policy',
         ],
       },
     ],

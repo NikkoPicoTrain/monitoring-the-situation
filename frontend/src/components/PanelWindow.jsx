@@ -22,8 +22,8 @@ export default function PanelWindow({
   id,
   title,
   onClose,
-  defaultWidth = 400,
-  defaultHeight = 500,
+  defaultWidth = 480,
+  defaultHeight = 480,
   defaultMode = 'docked',
   defaultPosition,
   children,
@@ -202,7 +202,10 @@ export default function PanelWindow({
       {/* ── Title bar ── */}
       <div
         className="pw-titlebar"
-        onPointerDown={mode === 'floating' ? onPointerDown : undefined}
+        onPointerDown={(e) => {
+          wm.bringToFront(id);
+          if (mode === 'floating') onPointerDown(e);
+        }}
       >
         <span className="pw-title">{title}</span>
         <div className="pw-controls">

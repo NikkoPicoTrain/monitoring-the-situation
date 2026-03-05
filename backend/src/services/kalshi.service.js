@@ -5,11 +5,29 @@
  */
 
 import { cacheService } from './cache.service.js';
+import { SENATE_STATES, GOVERNOR_STATES } from '../utils/electionConstants.js';
 
 const CACHE_KEY_PREFIX = 'kalshi:markets';
 const CACHE_TTL = 300; // 5 minutes
 const KALSHI_API_BASE = 'https://api.elections.kalshi.com/trade-api/v2';
 const MIN_VOLUME = 1000; // $1k minimum
+
+// State name → 2-letter code mapping for Kalshi series tickers
+const STATE_CODES = {
+  'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR',
+  'California': 'CA', 'Colorado': 'CO', 'Connecticut': 'CT', 'Delaware': 'DE',
+  'Florida': 'FL', 'Georgia': 'GA', 'Hawaii': 'HI', 'Idaho': 'ID',
+  'Illinois': 'IL', 'Indiana': 'IN', 'Iowa': 'IA', 'Kansas': 'KS',
+  'Kentucky': 'KY', 'Louisiana': 'LA', 'Maine': 'ME', 'Maryland': 'MD',
+  'Massachusetts': 'MA', 'Michigan': 'MI', 'Minnesota': 'MN', 'Mississippi': 'MS',
+  'Missouri': 'MO', 'Montana': 'MT', 'Nebraska': 'NE', 'Nevada': 'NV',
+  'New Hampshire': 'NH', 'New Jersey': 'NJ', 'New Mexico': 'NM', 'New York': 'NY',
+  'North Carolina': 'NC', 'North Dakota': 'ND', 'Ohio': 'OH', 'Oklahoma': 'OK',
+  'Oregon': 'OR', 'Pennsylvania': 'PA', 'Rhode Island': 'RI', 'South Carolina': 'SC',
+  'South Dakota': 'SD', 'Tennessee': 'TN', 'Texas': 'TX', 'Utah': 'UT',
+  'Vermont': 'VT', 'Virginia': 'VA', 'Washington': 'WA', 'West Virginia': 'WV',
+  'Wisconsin': 'WI', 'Wyoming': 'WY',
+};
 
 function normalizeText(value) {
   if (!value) return '';
@@ -50,10 +68,13 @@ class KalshiService {
     this.baseUrl = KALSHI_API_BASE;
     this._memCache = null;
     this._memCacheTime = 0;
+    this._pendingFetch = null; // deduplicates concurrent getAllMarkets calls
   }
 
-  async fetchEvents(limit = 200) {
-    const url = `${this.baseUrl}/events?limit=${limit}&status=open&with_nested_markets=true`;
+  async fetchEvents(limit = 200, { cursor = null, seriesTicker = null } = {}) {
+    let url = `${this.baseUrl}/events?limit=${limit}&status=open&with_nested_markets=true`;
+    if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+    if (seriesTicker) url += `&series_ticker=${encodeURIComponent(seriesTicker)}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
 
@@ -67,12 +88,93 @@ class KalshiService {
       if (!response.ok) throw new Error(`Kalshi API ${response.status}`);
 
       const data = await response.json();
-      return data.events || [];
+      return { events: data.events || [], cursor: data.cursor || '' };
     } catch (error) {
       clearTimeout(timeout);
       console.error('[Kalshi] Fetch failed:', error.message);
       throw error;
     }
+  }
+
+  /**
+   * Paginate through ALL Kalshi events (follows cursor until exhausted).
+   * Caps at 5 pages (1000 events) to avoid runaway requests.
+   */
+  async fetchAllEvents() {
+    const allEvents = [];
+    let cursor = null;
+    const maxPages = 5;
+
+    for (let page = 0; page < maxPages; page++) {
+      const result = await this.fetchEvents(200, { cursor });
+      allEvents.push(...result.events);
+      if (!result.cursor) break;
+      cursor = result.cursor;
+    }
+
+    console.log(`[Kalshi] Paginated fetch: ${allEvents.length} events across ${Math.min(maxPages, Math.ceil(allEvents.length / 200))} pages`);
+    return allEvents;
+  }
+
+  /**
+   * Generate all known Kalshi election series tickers for 2026.
+   * Confirmed via live API testing: CONTROLS, CONTROLH, KXHOUSERACE,
+   * SENATE{ST} (per-state), GOVPARTY{ST} (per-state), KXRHOUSESEATS.
+   */
+  _getElectionSeriesTickers() {
+    const series = [
+      'CONTROLS',       // Senate control
+      'CONTROLH',       // House control
+      'KXHOUSERACE',    // Individual House races
+      'KXRHOUSESEATS',  // Republican House seat count
+    ];
+
+    // Per-state Senate series: SENATE{ST} (e.g., SENATEGA, SENATETX)
+    for (const state of SENATE_STATES) {
+      const code = STATE_CODES[state];
+      if (code) series.push(`SENATE${code}`);
+    }
+
+    // Per-state Governor series: GOVPARTY{ST} (e.g., GOVPARTYCA, GOVPARTYGA)
+    for (const state of GOVERNOR_STATES) {
+      const code = STATE_CODES[state];
+      if (code) series.push(`GOVPARTY${code}`);
+    }
+
+    return series;
+  }
+
+  /**
+   * Fetch events from known election series tickers.
+   * Runs in batches to avoid overwhelming the API.
+   */
+  async fetchElectionSeries() {
+    const allTickers = this._getElectionSeriesTickers();
+
+    // Batch into groups of 10 for parallel requests
+    const batchSize = 10;
+    const events = [];
+    const seen = new Set();
+
+    for (let i = 0; i < allTickers.length; i += batchSize) {
+      const batch = allTickers.slice(i, i + batchSize);
+      const results = await Promise.allSettled(
+        batch.map(ticker => this.fetchEvents(200, { seriesTicker: ticker }))
+      );
+
+      for (const r of results) {
+        if (r.status !== 'fulfilled') continue;
+        for (const event of r.value.events) {
+          if (!seen.has(event.event_ticker)) {
+            seen.add(event.event_ticker);
+            events.push(event);
+          }
+        }
+      }
+    }
+
+    console.log(`[Kalshi] Election series fetch: ${events.length} events from ${allTickers.length} series tickers`);
+    return events;
   }
 
   normalizeMarkets(events) {
@@ -181,9 +283,42 @@ class KalshiService {
     const cached = await cacheService.get(cacheKey);
     if (cached) return cached;
 
+    // Check in-memory cache (valid for 5 minutes)
+    if (this._memCache && (Date.now() - this._memCacheTime) < CACHE_TTL * 1000) {
+      return this._memCache;
+    }
+
+    // Deduplicate concurrent requests — share a single API call
+    if (this._pendingFetch) return this._pendingFetch;
+
+    this._pendingFetch = this._fetchAndCache(cacheKey);
     try {
-      const events = await this.fetchEvents();
-      const normalized = this.normalizeMarkets(events);
+      return await this._pendingFetch;
+    } finally {
+      this._pendingFetch = null;
+    }
+  }
+
+  async _fetchAndCache(cacheKey) {
+    try {
+      // Fetch all events via pagination + election series in parallel
+      const [allEvents, seriesEvents] = await Promise.allSettled([
+        this.fetchAllEvents(),
+        this.fetchElectionSeries(),
+      ]).then(results => results.map(r => r.status === 'fulfilled' ? r.value : []));
+
+      // Merge and deduplicate by event_ticker
+      const seen = new Set();
+      const mergedEvents = [];
+      for (const event of [...allEvents, ...seriesEvents]) {
+        const ticker = event.event_ticker;
+        if (ticker && !seen.has(ticker)) {
+          seen.add(ticker);
+          mergedEvents.push(event);
+        }
+      }
+
+      const normalized = this.normalizeMarkets(mergedEvents);
 
       if (normalized.length > 0) {
         await cacheService.set(cacheKey, normalized, CACHE_TTL);

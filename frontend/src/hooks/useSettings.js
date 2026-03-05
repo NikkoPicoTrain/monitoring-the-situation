@@ -16,6 +16,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from './useAuth.js';
+import { isLegacyGuestName } from '../utils/guestName.js';
 import { saveSettings as saveSettingsCallable } from '../firebase/firestore.js';
 import { validateThemeId } from '../themes/index.js';
 
@@ -28,7 +29,7 @@ const SAVE_DEBOUNCE_MS = 1500;
  * @returns {object} Settings state and save functions
  */
 export function useSettings({ onThemeRestored } = {}) {
-  const { user, profile, isAuthenticated, isAnonymous } = useAuth();
+  const { user, profile, isAuthenticated, isAnonymous, guestDisplayName } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
@@ -174,6 +175,6 @@ export function useSettings({ onThemeRestored } = {}) {
     saveDashboardLayout,
     saveDesktopPreferences,
     save,
-    displayName: profile?.display_name || (user?.isAnonymous ? `Guest_${user.uid.slice(0, 6)}` : user?.displayName || null),
+    displayName: (isLegacyGuestName(profile?.display_name) ? null : profile?.display_name) || guestDisplayName || user?.displayName || null,
   };
 }

@@ -16,6 +16,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { subscribeToChatMessages, sendMessage, reportMessage } from '../firebase/firestore.js';
+import { useAuth } from './useAuth.js';
 
 /**
  * @param {string} chatId - Firestore chat document ID
@@ -30,6 +31,8 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const cooldownRef = useRef(null);
   const lastSnapshotRef = useRef(null);
+  const optimisticIdRef = useRef(null);
+  const { user, profile, guestDisplayName } = useAuth();
 
   // Clean up cooldown interval on unmount
   useEffect(() => {
@@ -51,6 +54,8 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
     const unsubscribe = subscribeToChatMessages(
       chatId,
       (newMessages, snapshot) => {
+        // Clear optimistic message once the real one arrives
+        optimisticIdRef.current = null;
         setMessages(newMessages);
         lastSnapshotRef.current = snapshot;
         setLoading(false);
@@ -89,18 +94,41 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
     async (message) => {
       if (!chatId || !message?.trim() || cooldownLeft > 0) return;
 
+      const trimmed = message.trim();
+
+      // Optimistic update: immediately show the message in the UI
+      const tempId = `optimistic-${Date.now()}`;
+      optimisticIdRef.current = tempId;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: tempId,
+          sender_id: user?.uid,
+          sender_display_name: profile?.display_name || guestDisplayName || 'You',
+          message: trimmed,
+          created_at: new Date().toISOString(),
+          _optimistic: true,
+        },
+      ]);
+
       setSending(true);
       setError(null);
 
       try {
-        const result = await sendMessage({ chatId, message: message.trim() });
+        const result = await sendMessage({ chatId, message: trimmed });
         if (!result.data.success) {
+          // Remove optimistic message on failure
+          setMessages((prev) => prev.filter((m) => m.id !== tempId));
+          optimisticIdRef.current = null;
           setError(result.data.error);
         } else if (result.data.cooldownSeconds > 0) {
           startCooldown(result.data.cooldownSeconds);
         }
         return result.data;
       } catch (err) {
+        // Remove optimistic message on error
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        optimisticIdRef.current = null;
         const errorMessage = err.message || 'Failed to send message';
         setError(errorMessage);
         return { success: false, error: errorMessage };
@@ -108,7 +136,7 @@ export function useChat(chatId, { pageSize = 50 } = {}) {
         setSending(false);
       }
     },
-    [chatId, cooldownLeft, startCooldown],
+    [chatId, cooldownLeft, startCooldown, user, profile, guestDisplayName],
   );
 
   // Report a message via Cloud Function

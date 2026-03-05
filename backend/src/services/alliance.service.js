@@ -466,11 +466,20 @@ class AllianceService {
         try {
           const data = await fetchToneAndCount(bt.gdeltQuery, '14d');
 
+          // Compute tension from tone (more negative = more tense)
+          const btTone = data.avgTone ?? 0;
+          const tensionVal = Math.round(Math.min(100, Math.max(0, 50 + (-btTone) * 8)));
+          const btTrend = btTone < -2 ? 'escalating' : btTone > 1 ? 'de-escalating' : 'stable';
+          const btSeverity = tensionVal >= 70 ? 'critical' : tensionVal >= 50 ? 'high' : tensionVal >= 30 ? 'moderate' : 'low';
+
           return {
             id: bt.id,
             pair: bt.pair,
             names: bt.names,
             issues: bt.issues,
+            currentTension: tensionVal,
+            trend: btTrend,
+            severity: btSeverity,
             gdelt: {
               avgTone: data.avgTone,
               toneDataPoints: data.dataPointCount,
@@ -513,6 +522,17 @@ class AllianceService {
     return ALLIANCE_DATA.map((alliance, idx) => {
       const toneResult = toneResults[idx];
       const toneData = toneResult.status === 'fulfilled' ? toneResult.value : null;
+      const gdelt = toneData?.gdelt || { avgTone: null, toneDataPoints: 0, articleCount: 0 };
+
+      // Compute strength from tone and article volume
+      const tone = gdelt.avgTone ?? 0;
+      const artCount = gdelt.articleCount || 0;
+      // Positive tone = strong alliance, more articles = more relevant
+      const baseStrength = 50;
+      const toneBoost = Math.min(30, Math.max(-30, tone * 5));
+      const volumeBoost = Math.min(20, artCount * 0.5);
+      const strengthScore = Math.round(Math.min(100, Math.max(0, baseStrength + toneBoost + volumeBoost)));
+      const trend = tone > 1 ? 'strengthening' : tone < -1 ? 'weakening' : 'stable';
 
       return {
         id: alliance.id,
@@ -523,7 +543,12 @@ class AllianceService {
         color: alliance.color,
         memberCount: alliance.members.length,
         members: alliance.members,
-        gdelt: toneData?.gdelt || { avgTone: null, toneDataPoints: 0, articleCount: 0 },
+        strength: {
+          score: strengthScore,
+          trend,
+          signals: artCount > 0 ? [`${artCount} recent articles, avg tone ${tone > 0 ? '+' : ''}${tone.toFixed(1)}`] : ['No recent data'],
+        },
+        gdelt,
       };
     });
   }

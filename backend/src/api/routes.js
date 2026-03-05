@@ -14,6 +14,7 @@ import { stocksService } from '../services/stocks.service.js';
 import { polymarketService } from '../services/polymarket.service.js';
 import { conflictService } from '../services/conflict.service.js';
 import { conflictNewsService } from '../services/conflictNews.service.js';
+import { iranConflictService } from '../services/iranConflict.service.js';
 import { tariffService } from '../services/tariff.service.js';
 import { worldBankService } from '../services/worldbank.service.js';
 import { wikidataService } from '../services/wikidata.service.js';
@@ -524,6 +525,55 @@ router.get('/conflict-news/:conflictId', async (req, res) => {
   } catch (error) {
     console.error(`[API] Conflict news error (${req.params.conflictId}):`, error);
     res.status(500).json({ success: false, error: 'Failed to fetch conflict news' });
+  }
+});
+
+// ===========================================
+// IRAN CONFLICT DATA (Live Iran war data)
+// ===========================================
+
+/**
+ * GET /api/iran-conflict
+ * Get combined live Iran conflict data (GDELT events + FIRMS hotspots + news)
+ */
+router.get('/iran-conflict', async (req, res) => {
+  try {
+    const data = await iranConflictService.getCombinedData();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Iran conflict error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Iran conflict data' });
+  }
+});
+
+/**
+ * GET /api/iran-conflict/hotspots
+ * Get live satellite thermal anomaly data for Iran region (NASA FIRMS)
+ */
+router.get('/iran-conflict/hotspots', async (req, res) => {
+  try {
+    const data = await iranConflictService.getHotspots();
+    if (!data) {
+      return res.status(503).json({ success: false, error: 'Satellite data unavailable (NASA_FIRMS_MAP_KEY may not be set)' });
+    }
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Iran FIRMS hotspots error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Iran satellite data' });
+  }
+});
+
+/**
+ * GET /api/iran-conflict/events
+ * Get live GDELT conflict events for Iran region
+ */
+router.get('/iran-conflict/events', async (req, res) => {
+  try {
+    const data = await iranConflictService.getEvents();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Iran conflict events error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch Iran conflict events' });
   }
 });
 
@@ -1064,6 +1114,40 @@ router.get('/elections/battleground', async (req, res) => {
   } catch (error) {
     console.error('[API] Battleground overview error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch battleground data' });
+  }
+});
+
+// ===========================================
+// ELECTION RESULTS (Primary Results + Status)
+// ===========================================
+
+/**
+ * GET /api/elections/results
+ * Active/recent primary election results overview
+ */
+router.get('/elections/results', async (req, res) => {
+  try {
+    const { default: electionResultsService } = await import('../services/electionResults.service.js');
+    const data = await electionResultsService.getActiveResults();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Election results error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch election results' });
+  }
+});
+
+/**
+ * GET /api/elections/results/:state
+ * Primary results for a specific state
+ */
+router.get('/elections/results/:state', async (req, res) => {
+  try {
+    const { default: electionResultsService } = await import('../services/electionResults.service.js');
+    const data = await electionResultsService.getStateResults(req.params.state);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] State election results error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch state election results' });
   }
 });
 

@@ -12,7 +12,9 @@
     "dev:backend": "npm run start --prefix backend",
     "dev:functions": "npm run serve --prefix functions",
     "build:frontend": "npm run build --prefix frontend",
+    "deploy:hosting": "npm run build:frontend && firebase deploy --only hosting",
     "deploy:functions": "firebase deploy --only functions",
+    "deploy:firebase": "npm run build:frontend && firebase deploy --only hosting,functions,firestore",
     "deploy:rules": "firebase deploy --only firestore:rules",
     "deploy:indexes": "firebase deploy --only firestore:indexes"
   },
