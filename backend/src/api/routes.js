@@ -1118,6 +1118,40 @@ router.get('/elections/battleground', async (req, res) => {
 });
 
 // ===========================================
+// ELECTION RESULTS (Primary Results + Status)
+// ===========================================
+
+/**
+ * GET /api/elections/results
+ * Active/recent primary election results overview
+ */
+router.get('/elections/results', async (req, res) => {
+  try {
+    const { default: electionResultsService } = await import('../services/electionResults.service.js');
+    const data = await electionResultsService.getActiveResults();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Election results error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch election results' });
+  }
+});
+
+/**
+ * GET /api/elections/results/:state
+ * Primary results for a specific state
+ */
+router.get('/elections/results/:state', async (req, res) => {
+  try {
+    const { default: electionResultsService } = await import('../services/electionResults.service.js');
+    const data = await electionResultsService.getStateResults(req.params.state);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] State election results error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch state election results' });
+  }
+});
+
+// ===========================================
 // WORLD ELECTIONS (International)
 // ===========================================
 

@@ -44,6 +44,39 @@ function RatingBadge({ rating }) {
   );
 }
 
+function PrimaryStatusBadge({ dates }) {
+  if (!dates?.primary) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const primaryDate = dates.primary;
+  const runoffDate = dates.runoff || null;
+
+  if (primaryDate === today) {
+    return <span className="el-primary-badge el-primary-voting">Voting Today</span>;
+  }
+  if (runoffDate === today) {
+    return <span className="el-primary-badge el-primary-voting">Runoff Today</span>;
+  }
+
+  const dPrimary = daysUntil(primaryDate);
+  if (dPrimary !== null && dPrimary < 0) {
+    // Primary is in the past — check for upcoming runoff
+    if (runoffDate) {
+      const dRunoff = daysUntil(runoffDate);
+      if (dRunoff !== null && dRunoff > 0) {
+        return <span className="el-primary-badge el-primary-runoff">Runoff in {dRunoff}d</span>;
+      }
+      if (dRunoff !== null && dRunoff < 0) {
+        return <span className="el-primary-badge el-primary-complete">Primary Complete</span>;
+      }
+    }
+    return <span className="el-primary-badge el-primary-complete">Primary Complete</span>;
+  }
+  if (dPrimary !== null && dPrimary <= 7) {
+    return <span className="el-primary-badge el-primary-soon">Primary in {dPrimary}d</span>;
+  }
+  return null;
+}
+
 function PollBar({ candidates, partyColors }) {
   if (!candidates || candidates.length === 0) return null;
   const total = candidates.reduce((s, c) => s + (c.polling || 0), 0);
@@ -1071,7 +1104,7 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
   const [electionView, setElectionView] = useState('general'); // 'primary' | 'general'
   const [selectedDistrict, setSelectedDistrict] = useState(null);
 
-  const { getStateData, isLive, hasLoaded, lastUpdated: liveUpdated, fetchStateNews } = useElectionLive(stateName);
+  const { getStateData, isLive, hasLoaded, lastUpdated: liveUpdated, fetchStateNews, resultsData } = useElectionLive(stateName);
   const data = getStateData(stateName);
   const [stateNews, setStateNews] = useState(null);
   const [newsLoading, setNewsLoading] = useState(false);
@@ -1171,6 +1204,7 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
               <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
             {stateName}
+            <PrimaryStatusBadge dates={dates} />
           </div>
           <div className="el-subtitle">2026 Midterm Elections</div>
         </div>
@@ -1509,6 +1543,33 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
           )}
           <DateCountdown label="General Election" dateStr={GENERAL_ELECTION_DATE} type="general" />
         </div>
+
+        {/* Primary Results News — shown for states with completed primaries */}
+        {resultsData?.resultsNews?.length > 0 && resultsData.primaryStatus?.status === 'complete' && (
+          <div className="el-dates-section">
+            <div className="el-section-title">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              Primary Results
+            </div>
+            <div className="el-results-news">
+              {resultsData.resultsNews.slice(0, 5).map((article, i) => (
+                <a
+                  key={i}
+                  className="el-result-item"
+                  href={article.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="el-result-title">{article.title}</span>
+                  {article.source && <span className="el-result-source">{article.source}</span>}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Prediction Markets — live updates every 90s (not on info tab) */}
         {activeTab !== 'info' && <div className="el-dates-section">

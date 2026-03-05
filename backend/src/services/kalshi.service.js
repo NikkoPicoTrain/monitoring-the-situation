@@ -53,8 +53,10 @@ class KalshiService {
     this._pendingFetch = null; // deduplicates concurrent getAllMarkets calls
   }
 
-  async fetchEvents(limit = 200) {
-    const url = `${this.baseUrl}/events?limit=${limit}&status=open&with_nested_markets=true`;
+  async fetchEvents(limit = 200, { cursor = null, seriesTicker = null } = {}) {
+    let url = `${this.baseUrl}/events?limit=${limit}&status=open&with_nested_markets=true`;
+    if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+    if (seriesTicker) url += `&series_ticker=${encodeURIComponent(seriesTicker)}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
 
@@ -68,12 +70,58 @@ class KalshiService {
       if (!response.ok) throw new Error(`Kalshi API ${response.status}`);
 
       const data = await response.json();
-      return data.events || [];
+      return { events: data.events || [], cursor: data.cursor || '' };
     } catch (error) {
       clearTimeout(timeout);
       console.error('[Kalshi] Fetch failed:', error.message);
       throw error;
     }
+  }
+
+  /**
+   * Paginate through ALL Kalshi events (follows cursor until exhausted).
+   * Caps at 5 pages (1000 events) to avoid runaway requests.
+   */
+  async fetchAllEvents() {
+    const allEvents = [];
+    let cursor = null;
+    const maxPages = 5;
+
+    for (let page = 0; page < maxPages; page++) {
+      const result = await this.fetchEvents(200, { cursor });
+      allEvents.push(...result.events);
+      if (!result.cursor) break;
+      cursor = result.cursor;
+    }
+
+    console.log(`[Kalshi] Paginated fetch: ${allEvents.length} events across ${Math.min(maxPages, Math.ceil(allEvents.length / 200))} pages`);
+    return allEvents;
+  }
+
+  /**
+   * Fetch events from known election series tickers.
+   * These are confirmed Kalshi series for 2026 midterms.
+   */
+  async fetchElectionSeries() {
+    const ELECTION_SERIES = ['CONTROLS', 'CONTROLH'];
+    const results = await Promise.allSettled(
+      ELECTION_SERIES.map(ticker => this.fetchEvents(200, { seriesTicker: ticker }))
+    );
+
+    const events = [];
+    const seen = new Set();
+    for (const r of results) {
+      if (r.status !== 'fulfilled') continue;
+      for (const event of r.value.events) {
+        if (!seen.has(event.event_ticker)) {
+          seen.add(event.event_ticker);
+          events.push(event);
+        }
+      }
+    }
+
+    console.log(`[Kalshi] Election series fetch: ${events.length} events from ${ELECTION_SERIES.length} series`);
+    return events;
   }
 
   normalizeMarkets(events) {
@@ -200,8 +248,24 @@ class KalshiService {
 
   async _fetchAndCache(cacheKey) {
     try {
-      const events = await this.fetchEvents();
-      const normalized = this.normalizeMarkets(events);
+      // Fetch all events via pagination + election series in parallel
+      const [allEvents, seriesEvents] = await Promise.allSettled([
+        this.fetchAllEvents(),
+        this.fetchElectionSeries(),
+      ]).then(results => results.map(r => r.status === 'fulfilled' ? r.value : []));
+
+      // Merge and deduplicate by event_ticker
+      const seen = new Set();
+      const mergedEvents = [];
+      for (const event of [...allEvents, ...seriesEvents]) {
+        const ticker = event.event_ticker;
+        if (ticker && !seen.has(ticker)) {
+          seen.add(ticker);
+          mergedEvents.push(event);
+        }
+      }
+
+      const normalized = this.normalizeMarkets(mergedEvents);
 
       if (normalized.length > 0) {
         await cacheService.set(cacheKey, normalized, CACHE_TTL);

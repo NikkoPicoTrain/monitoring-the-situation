@@ -439,12 +439,19 @@ class ElectionLiveService {
       .then(events => polymarketService.normalizeMarkets(events, { minVolume: 500 }))
       .catch(() => []);
 
+    // Direct Kalshi election series fetch (CONTROLS, CONTROLH) — guaranteed coverage
+    // Uses lower volume threshold ($500) since these are known election markets
+    const kalshiSeriesFetch = kalshiService.fetchElectionSeries()
+      .then(events => kalshiService.normalizeMarkets(events))
+      .catch(() => []);
+
     // Execute all in parallel
     const allResults = await Promise.allSettled([
       ...polySearches,
       ...kalshiSearches,
       ...predictitSearches,
       slugFetch,
+      kalshiSeriesFetch,
     ]);
 
     // Merge and deduplicate by market ID
