@@ -3062,7 +3062,7 @@ function App({ initialPath }) {
         const conflictId = COUNTRY_CONFLICT_MAP[name];
         if (conflictId) {
           if (conflictId === 'russia-ukraine') {
-            if (!conflictMode) setConflictMode(true);
+            if (!conflictMode) { setConflictMode(true); setConflictShowTroops(true); }
           } else {
             if (!activeConflicts[conflictId]) {
               setActiveConflicts(prev => ({ ...prev, [conflictId]: true }));
@@ -3564,6 +3564,7 @@ function App({ initialPath }) {
     // Russia-Ukraine toggled on (skip auto-zoom during preset application)
     if (conflictMode && !prevConflictModeRef.current && !presetApplyingRef.current) {
       setAutoRotate(false);
+      setConflictShowTroops(true);
       const center = COAT_OF_ARMS.ukraine; // lat: 49.0, lon: 32.0
       map.flyTo({ center: [center.lon, center.lat], zoom: 5, duration: 2000, essential: true });
     }
