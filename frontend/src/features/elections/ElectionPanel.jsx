@@ -1464,9 +1464,25 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
   tabs.push({ id: 'news', label: 'News' });
   tabs.push({ id: 'info', label: 'Info' });
 
-  const activeDistrict = selectedDistrict
-    ? houseDistricts.find(d => d.code === selectedDistrict) || null
-    : null;
+  const activeDistrict = useMemo(() => {
+    if (!selectedDistrict) return null;
+    // Check competitive districts first (have full data + live market odds)
+    const competitive = houseDistricts.find(d => d.code === selectedDistrict);
+    if (competitive) return competitive;
+    // For non-competitive districts, create a basic info object
+    const forecast = HOUSE_FORECAST[stateName];
+    if (!forecast) return null;
+    const isSafeR = forecast.safeR > forecast.safeD;
+    return {
+      code: selectedDistrict,
+      rating: isSafeR ? 'safe-r' : 'safe-d',
+      incumbent: null,
+      pvi: null,
+      status: 'safe',
+      statusDetail: isSafeR ? 'Safe Republican seat' : 'Safe Democratic seat',
+      _nonCompetitive: true,
+    };
+  }, [selectedDistrict, houseDistricts, stateName]);
   const activeRace = activeTab === 'senate' ? senate
     : activeTab === 'governor' ? governor
     : activeDistrict;
@@ -1688,7 +1704,7 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
 
             {/* Selected district detail */}
             {activeDistrict && (
-              <div className="el-district-detail">
+              <div className="el-district-detail" ref={el => { if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }}>
                 <div className="el-district-detail-header">
                   <span className="el-district-detail-code">{activeDistrict.code}</span>
                   <button className="el-district-close" onClick={() => setSelectedDistrict(null)} title="Close district">
