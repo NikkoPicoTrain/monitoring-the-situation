@@ -2835,6 +2835,8 @@ function App({ initialPath }) {
         ? (feat.properties?.districtCode || 'District')
         : sourceId === 'eu-countries'
         ? 'European Union'
+        : sourceId === 'flight-positions'
+        ? (feat.properties?.callsign || feat.properties?.icao24 || 'Aircraft')
         : (feat.properties?.name || 'Unknown');
       const tariffRate = feat.properties?.tariffRate;
       let tooltipText = tooltipName;
@@ -3025,6 +3027,10 @@ function App({ initialPath }) {
 
       const feat = features[0];
       const sourceId = feat.source;
+
+      // Skip flight features — handled by queryRenderedFeatures above
+      if (sourceId === 'flight-positions') return;
+
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
 
