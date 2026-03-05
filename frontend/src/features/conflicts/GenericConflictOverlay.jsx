@@ -1173,47 +1173,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Attack vector great-circle arcs — smooth curved flight paths */}
-      {attackVectorGeoJSON && (
-        <Source id={`${conflictId}-attack-vectors`} type="geojson" data={attackVectorGeoJSON}>
-          {/* Wide soft glow */}
-          <Layer id={`${conflictId}-av-glow`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.12)', 'rgba(100, 180, 255, 0.12)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 4, 5, 6, 8, 8],
-              'line-blur': ['interpolate', ['linear'], ['zoom'], 2, 3, 5, 5, 8, 6],
-            }} />
-          {/* Solid thin core line */}
-          <Layer id={`${conflictId}-av-core`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 80, 50, 0.35)',
-                'cruise-missile', 'rgba(100, 200, 255, 0.30)',
-                'stealth-strike', 'rgba(180, 220, 255, 0.28)',
-                'bomber', 'rgba(140, 200, 255, 0.28)',
-                'naval-air', 'rgba(80, 160, 255, 0.30)',
-                'rgba(100, 180, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 1.5, 8, 2],
-            }} />
-          {/* Fine dashed overlay for directionality */}
-          <Layer id={`${conflictId}-av-dash`} type="line"
-            layout={{ visibility, 'line-cap': 'butt', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 100, 60, 0.4)',
-                'cruise-missile', 'rgba(120, 210, 255, 0.35)',
-                'stealth-strike', 'rgba(200, 230, 255, 0.30)',
-                'bomber', 'rgba(160, 210, 255, 0.30)',
-                'naval-air', 'rgba(100, 180, 255, 0.35)',
-                'rgba(120, 200, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 5, 1, 8, 1.5],
-              'line-dasharray': [4, 6],
-              'line-opacity': 0.7,
-            }} />
-        </Source>
-      )}
+      {/* Attack vectors removed — replaced by dynamic strike activity markers */}
 
       {/* Contested zones — pulsing semi-transparent overlays */}
       {contestedZoneGeoJSON && (
@@ -1248,41 +1208,16 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         );
       })}
 
-      {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
-      {visible && attackVectorArcs.map((av, avIdx) => {
-        const pts = interpolateAlongPath(av.arcCoordinates, 2);
-        const isRetaliation = av.type === 'ballistic-retaliation';
-        const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
-        const cycleDuration = 6 + avIdx * 0.5;
-        return pts.map((pt, ptIdx) => (
-          <Marker key={`av-icon-${av.id}-${ptIdx}`} longitude={pt.lon} latitude={pt.lat} anchor="center">
-            <div className={`conflict-av-traveler-icon ${isRetaliation ? 'conflict-av-traveler-icon--hostile' : ''}`}
-              style={{
-                '--traveler-duration': `${cycleDuration}s`,
-                '--traveler-delay': `${(ptIdx / 2) * cycleDuration + avIdx * 1.1}s`,
-                transform: `rotate(${pt.heading}deg)`,
-              }}
-              title={av.label}>
-              {iconFn(null, undefined)}
-            </div>
-          </Marker>
-        ));
-      })}
+      {/* Attack vector animated icons and reticles removed */}
 
-      {/* Target reticles at coalition strike endpoints */}
-      {visible && attackVectors.filter(av => av.type !== 'ballistic-retaliation').map(av => {
-        const target = av.coordinates[av.coordinates.length - 1];
-        return (
-          <Marker key={`reticle-${av.id}`} longitude={target[0]} latitude={target[1]} anchor="center">
-            <TargetReticle />
-          </Marker>
-        );
-      })}
-
-      {/* Carrier strike group markers */}
+      {/* Carrier strike groups — labels only, no boat outlines */}
       {visible && carrierGroups.map(group => (
         <Marker key={`carrier-${group.id}`} longitude={group.lon} latitude={group.lat} anchor="center">
-          <CarrierGroupMarker group={group} />
+          <div className="conflict-carrier-label-only" title={group.note}>
+            <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", color: 'rgba(100,200,255,0.7)', textShadow: '0 0 6px rgba(0,0,0,0.9)', letterSpacing: 1, whiteSpace: 'nowrap' }}>
+              {group.name}
+            </span>
+          </div>
         </Marker>
       ))}
 

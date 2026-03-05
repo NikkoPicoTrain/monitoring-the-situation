@@ -90,6 +90,44 @@ export const MAJOR_CITIES = [
   { id: 'beer-sheva', name: 'Beer Sheva', lat: 31.25, lon: 34.79, country: 'sideA', note: 'Israel — IDF Southern Command. Nevatim AB (15 km E), Hatzerim AB (6 km W)' },
   { id: 'erbil-city', name: 'Erbil', lat: 36.19, lon: 44.01, country: 'sideA', note: 'Iraqi Kurdistan — US Erbil AB, SOF staging, ISR' },
   { id: 'dubai', name: 'Dubai', lat: 25.20, lon: 55.27, country: 'sideA', note: 'UAE — Jebel Ali Port (largest USN port of call in ME), Al Minhad AB' },
+  // Iraqi cities — theater of proxy strikes and IRGC-backed militia activity
+  { id: 'baghdad', name: 'Baghdad', lat: 33.31, lon: 44.37, country: 'neutral', note: 'Iraq capital — Green Zone, US Embassy under threat. Iranian-backed PMF militia presence' },
+  { id: 'mosul', name: 'Mosul', lat: 36.34, lon: 43.15, country: 'neutral', note: 'Northern Iraq — strategic crossroads, IRGC proxy staging area' },
+  { id: 'basra', name: 'Basra', lat: 30.51, lon: 47.81, country: 'neutral', note: 'Southern Iraq — oil hub, Kataib Hezbollah activity, near Iranian border' },
+  { id: 'kirkuk', name: 'Kirkuk', lat: 35.47, lon: 44.39, country: 'neutral', note: 'Northern Iraq — oil fields, contested Kurdish/Iraqi control' },
+  { id: 'tikrit', name: 'Tikrit', lat: 34.60, lon: 43.67, country: 'neutral', note: 'Central Iraq — Saladin province, PMF logistics corridor' },
+  { id: 'fallujah', name: 'Fallujah', lat: 33.35, lon: 43.78, country: 'neutral', note: 'Anbar province — western Iraq, strategic highway to Syria/Jordan' },
+  { id: 'najaf', name: 'Najaf', lat: 32.00, lon: 44.34, country: 'neutral', note: 'Holy city — Shia seminary, Iranian political influence' },
+  { id: 'sulaymaniyah', name: 'Sulaymaniyah', lat: 35.56, lon: 45.44, country: 'neutral', note: 'Iraqi Kurdistan — PUK stronghold, Iranian intelligence activity' },
+  { id: 'ramadi', name: 'Ramadi', lat: 33.43, lon: 43.30, country: 'neutral', note: 'Anbar province capital — western Iraq corridor' },
+  { id: 'al-asad', name: 'Al Asad AB', lat: 33.78, lon: 42.44, country: 'sideA', note: 'US airbase — targeted by Iranian ballistic missiles in retaliation' },
+  // Lebanon / Syria — Hezbollah proxy front and spillover
+  { id: 'beirut', name: 'Beirut', lat: 33.89, lon: 35.50, country: 'neutral', note: 'Lebanon capital — Hezbollah stronghold in southern suburbs (Dahieh), rocket threat to Israel' },
+  { id: 'damascus', name: 'Damascus', lat: 33.51, lon: 36.29, country: 'neutral', note: 'Syria capital — Iranian IRGC Quds Force logistics hub, weapons transit to Hezbollah' },
+  { id: 'aleppo', name: 'Aleppo', lat: 36.20, lon: 37.16, country: 'neutral', note: 'Northern Syria — IRGC-backed militia presence, coalition ISR overflights' },
+  { id: 'deir-ez-zor', name: 'Deir ez-Zor', lat: 35.34, lon: 40.14, country: 'neutral', note: 'Eastern Syria — IRGC/Hezbollah forward base, US forces at nearby Al-Omar oil field' },
+  { id: 'latakia', name: 'Latakia', lat: 35.52, lon: 35.78, country: 'neutral', note: 'Syria — Russian naval facility at Tartus nearby, Iranian weapons shipments' },
+  // Yemen — Houthi Red Sea front
+  { id: 'sanaa', name: 'Sanaa', lat: 15.37, lon: 44.19, country: 'sideB', note: 'Houthi capital — IRGC-supplied ballistic missiles and drones targeting Red Sea shipping' },
+  { id: 'hodeidah', name: 'Hodeidah', lat: 14.80, lon: 42.95, country: 'sideB', note: 'Yemen Red Sea port — Houthi anti-ship missile launchers, US/UK strikes' },
+  { id: 'aden', name: 'Aden', lat: 12.80, lon: 45.04, country: 'neutral', note: 'Southern Yemen — internationally recognized government, strategic Gulf of Aden port' },
+  // Israel — additional cities in missile threat envelope
+  { id: 'haifa', name: 'Haifa', lat: 32.79, lon: 34.99, country: 'sideA', note: 'Israel — northern port city, Hezbollah rocket range, Iron Dome / David\'s Sling coverage' },
+  { id: 'dimona', name: 'Dimona', lat: 31.07, lon: 35.03, country: 'sideA', note: 'Israel — Negev nuclear research center, high-value Iranian target' },
+  { id: 'eilat', name: 'Eilat', lat: 29.56, lon: 34.95, country: 'sideA', note: 'Israel — Red Sea port, Houthi drone/missile threat corridor' },
+  // Saudi Arabia — expanded coalition depth
+  { id: 'jeddah', name: 'Jeddah', lat: 21.54, lon: 39.17, country: 'sideA', note: 'Saudi Arabia — Red Sea coast, commercial shipping hub, IRGC maritime threat' },
+  { id: 'dhahran', name: 'Dhahran', lat: 26.27, lon: 50.21, country: 'sideA', note: 'Saudi Arabia — Aramco HQ, THAAD/Patriot BMD site. 2019 Abqaiq attack precedent' },
+  { id: 'neom', name: 'NEOM', lat: 28.00, lon: 35.20, country: 'sideA', note: 'Saudi Arabia — NW Red Sea megaproject, Houthi missile threat zone' },
+  // Oman — neutral but strategic
+  { id: 'muscat', name: 'Muscat', lat: 23.59, lon: 58.54, country: 'neutral', note: 'Oman — Gulf of Oman, neutral mediator, strategic Strait of Hormuz approach' },
+  // Turkey — NATO ally, northern flank
+  { id: 'incirlik', name: 'Incirlik', lat: 37.00, lon: 35.43, country: 'sideA', note: 'Turkey — NATO/USAF Incirlik AB, B-61 nuclear storage, ISR staging' },
+  { id: 'diyarbakir', name: 'Diyarbakir', lat: 37.92, lon: 40.23, country: 'sideA', note: 'SE Turkey — Turkish AF base, coalition overflight coordination, Kurdish region' },
+  // Egypt — Suez chokepoint
+  { id: 'cairo', name: 'Cairo', lat: 30.04, lon: 31.24, country: 'neutral', note: 'Egypt capital — Suez Canal authority, diplomatic mediation' },
+  // Pakistan — nuclear neighbor, escalation watch
+  { id: 'islamabad', name: 'Islamabad', lat: 33.69, lon: 73.04, country: 'neutral', note: 'Pakistan capital — nuclear state, Iran border tensions, Baluchistan spillover risk' },
 ];
 
 // ─── Military infrastructure ───
@@ -149,6 +187,45 @@ export const MILITARY_INFRASTRUCTURE = [
   { id: 'shahrud-depot', type: 'depot', side: 'sideB', name: 'Shahrud Missile Test', lat: 36.420, lon: 55.040, status: 'struck', note: 'IRGC missile development center — test stands and facilities hit by JASSM-ER' },
   { id: 'semnan-depot', type: 'depot', side: 'sideB', name: 'Semnan Space Launch', lat: 35.230, lon: 53.920, status: 'struck', note: 'Space launch / ICBM pathway — launch pads and integration buildings struck' },
   { id: 'saghand-mine', type: 'depot', side: 'sideB', name: 'Saghand Uranium Mine', lat: 32.313, lon: 55.530, status: 'active', note: 'Uranium ore mine — low military priority, not targeted in opening strikes' },
+
+  // ══════════════════════════════════════════════════════════════════
+  // IRAQI THEATER — PMF/IRGC proxy targets struck by coalition
+  // ══════════════════════════════════════════════════════════════════
+  { id: 'jurf-al-sakhar', type: 'depot', side: 'sideB', name: 'Jurf al-Sakhar Base', lat: 32.94, lon: 44.10, status: 'struck', note: 'Kataib Hezbollah HQ — major IRGC proxy base south of Baghdad. Struck by Tomahawk after attacks on US forces' },
+  { id: 'al-qaim-border', type: 'depot', side: 'sideB', name: 'Al-Qaim Border Post', lat: 34.38, lon: 41.04, status: 'struck', note: 'Syria-Iraq border — IRGC weapons transit corridor. Struck to interdict Hezbollah supply line' },
+  { id: 'kataib-mosul', type: 'depot', side: 'sideB', name: 'PMF Depot (Mosul)', lat: 36.38, lon: 43.10, status: 'struck', note: 'Kataib Hezbollah weapons cache — Nineveh province. Struck after drone attacks on Erbil AB' },
+  { id: 'camp-ashraf', type: 'depot', side: 'sideB', name: 'Camp Ashraf (PMF)', lat: 33.84, lon: 44.85, status: 'struck', note: 'Former MEK site — now PMF/IRGC Quds Force logistics hub. Struck by F-15E' },
+  { id: 'al-taji-pmf', type: 'depot', side: 'sideB', name: 'Al-Taji PMF Base', lat: 33.52, lon: 44.26, status: 'struck', note: 'North of Baghdad — PMF command post and rocket launch site. Struck after Green Zone attacks' },
+  { id: 'balad-ab', type: 'airbase', side: 'sideA', name: 'Balad AB (Iraq)', lat: 33.94, lon: 44.36, status: 'degraded', note: 'US/Iraqi airbase — targeted by Iranian ballistic missiles in retaliation. Runway cratered, minor US casualties' },
+
+  // ══════════════════════════════════════════════════════════════════
+  // SYRIA — IRGC/HEZBOLLAH FORWARD BASES struck by coalition/Israel
+  // ══════════════════════════════════════════════════════════════════
+  { id: 'deir-ez-zor-irgc', type: 'depot', side: 'sideB', name: 'Deir ez-Zor IRGC Base', lat: 35.30, lon: 40.10, status: 'struck', note: 'IRGC forward operations — Euphrates valley. Struck by F-15E after militia rocket attacks on US Al-Omar garrison' },
+  { id: 'al-bukamal', type: 'depot', side: 'sideB', name: 'Al-Bukamal Crossing', lat: 34.46, lon: 40.34, status: 'struck', note: 'Syria-Iraq border — critical IRGC land bridge node. Struck by JASSM-ER to sever Tehran-Beirut corridor' },
+  { id: 't4-airbase', type: 'airbase', side: 'sideB', name: 'T-4 Airbase (Tiyas)', lat: 34.52, lon: 37.63, status: 'struck', note: 'IRGC drone operations — Shahed-136 staging. Struck by IAF F-35I. Previous Israeli strikes in 2018/2024' },
+  { id: 'damascus-irgc', type: 'depot', side: 'sideB', name: 'Damascus IRGC Compound', lat: 33.48, lon: 36.32, status: 'struck', note: 'IRGC Quds Force logistics HQ — Sayyida Zeinab district. Struck by IAF airstrike' },
+  { id: 'aleppo-irgc-depot', type: 'depot', side: 'sideB', name: 'Aleppo IRGC Depot', lat: 36.18, lon: 37.22, status: 'struck', note: 'IRGC weapons storage — Nairab area. Struck to prevent Hezbollah resupply via northern route' },
+
+  // ══════════════════════════════════════════════════════════════════
+  // LEBANON — HEZBOLLAH INFRASTRUCTURE struck by Israel
+  // ══════════════════════════════════════════════════════════════════
+  { id: 'dahieh-hq', type: 'depot', side: 'sideB', name: 'Dahieh (Hezbollah HQ)', lat: 33.84, lon: 35.50, status: 'struck', note: 'Beirut southern suburbs — Hezbollah command and control. Struck by IAF after rocket barrage on Haifa' },
+  { id: 'bekaa-rockets', type: 'depot', side: 'sideB', name: 'Bekaa Valley Arsenal', lat: 33.85, lon: 36.05, status: 'struck', note: 'Hezbollah rocket storage — Baalbek area. Struck by IAF to degrade Radwan Force precision munitions' },
+
+  // ══════════════════════════════════════════════════════════════════
+  // YEMEN — HOUTHI TARGETS struck by US/UK
+  // ══════════════════════════════════════════════════════════════════
+  { id: 'houthi-hodeidah', type: 'depot', side: 'sideB', name: 'Hodeidah AShM Site', lat: 14.82, lon: 42.97, status: 'struck', note: 'Houthi anti-ship missile launchers — struck by USN Tomahawk after Red Sea shipping attacks' },
+  { id: 'houthi-sanaa-depot', type: 'depot', side: 'sideB', name: 'Sanaa Drone Base', lat: 15.40, lon: 44.22, status: 'struck', note: 'Houthi Shahed-136 assembly and launch facility — struck by B-2 Spirit (1st use against Yemen)' },
+  { id: 'houthi-saada', type: 'depot', side: 'sideB', name: 'Saada Missile Storage', lat: 16.94, lon: 43.76, status: 'struck', note: 'Houthi IRGC-supplied ballistic missile depot — Saada province. Struck by RAF Typhoon/Storm Shadow' },
+
+  // ══════════════════════════════════════════════════════════════════
+  // IRANIAN RETALIATORY STRIKE IMPACTS on coalition bases
+  // ══════════════════════════════════════════════════════════════════
+  { id: 'al-udeid-impact', type: 'airbase', side: 'sideA', name: 'Al Udeid AB (Qatar)', lat: 25.12, lon: 51.32, status: 'degraded', note: 'CAOC HQ — targeted by 12 Emad MRBMs. THAAD/Patriot intercepted 10. Minor infrastructure damage, 3 WIA' },
+  { id: 'nevatim-impact', type: 'airbase', side: 'sideA', name: 'Nevatim AB (Israel)', lat: 31.21, lon: 35.01, status: 'degraded', note: 'IAF F-35I home base — targeted by Fattah-2 HGV salvo. Arrow-3 engaged. Taxiway damaged, ops continue' },
+  { id: 'dhafra-impact', type: 'airbase', side: 'sideA', name: 'Al Dhafra AB (UAE)', lat: 24.25, lon: 54.55, status: 'active', note: 'USAF F-35A / RQ-4 — targeted by Paveh LACM. All intercepted by THAAD battery. No damage' },
 ];
 
 // ─── Occupied territory ───
