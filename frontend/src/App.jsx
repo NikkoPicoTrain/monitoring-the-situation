@@ -3135,20 +3135,27 @@ function App({ initialPath }) {
         return;
       }
 
-      // Prioritize cd-districts clicks over us-states when district layer is active
-      let cdFeat = features.find(f => f.source === 'cd-districts');
-      console.log('[MapClick] features sources:', features.map(f => f.source), 'cdFeat from event:', !!cdFeat);
-      // If event.features doesn't include cd-districts, query the map directly
-      if (!cdFeat && map && point && map.getLayer('cd-districts-fill')) {
+      // Check for congressional district click FIRST (before state handler consumes the click)
+      if (map && point && map.getLayer('cd-districts-fill')) {
         try {
           const cdHits = map.queryRenderedFeatures([point.x, point.y], { layers: ['cd-districts-fill'] });
-          console.log('[MapClick] queryRenderedFeatures cd-districts-fill:', cdHits.length, cdHits[0]?.source, cdHits[0]?.properties?.districtCode);
-          if (cdHits.length > 0) cdFeat = cdHits[0];
-        } catch (e) { console.log('[MapClick] queryRenderedFeatures error:', e); }
+          if (cdHits.length > 0) {
+            const districtCode = cdHits[0].properties?.districtCode;
+            if (districtCode) {
+              console.log('[DistrictClick] Opening popup for', districtCode, 'at', point);
+              setSelectedDistrictCode(districtCode);
+              setDistrictPopup({ open: true, code: districtCode, pos: { x: point.x, y: point.y } });
+              if (electionPanel.open) {
+                window.dispatchEvent(new CustomEvent('select-district', { detail: { code: districtCode } }));
+              }
+              return; // Don't process state click
+            }
+          }
+        } catch (_) { /* layer may not exist */ }
       }
-      const feat = cdFeat || features[0];
+
+      const feat = features[0];
       const sourceId = feat.source;
-      console.log('[MapClick] chosen sourceId:', sourceId);
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
 
@@ -3289,18 +3296,6 @@ function App({ initialPath }) {
         setViewMode('region');
         setSelectedCapital(null);
         openEUPanel();
-      } else if (sourceId === 'cd-districts') {
-        // Clicked a congressional district — open popup + select in panel
-        const districtCode = feat.properties?.districtCode;
-        console.log('[DistrictClick] sourceId=cd-districts, districtCode=', districtCode, 'point=', point);
-        if (districtCode) {
-          setSelectedDistrictCode(districtCode);
-          setDistrictPopup({ open: true, code: districtCode, pos: { x: point.x, y: point.y } });
-          // If election panel is open, update its selected district
-          if (electionPanel.open) {
-            window.dispatchEvent(new CustomEvent('select-district', { detail: { code: districtCode } }));
-          }
-        }
       }
     }, 250);
   }, [openCountryPanel, openStatePanel, openProvincePanel, openRUOblastPanel, openUKNationPanel, openEUPanel, showTariffHeatmap, electionMode, electionPanel.open]);
