@@ -20,7 +20,7 @@
     "monitr_monorepo": "file:..",
     "rss-parser": "^3.13.0",
     "uuid": "^9.0.1",
-    "ws": "^8.16.0"
+    "ws": "^8.19.0"
   },
   "devDependencies": {
     "eslint": "^8.56.0"
