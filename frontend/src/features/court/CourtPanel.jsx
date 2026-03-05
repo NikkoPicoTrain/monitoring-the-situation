@@ -1,8 +1,8 @@
 /**
- * CourtPanel — Fully dynamic legal monitoring dashboard
+ * CourtPanel — Comprehensive dynamic legal monitoring dashboard
  *
  * No internal header (PanelWindow provides the titlebar).
- * All data fetched from OYEZ API, CourtListener, and news sources.
+ * Data from: OYEZ, CourtListener feeds, SCOTUSblog, US Courts, international news.
  */
 
 import { useState, useMemo } from 'react';
@@ -28,29 +28,43 @@ const STATUS_META = {
 };
 
 const COURT_BADGES = {
-  SCOTUS:  { short: 'SCOTUS', bg: 'rgba(100,149,237,0.12)', color: '#6495ed' },
-  Federal: { short: 'FED',    bg: 'rgba(180,180,180,0.12)', color: '#b4b4b4' },
+  SCOTUS:    { short: 'SCOTUS',  bg: 'rgba(100,149,237,0.12)', color: '#6495ed' },
+  Federal:   { short: 'FED',     bg: 'rgba(180,180,180,0.12)', color: '#b4b4b4' },
+  'DC Cir':  { short: 'DC',      bg: 'rgba(94,224,239,0.12)',  color: '#5ee0ef' },
+  '9th Cir': { short: '9th',     bg: 'rgba(255,140,0,0.12)',   color: '#ff8c00' },
+  '2nd Cir': { short: '2nd',     bg: 'rgba(139,195,74,0.12)',  color: '#8bc34a' },
+  '5th Cir': { short: '5th',     bg: 'rgba(255,215,0,0.12)',   color: '#ffd700' },
+  'Fed Cir': { short: 'CAFC',    bg: 'rgba(180,130,255,0.12)', color: '#b482ff' },
+  ICC:       { short: 'ICC',     bg: 'rgba(255,100,100,0.12)', color: '#ff6464' },
+  ICJ:       { short: 'ICJ',     bg: 'rgba(94,224,239,0.12)',  color: '#5ee0ef' },
+  ECHR:      { short: 'ECHR',    bg: 'rgba(139,195,74,0.12)',  color: '#8bc34a' },
+  WTO:       { short: 'WTO',     bg: 'rgba(255,215,0,0.12)',   color: '#ffd700' },
 };
 
 const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'cases',    label: 'Cases' },
-  { id: 'rulings',  label: 'Rulings' },
-  { id: 'news',     label: 'News' },
+  { id: 'overview',      label: 'Overview' },
+  { id: 'cases',         label: 'Cases' },
+  { id: 'federal',       label: 'Federal' },
+  { id: 'international', label: "Int'l" },
+  { id: 'news',          label: 'News' },
 ];
 
-const COURT_FILTERS = ['All', 'SCOTUS', 'Federal'];
+const SCOTUS_FILTERS = ['All', 'Upcoming', 'Active', 'Pending', 'Decided'];
+const FEDERAL_FILTERS = ['All', 'SCOTUS', 'DC Cir', '9th Cir', '2nd Cir', '5th Cir', 'Fed Cir'];
+const INTL_FILTERS = ['All', 'ICC', 'ICJ', 'ECHR', 'WTO'];
 
 const SENTIMENT_COLORS = { positive: '#8bc34a', negative: '#ff4444', neutral: '#666' };
 const SENTIMENT_ICONS = { positive: '▲', negative: '▼', neutral: '●' };
 
 const ACTIVITY_TYPE_META = {
-  decision: { icon: '⚖', color: '#8bc34a', label: 'Decision' },
-  ruling:   { icon: '📋', color: '#6495ed', label: 'Ruling' },
-  news:     { icon: '📰', color: '#ff8c00', label: 'News' },
+  decision:      { icon: '⚖',  color: '#8bc34a', label: 'Decision' },
+  ruling:        { icon: '📋', color: '#6495ed', label: 'Opinion' },
+  international: { icon: '🌐', color: '#5ee0ef', label: 'Int\'l' },
+  analysis:      { icon: '📊', color: '#b482ff', label: 'Analysis' },
+  news:          { icon: '📰', color: '#ff8c00', label: 'News' },
 };
 
-/* ── Small sub-components ── */
+/* ── Sub-components ── */
 
 function ImpactBadge({ impact }) {
   return (
@@ -61,7 +75,7 @@ function ImpactBadge({ impact }) {
 }
 
 function CourtBadge({ court }) {
-  const meta = COURT_BADGES[court] || { short: court, bg: 'rgba(255,255,255,0.08)', color: '#aaa' };
+  const meta = COURT_BADGES[court] || { short: court?.slice(0, 4) || '?', bg: 'rgba(255,255,255,0.08)', color: '#aaa' };
   return (
     <span className="ct-court-badge" style={{ background: meta.bg, color: meta.color, borderColor: meta.color }}>
       {meta.short}
@@ -78,13 +92,10 @@ function StatusBadge({ status }) {
   );
 }
 
-/* ── Impact Gauge ── */
-
 function ImpactGauge({ cases }) {
   const counts = { critical: 0, high: 0, moderate: 0, low: 0 };
   cases.forEach(c => { if (counts[c.impact] !== undefined) counts[c.impact]++; });
   const total = cases.length || 1;
-
   return (
     <div className="ct-impact-gauge">
       <div className="ct-impact-gauge-bar">
@@ -92,12 +103,9 @@ function ImpactGauge({ cases }) {
           const pct = (counts[level] / total) * 100;
           if (pct === 0) return null;
           return (
-            <div
-              key={level}
-              className="ct-impact-gauge-segment"
+            <div key={level} className="ct-impact-gauge-segment"
               style={{ width: `${pct}%`, background: IMPACT_COLORS[level] }}
-              title={`${counts[level]} ${level}`}
-            />
+              title={`${counts[level]} ${level}`} />
           );
         })}
       </div>
@@ -105,81 +113,77 @@ function ImpactGauge({ cases }) {
   );
 }
 
-/* ── Term Stats Bar ── */
+/* ── Overview components ── */
 
-function TermStatsBar({ termStats }) {
-  if (!termStats || !termStats.totalCases) return null;
+function TermStatsBar({ termStats, federalCount, intlCount }) {
+  if (!termStats && !federalCount) return null;
   return (
     <div className="ct-term-stats">
       <div className="ct-term-stats-title">
-        SCOTUS {termStats.term} Term
+        {termStats ? `SCOTUS ${termStats.term} Term` : 'Court Monitor'}
       </div>
       <div className="ct-term-stats-grid">
+        {termStats && <>
+          <div className="ct-term-stat">
+            <span className="ct-term-stat-value">{termStats.totalCases}</span>
+            <span className="ct-term-stat-label">SCOTUS</span>
+          </div>
+          <div className="ct-term-stat">
+            <span className="ct-term-stat-value" style={{ color: '#8bc34a' }}>{termStats.decided}</span>
+            <span className="ct-term-stat-label">Decided</span>
+          </div>
+          <div className="ct-term-stat">
+            <span className="ct-term-stat-value" style={{ color: '#6495ed' }}>{termStats.upcoming}</span>
+            <span className="ct-term-stat-label">Upcoming</span>
+          </div>
+        </>}
         <div className="ct-term-stat">
-          <span className="ct-term-stat-value">{termStats.totalCases}</span>
-          <span className="ct-term-stat-label">Total</span>
+          <span className="ct-term-stat-value" style={{ color: '#b4b4b4' }}>{federalCount || 0}</span>
+          <span className="ct-term-stat-label">Federal</span>
         </div>
         <div className="ct-term-stat">
-          <span className="ct-term-stat-value" style={{ color: '#8bc34a' }}>{termStats.decided}</span>
-          <span className="ct-term-stat-label">Decided</span>
-        </div>
-        <div className="ct-term-stat">
-          <span className="ct-term-stat-value" style={{ color: '#5ee0ef' }}>{termStats.active}</span>
-          <span className="ct-term-stat-label">Argued</span>
-        </div>
-        <div className="ct-term-stat">
-          <span className="ct-term-stat-value" style={{ color: '#ffd700' }}>{termStats.pending}</span>
-          <span className="ct-term-stat-label">Pending</span>
-        </div>
-        <div className="ct-term-stat">
-          <span className="ct-term-stat-value" style={{ color: '#6495ed' }}>{termStats.upcoming}</span>
-          <span className="ct-term-stat-label">Upcoming</span>
+          <span className="ct-term-stat-value" style={{ color: '#5ee0ef' }}>{intlCount || 0}</span>
+          <span className="ct-term-stat-label">Int'l</span>
         </div>
       </div>
     </div>
   );
 }
 
-/* ── Court Breakdown Bar ── */
-
 function CourtBreakdownBar({ breakdown }) {
   if (!breakdown) return null;
-  const total = (breakdown.scotus || 0) + (breakdown.federal || 0);
+  const entries = Object.entries(breakdown).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((sum, [, v]) => sum + v, 0);
   if (total === 0) return null;
-
-  const scotusPct = ((breakdown.scotus || 0) / total) * 100;
-  const fedPct = ((breakdown.federal || 0) / total) * 100;
 
   return (
     <div className="ct-breakdown">
       <div className="ct-section-header">Court Coverage</div>
       <div className="ct-breakdown-bar">
-        {scotusPct > 0 && (
-          <div className="ct-breakdown-segment" style={{ width: `${scotusPct}%`, background: '#6495ed' }}
-            title={`SCOTUS: ${breakdown.scotus}`} />
-        )}
-        {fedPct > 0 && (
-          <div className="ct-breakdown-segment" style={{ width: `${fedPct}%`, background: '#b4b4b4' }}
-            title={`Federal: ${breakdown.federal}`} />
-        )}
+        {entries.map(([court, count]) => {
+          const meta = COURT_BADGES[court];
+          const color = meta?.color || '#888';
+          return (
+            <div key={court} className="ct-breakdown-segment"
+              style={{ width: `${(count / total) * 100}%`, background: color }}
+              title={`${court}: ${count}`} />
+          );
+        })}
       </div>
       <div className="ct-breakdown-legend">
-        <span className="ct-breakdown-legend-item">
-          <span className="ct-breakdown-dot" style={{ background: '#6495ed' }} />
-          SCOTUS ({breakdown.scotus})
-        </span>
-        {breakdown.federal > 0 && (
-          <span className="ct-breakdown-legend-item">
-            <span className="ct-breakdown-dot" style={{ background: '#b4b4b4' }} />
-            Federal ({breakdown.federal})
-          </span>
-        )}
+        {entries.slice(0, 6).map(([court, count]) => {
+          const meta = COURT_BADGES[court];
+          return (
+            <span key={court} className="ct-breakdown-legend-item">
+              <span className="ct-breakdown-dot" style={{ background: meta?.color || '#888' }} />
+              {meta?.short || court} ({count})
+            </span>
+          );
+        })}
       </div>
     </div>
   );
 }
-
-/* ── Upcoming Arguments ── */
 
 function UpcomingArguments({ arguments: args }) {
   if (!args || args.length === 0) return null;
@@ -204,15 +208,13 @@ function UpcomingArguments({ arguments: args }) {
   );
 }
 
-/* ── Recent Activity Feed ── */
-
 function ActivityFeed({ items }) {
   if (!items || items.length === 0) return null;
   return (
     <div className="ct-activity">
       <div className="ct-section-header">Recent Activity</div>
       <div className="ct-activity-list">
-        {items.slice(0, 10).map(item => {
+        {items.slice(0, 12).map(item => {
           const meta = ACTIVITY_TYPE_META[item.type] || ACTIVITY_TYPE_META.news;
           return (
             <a key={item.id} className="ct-activity-item" href={item.link || '#'} target="_blank" rel="noopener noreferrer">
@@ -221,12 +223,11 @@ function ActivityFeed({ items }) {
                 <span className="ct-activity-title">{item.title}</span>
                 <span className="ct-activity-meta">
                   <span className="ct-activity-type" style={{ color: meta.color }}>{meta.label}</span>
-                  {item.court && <span>{item.court}</span>}
+                  {item.court && <CourtBadge court={item.court} />}
                   {item.source && <span>{item.source}</span>}
                   {item.date && <span>{timeAgoShort(item.date)}</span>}
                 </span>
               </div>
-              {item.impact && <ImpactBadge impact={item.impact} />}
             </a>
           );
         })}
@@ -235,16 +236,13 @@ function ActivityFeed({ items }) {
   );
 }
 
-/* ── Case Card ── */
+/* ── Card components ── */
 
 function CaseCard({ caseItem }) {
   const borderColor = IMPACT_COLORS[caseItem.impact] || '#666';
-
   return (
-    <div
-      className={`ct-case${caseItem.status === 'upcoming' ? ' ct-upcoming-glow' : ''}`}
-      style={{ borderLeftColor: borderColor }}
-    >
+    <div className={`ct-case${caseItem.status === 'upcoming' ? ' ct-upcoming-glow' : ''}`}
+      style={{ borderLeftColor: borderColor }}>
       <div className="ct-case-card-top">
         <CourtBadge court={caseItem.court} />
         <StatusBadge status={caseItem.status} />
@@ -257,9 +255,7 @@ function CaseCard({ caseItem }) {
           </a>
         ) : caseItem.title}
       </div>
-      {caseItem.description && (
-        <div className="ct-case-desc">{caseItem.description}</div>
-      )}
+      {caseItem.description && <div className="ct-case-desc">{caseItem.description}</div>}
       <div className="ct-case-meta">
         {caseItem.docket && <span>{caseItem.docket}</span>}
         {caseItem.dateDecided && <span>Decided {caseItem.dateDecided}</span>}
@@ -267,60 +263,52 @@ function CaseCard({ caseItem }) {
         {!caseItem.dateArgued && caseItem.dateFiled && <span>Granted {caseItem.dateFiled}</span>}
         {caseItem.source && <span className="ct-case-source">{caseItem.source}</span>}
         {caseItem.link && (
-          <a className="ct-case-link" href={caseItem.link} target="_blank" rel="noopener noreferrer">
-            Source ↗
-          </a>
+          <a className="ct-case-link" href={caseItem.link} target="_blank" rel="noopener noreferrer">Source ↗</a>
         )}
       </div>
     </div>
   );
 }
 
-/* ── Ruling Card ── */
-
-function RulingCard({ ruling }) {
+function OpinionCard({ opinion }) {
+  const courtMeta = COURT_BADGES[opinion.court] || COURT_BADGES.Federal;
   return (
-    <a className="ct-ruling" href={ruling.link || '#'} target="_blank" rel="noopener noreferrer"
-      style={{ borderLeftColor: COURT_BADGES[ruling.court]?.color || '#6495ed' }}>
+    <a className="ct-ruling" href={opinion.link || '#'} target="_blank" rel="noopener noreferrer"
+      style={{ borderLeftColor: courtMeta.color }}>
       <div className="ct-ruling-top">
-        <CourtBadge court={ruling.court} />
-        <ImpactBadge impact={ruling.impact} />
-        {ruling.source && <span className="ct-ruling-source">{ruling.source}</span>}
+        <CourtBadge court={opinion.court} />
+        <ImpactBadge impact={opinion.impact} />
+        {opinion.published === false && <span className="ct-unpublished-badge">Unpublished</span>}
+        {opinion.source && <span className="ct-ruling-source">{opinion.source}</span>}
       </div>
-      <div className="ct-ruling-title">{ruling.title}</div>
-      {ruling.description && <div className="ct-ruling-desc">{ruling.description}</div>}
+      <div className="ct-ruling-title">{opinion.title}</div>
+      {opinion.description && <div className="ct-ruling-desc">{opinion.description}</div>}
       <div className="ct-ruling-meta">
-        {ruling.docket && <span>{ruling.docket}</span>}
-        {ruling.dateDecided && <span>{ruling.dateDecided}</span>}
+        {opinion.docket && <span>{opinion.docket}</span>}
+        {opinion.dateDecided && <span>{opinion.dateDecided}</span>}
         <span className="ct-ruling-link-icon">↗</span>
       </div>
     </a>
   );
 }
 
-/* ── CTA Box ── */
-
-function CourtListenerCTA() {
+function IntlNewsCard({ item }) {
   return (
-    <div className="ct-cta-box">
-      <div className="ct-cta-icon">&#9878;</div>
-      <div className="ct-cta-title">Unlock Live Court Opinions</div>
-      <div className="ct-cta-text">
-        Add a free CourtListener API token to get live federal court opinions,
-        SCOTUS decisions, and docket updates streamed directly into this panel.
+    <a className="ct-ruling" href={item.link || '#'} target="_blank" rel="noopener noreferrer"
+      style={{ borderLeftColor: COURT_BADGES[item.court]?.color || '#5ee0ef' }}>
+      <div className="ct-ruling-top">
+        <CourtBadge court={item.court} />
+        {item.source && <span className="ct-ruling-source">{item.source}</span>}
       </div>
-      <div className="ct-cta-steps">
-        <span>1. <a href="https://www.courtlistener.com/register/" target="_blank" rel="noopener noreferrer" style={{ color: '#6495ed' }}>Sign up free at courtlistener.com</a></span>
-        <span>2. Go to <a href="https://www.courtlistener.com/profile/api/" target="_blank" rel="noopener noreferrer" style={{ color: '#6495ed' }}>Account &gt; API Settings</a> and copy your token</span>
-        <span>3. Open your <code>.env</code> file in the project root</span>
-        <span>4. Find <code>COURTLISTENER_API_TOKEN=</code> and paste your token after the <code>=</code></span>
-        <span>5. Restart the backend server to apply the change</span>
+      <div className="ct-ruling-title">{item.title}</div>
+      {item.summary && <div className="ct-ruling-desc">{item.summary}</div>}
+      <div className="ct-ruling-meta">
+        {item.date && <span>{timeAgoShort(item.date)}</span>}
+        <span className="ct-ruling-link-icon">↗</span>
       </div>
-    </div>
+    </a>
   );
 }
-
-/* ── News Item ── */
 
 function NewsItem({ item }) {
   const sColor = SENTIMENT_COLORS[item.sentiment] || null;
@@ -343,7 +331,7 @@ function NewsItem({ item }) {
   );
 }
 
-/* ── Loading Skeleton ── */
+/* ── Loading / Empty ── */
 
 function LoadingSkeleton() {
   return (
@@ -366,58 +354,72 @@ function SectionSkeleton() {
   );
 }
 
+function FilterBar({ filters, active, onChange }) {
+  return (
+    <div className="ct-court-filters">
+      {filters.map(f => (
+        <button key={f} className={`ct-court-chip${active === f ? ' active' : ''}`}
+          onClick={() => onChange(f)}>
+          {f}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ══════════════════════════════════════════════════
    MAIN PANEL
    ══════════════════════════════════════════════════ */
 
 export function CourtPanel({ data, loading, onRefresh }) {
   const [activeTab, setActiveTab] = useState('overview');
-  const [courtFilter, setCourtFilter] = useState('All');
+  const [scotusFilter, setScotusFilter] = useState('All');
+  const [federalFilter, setFederalFilter] = useState('All');
+  const [intlFilter, setIntlFilter] = useState('All');
 
-  const scotusCases     = data?.scotusCases     || [];
-  const recentRulings   = data?.recentRulings   || [];
-  const recentNews      = data?.recentNews      || [];
-  const upcomingArgs    = data?.upcomingArguments || [];
-  const recentActivity  = data?.recentActivity  || [];
-  const termStats       = data?.termStats       || null;
-  const courtBreakdown  = data?.courtBreakdown  || null;
-  const partial         = data?.partial         || false;
-  const hasToken        = data?.hasCourtListenerToken ?? false;
+  const scotusCases      = data?.scotusCases        || [];
+  const federalOpinions  = data?.federalOpinions     || [];
+  const intlNews         = data?.internationalNews   || [];
+  const recentNews       = data?.recentNews          || [];
+  const upcomingArgs     = data?.upcomingArguments   || [];
+  const recentActivity   = data?.recentActivity     || [];
+  const termStats        = data?.termStats           || null;
+  const courtBreakdown   = data?.courtBreakdown      || null;
+  const partial          = data?.partial             || false;
 
-  // All cases: SCOTUS from OYEZ + any SCOTUS from CourtListener rulings
-  const allCases = useMemo(() => {
-    const combined = [...scotusCases];
-    // Add federal rulings as "cases" in the cases tab too
-    recentRulings.forEach(r => {
-      if (!combined.find(c => c.docket === r.docket && r.docket)) {
-        combined.push(r);
-      }
-    });
-    return combined.sort((a, b) => (IMPACT_ORDER[a.impact] ?? 9) - (IMPACT_ORDER[b.impact] ?? 9));
-  }, [scotusCases, recentRulings]);
+  // Filtered SCOTUS cases
+  const filteredScotus = useMemo(() => {
+    const sorted = [...scotusCases].sort((a, b) => (IMPACT_ORDER[a.impact] ?? 9) - (IMPACT_ORDER[b.impact] ?? 9));
+    if (scotusFilter === 'All') return sorted;
+    return sorted.filter(c => c.status === scotusFilter.toLowerCase());
+  }, [scotusCases, scotusFilter]);
 
-  const filteredCases = courtFilter === 'All'
-    ? allCases
-    : allCases.filter(c => c.court === courtFilter);
+  // Filtered federal opinions
+  const filteredFederal = useMemo(() => {
+    if (federalFilter === 'All') return federalOpinions;
+    return federalOpinions.filter(o => o.court === federalFilter);
+  }, [federalOpinions, federalFilter]);
+
+  // Filtered international news
+  const filteredIntl = useMemo(() => {
+    if (intlFilter === 'All') return intlNews;
+    return intlNews.filter(n => n.court === intlFilter);
+  }, [intlNews, intlFilter]);
 
   const counts = {
     overview: '',
-    cases:   allCases.length,
-    rulings: recentRulings.length,
-    news:    recentNews.length,
+    cases: scotusCases.length,
+    federal: federalOpinions.length,
+    international: intlNews.length,
+    news: recentNews.length,
   };
 
-  const totalCases = termStats?.totalCases || scotusCases.length;
-  const activeCases = termStats?.active || 0;
-  const decidedCases = termStats?.decided || 0;
+  const totalItems = scotusCases.length + federalOpinions.length + intlNews.length;
 
   return (
     <div className="ct-panel">
-      {/* ── Partial loading progress bar ── */}
       {partial && (
-        <div className="ct-progress-bar">
-          <div className="ct-progress-bar-fill" />
-        </div>
+        <div className="ct-progress-bar"><div className="ct-progress-bar-fill" /></div>
       )}
 
       {/* ── Status strip ── */}
@@ -427,29 +429,26 @@ export function CourtPanel({ data, loading, onRefresh }) {
           {partial ? 'SYNC' : 'LIVE'}
         </span>
         <div className="ct-stats-bar">
-          <span className="ct-stat-inline"><strong>{totalCases}</strong> cases</span>
+          <span className="ct-stat-inline"><strong>{scotusCases.length}</strong> SCOTUS</span>
           <span className="ct-stat-divider" />
-          <span className="ct-stat-inline"><strong style={{ color: '#8bc34a' }}>{decidedCases}</strong> decided</span>
+          <span className="ct-stat-inline"><strong style={{ color: '#b4b4b4' }}>{federalOpinions.length}</strong> federal</span>
           <span className="ct-stat-divider" />
-          <span className="ct-stat-inline"><strong style={{ color: '#5ee0ef' }}>{activeCases}</strong> argued</span>
+          <span className="ct-stat-inline"><strong style={{ color: '#5ee0ef' }}>{intlNews.length}</strong> int'l</span>
           <span className="ct-stat-divider" />
-          <span className="ct-stat-inline"><strong style={{ color: '#6495ed' }}>{recentRulings.length}</strong> rulings</span>
+          <span className="ct-stat-inline"><strong style={{ color: '#ff8c00' }}>{recentNews.length}</strong> news</span>
         </div>
-        <span className="ct-updated">
-          {data?.lastUpdated ? timeAgoShort(data.lastUpdated) : ''}
-        </span>
+        <span className="ct-updated">{data?.lastUpdated ? timeAgoShort(data.lastUpdated) : ''}</span>
         <button className="ct-btn-refresh" onClick={onRefresh} disabled={loading} title="Refresh">
           <span className={loading ? 'ct-spin' : ''}>↻</span>
         </button>
       </div>
 
-      {/* ── Impact gauge ── */}
-      {allCases.length > 0 && <ImpactGauge cases={allCases} />}
+      {totalItems > 0 && <ImpactGauge cases={[...scotusCases, ...federalOpinions]} />}
 
-      {/* ── Navigation: tabs + court filters ── */}
+      {/* ── Tabs ── */}
       <div className="ct-nav">
         <div className="ct-tabs">
-          {TABS.map((tab) => (
+          {TABS.map(tab => (
             <button key={tab.id}
               className={`ct-tab${activeTab === tab.id ? ' active' : ''}`}
               onClick={() => setActiveTab(tab.id)}>
@@ -458,85 +457,81 @@ export function CourtPanel({ data, loading, onRefresh }) {
             </button>
           ))}
         </div>
-        {activeTab === 'cases' && (
-          <div className="ct-court-filters">
-            {COURT_FILTERS.map(f => (
-              <button key={f}
-                className={`ct-court-chip${courtFilter === f ? ' active' : ''}`}
-                onClick={() => setCourtFilter(f)}>
-                {f}
-              </button>
-            ))}
-          </div>
-        )}
+        {activeTab === 'cases' && <FilterBar filters={SCOTUS_FILTERS} active={scotusFilter} onChange={setScotusFilter} />}
+        {activeTab === 'federal' && <FilterBar filters={FEDERAL_FILTERS} active={federalFilter} onChange={setFederalFilter} />}
+        {activeTab === 'international' && <FilterBar filters={INTL_FILTERS} active={intlFilter} onChange={setIntlFilter} />}
       </div>
 
       {/* ── Content ── */}
       <div className="ct-panel-content">
         {loading && !data && <LoadingSkeleton />}
 
-        {/* ── Overview Tab ── */}
+        {/* ── Overview ── */}
         {activeTab === 'overview' && (
           <div className="ct-tab-body ct-overview">
-            {!loading && !data && (
-              <div className="ct-empty">No court data available</div>
-            )}
+            {!loading && !data && <div className="ct-empty">No court data available</div>}
 
-            <TermStatsBar termStats={termStats} />
+            <TermStatsBar termStats={termStats} federalCount={federalOpinions.length} intlCount={intlNews.length} />
             {!termStats && partial && <SectionSkeleton />}
 
             <UpcomingArguments arguments={upcomingArgs} />
-
             <CourtBreakdownBar breakdown={courtBreakdown} />
-
             <ActivityFeed items={recentActivity} />
             {recentActivity.length === 0 && partial && <SectionSkeleton />}
 
-            {!partial && scotusCases.length === 0 && recentRulings.length === 0 && recentNews.length === 0 && !loading && (
-              <div className="ct-empty">
-                Unable to reach court data sources. Try refreshing.
-              </div>
+            {!partial && totalItems === 0 && recentNews.length === 0 && !loading && (
+              <div className="ct-empty">Unable to reach court data sources. Try refreshing.</div>
             )}
           </div>
         )}
 
-        {/* ── Cases Tab ── */}
+        {/* ── SCOTUS Cases ── */}
         {activeTab === 'cases' && (
           <div className="ct-tab-body">
-            {filteredCases.length === 0 && !loading && !partial && (
+            {filteredScotus.length === 0 && !loading && !partial && (
               <div className="ct-empty">
-                {courtFilter !== 'All' ? `No ${courtFilter} cases available` : 'No cases available — try refreshing'}
+                {scotusFilter !== 'All' ? `No ${scotusFilter.toLowerCase()} SCOTUS cases` : 'No SCOTUS cases available'}
               </div>
             )}
-            {filteredCases.length === 0 && partial && <LoadingSkeleton />}
+            {filteredScotus.length === 0 && partial && <LoadingSkeleton />}
             <div className="ct-card-list">
-              {filteredCases.map((c) => (
-                <CaseCard key={c.id} caseItem={c} />
-              ))}
+              {filteredScotus.map(c => <CaseCard key={c.id} caseItem={c} />)}
             </div>
           </div>
         )}
 
-        {/* ── Rulings Tab ── */}
-        {activeTab === 'rulings' && (
+        {/* ── Federal Opinions ── */}
+        {activeTab === 'federal' && (
           <div className="ct-tab-body">
-            {!hasToken && <CourtListenerCTA />}
-            {hasToken && recentRulings.length === 0 && !loading && !partial && (
-              <div className="ct-empty">No recent court opinions available</div>
+            {filteredFederal.length === 0 && !loading && !partial && (
+              <div className="ct-empty">No federal court opinions available</div>
             )}
-            {hasToken && partial && recentRulings.length === 0 && (
-              <LoadingSkeleton />
-            )}
+            {filteredFederal.length === 0 && partial && <LoadingSkeleton />}
             <div className="ct-card-list">
-              {recentRulings.map((r) => <RulingCard key={r.id} ruling={r} />)}
+              {filteredFederal.map(o => <OpinionCard key={o.id} opinion={o} />)}
             </div>
-            {recentRulings.length > 0 && (
+            {federalOpinions.length > 0 && (
               <div className="ct-attribution">Powered by CourtListener — Free Law Project</div>
             )}
           </div>
         )}
 
-        {/* ── News Tab ── */}
+        {/* ── International ── */}
+        {activeTab === 'international' && (
+          <div className="ct-tab-body">
+            {filteredIntl.length === 0 && !loading && !partial && (
+              <div className="ct-empty">
+                {intlFilter !== 'All' ? `No ${intlFilter} news available` : 'No international court news available'}
+              </div>
+            )}
+            {filteredIntl.length === 0 && partial && <LoadingSkeleton />}
+            <div className="ct-card-list">
+              {filteredIntl.map(item => <IntlNewsCard key={item.id} item={item} />)}
+            </div>
+          </div>
+        )}
+
+        {/* ── News ── */}
         {activeTab === 'news' && (
           <div className="ct-tab-body">
             {recentNews.length === 0 && !loading && !partial && (
@@ -544,7 +539,7 @@ export function CourtPanel({ data, loading, onRefresh }) {
             )}
             {partial && recentNews.length === 0 && <LoadingSkeleton />}
             <div className="ct-news-section">
-              {recentNews.slice(0, 15).map((item, i) => (
+              {recentNews.slice(0, 25).map((item, i) => (
                 <NewsItem key={item.id || i} item={item} />
               ))}
             </div>
