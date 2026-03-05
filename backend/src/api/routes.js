@@ -60,6 +60,7 @@ import { foodSecurityService } from '../services/foodSecurity.service.js';
 import { recessionIndexService } from '../services/recessionIndex.service.js';
 import { supplyChainService } from '../services/supplyChain.service.js';
 import { aisService } from '../services/ais.service.js';
+import { flightsService } from '../services/flights.service.js';
 import { censusService } from '../services/census.service.js';
 
 const router = Router();
@@ -1459,6 +1460,24 @@ router.get('/vessels', async (req, res) => {
   } catch (error) {
     console.error('[API] Vessels error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch vessel data' });
+  }
+});
+
+// ===========================================
+// LIVE FLIGHT TRACKING (OpenSky)
+// ===========================================
+
+/**
+ * GET /api/flights
+ * Live aircraft positions from OpenSky Network
+ */
+router.get('/flights', async (req, res) => {
+  try {
+    const data = flightsService.getFlights();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Flights error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch flight data' });
   }
 });
 

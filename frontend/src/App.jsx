@@ -82,6 +82,7 @@ import ShippingOverlay from './features/shipping/ShippingOverlay';
 import { VesselOverlay } from './features/shipping/VesselOverlay';
 import { VesselPopup } from './features/shipping/VesselPopup';
 import { useVessels } from './hooks/useVessels';
+import { FlightOverlay } from './features/flights/FlightOverlay';
 import { RefugeeOverlay } from './features/refugees/RefugeeOverlay';
 import { RiskOverlay } from './features/risk/RiskOverlay';
 import { TensionPanel } from './features/tension/TensionPanel';
@@ -1725,7 +1726,7 @@ function App({ initialPath }) {
   const [showCSGs, setShowCSGs] = useState(false);
 
   const { feed, loading: feedLoading, error: feedError } = useFeed(80);
-  const { flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
+  const { data: flightData, flights, loading: flightsLoading, error: flightsError } = useFlights(enabledLayers.flights);
   const {
     events: severeEvents,
     loading: severeLoading,
@@ -4172,7 +4173,7 @@ function App({ initialPath }) {
                 </label>
                 {[
                   { id: 'severeWeather', label: 'Severe Weather', tone: 'flights', disabled: false, kbd: '5', tip: 'Earthquakes, storms, volcanoes, and natural disaster tracking with map overlays. Sources: USGS, NWS, NASA EONET, ReliefWeb API.' },
-                  { id: 'flights', label: 'Flights (WIP)', tone: 'flights', disabled: true, tip: 'Real-time global flight tracking overlay. Coming soon.' },
+                  { id: 'flights', label: 'Flights', tone: 'flights', disabled: false, tip: 'Real-time global flight tracking — 10,000+ live aircraft positions from OpenSky Network ADS-B data.' },
                 ].map((layer) => (
                   <label key={layer.id} className={`switch switch-${layer.tone} ${layer.disabled ? 'switch-disabled' : ''}`}>
                     <span className="switch-label">{layer.label}{layer.kbd && <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>{layer.kbd}</kbd>}<InfoTip tip={layer.tip} /></span>
@@ -5292,6 +5293,7 @@ function App({ initialPath }) {
             ...(showEUCountries ? ['eu-countries-fill'] : []),
             ...(showDistrictLayer && electionMode ? ['cd-districts-fill'] : []),
             ...(enabledLayers.vessels ? ['vessel-points'] : []),
+            ...(enabledLayers.flights ? ['flight-points'] : []),
           ]}
           onMove={handleMapMove}
           onMouseMove={handleMapMouseMove}
@@ -6141,7 +6143,7 @@ function App({ initialPath }) {
             />
           </Source>
 
-          {/* Flight paths */}
+          {/* Flight paths (legacy from/to line rendering) */}
           {enabledLayers.flights && flightPaths.length > 0 && (
             <Source id="flights" type="geojson" data={flightPathsGeoJSON}>
               <Layer
@@ -6159,6 +6161,11 @@ function App({ initialPath }) {
                 }}
               />
             </Source>
+          )}
+
+          {/* Live aircraft positions from OpenSky */}
+          {enabledLayers.flights && flightData?.flights && (
+            <FlightOverlay flights={flightData.flights} />
           )}
 
           {/* Severe weather event markers */}

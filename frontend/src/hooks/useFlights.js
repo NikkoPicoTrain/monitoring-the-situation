@@ -1,33 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
+import { apiFetch } from '../services/api.js';
 
-const FLIGHTS_API_URL = import.meta.env.VITE_FLIGHTS_API_URL || '/api/flights';
-
-async function fetchFlightsFromApi() {
-  const response = await fetch(FLIGHTS_API_URL);
-  if (!response.ok) throw new Error(`Flights API error: ${response.status}`);
-  return response.json();
-}
-
-export function useFlights(enabled = true) {
-  const [flights, setFlights] = useState([]);
-  const [loading, setLoading] = useState(true);
+export function useFlights(enabled = false) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const fetchFlights = useCallback(async () => {
     if (!enabled) {
       setLoading(false);
-      setError(null);
       return;
     }
     setLoading(true);
     try {
-      const data = await fetchFlightsFromApi();
-      const items = data?.data || data || [];
-      setFlights(Array.isArray(items) ? items : []);
-      setError(null);
+      const res = await apiFetch('/api/flights');
+      const json = await res.json();
+      if (json.success) {
+        setData(json.data);
+        setError(null);
+      }
     } catch (err) {
       setError(err);
-      setFlights([]);
+      console.error('[useFlights]', err);
     } finally {
       setLoading(false);
     }
@@ -35,12 +29,15 @@ export function useFlights(enabled = true) {
 
   useEffect(() => {
     fetchFlights();
-    if (!enabled) return undefined;
-    const interval = setInterval(fetchFlights, 300000); // refresh every 5 minutes
+    if (!enabled) return;
+    const interval = setInterval(fetchFlights, 60 * 1000);
     return () => clearInterval(interval);
-  }, [enabled, fetchFlights]);
+  }, [fetchFlights, enabled]);
 
-  return { flights, loading, error, refresh: fetchFlights };
+  // Backward compat: expose flights array directly too
+  const flights = data?.flights || [];
+
+  return { data, flights, loading, error, refresh: fetchFlights };
 }
 
 export default useFlights;
