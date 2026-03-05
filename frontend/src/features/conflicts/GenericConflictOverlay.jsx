@@ -180,7 +180,7 @@ const GENERIC_NATO_SVG = {
 const GENERIC_SIZE_PIPS = { battalion: 'II', regiment: 'III', brigade: 'X', division: 'XX', corps: 'XXX' };
 const GENERIC_SIZE_SCALE = { battalion: 0.85, regiment: 0.95, brigade: 1.05, division: 1.2, corps: 1.35 };
 
-function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
+const NatoSymbol = memo(function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
   const isA = unit.side === 'sideA';
   const bgColor = isA ? sideAColor : sideBColor;
   const borderColor = '#fff';
@@ -200,9 +200,9 @@ function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
       </div>
     </div>
   );
-}
+});
 
-function CapitalMarker({ city, color }) {
+const CapitalMarker = memo(function CapitalMarker({ city, color }) {
   return (
     <div className="conflict-capital" title={`${city.name} — Capital`}>
       <svg viewBox="0 0 24 24" width="26" height="26">
@@ -212,9 +212,9 @@ function CapitalMarker({ city, color }) {
       <span className="conflict-capital-label">{city.name}</span>
     </div>
   );
-}
+});
 
-function CityMarker({ city, sideAColor, sideBColor, onClick }) {
+const CityMarker = memo(function CityMarker({ city, sideAColor, sideBColor, onClick }) {
   const color = city.country === 'sideA' ? sideAColor : city.country === 'sideB' ? sideBColor : '#ffa500';
   return (
     <div className="conflict-city conflict-city--clickable" title={city.note || city.name} style={{ '--city-color': color }}
@@ -223,7 +223,7 @@ function CityMarker({ city, sideAColor, sideBColor, onClick }) {
       <span className="conflict-city-label">{city.name}</span>
     </div>
   );
-}
+});
 
 function CityPopup({ city, onClose, sideAColor, sideBColor, sideAName, sideBName, nearbyStrikes, nearbyHotspots, relatedNews }) {
   if (!city) return null;
@@ -321,7 +321,7 @@ const AIRBASE_COLORS = {
 };
 const DEFAULT_AIRBASE_COLOR = { bg: '#2a2a2a', border: '#999' };
 
-function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }) {
+const InfraMarker = memo(function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }) {
   const isA = item.side === 'sideA';
   const color = isA ? sideAColor : sideBColor;
   const lightColor = isA ? `${sideAColor}88` : `${sideBColor}88`;
@@ -363,7 +363,7 @@ function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }
       {showLabel && <span className="conflict-infra-label">{item.name.split(' ')[0]}</span>}
     </div>
   );
-}
+});
 
 const INFRA_TYPE_LABELS = { airbase: 'Airbase', port: 'Port / Naval Base', depot: 'Depot / Facility', bridge: 'Bridge', airdefense: 'Air Defense' };
 const INFRA_STATUS_LABELS = { struck: 'STRUCK', destroyed: 'DESTROYED', degraded: 'DEGRADED', active: 'ACTIVE', unknown: 'STATUS UNKNOWN', 'reported-strike': 'REPORTED STRIKE' };
@@ -438,7 +438,7 @@ const SIDE_COLORS = {
   contested: '#ffa500',
 };
 
-function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
+const BattleSiteMarker = memo(function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
   // Determine side from the battle's `side` field, or infer from result
   let sideClass;
   if (site.side === 'coalition') sideClass = 'coalition';
@@ -464,9 +464,9 @@ function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
       <span className="conflict-battle-label" style={{ color }}>{site.name.replace(/^(Battle of |Siege of |Operation )/, '')}</span>
     </div>
   );
-}
+});
 
-function ThreatRadiusCircle({ item, zoom, index }) {
+const ThreatRadiusCircle = memo(function ThreatRadiusCircle({ item, zoom, index }) {
   if (item.type !== 'airdefense' || !item.rangeKm) return null;
   const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
   const radiusPx = Math.min(Math.max(item.rangeKm * pixelsPerKm, 20), 400);
@@ -477,7 +477,7 @@ function ThreatRadiusCircle({ item, zoom, index }) {
     <div className={`conflict-threat-radius ${statusClass}`}
       style={{ width: radiusPx * 2, height: radiusPx * 2, '--threat-delay': `${(index || 0) * 0.6}s` }} />
   );
-}
+});
 
 function LiveOpsBanner({ summary }) {
   const opName = summary.operationName;
@@ -925,7 +925,7 @@ function timeAgoShort(ts) {
   return `${days}d ago`;
 }
 
-function DynamicStrikeMarker({ feature, onClick }) {
+const DynamicStrikeMarker = memo(function DynamicStrikeMarker({ feature, onClick }) {
   const p = feature.properties;
   const color = STRIKE_TYPE_COLORS[p.eventType] || STRIKE_TYPE_COLORS.general;
   const isHigh = p.confidence === 'high';
@@ -954,7 +954,7 @@ function DynamicStrikeMarker({ feature, onClick }) {
       )}
     </div>
   );
-}
+});
 
 const REGION_LABELS = { iran: 'IRAN', iraq: 'IRAQ', israel: 'ISRAEL', gulf: 'PERSIAN GULF', waterway: 'WATERWAY', yemen: 'YEMEN', syria: 'SYRIA', lebanon: 'LEBANON' };
 const SIDE_LABELS = { sideA: 'Coalition', sideB: 'Iran / Axis', neutral: 'Neutral' };
@@ -1119,6 +1119,13 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
   const [selectedInfra, setSelectedInfra] = useState(null);
   const [selectedStrike, setSelectedStrike] = useState(null);
   const [selectedCity, setSelectedCity] = useState(null);
+
+  // Stable callbacks to prevent child marker re-renders
+  const handleBattleClick = useCallback((site) => setSelectedBattle(site), []);
+  const handleTroopClick = useCallback((unit) => setSelectedTroop(unit), []);
+  const handleInfraClick = useCallback((item) => setSelectedInfra(item), []);
+  const handleStrikeClick = useCallback((feature) => setSelectedStrike(feature), []);
+  const handleCityClick = useCallback((city) => setSelectedCity(city), []);
 
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
@@ -1378,7 +1385,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Battle sites */}
       {visible && showDetail && battles.filter(s => mv(s.lon, s.lat)).map((site, idx) => (
         <Marker key={site.id} longitude={site.lon} latitude={site.lat} anchor="center">
-          <BattleSiteMarker site={site} onClick={setSelectedBattle} sideAName={summary.sideA.shortName} sideBName={summary.sideB.shortName} index={idx} />
+          <BattleSiteMarker site={site} onClick={handleBattleClick} sideAName={summary.sideA.shortName} sideBName={summary.sideB.shortName} index={idx} />
         </Marker>
       ))}
 
@@ -1409,7 +1416,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Major cities */}
       {visible && showDetail && cities.filter(c => mv(c.lon, c.lat)).map((c) => (
         <Marker key={c.id} longitude={c.lon} latitude={c.lat} anchor="left">
-          <CityMarker city={c} sideAColor={sideAColor} sideBColor={sideBColor} onClick={setSelectedCity} />
+          <CityMarker city={c} sideAColor={sideAColor} sideBColor={sideBColor} onClick={handleCityClick} />
         </Marker>
       ))}
 
@@ -1433,7 +1440,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Military infrastructure (with dynamic strike overrides) */}
       {visible && showDetail && mergedInfra.filter(i => i.countryCode !== 'US' && mv(i.lon, i.lat)).map((item, idx) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
-          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} index={idx} />
+          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={handleInfraClick} index={idx} />
         </Marker>
       ))}
 
@@ -1483,7 +1490,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         const p = feature.properties;
         return (
           <Marker key={p.id} longitude={coordinates[0]} latitude={coordinates[1]} anchor="center">
-            <DynamicStrikeMarker feature={feature} onClick={setSelectedStrike} />
+            <DynamicStrikeMarker feature={feature} onClick={handleStrikeClick} />
           </Marker>
         );
       })}
