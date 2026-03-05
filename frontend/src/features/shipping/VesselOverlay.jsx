@@ -67,19 +67,13 @@ export function VesselOverlay({ vessels }) {
           // Size scales with zoom: small dots when zoomed out, larger when zoomed in
           'circle-radius': [
             'interpolate', ['linear'], ['zoom'],
-            0, 1.5,
-            3, 2,
-            5, 3.5,
-            7, 5,
-            9, 8,
+            0, 2.5,
+            3, 3,
+            5, 4.5,
+            7, 6,
+            9, 10,
           ],
-          // Moving vessels are more opaque
-          'circle-opacity': [
-            'interpolate', ['linear'], ['get', 'speed'],
-            0, 0.5,
-            1, 0.75,
-            5, 0.9,
-          ],
+          'circle-opacity': 0.85,
           // Subtle border
           'circle-stroke-width': [
             'interpolate', ['linear'], ['zoom'],

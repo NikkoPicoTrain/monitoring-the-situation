@@ -4299,6 +4299,7 @@ function App({ initialPath }) {
                 <div className="stability-sidebar-info" style={{ marginTop:'4px' }}>
                   <strong>Live Vessels</strong>
                   <p>{vesselData.summary?.filtered || 0} tracked{vesselFilter !== 'all' ? ` (${vesselFilter})` : ''} · {vesselData.summary?.connected ? 'Connected' : 'Disconnected'}</p>
+                  <p style={{ fontSize: 9, color: '#667788', marginTop: 2 }}>Coverage: Baltic Sea &amp; Nordic waters (Digitraffic AIS)</p>
                 </div>
               )}
               {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'4px' }}><strong>Maritime Security</strong><p>{shippingData.summary?.disrupted || 0} disrupted · {shippingData.summary?.criticalCount || 0} critical · {shippingData.summary?.totalIncidents || 0} incidents</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Panel</button></div>)}
