@@ -1468,12 +1468,33 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
     if (!selectedDistrict) return null;
     // Check competitive districts first (have full data + live market odds)
     const competitive = houseDistricts.find(d => d.code === selectedDistrict);
-    if (competitive) return competitive;
+    // Also check liveData for market data on this district
+    const marketKey = `${stateName}:house:${selectedDistrict}`;
+    const liveMarket = liveData?.marketRatings?.[marketKey];
+
+    if (competitive) {
+      // If competitive district doesn't have market data yet but liveData does, merge it
+      if (!competitive.marketSource && liveMarket) {
+        return {
+          ...competitive,
+          liveRating: liveMarket.derivedRating,
+          dWinProb: liveMarket.dWinProb,
+          rWinProb: liveMarket.rWinProb,
+          marketUrl: liveMarket.marketUrl,
+          marketSource: liveMarket.marketSource,
+          marketVolume: liveMarket.marketVolume,
+          marketOutcomes: liveMarket.outcomes,
+          _fundamentalsOnly: false,
+        };
+      }
+      return competitive;
+    }
+
     // For non-competitive districts, create a basic info object
     const forecast = HOUSE_FORECAST[stateName];
     if (!forecast) return null;
     const isSafeR = forecast.safeR > forecast.safeD;
-    return {
+    const base = {
       code: selectedDistrict,
       rating: isSafeR ? 'safe-r' : 'safe-d',
       incumbent: null,
@@ -1482,7 +1503,22 @@ export function ElectionPanel({ stateName, position, onClose, onPositionChange, 
       statusDetail: isSafeR ? 'Safe Republican seat' : 'Safe Democratic seat',
       _nonCompetitive: true,
     };
-  }, [selectedDistrict, houseDistricts, stateName]);
+    // Merge market data if available from live feed
+    if (liveMarket) {
+      return {
+        ...base,
+        liveRating: liveMarket.derivedRating,
+        dWinProb: liveMarket.dWinProb,
+        rWinProb: liveMarket.rWinProb,
+        marketUrl: liveMarket.marketUrl,
+        marketSource: liveMarket.marketSource,
+        marketVolume: liveMarket.marketVolume,
+        marketOutcomes: liveMarket.outcomes,
+        _fundamentalsOnly: false,
+      };
+    }
+    return base;
+  }, [selectedDistrict, houseDistricts, stateName, liveData]);
   const activeRace = activeTab === 'senate' ? senate
     : activeTab === 'governor' ? governor
     : activeDistrict;
