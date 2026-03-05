@@ -128,18 +128,15 @@ import { AITechPanel } from './features/aitech/AITechPanel';
 import { useClimate } from './hooks/useClimate';
 import { useNuclear } from './hooks/useNuclear';
 import { useAiTech } from './hooks/useAiTech';
-// FRED, BLS, Treasury, RecessionIndex, Census — data now fetched inside useCountryPanel (US country panel)
 import { useEarthquakes } from './hooks/useEarthquakes';
 import { useEnergy } from './hooks/useEnergy';
 import { useEdgar } from './hooks/useEdgar';
 import { useFoodSecurity } from './hooks/useFoodSecurity';
-// useSupplyChain is now merged into useShipping
 import { EarthquakePanel } from './features/earthquakes/EarthquakePanel';
 import EarthquakeOverlay from './features/earthquakes/EarthquakeOverlay';
 import { EnergyPanel } from './features/energy/EnergyPanel';
 import { EdgarPanel } from './features/edgar/EdgarPanel';
 import { FoodSecurityPanel } from './features/food-security/FoodSecurityPanel';
-// SupplyChainPanel is now merged into ShippingPanel
 import { useDeepLink } from './hooks/useDeepLink';
 import { useNotifications } from './hooks/useNotifications';
 import { useIsMobile } from './hooks/useIsMobile';
@@ -391,34 +388,41 @@ function buildMatchRegex(name) {
   return new RegExp(`\\b${escaped}\\b`, 'i');
 }
 
-function deriveHotspots(items) {
-  const buckets = GEO_MARKERS.map(marker => ({
-    ...marker,
-    items: [],
-    regex: marker.match ? buildMatchRegex(marker.match) : null,
-  }));
+// Pre-compile the geographic context regex once (used inside deriveHotspots inner loop)
+const GEO_CONTEXT_RE = /\b(government|president|prime\s+minister|minister|military|troops|war|conflict|crisis|protest|election|capital|border|region|province|state of|country|nation|attack|bomb|strike|sanction|embassy|diplomat|foreign|amid|unrest|ceasefire|treaty|nuclear|regime|coup|dictator|parliament|congress|senate|geopolitical|defense|army|navy|airforce|missile|terrorism|insurgent)\b/;
 
-  items.forEach(item => {
+// Pre-build bucket templates once (avoid re-creating regex per call)
+const BUCKET_TEMPLATES = GEO_MARKERS.map(marker => ({
+  ...marker,
+  regex: marker.match ? buildMatchRegex(marker.match) : null,
+}));
+
+function deriveHotspots(items) {
+  const buckets = BUCKET_TEMPLATES.map(t => ({ ...t, items: [] }));
+
+  // Pre-compute text + lowered text for each item once (avoids repeated string concat in inner loop)
+  const itemTexts = items.map(item => {
     const text = `${item.title || ''} ${item.summary || ''} ${item.content || ''} ${item.sourceName || ''} ${item.source || ''}`;
-    const textLower = text.toLowerCase();
-    buckets.forEach(bucket => {
-      if (!bucket.regex) return;
+    return { item, text, textLower: text.toLowerCase() };
+  });
+
+  for (const { item, text, textLower } of itemTexts) {
+    for (const bucket of buckets) {
+      if (!bucket.regex) continue;
       // Strict word-boundary match to avoid substring false positives
-      if (!bucket.regex.test(text)) return;
+      if (!bucket.regex.test(text)) continue;
 
       // Check for known false-positive patterns (turkey recipes, Woman, etc.)
       const exclusion = FALSE_POSITIVE_EXCLUSIONS[bucket.match];
-      if (exclusion && exclusion.test(text)) return;
+      if (exclusion && exclusion.test(text)) continue;
 
       // For ambiguous names, require at least one geographic context word nearby
       if (AMBIGUOUS_NAMES.has(bucket.match)) {
-        const ctx = textLower;
-        const hasContext = /\b(government|president|prime\s+minister|minister|military|troops|war|conflict|crisis|protest|election|capital|border|region|province|state of|country|nation|attack|bomb|strike|sanction|embassy|diplomat|foreign|amid|unrest|ceasefire|treaty|nuclear|regime|coup|dictator|parliament|congress|senate|geopolitical|defense|army|navy|airforce|missile|terrorism|insurgent)\b/.test(ctx);
-        if (!hasContext) return;
+        if (!GEO_CONTEXT_RE.test(textLower)) continue;
       }
       bucket.items.push(item);
-    });
-  });
+    }
+  }
 
   // Require minimum 2 items for a hotspot to appear (reduces noise)
   return buckets
@@ -428,16 +432,17 @@ function deriveHotspots(items) {
       bucket.items.forEach(entry => {
         byType[entry.contentType] = (byType[entry.contentType] || 0) + 1;
       });
-      const mostRecent = bucket.items.reduce((latest, item) => {
-        const itemDate = new Date(item.publishedAt);
-        return itemDate > latest ? itemDate : latest;
-      }, new Date(0));
+      let mostRecentTs = 0;
+      for (const item of bucket.items) {
+        const ts = new Date(item.publishedAt).getTime();
+        if (ts > mostRecentTs) mostRecentTs = ts;
+      }
       return {
         ...bucket,
         count: bucket.items.length,
         byType,
         items: bucket.items.slice(0, 30),
-        lastUpdated: mostRecent,
+        lastUpdated: new Date(mostRecentTs || 0),
       };
     })
     .sort((a, b) => b.count - a.count);
@@ -470,14 +475,6 @@ const TIMEZONES = [
   { offset: 8, name: 'UTC+8', lon: 120 },
   { offset: 10, name: 'UTC+10', lon: 150 },
 ];
-
-// Check if hotspot is recently updated (within last hour)
-function isRecentlyUpdated(dateString) {
-  const now = new Date();
-  const date = new Date(dateString);
-  const seconds = Math.floor((now - date) / 1000);
-  return seconds < 3600; // Within last hour
-}
 
 // Compact news item for sidebar
 
@@ -1778,7 +1775,6 @@ function App({ initialPath }) {
   const [showEnergyPanel, setShowEnergyPanel] = useState(false);
   const [showEdgarPanel, setShowEdgarPanel] = useState(false);
   const [showFoodSecurityPanel, setShowFoodSecurityPanel] = useState(false);
-  const [showSupplyChainPanel, setShowSupplyChainPanel] = useState(false);
   const [worldElections, setWorldElections] = useState({});
   const toggleWorldElection = (code) => setWorldElections(prev => {
     const cur = prev[code];
@@ -1935,7 +1931,6 @@ function App({ initialPath }) {
   const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
-  // Supply chain data is now merged into the unified shipping endpoint
 
   // Notifications system
   const notifications = useNotifications();
@@ -2664,17 +2659,24 @@ function App({ initialPath }) {
 
   // ---- Map interaction handlers ----
 
+  // Throttled panel hit-test to avoid calling document.elementsFromPoint every mousemove
+  const panelHitRef = useRef(false);
+  const panelHitTimerRef = useRef(null);
+
   const handleMapMouseMove = useCallback((event) => {
     if (popoverHotspot) return;
     const map = mapRef.current;
     if (!map) return;
 
-    // Hide tooltip when cursor is over any popup, panel, or HUD overlay
-    const els = document.elementsFromPoint(event.originalEvent.clientX, event.originalEvent.clientY);
-    const overPanel = els.some(el =>
-      el.closest('.mil-popup, .mil-popup-anchor, .conflict-infra-popup, .conflict-battle-popup, .conflict-city-popup, .conflict-troop-popup, .osint-strike-popup, .osint-hud-container, .osint-dashboard, .osint-casualties, .conflict-dynamic-strike, [class*="-popup"], [class*="-panel"]')
-    );
-    if (overPanel) {
+    // Throttled panel hit-test (~60ms) — elementsFromPoint is expensive
+    if (!panelHitTimerRef.current) {
+      panelHitTimerRef.current = setTimeout(() => { panelHitTimerRef.current = null; }, 60);
+      const els = document.elementsFromPoint(event.originalEvent.clientX, event.originalEvent.clientY);
+      panelHitRef.current = els.some(el =>
+        el.closest('.mil-popup, .mil-popup-anchor, .conflict-infra-popup, .conflict-battle-popup, .conflict-city-popup, .conflict-troop-popup, .osint-strike-popup, .osint-hud-container, .osint-dashboard, .osint-casualties, .conflict-dynamic-strike, [class*="-popup"], [class*="-panel"]')
+      );
+    }
+    if (panelHitRef.current) {
       setTooltip({ show: false, text: '', x: 0, y: 0 });
       return;
     }
@@ -3418,8 +3420,8 @@ function App({ initialPath }) {
   const handleHotspotMouseEnter = (hotspot, event) => {
     if (mapContainerRef.current && !popoverHotspot) {
       const mapRect = mapContainerRef.current.getBoundingClientRect();
-      const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
-      const text = isRecent ? `${hotspot.name} - Updated ${timeAgo(hotspot.lastUpdated)}` : hotspot.name;
+      const ageMs = Date.now() - new Date(hotspot.lastUpdated).getTime();
+      const text = ageMs < 3600000 ? `${hotspot.name} - Updated ${timeAgo(hotspot.lastUpdated)}` : hotspot.name;
       setTooltip({
         show: true,
         text,
@@ -3602,12 +3604,12 @@ function App({ initialPath }) {
         animId = requestAnimationFrame(rotate);
         return;
       }
-      // Update every other frame (~30fps) to halve render pressure
+      // Update every 3rd frame (~20fps) to reduce render pressure while staying smooth
       frameCount++;
-      if (frameCount % 2 === 0) {
+      if (frameCount % 3 === 0) {
         const center = map.getCenter();
         const delta = rotateCCWRef.current ? rotateSpeedRef.current : -rotateSpeedRef.current;
-        map.setCenter([center.lng + delta * 2, center.lat]);
+        map.setCenter([center.lng + delta * 3, center.lat]);
       }
       animId = requestAnimationFrame(rotate);
     }
@@ -6339,8 +6341,9 @@ function App({ initialPath }) {
           {/* Hotspots — dot size scales with article count */}
           {spreadHotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
-            const isRecent = isRecentlyUpdated(hotspot.lastUpdated);
-            const isStale = !isRecent && new Date() - new Date(hotspot.lastUpdated) > 86400000;
+            const ageMs = Date.now() - new Date(hotspot.lastUpdated).getTime();
+            const isRecent = ageMs < 3600000;
+            const isStale = !isRecent && ageMs > 86400000;
             // Tier: high (10+), mid (5-9), low (2-4) items
             const tier = hotspot.count >= 10 ? 'high' : hotspot.count >= 5 ? 'mid' : 'low';
             // Dynamic dot size: 10px at 2 items → 28px at 20+ items
