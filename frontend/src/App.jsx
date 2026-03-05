@@ -6,6 +6,7 @@ import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
 import worldData from 'world-atlas/countries-50m.json';
 import usData from 'us-atlas/states-10m.json';
+import cdData from './features/elections/congressional-districts.json';
 import countries from 'world-countries';
 import canadaProvinces from './canadaProvinces.json';
 import CAPITAL_COORDS from './capitalCoords';
@@ -51,7 +52,7 @@ import * as iranIsraelData from './features/conflicts/iranIsraelData';
 import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
 import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
-import { getElectionColor, getHouseColor, hasElectionRaces, RATING_COLORS, HOUSE_FORECAST } from './features/elections/electionData';
+import { getElectionColor, getHouseColor, getDistrictColor, hasElectionRaces, RATING_COLORS, HOUSE_FORECAST, HOUSE_DISTRICTS, FIPS_TO_STATE, STATE_ABBR_TO_NAME } from './features/elections/electionData';
 import WorldElectionPanel from './features/elections/WorldElectionPanel';
 import { WORLD_ELECTIONS } from './features/elections/worldElectionData';
 import ProtestHeatmap from './features/stability/ProtestHeatmap';
@@ -180,6 +181,11 @@ const GEO_FEATURES = fixGeoJSON(
 );
 const US_STATE_FEATURES = usData?.objects?.states
   ? feature(usData, usData.objects.states).features
+  : [];
+
+// Congressional district features from Census Bureau TopoJSON
+const CD_FEATURES = cdData?.objects?.districts
+  ? feature(cdData, cdData.objects.districts).features
   : [];
 
 const CA_PROVINCE_FEATURES = fixGeoJSON(canadaProvinces?.features || []);
@@ -1600,6 +1606,9 @@ function App({ initialPath }) {
   const [showTariffHeatmap, setShowTariffHeatmap] = useState(false);
   const [electionMode, setElectionMode] = useState(false);
   const [electionMapView, setElectionMapView] = useState('senate'); // 'senate' | 'house'
+  const [showDistrictLayer, setShowDistrictLayer] = useState(false); // show congressional district boundaries
+  const [districtStateFilter, setDistrictStateFilter] = useState(null); // state name to filter districts
+  const [selectedDistrictCode, setSelectedDistrictCode] = useState(null); // e.g. 'TX-23'
   const [electionPanel, setElectionPanel] = useState({ open: false, state: null, pos: { x: 160, y: 120 } });
 
 
@@ -1637,6 +1646,7 @@ function App({ initialPath }) {
   const hoveredRUOblastIdRef = useRef(null);
   const hoveredUKNationIdRef = useRef(null);
   const hoveredEUIdRef = useRef(null);
+  const hoveredDistrictIdRef = useRef(null);
 
   // News panel state
   const [newsPanelHotspot, setNewsPanelHotspot] = useState(null);
@@ -2315,6 +2325,48 @@ function App({ initialPath }) {
     }),
   }), []);
 
+  // Congressional district GeoJSON, filtered by state when a state panel is open on House tab
+  const cdGeoJSON = useMemo(() => {
+    const stateNameToFips = {};
+    for (const [fips, abbr] of Object.entries(FIPS_TO_STATE)) {
+      const name = STATE_ABBR_TO_NAME[abbr];
+      if (name) stateNameToFips[name] = fips;
+    }
+    const stateFips = districtStateFilter ? stateNameToFips[districtStateFilter] : null;
+
+    const filtered = stateFips
+      ? CD_FEATURES.filter(f => f.properties?.STATEFP === stateFips)
+      : CD_FEATURES;
+
+    return {
+      type: 'FeatureCollection',
+      features: filtered.map((f, i) => {
+        const props = f.properties || {};
+        const stateAbbr = FIPS_TO_STATE[props.STATEFP] || '??';
+        const distNum = props.CD118FP === '00' ? 'AL' : String(parseInt(props.CD118FP, 10));
+        const distCode = `${stateAbbr}-${distNum === 'AL' ? 'AL' : distNum.padStart(2, '0')}`;
+        const color = getDistrictColor(stateAbbr, distNum === 'AL' ? 0 : parseInt(distNum, 10));
+        const districtData = HOUSE_DISTRICTS[distCode];
+
+        return {
+          type: 'Feature',
+          id: i,
+          geometry: f.geometry,
+          properties: {
+            districtCode: distCode,
+            stateAbbr,
+            districtNum: distNum,
+            stateFips: props.STATEFP,
+            color,
+            rating: districtData?.rating || (color === RATING_COLORS['safe-r'] ? 'safe-r' : color === RATING_COLORS['safe-d'] ? 'safe-d' : 'unknown'),
+            isCompetitive: !!districtData,
+            incumbent: districtData?.incumbent || null,
+          },
+        };
+      }),
+    };
+  }, [districtStateFilter]);
+
   const caProvincesGeoJSON = useMemo(() => ({
     type: 'FeatureCollection',
     features: CA_PROVINCE_FEATURES.map((f, i) => ({
@@ -2763,7 +2815,21 @@ function App({ initialPath }) {
         hoveredEUIdRef.current = -1; // sentinel: all highlighted
       }
 
-      const tooltipName = sourceId === 'eu-countries'
+      // Congressional district hover
+      if (sourceId === 'cd-districts' && feat.id !== undefined) {
+        if (hoveredDistrictIdRef.current !== null && hoveredDistrictIdRef.current !== feat.id && map.getSource('cd-districts')) {
+          map.setFeatureState({ source: 'cd-districts', id: hoveredDistrictIdRef.current }, { hover: false });
+        }
+        map.setFeatureState({ source: 'cd-districts', id: feat.id }, { hover: true });
+        hoveredDistrictIdRef.current = feat.id;
+      } else if (hoveredDistrictIdRef.current !== null && map.getSource('cd-districts')) {
+        map.setFeatureState({ source: 'cd-districts', id: hoveredDistrictIdRef.current }, { hover: false });
+        hoveredDistrictIdRef.current = null;
+      }
+
+      const tooltipName = sourceId === 'cd-districts'
+        ? (feat.properties?.districtCode || 'District')
+        : sourceId === 'eu-countries'
         ? 'European Union'
         : (feat.properties?.name || 'Unknown');
       const tariffRate = feat.properties?.tariffRate;
@@ -2781,12 +2847,16 @@ function App({ initialPath }) {
       });
       map.getCanvas().style.cursor = 'pointer';
     } else {
-      // No features hovered — clear EU if it was highlighted
+      // No features hovered — clear hover state
       if (hoveredEUIdRef.current !== null && map.getSource('eu-countries')) {
         for (let i = 0; i < EU_FEATURE_COUNT; i++) {
           map.setFeatureState({ source: 'eu-countries', id: i }, { hover: false });
         }
         hoveredEUIdRef.current = null;
+      }
+      if (hoveredDistrictIdRef.current !== null && map.getSource('cd-districts')) {
+        map.setFeatureState({ source: 'cd-districts', id: hoveredDistrictIdRef.current }, { hover: false });
+        hoveredDistrictIdRef.current = null;
       }
       setTooltip({ show: false, text: '', x: 0, y: 0 });
       map.getCanvas().style.cursor = '';
@@ -3029,9 +3099,20 @@ function App({ initialPath }) {
         setViewMode('region');
         setSelectedCapital(null);
         openEUPanel();
+      } else if (sourceId === 'cd-districts') {
+        // Clicked a congressional district — select it in the election panel
+        const districtCode = feat.properties?.districtCode;
+        if (districtCode) {
+          setSelectedDistrictCode(districtCode);
+          // If election panel is open, update its selected district
+          if (electionPanel.open) {
+            // Trigger district selection via a custom event the panel listens to
+            window.dispatchEvent(new CustomEvent('select-district', { detail: { code: districtCode } }));
+          }
+        }
       }
     }, 250);
-  }, [openCountryPanel, openStatePanel, openProvincePanel, openRUOblastPanel, openUKNationPanel, openEUPanel, showTariffHeatmap, electionMode]);
+  }, [openCountryPanel, openStatePanel, openProvincePanel, openRUOblastPanel, openUKNationPanel, openEUPanel, showTariffHeatmap, electionMode, electionPanel.open]);
 
   // Hotspot interaction handlers (DOM-based markers)
   const handleHotspotClick = (hotspot, event) => {
@@ -4418,7 +4499,26 @@ function App({ initialPath }) {
                   : null
               }
               onPositionChange={(pos) => setElectionPanel(prev => ({ ...prev, pos }))}
-              onClose={() => setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } })}
+              onClose={() => {
+                setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } });
+                setShowDistrictLayer(false);
+                setDistrictStateFilter(null);
+                setSelectedDistrictCode(null);
+              }}
+              onTabChange={(tab) => {
+                if (tab === 'house') {
+                  setShowDistrictLayer(true);
+                  setDistrictStateFilter(electionPanel.state);
+                  setElectionMapView('house');
+                } else {
+                  setShowDistrictLayer(false);
+                  setDistrictStateFilter(null);
+                  setSelectedDistrictCode(null);
+                  setElectionMapView('senate');
+                }
+              }}
+              onDistrictSelect={(code) => setSelectedDistrictCode(code)}
+              selectedDistrictFromMap={selectedDistrictCode}
             />
           </PanelWindow>
         )}
@@ -5146,6 +5246,7 @@ function App({ initialPath }) {
             ...(showRUOblasts && ruOblastsGeoJSON ? ['ru-oblasts-fill'] : []),
             ...(showUKNations && ukNationsGeoJSON ? ['uk-nations-fill'] : []),
             ...(showEUCountries ? ['eu-countries-fill'] : []),
+            ...(showDistrictLayer && electionMode ? ['cd-districts-fill'] : []),
           ]}
           onMove={handleMapMove}
           onMouseMove={handleMapMouseMove}
@@ -5528,6 +5629,47 @@ function App({ initialPath }) {
                 filter={selectedStateFilter}
                 paint={{
                   'line-color': isLightTheme ? '#3F3CD896' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
+                  'line-width': 2.5,
+                }}
+              />
+            </Source>
+          )}
+
+          {/* Congressional district boundaries — shown when House tab is active */}
+          {showDistrictLayer && electionMode && (
+            <Source id="cd-districts" type="geojson" data={cdGeoJSON}>
+              <Layer
+                id="cd-districts-fill"
+                type="fill"
+                paint={{
+                  'fill-color': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    'rgba(255, 255, 255, 0.25)',
+                    ['get', 'color'],
+                  ],
+                  'fill-opacity': 0.75,
+                }}
+              />
+              <Layer
+                id="cd-districts-line"
+                type="line"
+                paint={{
+                  'line-color': 'rgba(255, 255, 255, 0.35)',
+                  'line-width': [
+                    'case',
+                    ['boolean', ['feature-state', 'hover'], false],
+                    2,
+                    0.8,
+                  ],
+                }}
+              />
+              <Layer
+                id="cd-districts-selected-line"
+                type="line"
+                filter={['==', ['get', 'districtCode'], selectedDistrictCode || '']}
+                paint={{
+                  'line-color': '#ffffff',
                   'line-width': 2.5,
                 }}
               />

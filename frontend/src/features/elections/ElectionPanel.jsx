@@ -1352,13 +1352,37 @@ function GenericBallotBanner({ genericBallot }) {
   );
 }
 
-export function ElectionPanel({ stateName, position, onClose, onPositionChange, bounds }) {
+export function ElectionPanel({ stateName, position, onClose, onPositionChange, bounds, onTabChange, onDistrictSelect, selectedDistrictFromMap }) {
   const panelRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
   const [activeTab, setActiveTab] = useState('senate');
   const [electionView, setElectionView] = useState('general'); // 'primary' | 'general'
   const [selectedDistrict, setSelectedDistrict] = useState(null);
+
+  // Notify parent when tab changes (for district layer toggle)
+  useEffect(() => {
+    onTabChange?.(activeTab);
+  }, [activeTab, onTabChange]);
+
+  // Sync district selection from map clicks
+  useEffect(() => {
+    if (selectedDistrictFromMap && activeTab === 'house') {
+      setSelectedDistrict(selectedDistrictFromMap);
+    }
+  }, [selectedDistrictFromMap, activeTab]);
+
+  // Listen for district selection events from the map
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.detail?.code) {
+        setSelectedDistrict(e.detail.code);
+        if (activeTab !== 'house') setActiveTab('house');
+      }
+    };
+    window.addEventListener('select-district', handler);
+    return () => window.removeEventListener('select-district', handler);
+  }, [activeTab]);
 
   const { getStateData, isLive, hasLoaded, lastUpdated: liveUpdated, fetchStateNews, resultsData, liveData } = useElectionLive(stateName);
   const data = getStateData(stateName);

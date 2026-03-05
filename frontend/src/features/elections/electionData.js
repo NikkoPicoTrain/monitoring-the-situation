@@ -4,6 +4,59 @@
  * Sources: Cook Political Report, Sabato's Crystal Ball, 270toWin, Ballotpedia, OpenSecrets
  */
 
+// FIPS state code → state abbreviation mapping (for congressional district data)
+export const FIPS_TO_STATE = {
+  '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO',
+  '09': 'CT', '10': 'DE', '11': 'DC', '12': 'FL', '13': 'GA', '15': 'HI',
+  '16': 'ID', '17': 'IL', '18': 'IN', '19': 'IA', '20': 'KS', '21': 'KY',
+  '22': 'LA', '23': 'ME', '24': 'MD', '25': 'MA', '26': 'MI', '27': 'MN',
+  '28': 'MS', '29': 'MO', '30': 'MT', '31': 'NE', '32': 'NV', '33': 'NH',
+  '34': 'NJ', '35': 'NM', '36': 'NY', '37': 'NC', '38': 'ND', '39': 'OH',
+  '40': 'OK', '41': 'OR', '42': 'PA', '44': 'RI', '45': 'SC', '46': 'SD',
+  '47': 'TN', '48': 'TX', '49': 'UT', '50': 'VT', '51': 'VA', '53': 'WA',
+  '54': 'WV', '55': 'WI', '56': 'WY', '60': 'AS', '66': 'GU', '69': 'MP',
+  '72': 'PR', '78': 'VI',
+};
+
+// State abbreviation → full name mapping
+export const STATE_ABBR_TO_NAME = {
+  'AL': 'Alabama', 'AK': 'Alaska', 'AZ': 'Arizona', 'AR': 'Arkansas',
+  'CA': 'California', 'CO': 'Colorado', 'CT': 'Connecticut', 'DE': 'Delaware',
+  'DC': 'District of Columbia', 'FL': 'Florida', 'GA': 'Georgia', 'HI': 'Hawaii',
+  'ID': 'Idaho', 'IL': 'Illinois', 'IN': 'Indiana', 'IA': 'Iowa',
+  'KS': 'Kansas', 'KY': 'Kentucky', 'LA': 'Louisiana', 'ME': 'Maine',
+  'MD': 'Maryland', 'MA': 'Massachusetts', 'MI': 'Michigan', 'MN': 'Minnesota',
+  'MS': 'Mississippi', 'MO': 'Missouri', 'MT': 'Montana', 'NE': 'Nebraska',
+  'NV': 'Nevada', 'NH': 'New Hampshire', 'NJ': 'New Jersey', 'NM': 'New Mexico',
+  'NY': 'New York', 'NC': 'North Carolina', 'ND': 'North Dakota', 'OH': 'Ohio',
+  'OK': 'Oklahoma', 'OR': 'Oregon', 'PA': 'Pennsylvania', 'RI': 'Rhode Island',
+  'SC': 'South Carolina', 'SD': 'South Dakota', 'TN': 'Tennessee', 'TX': 'Texas',
+  'UT': 'Utah', 'VT': 'Vermont', 'VA': 'Virginia', 'WA': 'Washington',
+  'WV': 'West Virginia', 'WI': 'Wisconsin', 'WY': 'Wyoming',
+};
+
+/**
+ * Get district color by looking up HOUSE_DISTRICTS for competitive races,
+ * falling back to state-level delegation lean for safe seats.
+ */
+export function getDistrictColor(stateAbbr, districtNum) {
+  const districtCode = `${stateAbbr}-${String(districtNum).padStart(2, '0')}`;
+  const district = HOUSE_DISTRICTS[districtCode];
+  if (district) {
+    return RATING_COLORS[district.rating] || RATING_COLORS['toss-up'];
+  }
+
+  // Not a tracked competitive district — determine from HOUSE_FORECAST
+  const stateName = STATE_ABBR_TO_NAME[stateAbbr];
+  const forecast = stateName ? HOUSE_FORECAST[stateName] : null;
+  if (!forecast) return 'rgba(80, 80, 80, 0.3)';
+
+  // Simple heuristic: if more R seats, untracked districts default to safe-r, and vice versa
+  if (forecast.safeR > forecast.safeD) return RATING_COLORS['safe-r'];
+  if (forecast.safeD > forecast.safeR) return RATING_COLORS['safe-d'];
+  return RATING_COLORS['toss-up'];
+}
+
 export const GENERAL_ELECTION_DATE = '2026-11-03';
 export const DATA_LAST_UPDATED = '2026-02-17';
 
