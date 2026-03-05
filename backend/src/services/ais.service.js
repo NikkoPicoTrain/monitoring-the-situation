@@ -13,7 +13,6 @@
 
 import WebSocket from 'ws';
 
-const API_KEY = process.env.AISSTREAM_API_KEY || '';
 const WS_URL = 'wss://stream.aisstream.io/v0/stream';
 const STALE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const PRUNE_INTERVAL_MS = 5 * 60 * 1000; // prune every 5 min
@@ -93,7 +92,8 @@ class AISService {
    * Start the WebSocket connection and background pruning.
    */
   start() {
-    if (!API_KEY) {
+    const apiKey = process.env.AISSTREAM_API_KEY || '';
+    if (!apiKey) {
       console.log('[AIS] No AISSTREAM_API_KEY set — vessel tracking disabled');
       return;
     }
@@ -109,7 +109,8 @@ class AISService {
    * Connect to aisstream.io WebSocket.
    */
   connect() {
-    if (!API_KEY) return;
+    const apiKey = process.env.AISSTREAM_API_KEY || '';
+    if (!apiKey) return;
 
     try {
       this.ws = new WebSocket(WS_URL);
@@ -121,7 +122,7 @@ class AISService {
 
         // Subscribe — focus on key maritime chokepoint regions to limit data volume
         const subscriptionMessage = JSON.stringify({
-          APIKey: API_KEY,
+          APIKey: apiKey,
           BoundingBoxes: [
             // Strait of Hormuz + Persian Gulf
             [[23, 50], [28, 58]],
