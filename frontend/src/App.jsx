@@ -3136,9 +3136,19 @@ function App({ initialPath }) {
       }
 
       // Prioritize cd-districts clicks over us-states when district layer is active
-      const cdFeat = features.find(f => f.source === 'cd-districts');
+      let cdFeat = features.find(f => f.source === 'cd-districts');
+      console.log('[MapClick] features sources:', features.map(f => f.source), 'cdFeat from event:', !!cdFeat);
+      // If event.features doesn't include cd-districts, query the map directly
+      if (!cdFeat && map && point && map.getLayer('cd-districts-fill')) {
+        try {
+          const cdHits = map.queryRenderedFeatures([point.x, point.y], { layers: ['cd-districts-fill'] });
+          console.log('[MapClick] queryRenderedFeatures cd-districts-fill:', cdHits.length, cdHits[0]?.source, cdHits[0]?.properties?.districtCode);
+          if (cdHits.length > 0) cdFeat = cdHits[0];
+        } catch (e) { console.log('[MapClick] queryRenderedFeatures error:', e); }
+      }
       const feat = cdFeat || features[0];
       const sourceId = feat.source;
+      console.log('[MapClick] chosen sourceId:', sourceId);
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
 
@@ -3282,6 +3292,7 @@ function App({ initialPath }) {
       } else if (sourceId === 'cd-districts') {
         // Clicked a congressional district — open popup + select in panel
         const districtCode = feat.properties?.districtCode;
+        console.log('[DistrictClick] sourceId=cd-districts, districtCode=', districtCode, 'point=', point);
         if (districtCode) {
           setSelectedDistrictCode(districtCode);
           setDistrictPopup({ open: true, code: districtCode, pos: { x: point.x, y: point.y } });
