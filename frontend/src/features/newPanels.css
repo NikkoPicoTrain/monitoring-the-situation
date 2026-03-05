@@ -2197,6 +2197,67 @@
   margin: 6px 0;
 }
 
+/* ── Overview tab ── */
+.ct-overview { display: flex; flex-direction: column; gap: 10px; }
+.ct-section-header { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-secondary, #8899aa); opacity: 0.7; margin-bottom: 4px; }
+
+/* ── Term Stats ── */
+.ct-term-stats {
+  background: rgba(100,149,237,0.06); border: 1px solid rgba(100,149,237,0.12);
+  border-radius: 6px; padding: 8px 10px;
+}
+.ct-term-stats-title { font-size: 10px; font-weight: 700; color: #6495ed; margin-bottom: 6px; letter-spacing: 0.3px; }
+.ct-term-stats-grid { display: flex; gap: 0; justify-content: space-between; }
+.ct-term-stat { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
+.ct-term-stat-value { font-size: 16px; font-weight: 800; color: var(--text-primary, #e0e8f0); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ct-term-stat-label { font-size: 8px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary, #8899aa); opacity: 0.7; }
+
+/* ── Court Breakdown ── */
+.ct-breakdown { margin-top: 2px; }
+.ct-breakdown-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,0.04); margin-bottom: 4px; }
+.ct-breakdown-segment { transition: width 0.6s ease-out; min-width: 3px; }
+.ct-breakdown-legend { display: flex; gap: 10px; flex-wrap: wrap; }
+.ct-breakdown-legend-item { display: flex; align-items: center; gap: 4px; font-size: 9px; color: var(--text-secondary, #8899aa); }
+.ct-breakdown-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Upcoming Arguments ── */
+.ct-upcoming-list { display: flex; flex-direction: column; gap: 1px; }
+.ct-upcoming-item {
+  display: flex; align-items: center; gap: 8px; padding: 5px 6px;
+  text-decoration: none; color: inherit; border-radius: 4px;
+  transition: background 0.15s ease; border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.ct-upcoming-item:last-child { border-bottom: none; }
+.ct-upcoming-item:hover { background: rgba(100,149,237,0.08); }
+.ct-upcoming-date {
+  font-size: 10px; font-weight: 700; color: #6495ed; white-space: nowrap;
+  min-width: 40px; text-align: center; padding: 2px 4px;
+  background: rgba(100,149,237,0.1); border-radius: 3px;
+}
+.ct-upcoming-info { flex: 1; min-width: 0; }
+.ct-upcoming-title { font-size: 10px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-upcoming-docket { display: block; font-size: 8px; color: var(--text-secondary, #8899aa); opacity: 0.7; margin-top: 1px; }
+.ct-upcoming-glow { animation: slideUp 0.2s ease-out, ctUpcomingGlow 3s ease-in-out infinite; }
+@keyframes ctUpcomingGlow { 0%, 100% { box-shadow: inset 0 0 0 transparent; } 50% { box-shadow: inset 0 0 8px rgba(100,149,237,0.08); } }
+
+/* ── Activity Feed ── */
+.ct-activity-list { display: flex; flex-direction: column; gap: 0; }
+.ct-activity-item {
+  display: flex; align-items: flex-start; gap: 6px; padding: 5px 4px;
+  text-decoration: none; color: inherit; border-radius: 3px;
+  transition: background 0.15s ease; border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.ct-activity-item:last-child { border-bottom: none; }
+.ct-activity-item:hover { background: rgba(255,255,255,0.05); }
+.ct-activity-icon { font-size: 12px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
+.ct-activity-body { flex: 1; min-width: 0; }
+.ct-activity-title { font-size: 10px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-activity-meta { display: flex; gap: 5px; font-size: 8px; color: var(--text-secondary, #8899aa); margin-top: 2px; align-items: center; flex-wrap: wrap; }
+.ct-activity-type { font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+
+/* ── Case source badge ── */
+.ct-case-source { font-size: 8px; padding: 0 3px; border-radius: 2px; background: rgba(255,255,255,0.06); }
+
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    11. SANCTIONS PANEL  (sn-)
