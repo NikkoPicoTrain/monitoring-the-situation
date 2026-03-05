@@ -4251,7 +4251,11 @@ function App({ initialPath }) {
               <label className="switch switch-elections"><span className="switch-label">2026 Midterms<InfoTip tip="US midterm election tracking — Senate, House, and Governor races with live polling data, race ratings, and state-by-state results. Sources: Ballotpedia, polling aggregators." /></span><input type="checkbox" checked={electionMode} onChange={() => { setElectionMode(prev => { if (prev) { setElectionPanel({ open: false, state: null, pos: { x: 160, y: 120 } }); } else { setShowUSStates(true); } return !prev; }); }} /><span className="slider" /></label>
               <div className="wel-drawer-section-title">Completed <InfoTip tip="World election tracking — toggle individual countries to open election panels with polling data, race types, and results. Sources: Ballotpedia, national election commissions." /></div>
               {[
+                { code: 'PT', flag: '\u{1F1F5}\u{1F1F9}', label: 'Portugal', date: 'Jan 18' },
+                { code: 'CR', flag: '\u{1F1E8}\u{1F1F7}', label: 'Costa Rica', date: 'Feb 1' },
                 { code: 'JP', flag: '\u{1F1EF}\u{1F1F5}', label: 'Japan', date: 'Feb 8' },
+                { code: 'TH', flag: '\u{1F1F9}\u{1F1ED}', label: 'Thailand', date: 'Feb 8' },
+                { code: 'BD', flag: '\u{1F1E7}\u{1F1E9}', label: 'Bangladesh', date: 'Feb 12' },
               ].map(c => (
                 <label key={c.code} className="switch switch-neutral">
                   <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>
@@ -4262,16 +4266,23 @@ function App({ initialPath }) {
               <div className="wel-drawer-section-title" style={{ marginTop: '4px' }}>Upcoming</div>
               {[
                 { code: 'NP', flag: '\u{1F1F3}\u{1F1F5}', label: 'Nepal', date: 'Mar 5' },
+                { code: 'SI', flag: '\u{1F1F8}\u{1F1EE}', label: 'Slovenia', date: 'Mar 22' },
                 { code: 'HU', flag: '\u{1F1ED}\u{1F1FA}', label: 'Hungary', date: 'Apr 12' },
+                { code: 'PE', flag: '\u{1F1F5}\u{1F1EA}', label: 'Peru', date: 'Apr 13' },
                 { code: 'LB', flag: '\u{1F1F1}\u{1F1E7}', label: 'Lebanon', date: 'May 10' },
                 { code: 'CO', flag: '\u{1F1E8}\u{1F1F4}', label: 'Colombia', date: 'May 31' },
                 { code: 'ET', flag: '\u{1F1EA}\u{1F1F9}', label: 'Ethiopia', date: 'Jun 1' },
+                { code: 'AM', flag: '\u{1F1E6}\u{1F1F2}', label: 'Armenia', date: 'Jun 7' },
                 { code: 'KR', flag: '\u{1F1F0}\u{1F1F7}', label: 'S. Korea', date: 'Jun 3' },
                 { code: 'SE', flag: '\u{1F1F8}\u{1F1EA}', label: 'Sweden', date: 'Sep 13' },
+                { code: 'MA', flag: '\u{1F1F2}\u{1F1E6}', label: 'Morocco', date: '~Sep' },
                 { code: 'RU', flag: '\u{1F1F7}\u{1F1FA}', label: 'Russia', date: 'Sep 18' },
+                { code: 'LV', flag: '\u{1F1F1}\u{1F1FB}', label: 'Latvia', date: 'Oct 3' },
                 { code: 'BR', flag: '\u{1F1E7}\u{1F1F7}', label: 'Brazil', date: 'Oct 4' },
                 { code: 'IL', flag: '\u{1F1EE}\u{1F1F1}', label: 'Israel', date: '~Oct' },
                 { code: 'DK', flag: '\u{1F1E9}\u{1F1F0}', label: 'Denmark', date: '~Oct' },
+                { code: 'BG', flag: '\u{1F1E7}\u{1F1EC}', label: 'Bulgaria', date: '~Nov' },
+                { code: 'NZ', flag: '\u{1F1F3}\u{1F1FF}', label: 'New Zealand', date: '~Dec' },
               ].map(c => (
                 <label key={c.code} className="switch switch-neutral">
                   <span className="switch-label"><span className="wel-country-flag">{c.flag}</span> {c.label} <span className="wel-country-date">{c.date}</span></span>

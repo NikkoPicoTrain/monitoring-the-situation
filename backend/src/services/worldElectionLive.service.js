@@ -92,6 +92,72 @@ const COUNTRY_CONFIG = {
     marketBoost: ['2026', 'Folketing', 'Danish election'],
     newsQuery: '"Denmark election 2026" OR "Frederiksen" OR "Denmark parliament Folketing"',
   },
+  PT: {
+    name: 'Portugal',
+    marketKeywords: ['Portugal president', 'Portugal election', 'Portugal presidential'],
+    marketBoost: ['2026', 'Ana Gomes', 'Marques Mendes'],
+    newsQuery: '"Portugal presidential election 2026" OR "Portugal president" OR "Marques Mendes"',
+  },
+  CR: {
+    name: 'Costa Rica',
+    marketKeywords: ['Costa Rica election', 'Costa Rica president'],
+    marketBoost: ['2026', 'PLN', 'PUSC', 'Costa Rica presidential'],
+    newsQuery: '"Costa Rica election 2026" OR "Costa Rica president" OR "Costa Rica elecciones"',
+  },
+  TH: {
+    name: 'Thailand',
+    marketKeywords: ['Thailand election', 'Thailand parliament', 'Pheu Thai'],
+    marketBoost: ['2026', 'Paetongtarn', 'People Party', 'Move Forward'],
+    newsQuery: '"Thailand election 2026" OR "Pheu Thai" OR "People Party Thailand" OR "Thai parliament"',
+  },
+  BD: {
+    name: 'Bangladesh',
+    marketKeywords: ['Bangladesh election', 'Bangladesh parliament', 'BNP Bangladesh'],
+    marketBoost: ['2026', 'Muhammad Yunus', 'Jatiya Sangsad'],
+    newsQuery: '"Bangladesh election 2026" OR "BNP Bangladesh" OR "Bangladesh parliament" OR "Yunus election"',
+  },
+  SI: {
+    name: 'Slovenia',
+    marketKeywords: ['Slovenia election', 'Slovenia parliament', 'Golob'],
+    marketBoost: ['2026', 'Freedom Movement', 'SDS', 'Jansa'],
+    newsQuery: '"Slovenia election 2026" OR "Golob" OR "SDS Slovenia" OR "Slovenia parliament"',
+  },
+  PE: {
+    name: 'Peru',
+    marketKeywords: ['Peru election', 'Peru president', 'Peru presidential'],
+    marketBoost: ['2026', 'Keiko Fujimori', 'Peru congress'],
+    newsQuery: '"Peru election 2026" OR "Peru presidential" OR "Peru elecciones" OR "Keiko Fujimori 2026"',
+  },
+  AM: {
+    name: 'Armenia',
+    marketKeywords: ['Armenia election', 'Armenia parliament', 'Pashinyan'],
+    marketBoost: ['2026', 'Civil Contract', 'Armenia opposition'],
+    newsQuery: '"Armenia election 2026" OR "Pashinyan" OR "Armenia parliament" OR "Civil Contract Armenia"',
+  },
+  MA: {
+    name: 'Morocco',
+    marketKeywords: ['Morocco election', 'Morocco parliament'],
+    marketBoost: ['2026', 'RNI', 'Akhannouch', 'PJD'],
+    newsQuery: '"Morocco election 2026" OR "Morocco parliament" OR "Akhannouch" OR "Morocco legislative"',
+  },
+  LV: {
+    name: 'Latvia',
+    marketKeywords: ['Latvia election', 'Latvia parliament', 'Saeima'],
+    marketBoost: ['2026', 'New Unity', 'Silina'],
+    newsQuery: '"Latvia election 2026" OR "Saeima election" OR "Latvia parliament" OR "Silina Latvia"',
+  },
+  BG: {
+    name: 'Bulgaria',
+    marketKeywords: ['Bulgaria election', 'Bulgaria parliament', 'GERB'],
+    marketBoost: ['2026', 'Borissov', 'PP-DB', 'Revival Bulgaria'],
+    newsQuery: '"Bulgaria election 2026" OR "GERB Bulgaria" OR "Borissov" OR "Bulgaria parliament"',
+  },
+  NZ: {
+    name: 'New Zealand',
+    marketKeywords: ['New Zealand election', 'New Zealand parliament', 'Luxon'],
+    marketBoost: ['2026', 'Labour NZ', 'National Party NZ'],
+    newsQuery: '"New Zealand election 2026" OR "Luxon" OR "New Zealand parliament" OR "NZ Labour"',
+  },
 };
 
 class WorldElectionLiveService {
