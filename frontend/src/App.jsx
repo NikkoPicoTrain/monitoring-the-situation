@@ -494,9 +494,13 @@ function DistrictPopup({ districtCode, position, onClose, liveData }) {
       if (popupRef.current && !popupRef.current.contains(e.target)) onClose();
     };
     const handleEscape = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('mousedown', handleClickOutside);
+    // Delay registering click-outside so the opening click doesn't immediately close it
+    const timer = setTimeout(() => {
+      document.addEventListener('mousedown', handleClickOutside);
+    }, 100);
     document.addEventListener('keydown', handleEscape);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
@@ -3131,7 +3135,9 @@ function App({ initialPath }) {
         return;
       }
 
-      const feat = features[0];
+      // Prioritize cd-districts clicks over us-states when district layer is active
+      const cdFeat = features.find(f => f.source === 'cd-districts');
+      const feat = cdFeat || features[0];
       const sourceId = feat.source;
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
