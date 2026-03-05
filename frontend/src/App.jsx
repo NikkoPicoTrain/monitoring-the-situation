@@ -79,6 +79,9 @@ import { CommoditiesPanel } from './features/commodities/CommoditiesPanel';
 import { RefugeePanel } from './features/refugees/RefugeePanel';
 import { ShippingPanel } from './features/shipping/ShippingPanel';
 import ShippingOverlay from './features/shipping/ShippingOverlay';
+import { VesselOverlay } from './features/shipping/VesselOverlay';
+import { VesselPopup } from './features/shipping/VesselPopup';
+import { useVessels } from './hooks/useVessels';
 import { RefugeeOverlay } from './features/refugees/RefugeeOverlay';
 import { RiskOverlay } from './features/risk/RiskOverlay';
 import { TensionPanel } from './features/tension/TensionPanel';
@@ -1705,7 +1708,11 @@ function App({ initialPath }) {
     reddit: true,
     flights: false,
     severeWeather: false,
+    vessels: false,
   });
+  const [vesselFilter, setVesselFilter] = useState('all');
+  const [selectedVessel, setSelectedVessel] = useState(null);
+  const [vesselPopupPos, setVesselPopupPos] = useState(null);
   const [showSeverePanel, setShowSeverePanel] = useState(false);
   const [selectedSevereEventId, setSelectedSevereEventId] = useState(null);
 
@@ -1904,6 +1911,7 @@ function App({ initialPath }) {
   const { data: healthData, loading: healthLoading, refresh: refreshHealth } = useHealth(showHealthPanel);
   const { data: commoditiesData, loading: commoditiesLoading, refresh: refreshCommodities } = useCommodities(showCommoditiesPanel);
   const { data: shippingData, loading: shippingLoading, refresh: refreshShipping } = useShipping(showShippingMode || showShippingPanel);
+  const { data: vesselData, loading: vesselLoading, refresh: refreshVessels } = useVessels(enabledLayers.vessels, vesselFilter);
   const { data: tensionData, loading: tensionLoading, refresh: refreshTension } = useTension(true);
   const { data: briefingData, loading: briefingLoading, refresh: refreshBriefing } = useBriefing(showBriefingPanel);
   const { data: countryRiskData, loading: countryRiskLoading, refresh: refreshCountryRisk } = useCountryRisk(showCountryRiskMode);
@@ -2915,6 +2923,10 @@ function App({ initialPath }) {
   const clickTimerRef = useRef(null);
 
   const handleMapClick = useCallback((event) => {
+    // Clear vessel popup on any map click (re-set if vessel is clicked below)
+    setSelectedVessel(null);
+    setVesselPopupPos(null);
+
     // In globe mode, ignore clicks on "space" outside the globe
     if (useGlobeRef.current) {
       const map = mapRef.current;
@@ -2935,8 +2947,29 @@ function App({ initialPath }) {
     clickTimerRef.current = setTimeout(() => {
       clickTimerRef.current = null;
 
-      // Skip country selection if click hit a conflict troop symbol
+      // Check for vessel click
       const map = mapRef.current;
+      if (map && point && map.getLayer('vessel-points')) {
+        try {
+          const vesselHits = map.queryRenderedFeatures([point.x, point.y], { layers: ['vessel-points'] });
+          if (vesselHits.length > 0) {
+            const props = vesselHits[0].properties;
+            const coords = vesselHits[0].geometry.coordinates;
+            setSelectedVessel({
+              ...props,
+              lon: coords[0],
+              lat: coords[1],
+              speed: typeof props.speed === 'string' ? parseFloat(props.speed) : props.speed,
+              course: typeof props.course === 'string' ? parseFloat(props.course) : props.course,
+              heading: typeof props.heading === 'string' ? parseFloat(props.heading) : props.heading,
+            });
+            setVesselPopupPos({ x: point.x, y: point.y });
+            return;
+          }
+        } catch (_) { /* layer may not exist */ }
+      }
+
+      // Skip country selection if click hit a conflict troop symbol
       if (map && point) {
         try {
           const troopHit = map.getLayer('conflict-troops-symbols')
@@ -4239,8 +4272,36 @@ function App({ initialPath }) {
                 <label className="switch switch-neutral"><span className="switch-label">Shipping<InfoTip tip="Global maritime trade routes, port activity, vessel tracking, and chokepoint disruption monitoring. Sources: Maritime tracking data, AIS." /> <kbd style={{fontSize:'10px',padding:'0 3px',border:'1px solid rgba(255,255,255,0.15)',borderRadius:'2px',marginLeft:'4px'}}>7</kbd></span><input type="checkbox" checked={showShippingMode} onChange={() => { setShowShippingMode(p => { if (!p) setShowShippingPanel(true); return !p; }); }} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Energy (EIA)<InfoTip tip="US energy data: crude oil inventories, natural gas storage, SPR levels, petroleum production, electricity generation mix. Sources: EIA Open Data API." /></span><input type="checkbox" checked={showEnergyPanel} onChange={() => setShowEnergyPanel(p => !p)} /><span className="slider" /></label>
                 <label className="switch switch-neutral"><span className="switch-label">Supply Chain Risk<InfoTip tip="Maritime chokepoint vulnerability assessment — Suez, Hormuz, Malacca, Panama, Bab el-Mandeb. Composite risk scoring from shipping, sanctions, conflict, earthquake, and live incident data. Now merged into Maritime Security panel." /></span><input type="checkbox" checked={showShippingPanel} onChange={() => { setShowShippingPanel(p => !p); if (!showShippingMode) setShowShippingMode(true); }} /><span className="slider" /></label>
+                <label className="switch switch-neutral"><span className="switch-label">Maritime Traffic<InfoTip tip="Live vessel positions from AIS (Automatic Identification System). Shows commercial ships, tankers, cargo vessels, and military vessels that broadcast AIS. Updates every 30 seconds. Source: aisstream.io" /></span><input type="checkbox" checked={enabledLayers.vessels} onChange={() => { setEnabledLayers(p => ({ ...p, vessels: !p.vessels })); if (!enabledLayers.vessels) { setSelectedVessel(null); setVesselPopupPos(null); } }} /><span className="slider" /></label>
               </div>
-              {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'8px' }}><strong>Maritime Security</strong><p>{shippingData.summary?.disrupted || 0} disrupted · {shippingData.summary?.criticalCount || 0} critical · {shippingData.summary?.totalIncidents || 0} incidents</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Panel</button></div>)}
+              {enabledLayers.vessels && (
+                <div style={{ padding: '6px 12px 2px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 10, color: '#667788' }}>Filter:</span>
+                  {[
+                    { value: 'all', label: 'All', color: '#8899aa' },
+                    { value: 'tanker', label: 'Tankers', color: '#f59e0b' },
+                    { value: 'cargo', label: 'Cargo', color: '#3b82f6' },
+                    { value: 'passenger', label: 'Passenger', color: '#10b981' },
+                    { value: 'military', label: 'Military', color: '#ff4444' },
+                    { value: 'fishing', label: 'Fishing', color: '#06b6d4' },
+                  ].map(f => (
+                    <button key={f.value} onClick={() => setVesselFilter(f.value)} style={{
+                      fontSize: 9, padding: '2px 6px', borderRadius: 8, cursor: 'pointer',
+                      border: `1px solid ${vesselFilter === f.value ? f.color : 'rgba(255,255,255,0.1)'}`,
+                      background: vesselFilter === f.value ? `${f.color}22` : 'transparent',
+                      color: vesselFilter === f.value ? f.color : '#8899aa',
+                      fontWeight: vesselFilter === f.value ? 600 : 400,
+                    }}>{f.label}</button>
+                  ))}
+                </div>
+              )}
+              {enabledLayers.vessels && vesselData && (
+                <div className="stability-sidebar-info" style={{ marginTop:'4px' }}>
+                  <strong>Live Vessels</strong>
+                  <p>{vesselData.summary?.filtered || 0} tracked{vesselFilter !== 'all' ? ` (${vesselFilter})` : ''} · {vesselData.summary?.connected ? 'Connected' : 'Disconnected'}</p>
+                </div>
+              )}
+              {showShippingMode && shippingData && (<div className="stability-sidebar-info" style={{ marginTop:'4px' }}><strong>Maritime Security</strong><p>{shippingData.summary?.disrupted || 0} disrupted · {shippingData.summary?.criticalCount || 0} critical · {shippingData.summary?.totalIncidents || 0} incidents</p><button className="stability-sidebar-open-btn" onClick={() => setShowShippingPanel(p => !p)}>{showShippingPanel ? 'Close' : 'Open'} Panel</button></div>)}
             </>
           )},
           { id: 'elections', icon: '⬡', label: 'Elections', content: (
@@ -4378,6 +4439,15 @@ function App({ initialPath }) {
             onClose={handleClosePopover}
             onOpenInPanel={handleOpenHotspotInPanel}
             onPositionChange={updatePopoverPosition}
+          />
+        )}
+
+        {/* Vessel info popup */}
+        {selectedVessel && vesselPopupPos && (
+          <VesselPopup
+            vessel={selectedVessel}
+            position={vesselPopupPos}
+            onClose={() => { setSelectedVessel(null); setVesselPopupPos(null); }}
           />
         )}
 
@@ -5220,6 +5290,7 @@ function App({ initialPath }) {
             ...(showUKNations && ukNationsGeoJSON ? ['uk-nations-fill'] : []),
             ...(showEUCountries ? ['eu-countries-fill'] : []),
             ...(showDistrictLayer && electionMode ? ['cd-districts-fill'] : []),
+            ...(enabledLayers.vessels ? ['vessel-points'] : []),
           ]}
           onMove={handleMapMove}
           onMouseMove={handleMapMouseMove}
@@ -6021,6 +6092,11 @@ function App({ initialPath }) {
               isMarkerVisible={isMarkerVisible}
               onChokepointClick={handleShippingChokepointClick}
             />
+          )}
+
+          {/* Live AIS vessel positions */}
+          {enabledLayers.vessels && vesselData?.vessels && (
+            <VesselOverlay vessels={vesselData.vessels} />
           )}
 
           {/* Refugee displacement markers on map */}

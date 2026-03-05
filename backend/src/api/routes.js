@@ -59,6 +59,7 @@ import { treasuryService } from '../services/treasury.service.js';
 import { foodSecurityService } from '../services/foodSecurity.service.js';
 import { recessionIndexService } from '../services/recessionIndex.service.js';
 import { supplyChainService } from '../services/supplyChain.service.js';
+import { aisService } from '../services/ais.service.js';
 import { censusService } from '../services/census.service.js';
 
 const router = Router();
@@ -1438,6 +1439,26 @@ router.get('/shipping', async (req, res) => {
   } catch (error) {
     console.error('[API] Shipping error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch shipping data' });
+  }
+});
+
+// ===========================================
+// LIVE VESSEL TRACKING (AIS)
+// ===========================================
+
+/**
+ * GET /api/vessels
+ * Live vessel positions from AIS stream
+ * Query params: type=all|tanker|cargo|passenger|fishing|military|tug|other
+ */
+router.get('/vessels', async (req, res) => {
+  try {
+    const { type = 'all' } = req.query;
+    const data = aisService.getVessels({ type });
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Vessels error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch vessel data' });
   }
 });
 
