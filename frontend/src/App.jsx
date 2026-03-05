@@ -6079,7 +6079,7 @@ function App({ initialPath }) {
                   setConflictPanels(prev => ({ ...prev, [conflict.id]: true }));
                 }
               }}
-              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, dynamicStrikes: iranDynamicStrikes } : {})}
+              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, dynamicStrikes: iranDynamicStrikes, hotspots: iranHotspots } : {})}
             />
           ))}
 
