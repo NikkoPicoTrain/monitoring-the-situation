@@ -2710,6 +2710,7 @@ body {
 /* ── District Popup ── */
 .district-popup {
   pointer-events: all;
+  transform: translate(-50%, -100%) translateY(-12px);
   filter: drop-shadow(0 4px 20px rgba(0,0,0,0.55));
   animation: district-pop-in 0.15s ease-out;
 }

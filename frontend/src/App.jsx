@@ -528,8 +528,6 @@ function DistrictPopup({ districtCode, position, onClose, liveData, mapContainer
   const ratingColor = RATING_COLORS[rating] || '#666';
   const ratingLabel = RATING_LABELS[rating] || rating;
 
-  console.log('[DistrictPopup] RENDERING', districtCode, 'at screen', screenX, screenY);
-
   return createPortal(
     <div
       ref={popupRef}
@@ -538,17 +536,9 @@ function DistrictPopup({ districtCode, position, onClose, liveData, mapContainer
         position: 'fixed',
         left: screenX,
         top: screenY,
-        transform: 'translate(-50%, -100%) translateY(-12px)',
         zIndex: 99999,
-        border: '3px solid red',
-        background: 'rgba(255,0,0,0.8)',
-        padding: '20px',
-        color: 'white',
-        fontSize: '16px',
-        pointerEvents: 'all',
       }}
     >
-      <div>DEBUG: {districtCode} at ({screenX}, {screenY})</div>
       <div className="district-popup-inner">
         {/* Header */}
         <div className="district-popup-header">
@@ -3158,7 +3148,6 @@ function App({ initialPath }) {
           if (cdHits.length > 0) {
             const districtCode = cdHits[0].properties?.districtCode;
             if (districtCode) {
-              console.log('[DistrictClick] Opening popup for', districtCode, 'at', point);
               setSelectedDistrictCode(districtCode);
               setDistrictPopup({ open: true, code: districtCode, pos: { x: point.x, y: point.y } });
               if (electionPanel.open) {
