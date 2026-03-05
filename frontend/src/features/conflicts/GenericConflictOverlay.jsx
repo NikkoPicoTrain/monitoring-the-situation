@@ -283,8 +283,8 @@ function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }
 }
 
 const INFRA_TYPE_LABELS = { airbase: 'Airbase', port: 'Port / Naval Base', depot: 'Depot / Facility', bridge: 'Bridge', airdefense: 'Air Defense' };
-const INFRA_STATUS_LABELS = { struck: 'STRUCK', destroyed: 'DESTROYED', degraded: 'DEGRADED', active: 'ACTIVE', unknown: 'STATUS UNKNOWN' };
-const INFRA_STATUS_COLORS = { struck: '#ff4444', destroyed: '#cc0000', degraded: '#ff8c00', active: '#44bb44', unknown: '#888' };
+const INFRA_STATUS_LABELS = { struck: 'STRUCK', destroyed: 'DESTROYED', degraded: 'DEGRADED', active: 'ACTIVE', unknown: 'STATUS UNKNOWN', 'reported-strike': 'REPORTED STRIKE' };
+const INFRA_STATUS_COLORS = { struck: '#ff4444', destroyed: '#cc0000', degraded: '#ff8c00', active: '#44bb44', unknown: '#888', 'reported-strike': '#ff6600' };
 
 function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBName }) {
   if (!item) return null;
@@ -854,12 +854,115 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
   );
 });
 
+/* ─── Dynamic strike event marker ─── */
+
+const STRIKE_TYPE_COLORS = {
+  strike: '#ff4422',
+  missile: '#ff6600',
+  naval: '#2288ff',
+  movement: '#ffcc00',
+  defense: '#44bb44',
+  general: '#cc88ff',
+};
+
+const STRIKE_TYPE_LABELS = {
+  strike: 'AIRSTRIKE',
+  missile: 'MISSILE',
+  naval: 'NAVAL',
+  movement: 'MOVEMENT',
+  defense: 'AIR DEFENSE',
+  general: 'ACTIVITY',
+};
+
+function timeAgoShort(ts) {
+  const diff = Date.now() - new Date(ts).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function DynamicStrikeMarker({ feature, onClick }) {
+  const p = feature.properties;
+  const color = STRIKE_TYPE_COLORS[p.eventType] || STRIKE_TYPE_COLORS.general;
+  const isHigh = p.confidence === 'high';
+  const age = Date.now() - new Date(p.timestamp).getTime();
+  const opacity = age < 3600000 ? 1 : age < 43200000 ? 0.8 : 0.55; // <1h full, <12h 0.8, else faded
+  const size = isHigh ? 32 : 24;
+
+  return (
+    <div
+      className={`conflict-dynamic-strike conflict-dynamic-strike--${p.eventType} ${isHigh ? 'conflict-dynamic-strike--high' : ''}`}
+      style={{ opacity, cursor: 'pointer' }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(feature); }}
+      title={`${p.locationName} — ${STRIKE_TYPE_LABELS[p.eventType] || 'ACTIVITY'}`}
+    >
+      {/* Pulsing rings */}
+      <div className="conflict-dynamic-strike-pulse" style={{ '--strike-color': color, '--strike-size': `${size}px` }} />
+      <div className="conflict-dynamic-strike-pulse conflict-dynamic-strike-pulse--delayed" style={{ '--strike-color': color, '--strike-size': `${size}px` }} />
+      {/* Center dot */}
+      <div className="conflict-dynamic-strike-dot" style={{ background: color, width: isHigh ? 10 : 7, height: isHigh ? 10 : 7 }} />
+      {/* Label */}
+      <span className="conflict-dynamic-strike-label" style={{ color }}>
+        {p.locationName}
+      </span>
+      {p.sourceCount > 1 && (
+        <span className="conflict-dynamic-strike-badge">{p.sourceCount}</span>
+      )}
+    </div>
+  );
+}
+
+function DynamicStrikePopup({ feature, onClose }) {
+  if (!feature) return null;
+  const p = feature.properties;
+  const color = STRIKE_TYPE_COLORS[p.eventType] || STRIKE_TYPE_COLORS.general;
+  const label = STRIKE_TYPE_LABELS[p.eventType] || 'ACTIVITY';
+
+  return (
+    <div className="conflict-dynamic-strike-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="conflict-dynamic-strike-popup-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="conflict-dynamic-strike-popup-badge" style={{ background: color }}>{label}</span>
+          <strong>{p.locationName}</strong>
+        </div>
+        <button className="conflict-infra-popup-close" onClick={onClose}>{'\u2715'}</button>
+      </div>
+      <div className="conflict-dynamic-strike-popup-body">
+        <div className="conflict-dynamic-strike-popup-headline">
+          {p.sourceUrl ? <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer">{p.headline}</a> : p.headline}
+        </div>
+        <div className="conflict-dynamic-strike-popup-meta">
+          <span>{p.source}</span>
+          <span>{timeAgoShort(p.timestamp)}</span>
+          <span style={{ color: p.confidence === 'high' ? '#44bb44' : '#ffcc00' }}>
+            {p.confidence === 'high' ? 'HIGH' : 'MEDIUM'} confidence
+          </span>
+        </div>
+        {p.additionalSources?.length > 0 && (
+          <div className="conflict-dynamic-strike-popup-sources">
+            <div style={{ fontSize: 10, color: '#aaa', marginTop: 6 }}>+{p.additionalSources.length} more source{p.additionalSources.length > 1 ? 's' : ''}:</div>
+            {p.additionalSources.slice(0, 3).map((s, i) => (
+              <div key={i} className="conflict-dynamic-strike-popup-source-item">
+                {s.sourceUrl ? <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer">{s.headline}</a> : s.headline}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ─── Main overlay ─── */
 
-function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null }) {
+function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null, dynamicStrikes = null }) {
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
   const [selectedInfra, setSelectedInfra] = useState(null);
+  const [selectedStrike, setSelectedStrike] = useState(null);
 
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
@@ -960,6 +1063,39 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       const mid = seg.points[Math.floor(seg.points.length / 2)];
       return { id: seg.id, label: seg.label, status: seg.status, lon: mid[0], lat: mid[1] };
     }), [frontlines]);
+
+  // ── Dynamic strikes: infrastructure status override ──
+  // If a dynamic strike is near a known infrastructure point that's 'active',
+  // visually upgrade it to 'reported-strike'.
+  const OVERRIDE_RADIUS_KM = 50;
+  const mergedInfra = useMemo(() => {
+    if (!dynamicStrikes?.geojson?.features?.length || !infra.length) return infra;
+    const strikeFeatures = dynamicStrikes.geojson.features.filter(
+      (f) => f.properties.confidence === 'high' && (f.properties.eventType === 'strike' || f.properties.eventType === 'missile')
+    );
+    if (!strikeFeatures.length) return infra;
+
+    return infra.map((item) => {
+      if (item.status !== 'active') return item;
+      // Check if any high-confidence strike is within radius
+      const nearby = strikeFeatures.find((f) => {
+        const [sLon, sLat] = f.geometry.coordinates;
+        const dLat = (item.lat - sLat) * 111;
+        const dLon = (item.lon - sLon) * 111 * Math.cos((item.lat * Math.PI) / 180);
+        return Math.sqrt(dLat * dLat + dLon * dLon) < OVERRIDE_RADIUS_KM;
+      });
+      if (nearby) {
+        return { ...item, status: 'reported-strike', _strikeHeadline: nearby.properties.headline };
+      }
+      return item;
+    });
+  }, [infra, dynamicStrikes]);
+
+  // ── Dynamic strikes features for rendering ──
+  const strikeFeatures = useMemo(() => {
+    if (!dynamicStrikes?.geojson?.features?.length) return [];
+    return dynamicStrikes.geojson.features;
+  }, [dynamicStrikes]);
 
   const visibility = visible ? 'visible' : 'none';
   const mv = (lon, lat) => !isMarkerVisible || isMarkerVisible(lon, lat);
@@ -1192,8 +1328,8 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Military infrastructure */}
-      {visible && showDetail && infra.filter(i => mv(i.lon, i.lat)).map((item, idx) => (
+      {/* Military infrastructure (with dynamic strike overrides) */}
+      {visible && showDetail && mergedInfra.filter(i => mv(i.lon, i.lat)).map((item, idx) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
           <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} index={idx} />
         </Marker>
@@ -1236,11 +1372,29 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       )}
 
+      {/* ── Dynamic conflict activity markers ── */}
+      {visible && showDetail && strikeFeatures.filter(f => mv(f.geometry.coordinates[0], f.geometry.coordinates[1])).map((feature) => {
+        const { coordinates } = feature.geometry;
+        const p = feature.properties;
+        return (
+          <Marker key={p.id} longitude={coordinates[0]} latitude={coordinates[1]} anchor="center">
+            <DynamicStrikeMarker feature={feature} onClick={setSelectedStrike} />
+          </Marker>
+        );
+      })}
+
+      {/* Dynamic strike popup */}
+      {visible && selectedStrike && (
+        <Marker longitude={selectedStrike.geometry.coordinates[0]} latitude={selectedStrike.geometry.coordinates[1]} anchor="bottom" style={{ zIndex: 1000 }}>
+          <DynamicStrikePopup feature={selectedStrike} onClose={() => setSelectedStrike(null)} />
+        </Marker>
+      )}
+
       {/* LIVE OPERATIONS HUD — fixed top-right of map viewport */}
       {visible && summary.operationName && (
         <div className="conflict-hud-container">
           <LiveOpsBanner summary={summary} />
-          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} />
+          <SitrepHUD summary={summary} infra={mergedInfra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} />
           <CasualtyTracker casualties={casualties} />
         </div>
       )}

@@ -18,6 +18,7 @@
 import Parser from 'rss-parser';
 import { cacheService } from './cache.service.js';
 import { fetchGDELT } from './gdelt.client.js';
+import { dynamicStrikesService } from './dynamicStrikes.service.js';
 
 // ─── Cache configuration ───
 const CACHE_KEYS = {
@@ -35,9 +36,9 @@ const CACHE_TTL = {
 };
 
 // ─── NASA FIRMS configuration ───
-// Iran conflict zone bounding box: west,south,east,north
-// Covers all of Iran + Persian Gulf + Strait of Hormuz + border areas
-const IRAN_BBOX = '44,24,64,40';
+// Expanded conflict zone bounding box: west,south,east,north
+// Covers Iran + Iraq + Persian Gulf + Strait of Hormuz + Levant border areas
+const IRAN_BBOX = '34,24,64,40';
 const FIRMS_MAP_KEY = process.env.NASA_FIRMS_MAP_KEY || '';
 const FIRMS_SOURCE = 'VIIRS_SNPP_NRT';
 const FIRMS_DAY_RANGE = 2;
@@ -49,6 +50,9 @@ const GDELT_QUERIES = [
   'US CENTCOM Iran Persian Gulf carrier strike',
   'Iran Strait Hormuz conflict naval blockade',
   'IRGC retaliation ballistic missiles drones',
+  'Iraq Mosul Baghdad airstrike military 2026',
+  'Iran missile retaliation Gulf bases Israel 2026',
+  'Houthi Red Sea naval attack drone 2026',
 ];
 
 // ─── RSS news feeds ───
@@ -68,6 +72,14 @@ const RSS_FEEDS = [
   {
     name: 'Strait of Hormuz',
     url: 'https://news.google.com/rss/search?q=Strait+Hormuz+Iran+oil+shipping+when:3d&hl=en-US&gl=US&ceid=US:en',
+  },
+  {
+    name: 'Iraq Theater',
+    url: 'https://news.google.com/rss/search?q=Iraq+airstrike+military+Mosul+Baghdad+when:3d&hl=en-US&gl=US&ceid=US:en',
+  },
+  {
+    name: 'Iran Missile Retaliation',
+    url: 'https://news.google.com/rss/search?q=Iran+missile+retaliation+attack+Gulf+bases+when:3d&hl=en-US&gl=US&ceid=US:en',
   },
 ];
 
@@ -300,22 +312,54 @@ class IranConflictService {
   }
 
   /**
-   * Combined endpoint — returns events + hotspots + news in one call.
+   * Extract dynamic strike/activity events from GDELT + RSS data.
+   * Uses the dynamicStrikesService to scan headlines for location + activity mentions.
+   */
+  async getDynamicStrikes() {
+    try {
+      const [eventsRes, newsRes] = await Promise.allSettled([
+        this.getEvents(),
+        this.getNews(50),
+      ]);
+
+      const gdeltArticles = eventsRes.status === 'fulfilled' ? (eventsRes.value?.events || []) : [];
+      const rssArticles = newsRes.status === 'fulfilled'
+        ? (newsRes.value?.items || []).map((item) => ({
+            title: item.title,
+            url: item.link,
+            source: item.source,
+            date: item.publishedAt,
+            summary: item.summary,
+            feedName: item.feedName,
+          }))
+        : [];
+
+      return await dynamicStrikesService.processArticles(gdeltArticles, rssArticles);
+    } catch (err) {
+      console.error('[IranConflict] Dynamic strikes error:', err.message);
+      return { geojson: { type: 'FeatureCollection', features: [] }, total: 0, fetchedAt: new Date().toISOString() };
+    }
+  }
+
+  /**
+   * Combined endpoint — returns events + hotspots + news + dynamic strikes in one call.
    */
   async getCombinedData() {
     const cached = await cacheService.get(CACHE_KEYS.combined);
     if (cached) return cached;
 
-    const [events, hotspots, news] = await Promise.allSettled([
+    const [events, hotspots, news, strikes] = await Promise.allSettled([
       this.getEvents(),
       this.getHotspots(),
       this.getNews(15),
+      this.getDynamicStrikes(),
     ]);
 
     const result = {
       events: events.status === 'fulfilled' ? (events.value?.events || []) : [],
       hotspots: hotspots.status === 'fulfilled' ? hotspots.value : null,
       news: news.status === 'fulfilled' ? (news.value?.items || []) : [],
+      strikes: strikes.status === 'fulfilled' ? strikes.value : null,
       fetchedAt: new Date().toISOString(),
     };
 
