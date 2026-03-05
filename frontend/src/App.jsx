@@ -52,7 +52,8 @@ import * as iranIsraelData from './features/conflicts/iranIsraelData';
 import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
 import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
-import { getElectionColor, getHouseColor, getDistrictColor, hasElectionRaces, RATING_COLORS, HOUSE_FORECAST, HOUSE_DISTRICTS, FIPS_TO_STATE, STATE_ABBR_TO_NAME } from './features/elections/electionData';
+import { getElectionColor, getHouseColor, getDistrictColor, hasElectionRaces, RATING_COLORS, RATING_LABELS, PARTY_COLORS, HOUSE_FORECAST, HOUSE_DISTRICTS, FIPS_TO_STATE, STATE_ABBR_TO_NAME } from './features/elections/electionData';
+import { useElectionLive } from './hooks/useElectionLive';
 import WorldElectionPanel from './features/elections/WorldElectionPanel';
 import { WORLD_ELECTIONS } from './features/elections/worldElectionData';
 import ProtestHeatmap from './features/stability/ProtestHeatmap';
@@ -483,6 +484,175 @@ function isRecentlyUpdated(dateString) {
 }
 
 // Compact news item for sidebar
+
+// Congressional District Popup — shown when clicking a district on the map
+function DistrictPopup({ districtCode, position, onClose, liveData }) {
+  const popupRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (popupRef.current && !popupRef.current.contains(e.target)) onClose();
+    };
+    const handleEscape = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [onClose]);
+
+  if (!districtCode || !position) return null;
+
+  const stateAbbr = districtCode.split('-')[0];
+  const distNum = districtCode.split('-')[1];
+  const stateName = STATE_ABBR_TO_NAME[stateAbbr] || stateAbbr;
+  const district = HOUSE_DISTRICTS[districtCode];
+  const forecast = HOUSE_FORECAST[stateName];
+
+  // Get live market data for this district
+  const marketKey = `${stateName}:house:${districtCode}`;
+  const marketData = liveData?.marketRatings?.[marketKey];
+
+  const rating = marketData?.derivedRating || district?.rating || 'unknown';
+  const ratingColor = RATING_COLORS[rating] || '#666';
+  const ratingLabel = RATING_LABELS[rating] || rating;
+
+  return (
+    <div
+      ref={popupRef}
+      className="district-popup"
+      style={{
+        position: 'absolute',
+        left: position.x,
+        top: position.y,
+        transform: 'translate(-50%, -100%) translateY(-12px)',
+        zIndex: 9999,
+      }}
+    >
+      <div className="district-popup-inner">
+        {/* Header */}
+        <div className="district-popup-header">
+          <span className="district-popup-code">{districtCode}</span>
+          <span className="district-popup-rating" style={{ background: ratingColor }}>{ratingLabel}</span>
+          <button className="district-popup-close" onClick={onClose}>×</button>
+        </div>
+
+        {/* District info */}
+        {district ? (
+          <div className="district-popup-info">
+            {district.incumbent && (
+              <div className="district-popup-row">
+                <span className="district-popup-label">Incumbent:</span>
+                <span>
+                  {district.incumbent}
+                  <span className="district-popup-party" style={{ background: PARTY_COLORS[district.incumbentParty] || '#666' }}>
+                    {district.incumbentParty}
+                  </span>
+                </span>
+              </div>
+            )}
+            {district.status === 'open' && district.statusDetail && (
+              <div className="district-popup-row">
+                <span className="district-popup-label">Open Seat:</span>
+                <span>{district.statusDetail}</span>
+              </div>
+            )}
+            {district.pvi && (
+              <div className="district-popup-row">
+                <span className="district-popup-label">PVI:</span>
+                <span>{district.pvi}</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="district-popup-info">
+            <div className="district-popup-row">
+              <span className="district-popup-label">Status:</span>
+              <span>{forecast?.safeR > forecast?.safeD ? 'Safe Republican' : 'Safe Democrat'}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Market data */}
+        {marketData ? (
+          <div className="district-popup-market">
+            <div className="district-popup-market-title">Prediction Market</div>
+            {marketData.outcomes && marketData.outcomes.length > 0 ? (
+              <div className="district-popup-outcomes">
+                {marketData.outcomes.slice(0, 4).map((o, i) => (
+                  <div key={i} className="district-popup-outcome">
+                    <span className="district-popup-outcome-name">{o.name}</span>
+                    <div className="district-popup-outcome-bar">
+                      <div
+                        className="district-popup-outcome-fill"
+                        style={{
+                          width: `${Math.max(o.pct || 0, 3)}%`,
+                          background: o.party === 'R' ? PARTY_COLORS.R
+                            : o.party === 'D' ? PARTY_COLORS.D
+                            : ratingColor,
+                        }}
+                      />
+                    </div>
+                    <span className="district-popup-outcome-pct">{o.pct != null ? `${o.pct}%` : '--'}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="district-popup-prob">
+                {marketData.dWinProb != null && (
+                  <div className="district-popup-prob-bar">
+                    <div className="district-popup-prob-d" style={{ width: `${marketData.dWinProb}%` }}>
+                      D {marketData.dWinProb}%
+                    </div>
+                    <div className="district-popup-prob-r" style={{ width: `${marketData.rWinProb || (100 - marketData.dWinProb)}%` }}>
+                      R {marketData.rWinProb || (100 - marketData.dWinProb)}%
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {marketData.marketSource && (
+              <div className="district-popup-source">
+                via {marketData.marketSource === 'kalshi' ? 'Kalshi' : marketData.marketSource === 'predictit' ? 'PredictIt' : 'Polymarket'}
+                {marketData.marketUrl && (
+                  <a href={marketData.marketUrl} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 4 }}>↗</a>
+                )}
+              </div>
+            )}
+          </div>
+        ) : district?.candidates?.general ? (
+          <div className="district-popup-market">
+            <div className="district-popup-market-title">General Election Polling</div>
+            <div className="district-popup-outcomes">
+              {district.candidates.general.map((c, i) => (
+                <div key={i} className="district-popup-outcome">
+                  <span className="district-popup-outcome-name">{c.name}</span>
+                  <div className="district-popup-outcome-bar">
+                    <div
+                      className="district-popup-outcome-fill"
+                      style={{
+                        width: `${Math.max(c.polling || 0, 3)}%`,
+                        background: PARTY_COLORS[c.party] || '#666',
+                      }}
+                    />
+                  </div>
+                  <span className="district-popup-outcome-pct">{c.polling != null ? `${c.polling}%` : '--'}</span>
+                </div>
+              ))}
+            </div>
+            <div className="district-popup-source">Polling estimate</div>
+          </div>
+        ) : (
+          <div className="district-popup-market district-popup-no-market">
+            No prediction market data
+          </div>
+        )}
+      </div>
+      <div className="district-popup-arrow" />
+    </div>
+  );
+}
 
 // Hotspot Popover Component
 function HotspotPopover({ hotspot, position, onClose, onOpenInPanel, onPositionChange }) {
@@ -1609,6 +1779,7 @@ function App({ initialPath }) {
   const [showDistrictLayer, setShowDistrictLayer] = useState(false); // show congressional district boundaries
   const [districtStateFilter, setDistrictStateFilter] = useState(null); // state name to filter districts
   const [selectedDistrictCode, setSelectedDistrictCode] = useState(null); // e.g. 'TX-23'
+  const [districtPopup, setDistrictPopup] = useState({ open: false, code: null, pos: null }); // popup shown when clicking a district
   const [electionPanel, setElectionPanel] = useState({ open: false, state: null, pos: { x: 160, y: 120 } });
 
 
@@ -1932,6 +2103,9 @@ function App({ initialPath }) {
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
   const { data: supplyChainData, loading: supplyChainLoading, refresh: refreshSupplyChain } = useSupplyChain(showSupplyChainPanel);
+
+  // Election live data (prediction markets) for district popups
+  const { liveData: electionLiveData } = useElectionLive();
 
   // Notifications system
   const notifications = useNotifications();
@@ -3100,13 +3274,13 @@ function App({ initialPath }) {
         setSelectedCapital(null);
         openEUPanel();
       } else if (sourceId === 'cd-districts') {
-        // Clicked a congressional district — select it in the election panel
+        // Clicked a congressional district — open popup + select in panel
         const districtCode = feat.properties?.districtCode;
         if (districtCode) {
           setSelectedDistrictCode(districtCode);
+          setDistrictPopup({ open: true, code: districtCode, pos: { x: point.x, y: point.y } });
           // If election panel is open, update its selected district
           if (electionPanel.open) {
-            // Trigger district selection via a custom event the panel listens to
             window.dispatchEvent(new CustomEvent('select-district', { detail: { code: districtCode } }));
           }
         }
@@ -4389,6 +4563,16 @@ function App({ initialPath }) {
             onClose={handleClosePopover}
             onOpenInPanel={handleOpenHotspotInPanel}
             onPositionChange={updatePopoverPosition}
+          />
+        )}
+
+        {/* District Popup (congressional district click) */}
+        {districtPopup.open && districtPopup.code && districtPopup.pos && (
+          <DistrictPopup
+            districtCode={districtPopup.code}
+            position={districtPopup.pos}
+            liveData={electionLiveData}
+            onClose={() => setDistrictPopup({ open: false, code: null, pos: null })}
           />
         )}
 

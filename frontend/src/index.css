@@ -2707,6 +2707,216 @@ body {
   background: var(--panel-row-hover);
 }
 
+/* ── District Popup ── */
+.district-popup {
+  pointer-events: all;
+  filter: drop-shadow(0 4px 20px rgba(0,0,0,0.55));
+  animation: district-pop-in 0.15s ease-out;
+}
+
+@keyframes district-pop-in {
+  from { opacity: 0; transform: translate(-50%, -100%) translateY(-6px); }
+  to   { opacity: 1; transform: translate(-50%, -100%) translateY(-12px); }
+}
+
+.district-popup-inner {
+  background: var(--glass-bg-dense, rgba(10, 14, 20, 0.92));
+  backdrop-filter: var(--glass-blur-heavy, blur(24px));
+  -webkit-backdrop-filter: var(--glass-blur-heavy, blur(24px));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-width: 240px;
+  max-width: 320px;
+}
+
+.district-popup-arrow {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 12px;
+  height: 12px;
+  background: var(--glass-bg-dense, rgba(10, 14, 20, 0.92));
+  border-right: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.1));
+}
+
+.district-popup-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.district-popup-code {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text, #eee);
+}
+
+.district-popup-rating {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.district-popup-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.district-popup-close:hover {
+  color: #fff;
+}
+
+.district-popup-info {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.district-popup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--color-text-secondary, rgba(255, 255, 255, 0.7));
+  padding: 2px 0;
+}
+
+.district-popup-label {
+  color: var(--color-text-muted, rgba(255, 255, 255, 0.45));
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.district-popup-party {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  margin-left: 5px;
+}
+
+.district-popup-market {
+  margin-top: 4px;
+}
+
+.district-popup-market-title {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-muted, rgba(255, 255, 255, 0.4));
+  margin-bottom: 6px;
+}
+
+.district-popup-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.district-popup-outcome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.district-popup-outcome-name {
+  flex: 0 0 auto;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text, #eee);
+}
+
+.district-popup-outcome-bar {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 60px;
+}
+
+.district-popup-outcome-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.district-popup-outcome-pct {
+  flex: 0 0 32px;
+  text-align: right;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--color-text, #eee);
+}
+
+.district-popup-prob-bar {
+  display: flex;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.district-popup-prob-d {
+  background: #3b8bd4;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+}
+
+.district-popup-prob-r {
+  background: #d44040;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+}
+
+.district-popup-source {
+  font-size: 9px;
+  color: var(--color-text-muted, rgba(255, 255, 255, 0.35));
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.district-popup-source a {
+  color: var(--color-accent, #3dc2d0);
+  text-decoration: none;
+}
+
+.district-popup-no-market {
+  font-size: 10px;
+  color: var(--color-text-muted, rgba(255, 255, 255, 0.35));
+  font-style: italic;
+  padding: 4px 0;
+}
+
 /* Disabled Switch */
 .switch.switch-disabled {
   opacity: 0.5;
