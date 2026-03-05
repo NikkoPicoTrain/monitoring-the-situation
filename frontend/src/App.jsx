@@ -1721,7 +1721,7 @@ function App({ initialPath }) {
 
   // Stability state (protests, military, instability)
   const [stabilityMode, setStabilityMode] = useState(true);
-  const [showProtestHeatmap, setShowProtestHeatmap] = useState(true);
+  const [showProtestHeatmap, setShowProtestHeatmap] = useState(false);
   const [showMilitaryOverlay, setShowMilitaryOverlay] = useState(false);
   const [showStabilityPanel, setShowStabilityPanel] = useState(false);
   const [showUSBases, setShowUSBases] = useState(false);
@@ -2668,6 +2668,16 @@ function App({ initialPath }) {
     if (popoverHotspot) return;
     const map = mapRef.current;
     if (!map) return;
+
+    // Hide tooltip when cursor is over any popup, panel, or HUD overlay
+    const els = document.elementsFromPoint(event.originalEvent.clientX, event.originalEvent.clientY);
+    const overPanel = els.some(el =>
+      el.closest('.mil-popup, .mil-popup-anchor, .conflict-infra-popup, .conflict-battle-popup, .conflict-city-popup, .conflict-troop-popup, .osint-strike-popup, .osint-hud-container, .osint-dashboard, .osint-casualties, .conflict-dynamic-strike, [class*="-popup"], [class*="-panel"]')
+    );
+    if (overPanel) {
+      setTooltip({ show: false, text: '', x: 0, y: 0 });
+      return;
+    }
 
     // In globe mode, ignore interactions on "space" outside the globe surface.
     // Unproject the screen point to a coordinate and project it back — if the
@@ -6079,7 +6089,7 @@ function App({ initialPath }) {
                   setConflictPanels(prev => ({ ...prev, [conflict.id]: true }));
                 }
               }}
-              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, dynamicStrikes: iranDynamicStrikes } : {})}
+              {...(conflict.id === 'iran-israel' ? { liveNews: iranLiveNews, liveEvents: iranLiveEvents, liveDataUpdated: iranDataUpdated, dynamicStrikes: iranDynamicStrikes, hotspots: iranHotspots } : {})}
             />
           ))}
 
