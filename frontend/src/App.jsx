@@ -43,14 +43,9 @@ import TermsOfUse from './pages/TermsOfUse';
 import GenericConflictOverlay from './features/conflicts/GenericConflictOverlay';
 import GenericConflictPanel from './features/conflicts/GenericConflictPanel';
 import * as israelGazaData from './features/conflicts/israelGazaData';
-import * as sudanData from './features/conflicts/sudanData';
-import * as myanmarData from './features/conflicts/myanmarData';
 import * as yemenData from './features/conflicts/yemenData';
-import * as ethiopiaData from './features/conflicts/ethiopiaData';
-import * as drcData from './features/conflicts/drcData';
 import * as iranIsraelData from './features/conflicts/iranIsraelData';
 import * as indiaPakistanData from './features/conflicts/indiaPakistanData';
-import * as sahelData from './features/conflicts/sahelData';
 import { ElectionPanel } from './features/elections/ElectionPanel';
 import { getElectionColor, getHouseColor, getDistrictColor, hasElectionRaces, RATING_COLORS, RATING_LABELS, PARTY_COLORS, HOUSE_FORECAST, HOUSE_DISTRICTS, FIPS_TO_STATE, STATE_ABBR_TO_NAME } from './features/elections/electionData';
 import { useElectionLive } from './hooks/useElectionLive';
@@ -1590,13 +1585,20 @@ function App({ initialPath }) {
     { id: 'iran-israel', label: 'Iran War (Active)', data: iranIsraelData },
     { id: 'india-pakistan', label: 'India\u2013Pakistan Crisis', data: indiaPakistanData },
     { id: 'israel-gaza', label: 'Israel\u2013Gaza War', data: israelGazaData },
-    { id: 'sudan', label: 'Sudan Civil War', data: sudanData },
-    { id: 'myanmar', label: 'Myanmar Civil War', data: myanmarData },
     { id: 'yemen', label: 'Yemen / Houthi Crisis', data: yemenData },
-    { id: 'ethiopia', label: 'Ethiopia Conflicts', data: ethiopiaData },
-    { id: 'drc', label: 'Eastern Congo (M23)', data: drcData },
-    { id: 'sahel', label: 'Sahel Insurgency', data: sahelData },
   ];
+
+  // Map country names to conflict IDs for auto-toggle on country click
+  const COUNTRY_CONFLICT_MAP = {
+    'Ukraine': 'russia-ukraine',
+    'Russia': 'russia-ukraine',
+    'Iran': 'iran-israel',
+    'Israel': 'israel-gaza',
+    'Palestine': 'israel-gaza',
+    'India': 'india-pakistan',
+    'Pakistan': 'india-pakistan',
+    'Yemen': 'yemen',
+  };
   const [showUSStates, setShowUSStates] = useState(false);
   const [showCAProvinces, setShowCAProvinces] = useState(false);
   const [showINStates, setShowINStates] = useState(false);
@@ -2992,6 +2994,19 @@ function App({ initialPath }) {
         const capital = CAPITAL_MARKERS.find(m => m.id === `capital-${originalId}`);
         setSelectedCapital(capital || null);
 
+        // Auto-toggle conflict mode when clicking a conflict-related country
+        const conflictId = COUNTRY_CONFLICT_MAP[name];
+        if (conflictId) {
+          if (conflictId === 'russia-ukraine') {
+            if (!conflictMode) setConflictMode(true);
+          } else {
+            if (!activeConflicts[conflictId]) {
+              setActiveConflicts(prev => ({ ...prev, [conflictId]: true }));
+              setConflictTroops(prev => ({ ...prev, [conflictId]: true }));
+            }
+          }
+        }
+
         if (mapContainerRef.current && point) {
           const mapRect = mapContainerRef.current.getBoundingClientRect();
           const clickX = point.x;
@@ -3493,14 +3508,9 @@ function App({ initialPath }) {
     // Additional conflicts toggled on (skip during preset application)
     const CONFLICT_CENTERS = {
       'israel-gaza': { lat: 31.5, lon: 34.8 },
-      'sudan': { lat: 15.5, lon: 32.5 },
-      'myanmar': { lat: 20.5, lon: 96.0 },
       'yemen': { lat: 15.0, lon: 44.2 },
-      'ethiopia': { lat: 9.0, lon: 38.7 },
-      'drc': { lat: -2.5, lon: 28.8 },
       'iran-israel': { lat: 32.5, lon: 53.0 },
       'india-pakistan': { lat: 33.5, lon: 74.5 },
-      'sahel': { lat: 14.0, lon: -2.0 },
     };
     for (const id of Object.keys(activeConflicts)) {
       if (!prevActiveConflictsRef.current[id] && CONFLICT_CENTERS[id] && !presetApplyingRef.current) {
