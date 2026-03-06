@@ -40,7 +40,7 @@ export const NAV_PAGES = [
       {
         title: 'Send feedback to',
         items: [
-          'feedback@monitr.xyz',
+          'situation@monitr.xyz',
           'Use a short subject line for faster routing',
         ],
       },
@@ -54,15 +54,8 @@ export const NAV_PAGES = [
       {
         title: 'General',
         items: [
-          'hello@monitr.xyz',
+          'situation@monitr.xyz',
           'Expected response: 1-2 business days',
-        ],
-      },
-      {
-        title: 'Enterprise',
-        items: [
-          'enterprise@monitr.xyz',
-          'Private feeds, alerting, and custom SLAs',
         ],
       },
     ],
