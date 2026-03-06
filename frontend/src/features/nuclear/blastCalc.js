@@ -48,7 +48,7 @@ const SURFACE_COEFFICIENTS = [
     description: 'Vaporization zone — everything within is destroyed',
     color: '#ff0000',
     exponent: 0.4,
-    coefficient: 0.066,
+    coefficient: 0.07,
     fatalityRate: 1.0,
   },
   {
@@ -57,7 +57,7 @@ const SURFACE_COEFFICIENTS = [
     description: 'Reinforced concrete destroyed, near-total fatalities',
     color: '#ff3300',
     exponent: 1 / 3,
-    coefficient: 0.14,
+    coefficient: 0.24,
     fatalityRate: 0.98,
   },
   {
@@ -66,7 +66,7 @@ const SURFACE_COEFFICIENTS = [
     description: 'Most buildings destroyed, widespread fatalities',
     color: '#ff6600',
     exponent: 1 / 3,
-    coefficient: 0.32,
+    coefficient: 0.61,
     fatalityRate: 0.50,
   },
   {
@@ -75,7 +75,7 @@ const SURFACE_COEFFICIENTS = [
     description: '3rd-degree burns, fires ignite',
     color: '#ff9900',
     exponent: 0.41,
-    coefficient: 0.38,
+    coefficient: 0.82,
     fatalityRate: 0.30,
   },
   {
@@ -84,7 +84,7 @@ const SURFACE_COEFFICIENTS = [
     description: 'Windows shatter, light structural damage, injuries',
     color: '#ffcc00',
     exponent: 1 / 3,
-    coefficient: 0.71,
+    coefficient: 1.46,
     fatalityRate: 0.05,
   },
 ];
@@ -96,7 +96,7 @@ const AIRBURST_COEFFICIENTS = [
     description: 'Fireball does not reach ground — no crater',
     color: '#ff0000',
     exponent: 0.4,
-    coefficient: 0.066,
+    coefficient: 0.07,
     fatalityRate: 0.90,
   },
   {
@@ -105,7 +105,7 @@ const AIRBURST_COEFFICIENTS = [
     description: 'Reinforced concrete destroyed, near-total fatalities',
     color: '#ff3300',
     exponent: 1 / 3,
-    coefficient: 0.19,
+    coefficient: 0.34,
     fatalityRate: 0.98,
   },
   {
@@ -114,7 +114,7 @@ const AIRBURST_COEFFICIENTS = [
     description: 'Most buildings destroyed, widespread fatalities',
     color: '#ff6600',
     exponent: 1 / 3,
-    coefficient: 0.45,
+    coefficient: 0.87,
     fatalityRate: 0.50,
   },
   {
@@ -123,7 +123,7 @@ const AIRBURST_COEFFICIENTS = [
     description: '3rd-degree burns, fires ignite',
     color: '#ff9900',
     exponent: 0.41,
-    coefficient: 0.42,
+    coefficient: 1.07,
     fatalityRate: 0.30,
   },
   {
@@ -132,7 +132,7 @@ const AIRBURST_COEFFICIENTS = [
     description: 'Windows shatter, light structural damage, injuries',
     color: '#ffcc00',
     exponent: 1 / 3,
-    coefficient: 1.0,
+    coefficient: 2.09,
     fatalityRate: 0.05,
   },
 ];
