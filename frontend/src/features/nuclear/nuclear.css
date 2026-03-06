@@ -258,3 +258,306 @@
   border-radius: 3px;
   animation: shimmer 1.5s infinite;
 }
+
+/* ── Simulator Tab ── */
+
+.nu-sim-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nu-sim-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nu-sim-label {
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.nu-sim-select {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.85);
+  padding: 5px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+.nu-sim-select:hover { border-color: rgba(255,87,34,0.4); }
+.nu-sim-select:focus { outline: none; border-color: #ff5722; }
+
+.nu-sim-input {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.85);
+  padding: 5px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: inherit;
+  margin-top: 4px;
+}
+.nu-sim-input:focus { outline: none; border-color: #ff5722; }
+
+/* Burst type toggle */
+.nu-sim-burst-toggle {
+  display: flex;
+  gap: 2px;
+}
+
+.nu-sim-burst-btn {
+  flex: 1;
+  padding: 4px 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 3px;
+  color: rgba(255,255,255,0.5);
+  font-size: 10px;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.nu-sim-burst-btn:hover { background: rgba(255,255,255,0.06); }
+.nu-sim-burst-btn--active {
+  background: rgba(255,87,34,0.15);
+  color: #ff8a65;
+  border-color: rgba(255,87,34,0.3);
+}
+
+.nu-sim-burst-desc {
+  font-size: 9px;
+  color: rgba(255,255,255,0.3);
+  line-height: 1.3;
+}
+
+/* Activate / Deactivate */
+.nu-sim-activate {
+  width: 100%;
+  padding: 8px;
+  background: rgba(255,87,34,0.15);
+  border: 1px solid rgba(255,87,34,0.3);
+  border-radius: 4px;
+  color: #ff8a65;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: background 0.15s;
+}
+.nu-sim-activate:hover { background: rgba(255,87,34,0.25); }
+.nu-sim-activate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.nu-sim-active-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(255,0,0,0.08);
+  border: 1px solid rgba(255,0,0,0.2);
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  color: #ff4444;
+  letter-spacing: 0.5px;
+}
+
+.nu-sim-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff0000;
+  animation: nuke-pulse 1.5s infinite;
+  flex-shrink: 0;
+}
+
+.nu-sim-deactivate {
+  margin-left: auto;
+  padding: 2px 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 2px;
+  color: rgba(255,255,255,0.5);
+  font-size: 8px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.nu-sim-deactivate:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+/* Results */
+.nu-sim-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.nu-sim-coords {
+  font-size: 10px;
+  color: rgba(255,255,255,0.5);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nu-sim-yield-badge {
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 5px;
+  background: rgba(255,87,34,0.15);
+  color: #ff8a65;
+  border-radius: 2px;
+  border: 1px solid rgba(255,87,34,0.25);
+  text-transform: uppercase;
+}
+
+/* Zone breakdown */
+.nu-sim-zones {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nu-sim-zone-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 3px;
+}
+
+.nu-sim-zone-color {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.nu-sim-zone-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.nu-sim-zone-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.8);
+}
+
+.nu-sim-zone-desc {
+  font-size: 8px;
+  color: rgba(255,255,255,0.3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nu-sim-zone-radius {
+  font-size: 10px;
+  font-weight: 600;
+  color: #ff8a65;
+  white-space: nowrap;
+}
+
+/* Population estimates */
+.nu-sim-population {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  background: rgba(255,0,0,0.04);
+  border: 1px solid rgba(255,0,0,0.1);
+  border-radius: 4px;
+}
+
+.nu-sim-pop-header {
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.5);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.nu-sim-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  padding: 2px 0;
+}
+
+.nu-sim-pop-zone {
+  color: rgba(255,255,255,0.5);
+  min-width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nu-sim-pop-count {
+  color: rgba(255,255,255,0.7);
+  white-space: nowrap;
+}
+
+.nu-sim-pop-fatalities {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nu-sim-pop-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 4px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.nu-sim-pop-loading {
+  font-size: 10px;
+  color: rgba(255,255,255,0.3);
+  text-align: center;
+  padding: 8px;
+}
+
+.nu-sim-clear {
+  padding: 5px 8px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 3px;
+  color: rgba(255,255,255,0.5);
+  font-size: 10px;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.nu-sim-clear:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); }
+
+.nu-sim-disclaimer {
+  font-size: 8px;
+  color: rgba(255,255,255,0.2);
+  line-height: 1.4;
+  padding: 4px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+
+/* Nuke pulse animation */
+@keyframes nuke-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.8); opacity: 0; }
+  100% { transform: scale(1); opacity: 0.6; }
+}

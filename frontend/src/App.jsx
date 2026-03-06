@@ -124,6 +124,9 @@ import { CommandPalette, PANEL_INDEX, CONFLICT_INDEX, COUNTRY_INDEX } from './co
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ClimatePanel } from './features/climate/ClimatePanel';
 import { NuclearPanel } from './features/nuclear/NuclearPanel';
+import NuclearSimOverlay from './features/nuclear/NuclearSimOverlay';
+import { calculateBlastZones } from './features/nuclear/blastCalc';
+import { apiFetch } from './services/api.js';
 import { AITechPanel } from './features/aitech/AITechPanel';
 import { useClimate } from './hooks/useClimate';
 import { useNuclear } from './hooks/useNuclear';
@@ -1770,6 +1773,8 @@ function App({ initialPath }) {
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const [showClimatePanel, setShowClimatePanel] = useState(false);
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
+  const [nuclearSimMode, setNuclearSimMode] = useState(false);
+  const [nuclearSimData, setNuclearSimData] = useState(null);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
   const [showEarthquakePanel, setShowEarthquakePanel] = useState(false);
   const [showEnergyPanel, setShowEnergyPanel] = useState(false);
@@ -1931,6 +1936,43 @@ function App({ initialPath }) {
   const { data: energyData, loading: energyLoading, refresh: refreshEnergy } = useEnergy(showEnergyPanel);
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
+
+  // Nuclear simulator handler
+  const nuclearSimModeRef = useRef(false);
+  nuclearSimModeRef.current = nuclearSimMode;
+  const nuclearSimDataRef = useRef(null);
+  nuclearSimDataRef.current = nuclearSimData;
+
+  const handleNuclearSimulate = useCallback(async (lat, lon, yieldKt, burstType = 'airburst') => {
+    const zones = calculateBlastZones(yieldKt, burstType);
+    const outerRadius = zones.length > 0 ? Math.max(...zones.map(z => z.radiusKm)) : 10;
+
+    // Set zones immediately (client-side math)
+    setNuclearSimData({ lat, lon, yieldKt, burstType, zones, population: null, populationLoading: true });
+
+    // Fly to detonation point
+    if (mapRef.current) {
+      const zoom = outerRadius > 50 ? 5 : outerRadius > 20 ? 7 : outerRadius > 5 ? 9 : 11;
+      mapRef.current.flyTo({ center: [lon, lat], zoom, duration: 1400, essential: true });
+    }
+
+    // Fetch population estimate from backend
+    try {
+      const zonesParam = encodeURIComponent(JSON.stringify(zones.map(z => ({
+        id: z.id, label: z.label, radiusKm: z.radiusKm, fatalityRate: z.fatalityRate,
+      }))));
+      const res = await apiFetch(`/api/nuclear/population?lat=${lat}&lon=${lon}&radiusKm=${outerRadius}&zones=${zonesParam}`);
+      const json = await res.json();
+      if (json.success && json.data) {
+        setNuclearSimData(prev => prev ? { ...prev, population: json.data, populationLoading: false } : prev);
+      } else {
+        setNuclearSimData(prev => prev ? { ...prev, populationLoading: false } : prev);
+      }
+    } catch (err) {
+      console.error('[NuclearSim] Population fetch error:', err);
+      setNuclearSimData(prev => prev ? { ...prev, populationLoading: false } : prev);
+    }
+  }, []);
 
   // Notifications system
   const notifications = useNotifications();
@@ -2940,6 +2982,17 @@ function App({ initialPath }) {
   const clickTimerRef = useRef(null);
 
   const handleMapClick = useCallback((event) => {
+    // Nuclear simulator: intercept click when sim mode is active
+    if (nuclearSimModeRef.current && event.lngLat) {
+      const { lat, lng } = event.lngLat;
+      // Use current yield from the sim data or default to 100kt
+      const currentSim = nuclearSimDataRef.current;
+      const yieldKt = currentSim?.yieldKt || 100;
+      const burstType = currentSim?.burstType || 'airburst';
+      handleNuclearSimulate(lat, lng, yieldKt, burstType);
+      return; // Don't process other click handlers
+    }
+
     // Clear popups on any map click (re-set if target is clicked below)
     setSelectedVessel(null);
     setVesselPopupPos(null);
@@ -4768,7 +4821,7 @@ function App({ initialPath }) {
           <PanelWindow
             id="nuclear"
             title="Nuclear Threat Monitor"
-            onClose={() => setShowNuclearPanel(false)}
+            onClose={() => { setShowNuclearPanel(false); setNuclearSimMode(false); setNuclearSimData(null); }}
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
@@ -4777,6 +4830,11 @@ function App({ initialPath }) {
               data={nuclearData}
               loading={nuclearLoading}
               onRefresh={refreshNuclear}
+              simMode={nuclearSimMode}
+              onSimModeToggle={setNuclearSimMode}
+              simData={nuclearSimData}
+              onSimulate={handleNuclearSimulate}
+              onClearSim={() => { setNuclearSimData(null); setNuclearSimMode(false); }}
             />
           </PanelWindow>
         )}
@@ -6142,6 +6200,11 @@ function App({ initialPath }) {
             isMarkerVisible={isMarkerVisible}
             fleetPositions={stabilityData?.fleetPositions}
           />
+
+          {/* Nuclear blast simulator overlay */}
+          {nuclearSimData && nuclearSimData.zones && (
+            <NuclearSimOverlay simData={nuclearSimData} />
+          )}
 
           {/* Disaster markers on map */}
           {enabledLayers.severeWeather && disasterData?.activeEvents && (
