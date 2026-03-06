@@ -23,7 +23,7 @@ const THEMES = {
   },
   'dark-minimal': {
     id: 'dark-minimal',
-    label: 'Dark Minimal',
+    label: 'Obsidian',
     // CSS variables are defined in index.css [data-theme="dark-minimal"]
   },
   'light-analytic': {

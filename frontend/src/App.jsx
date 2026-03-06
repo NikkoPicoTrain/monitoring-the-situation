@@ -5560,7 +5560,7 @@ function App({ initialPath }) {
                 id="countries-glow-outer"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#a070ff',
                   'line-width': 4,
                   'line-blur': 6,
                   'line-opacity': showEUCountries
@@ -5574,7 +5574,7 @@ function App({ initialPath }) {
                 id="countries-glow-mid"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#8855dd') : '#8855dd',
                   'line-width': 2,
                   'line-blur': 3,
                   'line-opacity': showEUCountries
@@ -5590,10 +5590,10 @@ function App({ initialPath }) {
                 'line-color': showTariffHeatmap
                   ? (isLightTheme ? 'rgba(30, 20, 50, 0.75)' : 'rgba(200, 210, 235, 0.6)')
                   : holoMode
-                    ? (isLightTheme ? 'rgba(39, 35, 12, 0.82)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.60)', 'rgba(224, 48, 80, 0.60)', 'rgba(48, 192, 80, 0.60)', 'rgba(73, 198, 255, 0.65)') : 'rgba(73, 198, 255, 0.65)')
+                    ? (isLightTheme ? 'rgba(39, 35, 12, 0.82)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.60)', 'rgba(224, 48, 80, 0.60)', 'rgba(48, 192, 80, 0.60)', 'rgba(160, 112, 255, 0.65)') : 'rgba(160, 112, 255, 0.65)')
                     : (isLightTheme
                         ? 'rgba(30, 25, 50, 0.5)'
-                        : isThemedDark ? themedColor('rgba(20, 16, 8, 0.7)', 'rgba(20, 8, 12, 0.7)', 'rgba(8, 20, 10, 0.7)', 'rgba(15, 20, 30, 0.7)') : 'rgba(15, 20, 30, 0.7)'),
+                        : isThemedDark ? themedColor('rgba(20, 16, 8, 0.7)', 'rgba(20, 8, 12, 0.7)', 'rgba(8, 20, 10, 0.7)', 'rgba(20, 15, 35, 0.7)') : 'rgba(20, 15, 35, 0.7)'),
                 'line-width': showTariffHeatmap
                   ? [
                       'case',
@@ -5626,10 +5626,10 @@ function App({ initialPath }) {
               filter={selectedCountryFilter}
               paint={{
                 'fill-color': holoMode
-                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(73, 198, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
+                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(160, 112, 255, 0.1)') : 'rgba(160, 112, 255, 0.1)')
                   : (isLightTheme
                       ? 'rgba(194, 120, 62, 0.25)'
-                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(61, 194, 208, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
+                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(140, 90, 220, 0.25)') : 'rgba(140, 90, 220, 0.25)'),
               }}
             />
             {holoMode && (
@@ -5638,7 +5638,7 @@ function App({ initialPath }) {
                 type="line"
                 filter={selectedCountryFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#a070ff',
                   'line-width': 5,
                   'line-blur': 6,
                   'line-opacity': 0.5,
@@ -5651,8 +5651,8 @@ function App({ initialPath }) {
               filter={selectedCountryFilter}
               paint={{
                 'line-color': holoMode
-                  ? (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff')
-                  : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0'),
+                  ? (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#a070ff')
+                  : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#9060dd') : '#9060dd'),
                 'line-width': holoMode ? 1.2 : 1.6,
               }}
             />
@@ -5680,7 +5680,7 @@ function App({ initialPath }) {
                 id="water-canals-glow"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#a070ff',
                   'line-width': [
                     'interpolate', ['linear'], ['zoom'],
                     2, 2,
@@ -5812,7 +5812,7 @@ function App({ initialPath }) {
                 type="line"
                 filter={selectedStateFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#3F3CD896' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
+                  'line-color': isLightTheme ? '#3F3CD896' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#9060dd') : '#9060dd',
                   'line-width': 2.5,
                 }}
               />
@@ -5894,7 +5894,7 @@ function App({ initialPath }) {
                 type="line"
                 filter={selectedProvinceFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#9060dd') : '#9060dd',
                   'line-width': 2,
                 }}
               />
