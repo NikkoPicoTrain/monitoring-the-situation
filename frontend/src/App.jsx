@@ -678,7 +678,7 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 
 const THEMES = [
   { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
-  { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#8080ff' },
+  { id: 'dark-minimal', label: 'Obsidian', swatch: '#9060ff' },
   { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
