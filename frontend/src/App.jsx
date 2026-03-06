@@ -683,6 +683,7 @@ const THEMES = [
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
   { id: 'terra', label: 'Terra', swatch: '#30c050' },
+  { id: 'amber', label: 'Amber', swatch: '#ff8c00' },
 ];
 
 // Chat Panel Component (sidebar inline)
@@ -1989,10 +1990,11 @@ function App({ initialPath }) {
   const isRubyTheme = theme === 'ruby';
   const isTerraTheme = theme === 'terra';
   const isObsidianTheme = theme === 'dark-minimal';
-  const isThemedDark = isDuneTheme || isRubyTheme || isTerraTheme; // non-default dark themes with custom earth styling
-  // Helper: pick color by themed-dark variant (dune/ruby/terra), returns default for other dark themes
+  const isAmberTheme = theme === 'amber';
+  const isThemedDark = isDuneTheme || isRubyTheme || isTerraTheme || isAmberTheme; // non-default dark themes with custom earth styling
+  // Helper: pick color by themed-dark variant (dune/ruby/terra/amber), returns default for other dark themes
   const themedColor = (duneVal, rubyVal, terraVal, defaultVal) =>
-    isDuneTheme ? duneVal : isRubyTheme ? rubyVal : isTerraTheme ? terraVal : defaultVal;
+    isDuneTheme ? duneVal : isRubyTheme ? rubyVal : isTerraTheme ? terraVal : isAmberTheme ? duneVal : defaultVal;
 
   // Keyboard shortcuts
   useKeyboardShortcuts({

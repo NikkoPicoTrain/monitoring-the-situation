@@ -5,7 +5,7 @@
  * properties via `data-theme` on <html>. The CSS in index.css supports
  * :root (cyber-control-room default), [data-theme="dark-minimal"],
  * [data-theme="light-analytic"], [data-theme="dune"],
- * [data-theme="ruby"], and [data-theme="terra"].
+ * [data-theme="ruby"], [data-theme="terra"], and [data-theme="amber"].
  *
  * To add a theme:
  * 1. Add an entry to THEMES below
@@ -45,6 +45,11 @@ const THEMES = {
     id: 'terra',
     label: 'Terra',
     // CSS variables are defined in index.css [data-theme="terra"]
+  },
+  'amber': {
+    id: 'amber',
+    label: 'Amber',
+    // CSS variables are defined in index.css [data-theme="amber"]
   },
 };
 
