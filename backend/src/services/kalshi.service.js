@@ -8,9 +8,10 @@ import { cacheService } from './cache.service.js';
 import { SENATE_STATES, GOVERNOR_STATES } from '../utils/electionConstants.js';
 
 const CACHE_KEY_PREFIX = 'kalshi:markets';
-const CACHE_TTL = 300; // 5 minutes
+const CACHE_TTL = 900; // 15 minutes – avoids 429 rate-limit errors
 const KALSHI_API_BASE = 'https://api.elections.kalshi.com/trade-api/v2';
 const MIN_VOLUME = 1000; // $1k minimum
+const BATCH_DELAY_MS = 1500; // delay between API batches to respect rate limits
 
 // State name → 2-letter code mapping for Kalshi series tickers
 const STATE_CODES = {
@@ -75,24 +76,39 @@ class KalshiService {
     let url = `${this.baseUrl}/events?limit=${limit}&status=open&with_nested_markets=true`;
     if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
     if (seriesTicker) url += `&series_ticker=${encodeURIComponent(seriesTicker)}`;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
 
-    try {
-      const response = await fetch(url, {
-        headers: { 'Accept': 'application/json', 'User-Agent': 'MonitoringTheSituation/1.0' },
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
+    const maxRetries = 3;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
 
-      if (!response.ok) throw new Error(`Kalshi API ${response.status}`);
+      try {
+        const response = await fetch(url, {
+          headers: { 'Accept': 'application/json', 'User-Agent': 'MonitoringTheSituation/1.0' },
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
 
-      const data = await response.json();
-      return { events: data.events || [], cursor: data.cursor || '' };
-    } catch (error) {
-      clearTimeout(timeout);
-      console.error('[Kalshi] Fetch failed:', error.message);
-      throw error;
+        if (response.status === 429) {
+          const backoff = Math.pow(2, attempt + 1) * 1000; // 2s, 4s, 8s, 16s
+          console.warn(`[Kalshi] Rate limited (429), retrying in ${backoff / 1000}s (attempt ${attempt + 1}/${maxRetries})`);
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, backoff));
+            continue;
+          }
+          throw new Error(`Kalshi API 429 after ${maxRetries} retries`);
+        }
+
+        if (!response.ok) throw new Error(`Kalshi API ${response.status}`);
+
+        const data = await response.json();
+        return { events: data.events || [], cursor: data.cursor || '' };
+      } catch (error) {
+        clearTimeout(timeout);
+        if (error.message?.includes('429') && attempt < maxRetries) continue;
+        console.error('[Kalshi] Fetch failed:', error.message);
+        throw error;
+      }
     }
   }
 
@@ -103,9 +119,10 @@ class KalshiService {
   async fetchAllEvents() {
     const allEvents = [];
     let cursor = null;
-    const maxPages = 5;
+    const maxPages = 3;
 
     for (let page = 0; page < maxPages; page++) {
+      if (page > 0) await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
       const result = await this.fetchEvents(200, { cursor });
       allEvents.push(...result.events);
       if (!result.cursor) break;
@@ -122,26 +139,16 @@ class KalshiService {
    * SENATE{ST} (per-state), GOVPARTY{ST} (per-state), KXRHOUSESEATS.
    */
   _getElectionSeriesTickers() {
-    const series = [
+    // Start with high-level tickers that aggregate election markets.
+    // Per-state tickers (SENATE{ST}, GOVPARTY{ST}) are omitted for now —
+    // most 2026 state-level markets aren't listed yet, and the ~70 extra
+    // API calls burn rate-limit budget for empty responses.
+    return [
       'CONTROLS',       // Senate control
       'CONTROLH',       // House control
       'KXHOUSERACE',    // Individual House races
       'KXRHOUSESEATS',  // Republican House seat count
     ];
-
-    // Per-state Senate series: SENATE{ST} (e.g., SENATEGA, SENATETX)
-    for (const state of SENATE_STATES) {
-      const code = STATE_CODES[state];
-      if (code) series.push(`SENATE${code}`);
-    }
-
-    // Per-state Governor series: GOVPARTY{ST} (e.g., GOVPARTYCA, GOVPARTYGA)
-    for (const state of GOVERNOR_STATES) {
-      const code = STATE_CODES[state];
-      if (code) series.push(`GOVPARTY${code}`);
-    }
-
-    return series;
   }
 
   /**
@@ -151,25 +158,35 @@ class KalshiService {
   async fetchElectionSeries() {
     const allTickers = this._getElectionSeriesTickers();
 
-    // Batch into groups of 10 for parallel requests
-    const batchSize = 10;
+    // Batch into groups of 4 with delays to avoid 429 rate-limit errors
+    const batchSize = 4;
     const events = [];
     const seen = new Set();
 
     for (let i = 0; i < allTickers.length; i += batchSize) {
+      if (i > 0) await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
       const batch = allTickers.slice(i, i + batchSize);
       const results = await Promise.allSettled(
         batch.map(ticker => this.fetchEvents(200, { seriesTicker: ticker }))
       );
 
+      let batchHasEvents = false;
       for (const r of results) {
         if (r.status !== 'fulfilled') continue;
         for (const event of r.value.events) {
+          batchHasEvents = true;
           if (!seen.has(event.event_ticker)) {
             seen.add(event.event_ticker);
             events.push(event);
           }
         }
+      }
+
+      // If the first batch returned nothing, Kalshi likely hasn't listed
+      // these election markets yet — skip remaining batches.
+      if (i === 0 && !batchHasEvents) {
+        console.log('[Kalshi] Election series: first batch returned 0 events, skipping remaining tickers');
+        break;
       }
     }
 

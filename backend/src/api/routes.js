@@ -1776,6 +1776,31 @@ router.get('/nuclear', async (req, res) => {
   }
 });
 
+/**
+ * GET /api/nuclear/population
+ * Estimate population affected by a nuclear blast at given coordinates.
+ * Query params: lat, lon, radiusKm, zones (JSON array of zone objects)
+ */
+router.get('/nuclear/population', async (req, res) => {
+  try {
+    const lat = parseFloat(req.query.lat);
+    const lon = parseFloat(req.query.lon);
+    const radiusKm = parseFloat(req.query.radiusKm) || 10;
+    let zones = [];
+    try { zones = JSON.parse(req.query.zones || '[]'); } catch { /* ignore */ }
+
+    if (isNaN(lat) || isNaN(lon)) {
+      return res.status(400).json({ success: false, error: 'lat and lon are required' });
+    }
+
+    const data = await nuclearService.getPopulationEstimate(lat, lon, radiusKm, zones);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Nuclear population error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch population data' });
+  }
+});
+
 // ===========================================
 // AI & TECHNOLOGY REGULATION
 // ===========================================
