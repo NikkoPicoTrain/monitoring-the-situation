@@ -1616,6 +1616,181 @@ body {
   display: none;
 }
 
+/* ── Mini Globe Mode ── */
+/* When a country is clicked, the globe shrinks to a corner thumbnail */
+.map-container.mini-globe-mode {
+  position: fixed !important;
+  bottom: 24px;
+  right: 24px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  z-index: 900;
+  box-shadow:
+    0 0 0 2px rgba(73, 198, 255, 0.3),
+    0 0 24px rgba(73, 198, 255, 0.15),
+    0 8px 32px rgba(0, 0, 0, 0.6);
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  overflow: hidden;
+  flex: none;
+}
+
+.map-container.mini-globe-mode .maplibregl-map {
+  border-radius: 50%;
+}
+
+.map-container.mini-globe-mode .maplibregl-canvas-container {
+  border-radius: 50%;
+}
+
+/* Hide controls and overlays in mini mode */
+.map-container.mini-globe-mode .maplibregl-ctrl-bottom-left,
+.map-container.mini-globe-mode .maplibregl-ctrl-attrib,
+.map-container.mini-globe-mode .cardinal-overlay,
+.map-container.mini-globe-mode .map-controls-group,
+.map-container.mini-globe-mode .earth-data-overlay,
+.map-container.mini-globe-mode .globe-halo-ring,
+.map-container.mini-globe-mode .projection-transition {
+  display: none !important;
+}
+
+/* Subtle animated border glow */
+.map-container.mini-globe-mode::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(73, 198, 255, 0.4),
+    rgba(73, 198, 255, 0.05),
+    rgba(73, 198, 255, 0.4)
+  );
+  z-index: -1;
+  animation: mini-globe-glow-spin 6s linear infinite;
+}
+
+@keyframes mini-globe-glow-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Hover: brighten the mini globe */
+.map-container.mini-globe-mode:hover {
+  box-shadow:
+    0 0 0 2px rgba(73, 198, 255, 0.5),
+    0 0 32px rgba(73, 198, 255, 0.25),
+    0 8px 32px rgba(0, 0, 0, 0.6);
+  transform: scale(1.04);
+}
+
+/* Expand button overlaid on the mini globe */
+.mini-globe-expand-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 910;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-container.mini-globe-mode .mini-globe-expand-btn,
+.mini-globe-mode .mini-globe-expand-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mini-globe-expand-btn:hover {
+  background: rgba(73, 198, 255, 0.3);
+  border-color: rgba(73, 198, 255, 0.5);
+  color: #fff;
+  transform: scale(1.1);
+}
+
+/* Themed mini-globe borders */
+[data-theme="dune"] .map-container.mini-globe-mode {
+  box-shadow:
+    0 0 0 2px rgba(224, 160, 32, 0.3),
+    0 0 24px rgba(224, 160, 32, 0.15),
+    0 8px 32px rgba(0, 0, 0, 0.6);
+}
+[data-theme="dune"] .map-container.mini-globe-mode::after {
+  background: conic-gradient(
+    from 0deg,
+    rgba(224, 160, 32, 0.4),
+    rgba(224, 160, 32, 0.05),
+    rgba(224, 160, 32, 0.4)
+  );
+}
+
+[data-theme="ruby"] .map-container.mini-globe-mode {
+  box-shadow:
+    0 0 0 2px rgba(224, 48, 80, 0.3),
+    0 0 24px rgba(224, 48, 80, 0.15),
+    0 8px 32px rgba(0, 0, 0, 0.6);
+}
+[data-theme="ruby"] .map-container.mini-globe-mode::after {
+  background: conic-gradient(
+    from 0deg,
+    rgba(224, 48, 80, 0.4),
+    rgba(224, 48, 80, 0.05),
+    rgba(224, 48, 80, 0.4)
+  );
+}
+
+[data-theme="terra"] .map-container.mini-globe-mode {
+  box-shadow:
+    0 0 0 2px rgba(48, 192, 80, 0.3),
+    0 0 24px rgba(48, 192, 80, 0.15),
+    0 8px 32px rgba(0, 0, 0, 0.6);
+}
+[data-theme="terra"] .map-container.mini-globe-mode::after {
+  background: conic-gradient(
+    from 0deg,
+    rgba(48, 192, 80, 0.4),
+    rgba(48, 192, 80, 0.05),
+    rgba(48, 192, 80, 0.4)
+  );
+}
+
+/* Light theme mini globe */
+.light-theme .map-container.mini-globe-mode {
+  box-shadow:
+    0 0 0 2px rgba(59, 130, 246, 0.3),
+    0 0 24px rgba(59, 130, 246, 0.15),
+    0 8px 32px rgba(0, 0, 0, 0.3);
+}
+.light-theme .map-container.mini-globe-mode::after {
+  background: conic-gradient(
+    from 0deg,
+    rgba(59, 130, 246, 0.4),
+    rgba(59, 130, 246, 0.05),
+    rgba(59, 130, 246, 0.4)
+  );
+}
+
+/* Mobile: smaller mini globe */
+@media (max-width: 768px) {
+  .map-container.mini-globe-mode {
+    width: 180px;
+    height: 180px;
+    bottom: 16px;
+    right: 16px;
+  }
+}
+
 
 
 

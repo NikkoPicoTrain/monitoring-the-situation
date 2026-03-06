@@ -1327,6 +1327,7 @@ function App({ initialPath }) {
   }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(true);
+  const [miniGlobe, setMiniGlobe] = useState(false); // shrink globe to corner when country selected
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
@@ -1740,7 +1741,7 @@ function App({ initialPath }) {
       for (const [isOpen, setter] of panelSetters) {
         if (isOpen) { setter(false); return; }
       }
-      if (countryPanel.open) closeCountryPanel();
+      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); }
     },
     onHelp: () => setShowShortcutsHelp(prev => !prev),
     onToggleRotate: () => setAutoRotate(prev => !prev),
@@ -2668,6 +2669,10 @@ function App({ initialPath }) {
             } else {
               openCountryPanel(name);
             }
+            // Shrink globe to mini-view in corner when a country is selected in 3D mode
+            if (useGlobeRef.current) {
+              setMiniGlobe(true);
+            }
           }
         }
       } else if (sourceId === 'us-states') {
@@ -2930,6 +2935,7 @@ function App({ initialPath }) {
     setSelectedRegion(null);
     setSelectedHotspotId(null);
     setSelectedCapital(null);
+    setMiniGlobe(false);
   };
 
   // Double-click: zoom into the clicked country/state centered on click point
@@ -3088,6 +3094,7 @@ function App({ initialPath }) {
   // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
   const handleConflictTroopClick = useCallback(() => {
     closeCountryPanel();
+    setMiniGlobe(false);
     setConflictPanelOpen(true);
   }, [closeCountryPanel]);
 
@@ -3107,6 +3114,15 @@ function App({ initialPath }) {
   useEffect(() => { rotateSpeedRef.current = rotateSpeed; }, [rotateSpeed]);
   useEffect(() => { rotateCCWRef.current = rotateCCW; }, [rotateCCW]);
   useEffect(() => { useGlobeRef.current = useGlobe; }, [useGlobe]);
+
+  // Resize map when mini-globe mode changes (container size changes via CSS transition)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    // Wait for CSS transition to complete before triggering resize
+    const timer = setTimeout(() => map.resize(), 500);
+    return () => clearTimeout(timer);
+  }, [miniGlobe]);
 
   // Fly to conflict center and stop rotation when a conflict is toggled on
   const prevConflictModeRef = useRef(conflictMode);
@@ -3766,7 +3782,7 @@ function App({ initialPath }) {
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
@@ -3838,7 +3854,7 @@ function App({ initialPath }) {
                   <span className="conflict-sidebar-day">Day {CONFLICT_SUMMARY.daysSince()}</span>
                   <strong>Russia–Ukraine War</strong>
                   <div className="conflict-sidebar-toggles"><label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Troop Positions</span><input type="checkbox" checked={conflictShowTroops} onChange={() => setConflictShowTroops(prev => !prev)} /><span className="slider" /></label></div>
-                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) closeCountryPanel(); return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
+                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) { closeCountryPanel(); setMiniGlobe(false); } return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
                 </div>
               )}
               {ADDITIONAL_CONFLICTS.map((c) => (
@@ -4788,7 +4804,7 @@ function App({ initialPath }) {
           <PanelWindow
             id="country"
             title={countryPanel.data?.name || 'Country'}
-            onClose={closeCountryPanel}
+            onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
             defaultWidth={360}
             defaultHeight={600}
           >
@@ -5847,6 +5863,23 @@ function App({ initialPath }) {
             <span className="cardinal-fixed cardinal-e">E</span>
             <span className="cardinal-fixed cardinal-w">W</span>
           </div>
+        )}
+
+        {/* Mini-globe expand button — click to restore full earth view */}
+        {miniGlobe && (
+          <button
+            className="mini-globe-expand-btn"
+            title="Expand to full Earth view"
+            onClick={() => setMiniGlobe(false)}
+            aria-label="Expand globe"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+          </button>
         )}
 
         {/* Map controls - bottom left, grouped with zoom */}
