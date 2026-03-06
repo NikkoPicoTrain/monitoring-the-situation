@@ -49,7 +49,8 @@ function SimulatorTab({
   // Initialize with first weapon yield when data loads
   useEffect(() => {
     if (weaponYields?.length > 0 && selectedYield === null) {
-      setSelectedYield(0);
+      const midIdx = weaponYields.findIndex(w => w.yieldKt >= 100 && w.yieldKt <= 500);
+      setSelectedYield(midIdx >= 0 ? midIdx : 0);
     }
   }, [weaponYields, selectedYield]);
 

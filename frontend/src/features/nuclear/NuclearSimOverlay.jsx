@@ -26,7 +26,7 @@ function NuclearSimOverlay({ simData }) {
 
     return {
       'fill-color': ['match', ['get', 'id'], ...colorStops, '#ffcc00'],
-      'fill-opacity': 0.22,
+      'fill-opacity': 0.28,
     };
   }, [zones]);
 
@@ -38,8 +38,8 @@ function NuclearSimOverlay({ simData }) {
 
     return {
       'line-color': ['match', ['get', 'id'], ...colorStops, '#ffcc00'],
-      'line-width': 1.5,
-      'line-opacity': 0.6,
+      'line-width': 2.5,
+      'line-opacity': 0.8,
     };
   }, [zones]);
 

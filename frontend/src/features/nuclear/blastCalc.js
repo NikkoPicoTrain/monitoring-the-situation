@@ -8,7 +8,36 @@
  * Airburst produces ~40% larger overpressure radii via Mach stem reflection.
  */
 
-import turfCircle from '@turf/circle';
+/* ── Geodesic circle generator (replaces @turf/circle) ── */
+
+const EARTH_RADIUS_KM = 6371.0088;
+
+function generateCirclePolygon(center, radiusKm, steps = 64) {
+  const [lng, lat] = center;
+  const distRad = radiusKm / EARTH_RADIUS_KM;
+  const latRad = (lat * Math.PI) / 180;
+  const lngRad = (lng * Math.PI) / 180;
+  const ring = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const bearing = (2 * Math.PI * (i % steps)) / steps;
+    const destLat = Math.asin(
+      Math.sin(latRad) * Math.cos(distRad) +
+      Math.cos(latRad) * Math.sin(distRad) * Math.cos(bearing)
+    );
+    const destLng = lngRad + Math.atan2(
+      Math.sin(bearing) * Math.sin(distRad) * Math.cos(latRad),
+      Math.cos(distRad) - Math.sin(latRad) * Math.sin(destLat)
+    );
+    ring.push([(destLng * 180) / Math.PI, (destLat * 180) / Math.PI]);
+  }
+
+  return {
+    type: 'Feature',
+    properties: {},
+    geometry: { type: 'Polygon', coordinates: [ring] },
+  };
+}
 
 /* ── Zone definitions with scaling coefficients ── */
 
@@ -142,10 +171,7 @@ export function createBlastGeoJSON(lng, lat, zones) {
   const sorted = [...zones].sort((a, b) => b.radiusKm - a.radiusKm);
 
   const features = sorted.map(zone => {
-    const circle = turfCircle([lng, lat], zone.radiusKm, {
-      steps: 64,
-      units: 'kilometers',
-    });
+    const circle = generateCirclePolygon([lng, lat], zone.radiusKm, 64);
 
     circle.properties = {
       id: zone.id,

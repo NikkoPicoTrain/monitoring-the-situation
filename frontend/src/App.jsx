@@ -1950,10 +1950,17 @@ function App({ initialPath }) {
     // Set zones immediately (client-side math)
     setNuclearSimData({ lat, lon, yieldKt, burstType, zones, population: null, populationLoading: true });
 
-    // Fly to detonation point
+    // Fly to detonation point — fitBounds so blast circles are visible in context
     if (mapRef.current) {
-      const zoom = outerRadius > 50 ? 5 : outerRadius > 20 ? 7 : outerRadius > 5 ? 9 : 11;
-      mapRef.current.flyTo({ center: [lon, lat], zoom, duration: 1400, essential: true });
+      const kmPerDegLat = 111.32;
+      const kmPerDegLng = 111.32 * Math.cos((lat * Math.PI) / 180);
+      const padFactor = 1.4;
+      const dLat = (outerRadius * padFactor) / kmPerDegLat;
+      const dLng = (outerRadius * padFactor) / kmPerDegLng;
+      mapRef.current.fitBounds(
+        [[lon - dLng, lat - dLat], [lon + dLng, lat + dLat]],
+        { duration: 1400, essential: true, maxZoom: 14, padding: 50 }
+      );
     }
 
     // Fetch population estimate from backend
