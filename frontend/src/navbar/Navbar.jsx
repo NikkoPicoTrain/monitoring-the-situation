@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { NAV_PAGES } from './navData';
 import { useAuth } from '../hooks/useAuth';
+import { isLegacyGuestName } from '../utils/guestName';
 import './navbar.css';
 
 function getLocalTzAbbr() {
@@ -16,7 +17,7 @@ const NAV_ITEMS = NAV_PAGES.map(({ id, label }) => ({
   label,
 }));
 
-function Navbar({
+const Navbar = forwardRef(function Navbar({
   title,
   logoSrc,
   activePage,
@@ -27,8 +28,8 @@ function Navbar({
   onSetTheme,
   useGlobe,
   onToggleGlobe,
-  liveFeedOpen,
-  onToggleLiveFeed,
+  streamOpen,
+  onToggleStream,
   chatOpen,
   onToggleChat,
   musicPlaying,
@@ -40,11 +41,17 @@ function Navbar({
   collapsed,
   onToggleCollapse,
   onOpenAccount,
-}) {
+}, ref) {
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
   const [showLoginMenu, setShowLoginMenu] = useState(false);
   const loginMenuRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    openLoginMenu() {
+      setShowLoginMenu(true);
+    },
+  }));
   const [clock, setClock] = useState({ local: '', utc: '', tz: '' });
 
   useEffect(() => {
@@ -69,9 +76,12 @@ function Navbar({
     loading: authLoading,
     isAuthenticated,
     isAnonymous,
+    guestDisplayName,
     signInWithGoogle,
+    signInWithTwitter,
     signInAsGuest,
     upgradeAccount,
+    upgradeToTwitter,
     signOut,
   } = useAuth();
 
@@ -94,6 +104,13 @@ function Navbar({
     } catch { /* AuthContext sets error state */ }
   };
 
+  const handleTwitterLogin = async () => {
+    setShowLoginMenu(false);
+    try {
+      await signInWithTwitter();
+    } catch { /* AuthContext sets error state */ }
+  };
+
   const handleGuestLogin = async () => {
     setShowLoginMenu(false);
     try {
@@ -108,6 +125,13 @@ function Navbar({
     } catch { /* AuthContext sets error state */ }
   };
 
+  const handleUpgradeToTwitter = async () => {
+    setShowLoginMenu(false);
+    try {
+      await upgradeToTwitter();
+    } catch { /* AuthContext sets error state */ }
+  };
+
   const handleLogout = async () => {
     setShowLoginMenu(false);
     try {
@@ -116,8 +140,8 @@ function Navbar({
   };
 
   // Determine display name for the button label
-  const displayName = profile?.display_name
-    || (isAnonymous ? `Guest_${user?.uid?.slice(0, 6) || ''}` : null);
+  const profileName = isLegacyGuestName(profile?.display_name) ? null : profile?.display_name;
+  const displayName = profileName || guestDisplayName || null;
 
   return (
     <div className={`navbar-frame ${collapsed ? 'collapsed' : ''}`}>
@@ -213,6 +237,17 @@ function Navbar({
                       type="button"
                       className="navbar-login-menu-item"
                       role="menuitem"
+                      onClick={handleTwitterLogin}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 4l11.733 16h4.267l-11.733-16zM4 20l6.768-6.768M20 4l-6.768 6.768" />
+                      </svg>
+                      Continue with X
+                    </button>
+                    <button
+                      type="button"
+                      className="navbar-login-menu-item"
+                      role="menuitem"
                       onClick={handleGuestLogin}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -234,6 +269,7 @@ function Navbar({
                       )}
                     </div>
                     {isAnonymous && (
+                      <>
                       <button
                         type="button"
                         className="navbar-login-menu-item navbar-login-menu-item--upgrade"
@@ -248,6 +284,18 @@ function Navbar({
                         </svg>
                         Upgrade to Google
                       </button>
+                      <button
+                        type="button"
+                        className="navbar-login-menu-item navbar-login-menu-item--upgrade"
+                        role="menuitem"
+                        onClick={handleUpgradeToTwitter}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4l11.733 16h4.267l-11.733-16zM4 20l6.768-6.768M20 4l-6.768 6.768" />
+                        </svg>
+                        Upgrade to X
+                      </button>
+                      </>
                     )}
                     <button
                       type="button"
@@ -282,13 +330,13 @@ function Navbar({
 
           <button
             type="button"
-            className={`navbar-icon-btn ${liveFeedOpen ? 'navbar-icon-btn--active' : ''}`}
-            onClick={onToggleLiveFeed}
-            aria-label={liveFeedOpen ? 'Close live feed' : 'Open live feed'}
-            title={liveFeedOpen ? 'Close live feed' : 'Open live feed'}
+            className={`navbar-icon-btn ${streamOpen ? 'navbar-icon-btn--active' : ''}`}
+            onClick={onToggleStream}
+            aria-label={streamOpen ? 'Close streams' : 'Open streams'}
+            title={streamOpen ? 'Close streams' : 'Streams'}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="23 7 16 12 23 17 23 7" fill={liveFeedOpen ? 'currentColor' : 'none'} />
+              <polygon points="23 7 16 12 23 17 23 7" fill={streamOpen ? 'currentColor' : 'none'} />
               <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
             </svg>
           </button>
@@ -450,7 +498,7 @@ function Navbar({
       </button>
     </div>
   );
-}
+});
 
 const LEGAL_LINKS = {
   'Privacy Policy': 'privacy',

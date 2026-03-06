@@ -205,7 +205,7 @@ function RecentEventsList({ events, onEventClick }) {
   }
 
   const sorted = [...events].sort((a, b) => new Date(b.date) - new Date(a.date));
-  const display = sorted.slice(0, 15);
+  const display = sorted.slice(0, 50);
 
   return (
     <div style={{
@@ -788,8 +788,9 @@ export function TimelineNavigator({ events, onTimeSelect, onEventClick }) {
     return () => clearInterval(id);
   }, [isLive]);
 
-  const collapsedH = 100;
-  const expandedH = 220;
+  const collapsedH = 140;
+  const [expandedH, setExpandedH] = useState(360);
+  const resizeRef = useRef(null);
 
   return (
     <div
@@ -812,6 +813,36 @@ export function TimelineNavigator({ events, onTimeSelect, onEventClick }) {
       }}
       className="timeline-navigator"
     >
+      {/* Drag-to-resize handle */}
+      {expanded && (
+        <div
+          style={{
+            position: 'absolute', top: 0, left: 0, right: 0, height: '6px',
+            cursor: 'ns-resize', zIndex: 10,
+          }}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            const startY = e.clientY;
+            const startH = expandedH;
+            const onMove = (me) => {
+              const newH = Math.max(200, Math.min(window.innerHeight * 0.7, startH + (startY - me.clientY)));
+              setExpandedH(newH);
+            };
+            const onUp = () => {
+              document.removeEventListener('pointermove', onMove);
+              document.removeEventListener('pointerup', onUp);
+            };
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+          }}
+        >
+          <div style={{
+            width: '40px', height: '3px', borderRadius: '2px',
+            background: 'rgba(255,255,255,0.2)', margin: '2px auto 0',
+          }} />
+        </div>
+      )}
+
       {/* Top row: label + controls + expand toggle */}
       <div style={{
         display: 'flex', alignItems: 'center', height: '28px',
@@ -900,7 +931,8 @@ export function TimelineNavigator({ events, onTimeSelect, onEventClick }) {
       {expanded && (
         <div style={{
           flex: 1, borderTop: '1px solid rgba(255,255,255,0.06)',
-          overflow: 'hidden', display: 'flex', flexDirection: 'column',
+          overflow: 'auto', display: 'flex', flexDirection: 'column',
+          minHeight: 0,
         }}>
           <div style={{
             padding: '4px 12px', fontSize: '9px', letterSpacing: '0.8px',

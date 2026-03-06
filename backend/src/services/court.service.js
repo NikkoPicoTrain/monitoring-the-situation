@@ -1,227 +1,475 @@
 /**
  * Court Rulings & Major Legal Cases Service
  * Sources:
- *   - CourtListener REST API v4 (Free Law Project) — live US federal court opinions
- *   - GovInfo API (U.S. GPO) — official Supreme Court decisions
- *   - NewsData.io / Google News RSS / GDELT (3-tier) — legal news articles
- *   - Static tracked cases reference data (manually curated)
+ *   - OYEZ API (free, no auth) — SCOTUS current term cases, oral arguments, decisions
+ *   - CourtListener Atom Feeds (free, no auth) — recent opinions from SCOTUS + 5 circuit courts
+ *   - SCOTUSblog RSS (free) — expert SCOTUS analysis
+ *   - US Courts RSS (free) — federal judiciary news
+ *   - 3-tier news (NewsData.io / Google News RSS / GDELT) — general legal news
+ *   - Targeted news queries — ICC, ICJ, ECHR, WTO coverage
  *
- * Two-phase loading:
- *   Phase 1: Return static TRACKED_CASES instantly (always available)
- *   Phase 2: Fetch dynamic data (CourtListener + news) with 8s hard timeout
+ * All data is fetched dynamically — no hardcoded cases.
+ *
+ * Three-phase loading:
+ *   Phase 1: OYEZ (fast, no auth) — always available
+ *   Phase 2: CourtListener Atom feeds (6 courts, no auth) — parallel
+ *   Phase 3: RSS feeds + international news + general legal news — 8s hard timeout
  */
 
+import Parser from 'rss-parser';
 import { cacheService } from './cache.service.js';
 import { fetchNews } from './news.client.js';
 
 const CACHE_KEY = 'court:combined';
 const CACHE_TTL = 900; // 15 minutes
 
-const COURTLISTENER_BASE = 'https://www.courtlistener.com/api/rest/v4';
-const CL_TIMEOUT = 8_000;
-const DYNAMIC_TIMEOUT = 8_000; // Hard cap on all dynamic fetches combined
+const OYEZ_BASE = 'https://api.oyez.org';
+const FETCH_TIMEOUT = 8_000;
+const DYNAMIC_TIMEOUT = 10_000;
 
-// ── CourtListener court ID → display name mapping ──
+const rssParser = new Parser({
+  timeout: 8_000,
+  headers: { 'User-Agent': 'monitr/1.0' },
+});
 
-const CL_COURT_MAP = {
-  scotus: 'SCOTUS',
-  cafc: 'Federal', cadc: 'Federal',
-  ca1: 'Federal', ca2: 'Federal', ca3: 'Federal', ca4: 'Federal',
-  ca5: 'Federal', ca6: 'Federal', ca7: 'Federal', ca8: 'Federal',
-  ca9: 'Federal', ca10: 'Federal', ca11: 'Federal',
-};
+// ── CourtListener free Atom feeds (no token needed) ──
 
-// ── Major pending/recent cases to track (static reference data) ──
-
-const TRACKED_CASES = [
-  {
-    id: 'scotus-ieepa-tariffs',
-    court: 'SCOTUS',
-    title: 'Learning Resources, Inc. v. Trump — IEEPA Tariffs Struck Down',
-    status: 'decided',
-    category: 'trade',
-    impact: 'critical',
-    link: 'https://supreme.justia.com/cases/federal/us/607/24-1287/',
-    docket: 'No. 24-1287',
-    dateFiled: '2024-10-01',
-    dateArgued: '2025-11-05',
-    dateDecided: '2026-02-20',
-    vote: '6-3',
-    description: 'The Supreme Court held 6-3 that the International Emergency Economic Powers Act (IEEPA) does not authorize the President to impose tariffs, striking down the sweeping "reciprocal" tariffs imposed on nearly all US trading partners and the fentanyl-related tariffs on China, Canada, and Mexico. The ruling invalidated tariffs that had generated over $160 billion in revenue.',
-    opinions: {
-      majority: {
-        author: 'Chief Justice John Roberts',
-        joinedBy: ['Sotomayor', 'Kagan', 'Gorsuch', 'Barrett', 'Jackson'],
-        summary: 'Roberts wrote that IEEPA\'s power to "regulate … importation" does not encompass tariff authority. The statute contains no reference to tariffs or duties, no President had ever read IEEPA to confer such power in its half-century of existence, and the government could not identify any statute where Congress used "regulate" to authorize taxation. Interpreting "regulate" to include taxing power would render IEEPA partly unconstitutional, since IEEPA also authorizes regulating exportation but the Constitution bars taxes on exports. Parts I, II-A-1, and II-B are the opinion of the Court (6 justices). Parts II-A-2 and III (major questions doctrine) are a 3-justice plurality (Roberts, Gorsuch, Barrett).',
-      },
-      concurrences: [
-        {
-          author: 'Justice Gorsuch',
-          pages: 46,
-          summary: 'Defended the major questions doctrine framework and non-delegation doctrine principles. Argued that when the executive claims power of vast economic significance, Congress must speak clearly — and IEEPA does not clearly grant tariff authority.',
-        },
-        {
-          author: 'Justice Barrett',
-          pages: 4,
-          summary: 'Joined the major questions portion but wrote separately to challenge aspects of Gorsuch\'s framing of the doctrine.',
-        },
-        {
-          author: 'Justice Kagan',
-          joinedBy: ['Sotomayor', 'Jackson'],
-          pages: 7,
-          summary: 'Argued that ordinary statutory interpretation is sufficient to conclude IEEPA does not authorize tariffs, without needing to invoke the major questions doctrine.',
-        },
-        {
-          author: 'Justice Jackson',
-          pages: 5,
-          summary: 'Relied on the legislative record — House and Senate Reports — to anchor the congressional intent when IEEPA was enacted in 1977, standing in methodological tension with Gorsuch\'s caution against legislative history.',
-        },
-      ],
-      dissents: [
-        {
-          author: 'Justice Kavanaugh',
-          joinedBy: ['Thomas', 'Alito'],
-          pages: 63,
-          summary: 'The longest opinion in the case. Argued that "regulate … importation" has historically encompassed tariffs as a traditional tool of trade regulation, comparable to quotas and embargoes. Warned the government "may be required to refund billions of dollars to importers" and that the refund process will be a "mess." Noted that the decision "might not substantially constrain a President\'s ability to order tariffs going forward" because numerous other statutes authorize presidential tariffs (Section 232, Sections 122/201/301 of the Trade Act of 1974, Section 338 of the Tariff Act of 1930). Wrote: "In essence, the Court today concludes that the President checked the wrong statutory box."',
-        },
-        {
-          author: 'Justice Thomas',
-          pages: 18,
-          summary: 'Wrote separately to describe historical practice, arguing that "neither statutory text nor the Constitution provide a basis for ruling against the President" and that the long tradition of executive tariff authority supports the president\'s reading of IEEPA.',
-        },
-      ],
-    },
-    constitutionalBasis: 'Article I, Section 8 (taxing power vested in Congress); Article I, Section 9 (no tax on exports). The Court held tariffs are "a branch of the taxing power" reserved to Congress, and IEEPA\'s "regulate importation" language does not constitute a clear delegation of that power.',
-    practicalEffect: 'Invalidated all IEEPA-based tariffs: the 10% baseline, country-specific reciprocal rates (up to 145% on China), and fentanyl tariffs on Canada/Mexico/China. Over $160 billion collected under IEEPA may be subject to refund claims. Section 232 tariffs (steel, aluminum, autos) and Section 301 tariffs (China) remain unaffected. The administration immediately imposed a 15% global tariff under Section 122 of the Trade Act of 1974 (limited to 150 days) and announced new Section 301 investigations.',
-    financialImpact: '$160+ billion in IEEPA tariffs collected may require refunds. Penn Wharton projects up to $175 billion in total refund exposure. Average effective tariff rate dropped from 7.7% to 4.5% — still the highest since 1973.',
-  },
-  { id: 'icc-netanyahu', court: 'ICC', title: 'ICC Arrest Warrant - Benjamin Netanyahu', status: 'active', category: 'international', impact: 'high', link: 'https://www.icc-cpi.int/situations/palestine', description: 'Arrest warrant issued for alleged war crimes and crimes against humanity in the Palestine situation.' },
-  { id: 'icc-putin', court: 'ICC', title: 'ICC Arrest Warrant - Vladimir Putin', status: 'active', category: 'international', impact: 'high', link: 'https://www.icc-cpi.int/situations/ukraine', description: 'Arrest warrant for alleged unlawful deportation of children from Ukraine to Russia.' },
-  { id: 'icj-genocide', court: 'ICJ', title: 'ICJ South Africa v. Israel - Application of the Convention on the Prevention and Punishment of the Crime of Genocide in the Gaza Strip', status: 'pending', category: 'international', impact: 'critical', link: 'https://www.icj-cij.org/case/192', description: 'South Africa alleges Israel has violated its obligations under the Genocide Convention in Gaza.' },
-  { id: 'scotus-term', court: 'SCOTUS', title: 'United States Supreme Court 2025-26 Term - Major Pending Cases', status: 'active', category: 'domestic', impact: 'high', link: 'https://www.supremecourt.gov/oral_arguments/argument_calendars.aspx', description: 'Key cases on executive power, immigration, gun rights, and environmental regulation.' },
-  { id: 'trump-cases', court: 'Federal', title: 'United States v. Donald J. Trump - Federal Criminal Cases (Election Interference & Classified Documents)', status: 'pending', category: 'domestic', impact: 'high', link: 'https://www.courtlistener.com/docket/67656604/united-states-v-trump/', description: 'Federal prosecutions related to 2020 election interference and classified documents retention.' },
-  { id: 'tiktok-ban', court: 'SCOTUS', title: 'TikTok Inc. v. Garland - Challenge to Protecting Americans from Foreign Adversary Controlled Applications Act', status: 'decided', category: 'tech', impact: 'moderate', link: 'https://www.supremecourt.gov/search.aspx?filename=/docket/docketfiles/html/public/24-656.html', description: 'Constitutional challenge to the federal law requiring TikTok divestiture or ban.' },
-  { id: 'google-antitrust', court: 'Federal', title: 'United States v. Google LLC - Search & Advertising Antitrust Case', status: 'active', category: 'tech', impact: 'high', link: 'https://www.courtlistener.com/docket/16913808/united-states-v-google-llc/', description: 'DOJ antitrust action alleging Google monopolized search and search advertising markets.' },
-  { id: 'meta-ftc', court: 'Federal', title: 'Federal Trade Commission v. Meta Platforms Inc. - Social Networking Monopoly Trial', status: 'active', category: 'tech', impact: 'high', link: 'https://www.ftc.gov/legal-library/browse/cases-proceedings/191-0134-facebook-inc-ftc-v', description: 'FTC seeks to unwind Meta acquisitions of Instagram and WhatsApp for illegal monopoly maintenance.' },
-  { id: 'wto-ds598', court: 'WTO', title: 'DS598: China — Anti-Dumping and Countervailing Duty Measures on Barley from Australia', status: 'active', category: 'trade', impact: 'high', link: 'https://www.wto.org/english/tratop_e/dispu_e/cases_e/ds598_e.htm', description: 'Australia challenges China\'s anti-dumping and countervailing duties on barley imports, a dispute tied to broader geopolitical tensions between the two nations.' },
-  { id: 'echr-klimaseniorinnen', court: 'ECHR', title: 'Verein KlimaSeniorinnen Schweiz v. Switzerland — Climate Change & Human Rights', status: 'decided', category: 'international', impact: 'high', dateFiled: '2020-11-26', dateDecided: '2024-04-09', link: 'https://hudoc.echr.coe.int/eng?i=001-233206', description: 'Landmark Grand Chamber ruling holding that states have a positive obligation under Article 8 (right to private life) to implement adequate measures to combat climate change. First ECHR climate ruling establishing binding obligations.' },
+const CL_FEEDS = [
+  { court: 'SCOTUS',  id: 'scotus', url: 'https://www.courtlistener.com/feed/court/scotus/' },
+  { court: 'DC Cir',  id: 'cadc',   url: 'https://www.courtlistener.com/feed/court/cadc/' },
+  { court: '9th Cir', id: 'ca9',    url: 'https://www.courtlistener.com/feed/court/ca9/' },
+  { court: '2nd Cir', id: 'ca2',    url: 'https://www.courtlistener.com/feed/court/ca2/' },
+  { court: '5th Cir', id: 'ca5',    url: 'https://www.courtlistener.com/feed/court/ca5/' },
+  { court: 'Fed Cir', id: 'cafc',   url: 'https://www.courtlistener.com/feed/court/cafc/' },
 ];
 
-// Single combined query instead of 3 separate queries (cuts worst-case latency by ~2/3)
-const COURT_QUERY = '"Supreme Court" OR "court ruling" OR "ICC ruling" OR "ICJ" OR "antitrust ruling" OR "WTO dispute" OR "ECHR ruling"';
+// ── International court news queries ──
+
+const INTL_COURT_QUERIES = [
+  { court: 'ICC', query: '"International Criminal Court" OR "ICC ruling" OR "ICC warrant" OR "ICC arrest"' },
+  { court: 'ICJ', query: '"International Court of Justice" OR "ICJ ruling" OR "ICJ advisory opinion"' },
+  { court: 'ECHR', query: '"European Court of Human Rights" OR "ECHR ruling" OR "ECHR judgment"' },
+  { court: 'WTO', query: '"WTO dispute" OR "WTO ruling" OR "WTO panel report"' },
+];
+
+const GENERAL_COURT_QUERY = '"Supreme Court" OR "court ruling" OR "antitrust ruling" OR "federal court"';
 
 // ── Helpers ──
 
-function getDateNDaysAgo(n) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().split('T')[0];
-}
-
 function stripTags(html) {
+  if (!html) return '';
   return html.replace(/<[^>]*>/g, '').replace(/&[a-z]+;/gi, ' ').trim();
 }
 
-function buildStaticSummary() {
-  return {
-    totalTracked: TRACKED_CASES.length,
-    totalRulings: 0,
-    totalNews: 0,
-    active: TRACKED_CASES.filter(c => c.status === 'active').length,
-    pending: TRACKED_CASES.filter(c => c.status === 'pending').length,
-    decided: TRACKED_CASES.filter(c => c.status === 'decided').length,
-    criticalImpact: TRACKED_CASES.filter(c => c.impact === 'critical').length,
-  };
+function unixToISO(ts) {
+  if (!ts) return null;
+  return new Date(ts * 1000).toISOString().split('T')[0];
 }
 
-// ── CourtListener API: fetch recent federal court opinions ──
+function getCurrentTerm() {
+  const now = new Date();
+  return now.getMonth() >= 9 ? now.getFullYear() : now.getFullYear() - 1;
+}
 
-async function fetchCourtListenerOpinions() {
-  const token = process.env.COURTLISTENER_API_TOKEN;
-  if (!token) {
-    console.warn('[Court] COURTLISTENER_API_TOKEN is empty — set it in .env to enable live court opinions (free at courtlistener.com/register)');
-    return [];
+function hashString(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash).toString(36);
+}
+
+function classifyImpact(caseItem) {
+  const now = Date.now();
+  const desc = (caseItem.description || '').toLowerCase();
+  const question = (caseItem.question || '').toLowerCase();
+
+  if (caseItem.dateDecided) {
+    const decided = new Date(caseItem.dateDecided).getTime();
+    if (now - decided < 30 * 24 * 60 * 60 * 1000) return 'high';
   }
 
-  try {
-    console.log(`[Court] Fetching CourtListener opinions (token: ${token.slice(0, 4)}...)`);
-    const filedAfter = getDateNDaysAgo(30);
-    const url = `${COURTLISTENER_BASE}/search/?type=o&order_by=dateFiled+desc&filed_after=${filedAfter}&page_size=20`;
+  if (desc.includes('landmark') || desc.includes('overrule') || desc.includes('struck down') || desc.includes('unconstitutional')) {
+    return 'critical';
+  }
 
+  if (caseItem.dateArgued) {
+    const argued = new Date(caseItem.dateArgued).getTime();
+    if (argued > now && argued - now < 30 * 24 * 60 * 60 * 1000) return 'high';
+  }
+
+  if (question.includes('constitution') || question.includes('amendment') || question.includes('due process')) {
+    return 'moderate';
+  }
+
+  if (caseItem.status === 'decided') return 'moderate';
+  return 'low';
+}
+
+function deriveStatus(timeline) {
+  const now = Date.now();
+  let argued = null, decided = null, granted = null;
+
+  for (const entry of (timeline || [])) {
+    const ts = entry.dates?.[0];
+    if (!ts) continue;
+    if (entry.event === 'Granted') granted = ts * 1000;
+    if (entry.event === 'Argued') argued = ts * 1000;
+    if (entry.event === 'Decided') decided = ts * 1000;
+  }
+
+  if (decided) return 'decided';
+  if (argued && argued <= now) return 'active';
+  if (argued && argued > now) return 'upcoming';
+  if (granted) return 'pending';
+  return 'pending';
+}
+
+// ── OYEZ API: fetch current SCOTUS term ──
+
+async function fetchOyezCurrentTerm() {
+  const term = getCurrentTerm();
+  try {
+    console.log(`[Court] Fetching OYEZ cases for term ${term}`);
+    const url = `${OYEZ_BASE}/cases?per_page=0&filter=term:${term}`;
     const res = await fetch(url, {
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Token ${token}`,
-      },
-      signal: AbortSignal.timeout(CL_TIMEOUT),
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT),
     });
 
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      console.warn(`[Court] CourtListener returned ${res.status}: ${body.slice(0, 200)}`);
-      if (res.status === 401 || res.status === 403) {
-        console.warn('[Court] Token may be invalid or expired — check COURTLISTENER_API_TOKEN in .env');
-      }
-      return [];
+      console.warn(`[Court] OYEZ returned ${res.status}`);
+      return { cases: [], term };
     }
 
     const data = await res.json();
-    const results = (data.results || []).slice(0, 15);
-    console.log(`[Court] CourtListener returned ${results.length} opinions`);
-    return results.map(op => ({
-      id: `cl-${op.id || op.cluster_id || ''}`,
-      court: CL_COURT_MAP[op.court] || CL_COURT_MAP[op.court_id] || 'Federal',
-      title: op.caseName || op.case_name || 'Unnamed Case',
-      status: 'decided',
-      category: (op.court === 'scotus' || op.court_id === 'scotus') ? 'scotus' : 'federal',
-      impact: (op.court === 'scotus' || op.court_id === 'scotus') ? 'high' : 'moderate',
-      link: op.absolute_url ? `https://www.courtlistener.com${op.absolute_url}` : '',
-      description: stripTags(op.snippet || ''),
-      dateDecided: op.dateFiled || op.date_filed || '',
-      docket: op.docketNumber || op.docket_number || '',
-      source: 'CourtListener',
+    if (!Array.isArray(data) || data.length === 0) {
+      console.log(`[Court] No cases for term ${term}, trying ${term - 1}`);
+      const fallbackRes = await fetch(`${OYEZ_BASE}/cases?per_page=0&filter=term:${term - 1}`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT),
+      });
+      if (fallbackRes.ok) {
+        const fallbackData = await fallbackRes.json();
+        if (Array.isArray(fallbackData) && fallbackData.length > 0) {
+          return { cases: fallbackData, term: term - 1 };
+        }
+      }
+      return { cases: [], term };
+    }
+
+    console.log(`[Court] OYEZ returned ${data.length} cases for term ${term}`);
+    return { cases: data, term };
+  } catch (err) {
+    console.error('[Court] OYEZ fetch failed:', err.message);
+    return { cases: [], term };
+  }
+}
+
+function normalizeOyezCases(oyezData) {
+  const { cases, term } = oyezData;
+
+  const normalized = cases.map(c => {
+    const timeline = c.timeline || [];
+    const status = deriveStatus(timeline);
+    const grantedDate = timeline.find(e => e.event === 'Granted')?.dates?.[0];
+    const arguedDate = timeline.find(e => e.event === 'Argued')?.dates?.[0];
+    const decidedDate = timeline.find(e => e.event === 'Decided')?.dates?.[0];
+
+    const item = {
+      id: `oyez-${c.docket_number || c.ID}`,
+      court: 'SCOTUS',
+      title: c.name || 'Unnamed Case',
+      status,
+      category: 'scotus',
+      impact: 'moderate',
+      link: c.justia_url || c.href || '',
+      docket: c.docket_number || '',
+      dateFiled: unixToISO(grantedDate),
+      dateArgued: unixToISO(arguedDate),
+      dateDecided: unixToISO(decidedDate),
+      description: stripTags(c.description || c.question || ''),
+      question: stripTags(c.question || ''),
+      source: 'OYEZ',
+      term: c.term || String(term),
+    };
+
+    item.impact = classifyImpact(item);
+    return item;
+  });
+
+  normalized.sort((a, b) => {
+    const statusOrder = { upcoming: 0, active: 1, pending: 2, decided: 3 };
+    const diff = (statusOrder[a.status] ?? 4) - (statusOrder[b.status] ?? 4);
+    if (diff !== 0) return diff;
+    const aDate = a.dateDecided || a.dateArgued || a.dateFiled || '';
+    const bDate = b.dateDecided || b.dateArgued || b.dateFiled || '';
+    return bDate.localeCompare(aDate);
+  });
+
+  return normalized;
+}
+
+// ── CourtListener Atom Feeds (free, no token) ──
+
+async function fetchCourtListenerFeeds() {
+  console.log(`[Court] Fetching CourtListener Atom feeds for ${CL_FEEDS.length} courts`);
+  const results = await Promise.allSettled(
+    CL_FEEDS.map(async (feed) => {
+      try {
+        const parsed = await rssParser.parseURL(feed.url);
+        const items = (parsed.items || []).slice(0, 15);
+        return items.map(item => ({
+          id: `cl-${feed.id}-${hashString(item.link || item.title || '')}`,
+          court: feed.court,
+          title: item.title || 'Unnamed Opinion',
+          status: 'decided',
+          category: feed.court === 'SCOTUS' ? 'scotus' : 'federal',
+          impact: feed.court === 'SCOTUS' ? 'high' : 'moderate',
+          link: item.link || '',
+          description: stripTags(item.contentSnippet || item.content || item.summary || '').slice(0, 300),
+          dateDecided: item.pubDate ? new Date(item.pubDate).toISOString().split('T')[0] : '',
+          docket: '',
+          source: 'CourtListener',
+          published: !(item.title || '').includes('NOT FOR PUBLICATION'),
+        }));
+      } catch (err) {
+        console.warn(`[Court] CourtListener feed ${feed.court} failed:`, err.message);
+        return [];
+      }
+    })
+  );
+
+  const allOpinions = results
+    .filter(r => r.status === 'fulfilled')
+    .flatMap(r => r.value);
+
+  // Deduplicate by link
+  const seen = new Set();
+  const deduped = allOpinions.filter(op => {
+    if (!op.link || seen.has(op.link)) return false;
+    seen.add(op.link);
+    return true;
+  });
+
+  // Sort by date descending
+  deduped.sort((a, b) => (b.dateDecided || '').localeCompare(a.dateDecided || ''));
+
+  console.log(`[Court] CourtListener feeds returned ${deduped.length} opinions total`);
+  return deduped;
+}
+
+// ── SCOTUSblog RSS ──
+
+async function fetchScotusBlog() {
+  try {
+    console.log('[Court] Fetching SCOTUSblog RSS');
+    const parsed = await rssParser.parseURL('https://www.scotusblog.com/feed/');
+    const items = (parsed.items || []).slice(0, 15);
+    console.log(`[Court] SCOTUSblog returned ${items.length} articles`);
+    return items.map(item => ({
+      id: `sb-${hashString(item.link || item.title || '')}`,
+      title: item.title || '',
+      link: item.link || '',
+      source: 'SCOTUSblog',
+      date: item.pubDate ? new Date(item.pubDate).toISOString() : '',
+      summary: stripTags(item.contentSnippet || item.content || '').slice(0, 300),
+      sentiment: null,
+      categories: item.categories || [],
     }));
   } catch (err) {
-    console.error('[Court] CourtListener fetch failed:', err.message);
+    console.warn('[Court] SCOTUSblog fetch failed:', err.message);
     return [];
   }
 }
 
-// ── News articles from 3-tier client (single query, not 3) ──
+// ── US Courts RSS ──
 
-async function fetchCourtArticles() {
+async function fetchUSCourtsNews() {
   try {
-    const articles = await fetchNews(COURT_QUERY, {
-      maxResults: 40,
+    console.log('[Court] Fetching US Courts RSS');
+    const parsed = await rssParser.parseURL('https://www.uscourts.gov/news/rss');
+    const items = (parsed.items || []).slice(0, 10);
+    console.log(`[Court] US Courts returned ${items.length} articles`);
+    return items.map(item => ({
+      id: `usc-${hashString(item.link || item.title || '')}`,
+      title: item.title || '',
+      link: item.link || '',
+      source: 'US Courts',
+      date: item.pubDate ? new Date(item.pubDate).toISOString() : '',
+      summary: stripTags(item.contentSnippet || item.content || '').slice(0, 300),
+      sentiment: null,
+    }));
+  } catch (err) {
+    console.warn('[Court] US Courts RSS failed:', err.message);
+    return [];
+  }
+}
+
+// ── International court news via 3-tier news ──
+
+async function fetchInternationalCourtNews() {
+  console.log('[Court] Fetching international court news');
+  const results = await Promise.allSettled(
+    INTL_COURT_QUERIES.map(async ({ court, query }) => {
+      const articles = await fetchNews(query, {
+        maxResults: 8,
+        timespan: '30d',
+        caller: `Court-${court}`,
+      });
+      return articles.map(a => ({
+        id: a.id || `intl-${hashString(a.url || a.title || '')}`,
+        court,
+        title: a.title,
+        link: a.url,
+        source: a.source,
+        date: a.date,
+        summary: a.summary || '',
+        sentiment: a.sentiment || null,
+      }));
+    })
+  );
+
+  const all = results
+    .filter(r => r.status === 'fulfilled')
+    .flatMap(r => r.value);
+
+  // Deduplicate by URL
+  const seen = new Set();
+  const deduped = all.filter(a => {
+    if (!a.link || seen.has(a.link)) return false;
+    seen.add(a.link);
+    return true;
+  });
+
+  deduped.sort((a, b) => {
+    const da = a.date ? new Date(a.date).getTime() : 0;
+    const db = b.date ? new Date(b.date).getTime() : 0;
+    return db - da;
+  });
+
+  console.log(`[Court] International court news: ${deduped.length} articles`);
+  return deduped;
+}
+
+// ── General legal news ──
+
+async function fetchGeneralLegalNews() {
+  try {
+    return await fetchNews(GENERAL_COURT_QUERY, {
+      maxResults: 30,
       timespan: '7d',
       caller: 'Court',
     });
-    return articles;
   } catch {
     return [];
   }
 }
 
-// ── Build full result from fetched data ──
+// ── Build result ──
 
-function buildResult(articles, clOpinions, partial = false) {
+function buildResult(scotusCases, federalOpinions, intlNews, scotusAnalysis, judicialNews, generalNews, termInfo, partial = false) {
+  // Upcoming oral arguments
+  const upcomingArguments = scotusCases
+    .filter(c => c.status === 'upcoming' && c.dateArgued)
+    .sort((a, b) => (a.dateArgued || '').localeCompare(b.dateArgued || ''))
+    .slice(0, 10);
+
+  // Term stats
+  const termStats = {
+    term: String(termInfo),
+    totalCases: scotusCases.length,
+    decided: scotusCases.filter(c => c.status === 'decided').length,
+    active: scotusCases.filter(c => c.status === 'active').length,
+    pending: scotusCases.filter(c => c.status === 'pending').length,
+    upcoming: upcomingArguments.length,
+  };
+
+  // Court breakdown — count opinions per court
+  const courtBreakdown = {};
+  federalOpinions.forEach(op => {
+    courtBreakdown[op.court] = (courtBreakdown[op.court] || 0) + 1;
+  });
+  courtBreakdown.SCOTUS = (courtBreakdown.SCOTUS || 0) + scotusCases.length;
+  INTL_COURT_QUERIES.forEach(({ court }) => {
+    courtBreakdown[court] = intlNews.filter(n => n.court === court).length;
+  });
+
+  // Recent activity: interleaved from all sources
+  const activityItems = [];
+
+  scotusCases
+    .filter(c => c.status === 'decided' && c.dateDecided)
+    .slice(0, 5)
+    .forEach(c => activityItems.push({
+      id: c.id, type: 'decision', title: c.title,
+      date: c.dateDecided, court: 'SCOTUS', link: c.link, impact: c.impact,
+    }));
+
+  federalOpinions.slice(0, 8).forEach(r => activityItems.push({
+    id: r.id, type: 'ruling', title: r.title,
+    date: r.dateDecided, court: r.court, link: r.link, impact: r.impact,
+  }));
+
+  intlNews.slice(0, 4).forEach(a => activityItems.push({
+    id: a.id, type: 'international', title: a.title,
+    date: a.date, court: a.court, link: a.link, source: a.source,
+  }));
+
+  scotusAnalysis.slice(0, 3).forEach(a => activityItems.push({
+    id: a.id, type: 'analysis', title: a.title,
+    date: a.date, link: a.link, source: a.source,
+  }));
+
+  generalNews.slice(0, 3).forEach(a => activityItems.push({
+    id: a.id, type: 'news', title: a.title,
+    date: a.date, link: a.url, source: a.source, sentiment: a.sentiment || null,
+  }));
+
+  activityItems.sort((a, b) => {
+    const da = a.date ? new Date(a.date).getTime() : 0;
+    const db = b.date ? new Date(b.date).getTime() : 0;
+    return db - da;
+  });
+
+  // Merge all news for the News tab
+  const allNews = [];
+  const seenUrls = new Set();
+  const addNews = (items) => {
+    for (const item of items) {
+      const url = item.link || item.url || '';
+      if (url && seenUrls.has(url)) continue;
+      if (url) seenUrls.add(url);
+      allNews.push({
+        id: item.id,
+        title: item.title,
+        link: item.link || item.url || '',
+        source: item.source,
+        date: item.date,
+        summary: item.summary || '',
+        sentiment: item.sentiment || null,
+      });
+    }
+  };
+  addNews(scotusAnalysis);
+  addNews(judicialNews);
+  addNews(generalNews);
+  allNews.sort((a, b) => {
+    const da = a.date ? new Date(a.date).getTime() : 0;
+    const db = b.date ? new Date(b.date).getTime() : 0;
+    return db - da;
+  });
+
   return {
-    trackedCases: TRACKED_CASES,
-    recentRulings: clOpinions,
-    recentNews: articles.map(a => ({
-      id: a.id,
-      title: a.title,
-      link: a.url,
-      source: a.source,
-      date: a.date,
-      summary: a.summary || '',
-      sentiment: a.sentiment || null,
-    })),
-    summary: {
-      ...buildStaticSummary(),
-      totalRulings: clOpinions.length,
-      totalNews: articles.length,
-    },
+    scotusCases,
+    federalOpinions,
+    internationalNews: intlNews,
+    recentNews: allNews,
+    upcomingArguments,
+    recentActivity: activityItems.slice(0, 15),
+    termStats,
+    courtBreakdown,
     hasCourtListenerToken: !!process.env.COURTLISTENER_API_TOKEN,
     partial,
     lastUpdated: new Date().toISOString(),
@@ -232,21 +480,28 @@ function buildResult(articles, clOpinions, partial = false) {
 
 export const courtService = {
   async getCombinedData() {
-    // Check cache first
     const cached = await cacheService.get(CACHE_KEY);
     if (cached) return cached;
 
-    // Two-phase approach: race dynamic fetches against a hard timeout.
-    // If APIs are slow, return static data with partial=true so the panel
-    // renders instantly instead of hanging for 30-40 seconds.
-    let articles = [];
-    let clOpinions = [];
+    // Phase 1: OYEZ (fast, no auth)
+    const oyezData = await fetchOyezCurrentTerm();
+    const scotusCases = normalizeOyezCases(oyezData);
+
+    // Phase 2 + 3: All other sources in parallel with hard timeout
+    let federalOpinions = [];
+    let intlNews = [];
+    let scotusAnalysis = [];
+    let judicialNews = [];
+    let generalNews = [];
     let partial = false;
 
     try {
       const dynamicFetch = Promise.allSettled([
-        fetchCourtArticles(),
-        fetchCourtListenerOpinions(),
+        fetchCourtListenerFeeds(),
+        fetchInternationalCourtNews(),
+        fetchScotusBlog(),
+        fetchUSCourtsNews(),
+        fetchGeneralLegalNews(),
       ]);
 
       const timeout = new Promise((_, reject) =>
@@ -254,18 +509,21 @@ export const courtService = {
       );
 
       const results = await Promise.race([dynamicFetch, timeout]);
-
-      articles = results[0].status === 'fulfilled' ? results[0].value : [];
-      clOpinions = results[1].status === 'fulfilled' ? results[1].value : [];
+      federalOpinions = results[0].status === 'fulfilled' ? results[0].value : [];
+      intlNews = results[1].status === 'fulfilled' ? results[1].value : [];
+      scotusAnalysis = results[2].status === 'fulfilled' ? results[2].value : [];
+      judicialNews = results[3].status === 'fulfilled' ? results[3].value : [];
+      generalNews = results[4].status === 'fulfilled' ? results[4].value : [];
     } catch {
-      // Hard timeout hit — return static data only
       partial = true;
-      console.warn(`[Court] Dynamic fetch timed out after ${DYNAMIC_TIMEOUT}ms — returning static data`);
+      console.warn(`[Court] Dynamic fetch timed out after ${DYNAMIC_TIMEOUT}ms — returning OYEZ data only`);
     }
 
-    const result = buildResult(articles, clOpinions, partial);
+    const result = buildResult(
+      scotusCases, federalOpinions, intlNews, scotusAnalysis,
+      judicialNews, generalNews, oyezData.term, partial
+    );
 
-    // Only cache if we got full data (don't cache partial results)
     if (!partial) {
       await cacheService.set(CACHE_KEY, result, CACHE_TTL);
     }

@@ -406,6 +406,17 @@ export const tensionIndexService = {
 
       const { protestCount, militaryActivityCount } = extractStabilityCounts(stabilityData, meta.stabilityCountries);
 
+      // Compute intensity from UCDP deaths + media attention
+      const artCount = conflictGdeltCounts[idx] || 0;
+      const deathSignal = Math.min(40, totalDeaths * 0.5);
+      const mediaSignal = Math.min(30, artCount * 0.3);
+      const protestSignal = Math.min(15, protestCount * 2);
+      const milSignal = Math.min(15, militaryActivityCount * 3);
+      const intensityRaw = deathSignal + mediaSignal + protestSignal + milSignal;
+      const intensity = Math.round(Math.min(100, Math.max(0, intensityRaw)));
+      const escalationRisk = intensity >= 70 ? 'critical' : intensity >= 50 ? 'high' : intensity >= 30 ? 'moderate' : 'low';
+      const nuclearRisk = meta.nuclear ? (intensity >= 60 ? 'elevated' : 'low') : 'none';
+
       return {
         id: meta.id,
         name: meta.name,
@@ -415,6 +426,9 @@ export const tensionIndexService = {
         since: meta.since,
         lat: meta.lat,
         lon: meta.lon,
+        intensity,
+        escalationRisk,
+        nuclearRisk,
         ucdp: {
           eventCount,
           totalDeaths,
@@ -434,6 +448,10 @@ export const tensionIndexService = {
     const flashpoints = FLASHPOINT_METADATA.map((meta, idx) => {
       const { protestCount, militaryActivityCount } = extractStabilityCounts(stabilityData, meta.stabilityCountries);
 
+      const fpArt = flashpointGdeltCounts[idx] || 0;
+      const fpTension = Math.round(Math.min(100, fpArt * 0.5 + protestCount * 3 + militaryActivityCount * 4));
+      const fpEscalation = fpTension >= 70 ? 'critical' : fpTension >= 50 ? 'high' : fpTension >= 30 ? 'moderate' : 'low';
+
       return {
         id: meta.id,
         name: meta.name,
@@ -442,6 +460,8 @@ export const tensionIndexService = {
         nuclear: meta.nuclear,
         lat: meta.lat,
         lon: meta.lon,
+        tension: fpTension,
+        escalationRisk: fpEscalation,
         gdelt: {
           articleCount: flashpointGdeltCounts[idx],
         },
@@ -457,7 +477,19 @@ export const tensionIndexService = {
     const totalUcdpFatalities = ucdpEvents.reduce((sum, ev) => sum + (ev.deathsBest || 0), 0);
     const activeUcdpConflicts = ucdpConflicts.length;
 
+    // Compute global tension index from conflict intensities and flashpoint tensions
+    const conflictAvg = activeConflicts.length > 0
+      ? activeConflicts.reduce((s, c) => s + c.intensity, 0) / activeConflicts.length : 0;
+    const flashpointAvg = flashpoints.length > 0
+      ? flashpoints.reduce((s, f) => s + f.tension, 0) / flashpoints.length : 0;
+    const fatalitySignal = Math.min(20, totalUcdpFatalities * 0.02);
+    const globalIndex = Math.round(Math.min(100, Math.max(0, conflictAvg * 0.5 + flashpointAvg * 0.3 + fatalitySignal)));
+    const globalLabel = globalIndex >= 80 ? 'CRITICAL' : globalIndex >= 60 ? 'HIGH'
+      : globalIndex >= 40 ? 'ELEVATED' : globalIndex >= 20 ? 'GUARDED' : 'LOW';
+
     const result = {
+      index: globalIndex,
+      label: globalLabel,
       ucdpSummary: {
         activeConflictCount: activeUcdpConflicts,
         totalEvents: totalUcdpEvents,
@@ -465,6 +497,7 @@ export const tensionIndexService = {
       },
       activeConflicts,
       flashpoints,
+      timeline: [],
       dataAvailability: {
         ucdpEventsAvailable: ucdpEvents.length,
         ucdpConflictsAvailable: ucdpConflicts.length,

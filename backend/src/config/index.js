@@ -110,11 +110,6 @@ export const config = {
     rssBridgeUrl: process.env.TRUTHSOCIAL_RSS_BRIDGE_URL || '',
   },
 
-  // Instagram (Meta Graph API)
-  instagram: {
-    accessToken: process.env.INSTAGRAM_ACCESS_TOKEN || '',
-  },
-
   // Financial Modeling Prep (FMP) — replaces Yahoo Finance for market data
   fmp: {
     key: process.env.FMP_API_KEY || process.env.VITE_FMP_API_KEY || '',

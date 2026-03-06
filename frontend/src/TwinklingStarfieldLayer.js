@@ -77,6 +77,12 @@ export class TwinklingStarfieldLayer {
     this._map       = null;
     this._startTime = performance.now();
     this._lastRepaintTime = 0;
+
+    // Pre-allocate matrices to avoid GC pressure in the render loop
+    this._tmpP    = new Matrix4();
+    this._tmpMVP  = new Matrix4();
+    this._tmpPInv = new Matrix4();
+    this._tmpMV   = new Matrix4();
   }
 
   onAdd(map, gl) {
@@ -161,11 +167,11 @@ export class TwinklingStarfieldLayer {
     const elapsed = (performance.now() - this._startTime) / 1000;
     this._material.uniforms.uTime.value = elapsed;
 
-    // Decompose MapLibre matrices
-    const P    = new Matrix4().fromArray(options.projectionMatrix);
-    const MVP  = new Matrix4().fromArray(options.modelViewProjectionMatrix);
-    const PInv = new Matrix4().copy(P).invert();
-    const MV   = new Matrix4().multiplyMatrices(PInv, MVP);
+    // Decompose MapLibre matrices (reuse pre-allocated objects to avoid GC)
+    const P    = this._tmpP.fromArray(options.projectionMatrix);
+    const MVP  = this._tmpMVP.fromArray(options.modelViewProjectionMatrix);
+    const PInv = this._tmpPInv.copy(P).invert();
+    const MV   = this._tmpMV.multiplyMatrices(PInv, MVP);
 
     // Strip translation so skybox stays at infinity
     const e = MV.elements;
@@ -180,9 +186,9 @@ export class TwinklingStarfieldLayer {
 
     this._renderer.render(this._scene, this._camera);
 
-    // Request next frame for twinkling — throttled to ~24fps to reduce GPU load
+    // Request next frame for twinkling — throttled to ~15fps to reduce GPU load
     const now = performance.now();
-    if (now - this._lastRepaintTime > 42) {
+    if (now - this._lastRepaintTime > 66) {
       this._lastRepaintTime = now;
       this._map?.triggerRepaint();
     }

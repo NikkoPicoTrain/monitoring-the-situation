@@ -59,6 +59,8 @@ import { treasuryService } from '../services/treasury.service.js';
 import { foodSecurityService } from '../services/foodSecurity.service.js';
 import { recessionIndexService } from '../services/recessionIndex.service.js';
 import { supplyChainService } from '../services/supplyChain.service.js';
+import { aisService } from '../services/ais.service.js';
+import { flightsService } from '../services/flights.service.js';
 import { censusService } from '../services/census.service.js';
 
 const router = Router();
@@ -574,6 +576,21 @@ router.get('/iran-conflict/events', async (req, res) => {
   } catch (error) {
     console.error('[API] Iran conflict events error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch Iran conflict events' });
+  }
+});
+
+/**
+ * GET /api/iran-conflict/strikes
+ * Get dynamically detected conflict activity events (strikes, naval, movements, etc.)
+ * Location-extracted from GDELT + RSS headlines.
+ */
+router.get('/iran-conflict/strikes', async (req, res) => {
+  try {
+    const data = await iranConflictService.getDynamicStrikes();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Iran conflict strikes error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch dynamic strike events' });
   }
 });
 
@@ -1118,6 +1135,40 @@ router.get('/elections/battleground', async (req, res) => {
 });
 
 // ===========================================
+// ELECTION RESULTS (Primary Results + Status)
+// ===========================================
+
+/**
+ * GET /api/elections/results
+ * Active/recent primary election results overview
+ */
+router.get('/elections/results', async (req, res) => {
+  try {
+    const { default: electionResultsService } = await import('../services/electionResults.service.js');
+    const data = await electionResultsService.getActiveResults();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Election results error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch election results' });
+  }
+});
+
+/**
+ * GET /api/elections/results/:state
+ * Primary results for a specific state
+ */
+router.get('/elections/results/:state', async (req, res) => {
+  try {
+    const { default: electionResultsService } = await import('../services/electionResults.service.js');
+    const data = await electionResultsService.getStateResults(req.params.state);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] State election results error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch state election results' });
+  }
+});
+
+// ===========================================
 // WORLD ELECTIONS (International)
 // ===========================================
 
@@ -1408,6 +1459,44 @@ router.get('/shipping', async (req, res) => {
 });
 
 // ===========================================
+// LIVE VESSEL TRACKING (AIS)
+// ===========================================
+
+/**
+ * GET /api/vessels
+ * Live vessel positions from AIS stream
+ * Query params: type=all|tanker|cargo|passenger|fishing|military|tug|other
+ */
+router.get('/vessels', async (req, res) => {
+  try {
+    const { type = 'all' } = req.query;
+    const data = aisService.getVessels({ type });
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Vessels error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch vessel data' });
+  }
+});
+
+// ===========================================
+// LIVE FLIGHT TRACKING (OpenSky)
+// ===========================================
+
+/**
+ * GET /api/flights
+ * Live aircraft positions from OpenSky Network
+ */
+router.get('/flights', async (req, res) => {
+  try {
+    const data = flightsService.getFlights();
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Flights error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch flight data' });
+  }
+});
+
+// ===========================================
 // COUNTRY RISK SCORES
 // ===========================================
 
@@ -1684,6 +1773,31 @@ router.get('/nuclear', async (req, res) => {
   } catch (error) {
     console.error('[API] Nuclear error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch nuclear data' });
+  }
+});
+
+/**
+ * GET /api/nuclear/population
+ * Estimate population affected by a nuclear blast at given coordinates.
+ * Query params: lat, lon, radiusKm, zones (JSON array of zone objects)
+ */
+router.get('/nuclear/population', async (req, res) => {
+  try {
+    const lat = parseFloat(req.query.lat);
+    const lon = parseFloat(req.query.lon);
+    const radiusKm = parseFloat(req.query.radiusKm) || 10;
+    let zones = [];
+    try { zones = JSON.parse(req.query.zones || '[]'); } catch { /* ignore */ }
+
+    if (isNaN(lat) || isNaN(lon)) {
+      return res.status(400).json({ success: false, error: 'lat and lon are required' });
+    }
+
+    const data = await nuclearService.getPopulationEstimate(lat, lon, radiusKm, zones);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Nuclear population error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch population data' });
   }
 });
 

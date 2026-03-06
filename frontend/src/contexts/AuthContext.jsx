@@ -18,11 +18,15 @@ import { httpsCallable } from 'firebase/functions';
 import { auth, functions, initError } from '../firebase/config.js';
 import {
   signInWithGoogle,
+  signInWithTwitter,
   signInAsGuest,
   upgradeAnonymousToGoogle,
+  upgradeAnonymousToTwitter,
   signOut,
+  deleteCurrentUser,
 } from '../firebase/auth.js';
 import { subscribeToUserProfile, deleteAccount } from '../firebase/firestore.js';
+import { generateGuestName } from '../utils/guestName.js';
 
 export const AuthContext = createContext(null);
 
@@ -82,24 +86,41 @@ export function AuthProvider({ children }) {
     return () => unsubProfile();
   }, [user]);
 
-  // Delete anonymous profile on tab close so the Guest_ name stays
-  // in chat but the profile is removed. expireGuests is the safety net
-  // if this doesn't fire (e.g., browser crash).
+  // Delete anonymous account on tab close. Uses the client-side
+  // deleteUser API (more reliable in pagehide/beforeunload than a
+  // Cloud Function callable). expireGuests is the safety net if
+  // this doesn't fire (e.g., browser crash).
   useEffect(() => {
     if (!user?.isAnonymous) return;
 
     const cleanup = () => {
       deleteAccount().catch(() => {});
+      deleteCurrentUser().catch(() => {});
     };
 
+    // pagehide is more reliable than beforeunload on mobile
+    window.addEventListener('pagehide', cleanup);
     window.addEventListener('beforeunload', cleanup);
-    return () => window.removeEventListener('beforeunload', cleanup);
+    return () => {
+      window.removeEventListener('pagehide', cleanup);
+      window.removeEventListener('beforeunload', cleanup);
+    };
   }, [user]);
 
   const handleSignInWithGoogle = useCallback(async () => {
     try {
       setError(null);
       await signInWithGoogle();
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  }, []);
+
+  const handleSignInWithTwitter = useCallback(async () => {
+    try {
+      setError(null);
+      await signInWithTwitter();
     } catch (err) {
       setError(err.message);
       throw err;
@@ -126,6 +147,16 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const handleUpgradeToTwitter = useCallback(async () => {
+    try {
+      setError(null);
+      await upgradeAnonymousToTwitter();
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  }, []);
+
   const handleSignOut = useCallback(async () => {
     try {
       setError(null);
@@ -137,12 +168,18 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Client-side guest name: mirrors the Cloud Function's deterministic
+  // hash so anonymous users see their Color+Drink name immediately,
+  // even if ensureProfile hasn't completed yet.
+  const guestDisplayName = user?.isAnonymous ? generateGuestName(user.uid) : null;
+
   const value = {
     // Auth state
     user,
     profile,
     loading,
     error,
+    guestDisplayName,
 
     // Derived state
     isAuthenticated: !!user,
@@ -154,8 +191,10 @@ export function AuthProvider({ children }) {
 
     // Actions
     signInWithGoogle: handleSignInWithGoogle,
+    signInWithTwitter: handleSignInWithTwitter,
     signInAsGuest: handleSignInAsGuest,
     upgradeAccount: handleUpgradeAccount,
+    upgradeToTwitter: handleUpgradeToTwitter,
     signOut: handleSignOut,
   };
 

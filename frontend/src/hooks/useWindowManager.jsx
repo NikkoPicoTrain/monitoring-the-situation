@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, createContext, useContext } from 'react';
 
-const STORAGE_KEY = 'panel-layout';
+const STORAGE_KEY = 'panel-layout-v4';
 
 export const LAYOUT_PRESETS = {
   economic: ['commodities', 'shipping', 'tariffs', 'countryRisk', 'sanctions'],
@@ -95,8 +95,34 @@ function useWindowManagerInternal() {
 
   const register = useCallback((id, opts = {}) => {
     setWindows(prev => {
-      if (prev[id]) return prev;
+      // If already registered but minimized, restore it so the panel is visible
+      if (prev[id]) {
+        if (prev[id].mode === 'minimized') {
+          const restoreTo = prev[id].prevMode || opts.defaultMode || 'docked';
+          // Also remove from minimized tray
+          setMinimizedOrder(mo => mo.filter(x => x !== id));
+          return {
+            ...prev,
+            [id]: { ...prev[id], mode: restoreTo, prevMode: null, zIndex: zCounter.current++ },
+          };
+        }
+        return prev;
+      }
       const count = Object.keys(prev).length;
+
+      // Cascade panels with small offset, wrapping within viewport
+      const panelW = opts.defaultSize?.width || 420;
+      const panelH = opts.defaultSize?.height || 520;
+      const cascadeStep = 30;
+      const startX = 430; // after sidebar
+      const startY = 70;  // below top bar
+      const viewW = typeof window !== 'undefined' ? window.innerWidth : 1920;
+      const viewH = typeof window !== 'undefined' ? window.innerHeight : 1080;
+      const maxX = Math.max(startX + cascadeStep, viewW - panelW - 20);
+      const maxY = Math.max(startY + cascadeStep, viewH - panelH - 40);
+      const rangeX = maxX - startX || 1;
+      const rangeY = maxY - startY || 1;
+
       return {
         ...prev,
         [id]: {
@@ -105,8 +131,8 @@ function useWindowManagerInternal() {
           mode: opts.defaultMode || 'docked',
           prevMode: null,
           position: opts.defaultPosition || {
-            x: 420 + (count % 6) * 35,
-            y: 80 + (count % 6) * 30,
+            x: startX + (count * cascadeStep) % rangeX,
+            y: startY + (count * cascadeStep) % rangeY,
           },
           size: opts.defaultSize || null,
           zIndex: zCounter.current++,

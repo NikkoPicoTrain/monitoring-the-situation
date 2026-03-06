@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
 import { setUsername, deleteAccount } from '../firebase/firestore.js';
+import { isLegacyGuestName } from '../utils/guestName.js';
 import { BLOCKED_PATTERNS } from '../utils/blockedWords.js';
 import './AccountPanel.css';
 
@@ -16,6 +17,7 @@ export default function AccountPanel({ onClose }) {
     profile,
     isAnonymous,
     isAdmin,
+    guestDisplayName,
     signOut,
   } = useAuth();
 
@@ -29,7 +31,8 @@ export default function AccountPanel({ onClose }) {
   const [usernameLoading, setUsernameLoading] = useState(false);
   const [editingUsername, setEditingUsername] = useState(false);
 
-  const displayName = profile?.display_name || (isAnonymous ? 'Guest' : 'User');
+  const profileName = isLegacyGuestName(profile?.display_name) ? null : profile?.display_name;
+  const displayName = profileName || guestDisplayName || (isAnonymous ? 'Guest' : 'User');
   const usernameSet = profile?.display_name_set === true;
 
   const handleSetUsername = async (e) => {
@@ -113,12 +116,16 @@ export default function AccountPanel({ onClose }) {
       <div className="account-panel-body">
         <div className="account-panel-section">
           <div className="account-panel-label">Username</div>
-          {usernameSet && !editingUsername ? (
+          {isAnonymous ? (
+            /* Anonymous users get a random name — no editing. Sign in to choose. */
             <div className="account-panel-value">
               {displayName}
-              {isAnonymous && (
-                <span className="account-panel-badge">Guest</span>
-              )}
+              <span className="account-panel-badge account-panel-badge--anon">Anon</span>
+              <p className="account-panel-hint">Sign in with Google or X to choose a username.</p>
+            </div>
+          ) : usernameSet && !editingUsername ? (
+            <div className="account-panel-value">
+              {displayName}
               {profile?.subscription_status === 'pro' && (
                 <span className="account-panel-badge account-panel-badge--pro">Pro</span>
               )}

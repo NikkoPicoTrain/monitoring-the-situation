@@ -379,7 +379,7 @@ export function AlliancePanel({ data, loading, onRefresh }) {
   const [typeFilter, setTypeFilter] = useState('all');
 
   const alliances = data?.alliances || [];
-  const bilateralTensions = data?.bilateralTensions || [];
+  const bilateralTensions = data?.bilateralTensions || data?.bilateralToneData || [];
   const summary = data?.summary || {};
 
   const filteredAlliances = useMemo(() => {

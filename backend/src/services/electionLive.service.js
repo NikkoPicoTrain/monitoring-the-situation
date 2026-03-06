@@ -14,108 +14,25 @@ import { kalshiService } from './kalshi.service.js';
 import { predictitService } from './predictit.service.js';
 import { SENATE_STATES, GOVERNOR_STATES } from '../utils/electionConstants.js';
 
-const CACHE_KEY = 'elections:live:v16'; // v16: fix primary matching, add PA/MD/GA/TX candidates, senate primary slug variants
+const CACHE_KEY = 'elections:live:v17'; // v17: expand to all 435 House districts
 const CACHE_TTL = 120; // 2 minutes
 
-// Competitive House districts to track (confirmed across Polymarket + Kalshi + PredictIt)
-const HOUSE_DISTRICTS = [
-  { state: 'Alabama', district: 2, code: 'AL-02' },
-  { state: 'Arizona', district: 1, code: 'AZ-01' },
-  { state: 'Arizona', district: 2, code: 'AZ-02' },
-  { state: 'Arizona', district: 4, code: 'AZ-04' },
-  { state: 'Arizona', district: 6, code: 'AZ-06' },
-  { state: 'Arkansas', district: 4, code: 'AR-04' },
-  { state: 'California', district: 13, code: 'CA-13' },
-  { state: 'California', district: 14, code: 'CA-14' },
-  { state: 'California', district: 21, code: 'CA-21' },
-  { state: 'California', district: 22, code: 'CA-22' },
-  { state: 'California', district: 25, code: 'CA-25' },
-  { state: 'California', district: 27, code: 'CA-27' },
-  { state: 'California', district: 39, code: 'CA-39' },
-  { state: 'California', district: 40, code: 'CA-40' },
-  { state: 'California', district: 41, code: 'CA-41' },
-  { state: 'California', district: 45, code: 'CA-45' },
-  { state: 'California', district: 47, code: 'CA-47' },
-  { state: 'California', district: 48, code: 'CA-48' },
-  { state: 'California', district: 49, code: 'CA-49' },
-  { state: 'Colorado', district: 3, code: 'CO-03' },
-  { state: 'Colorado', district: 8, code: 'CO-08' },
-  { state: 'Connecticut', district: 5, code: 'CT-05' },
-  { state: 'Florida', district: 13, code: 'FL-13' },
-  { state: 'Florida', district: 22, code: 'FL-22' },
-  { state: 'Florida', district: 23, code: 'FL-23' },
-  { state: 'Florida', district: 27, code: 'FL-27' },
-  { state: 'Florida', district: 28, code: 'FL-28' },
-  { state: 'Georgia', district: 6, code: 'GA-06' },
-  { state: 'Georgia', district: 7, code: 'GA-07' },
-  { state: 'Indiana', district: 5, code: 'IN-05' },
-  { state: 'Iowa', district: 1, code: 'IA-01' },
-  { state: 'Iowa', district: 2, code: 'IA-02' },
-  { state: 'Iowa', district: 3, code: 'IA-03' },
-  { state: 'Iowa', district: 4, code: 'IA-04' },
-  { state: 'Kansas', district: 3, code: 'KS-03' },
-  { state: 'Kentucky', district: 6, code: 'KY-06' },
-  { state: 'Louisiana', district: 6, code: 'LA-06' },
-  { state: 'Maine', district: 1, code: 'ME-01' },
-  { state: 'Maine', district: 2, code: 'ME-02' },
-  { state: 'Michigan', district: 3, code: 'MI-03' },
-  { state: 'Michigan', district: 5, code: 'MI-05' },
-  { state: 'Michigan', district: 6, code: 'MI-06' },
-  { state: 'Michigan', district: 7, code: 'MI-07' },
-  { state: 'Michigan', district: 8, code: 'MI-08' },
-  { state: 'Michigan', district: 10, code: 'MI-10' },
-  { state: 'Minnesota', district: 1, code: 'MN-01' },
-  { state: 'Minnesota', district: 2, code: 'MN-02' },
-  { state: 'Minnesota', district: 3, code: 'MN-03' },
-  { state: 'Nebraska', district: 2, code: 'NE-02' },
-  { state: 'Nevada', district: 3, code: 'NV-03' },
-  { state: 'Nevada', district: 4, code: 'NV-04' },
-  { state: 'New Hampshire', district: 1, code: 'NH-01' },
-  { state: 'New Hampshire', district: 2, code: 'NH-02' },
-  { state: 'New Jersey', district: 2, code: 'NJ-02' },
-  { state: 'New Jersey', district: 5, code: 'NJ-05' },
-  { state: 'New Jersey', district: 7, code: 'NJ-07' },
-  { state: 'New Mexico', district: 2, code: 'NM-02' },
-  { state: 'New York', district: 1, code: 'NY-01' },
-  { state: 'New York', district: 2, code: 'NY-02' },
-  { state: 'New York', district: 4, code: 'NY-04' },
-  { state: 'New York', district: 11, code: 'NY-11' },
-  { state: 'New York', district: 17, code: 'NY-17' },
-  { state: 'New York', district: 18, code: 'NY-18' },
-  { state: 'New York', district: 19, code: 'NY-19' },
-  { state: 'New York', district: 22, code: 'NY-22' },
-  { state: 'North Carolina', district: 1, code: 'NC-01' },
-  { state: 'North Carolina', district: 7, code: 'NC-07' },
-  { state: 'North Carolina', district: 9, code: 'NC-09' },
-  { state: 'North Carolina', district: 13, code: 'NC-13' },
-  { state: 'North Carolina', district: 14, code: 'NC-14' },
-  { state: 'Ohio', district: 1, code: 'OH-01' },
-  { state: 'Ohio', district: 9, code: 'OH-09' },
-  { state: 'Ohio', district: 13, code: 'OH-13' },
-  { state: 'Oregon', district: 4, code: 'OR-04' },
-  { state: 'Oregon', district: 5, code: 'OR-05' },
-  { state: 'Oregon', district: 6, code: 'OR-06' },
-  { state: 'Pennsylvania', district: 1, code: 'PA-01' },
-  { state: 'Pennsylvania', district: 4, code: 'PA-04' },
-  { state: 'Pennsylvania', district: 5, code: 'PA-05' },
-  { state: 'Pennsylvania', district: 7, code: 'PA-07' },
-  { state: 'Pennsylvania', district: 8, code: 'PA-08' },
-  { state: 'Pennsylvania', district: 10, code: 'PA-10' },
-  { state: 'Pennsylvania', district: 17, code: 'PA-17' },
-  { state: 'South Carolina', district: 1, code: 'SC-01' },
-  { state: 'Texas', district: 15, code: 'TX-15' },
-  { state: 'Texas', district: 23, code: 'TX-23' },
-  { state: 'Texas', district: 24, code: 'TX-24' },
-  { state: 'Texas', district: 28, code: 'TX-28' },
-  { state: 'Texas', district: 32, code: 'TX-32' },
-  { state: 'Texas', district: 34, code: 'TX-34' },
-  { state: 'Virginia', district: 2, code: 'VA-02' },
-  { state: 'Virginia', district: 7, code: 'VA-07' },
-  { state: 'Washington', district: 3, code: 'WA-03' },
-  { state: 'Washington', district: 8, code: 'WA-08' },
-  { state: 'Wisconsin', district: 1, code: 'WI-01' },
-  { state: 'Wisconsin', district: 3, code: 'WI-03' },
-];
+// All 435 congressional districts (118th Congress apportionment)
+const DISTRICTS_PER_STATE = {
+  'Alabama': 7, 'Alaska': 1, 'Arizona': 9, 'Arkansas': 4,
+  'California': 52, 'Colorado': 8, 'Connecticut': 5, 'Delaware': 1,
+  'Florida': 28, 'Georgia': 14, 'Hawaii': 2, 'Idaho': 2,
+  'Illinois': 17, 'Indiana': 9, 'Iowa': 4, 'Kansas': 4,
+  'Kentucky': 6, 'Louisiana': 6, 'Maine': 2, 'Maryland': 8,
+  'Massachusetts': 9, 'Michigan': 13, 'Minnesota': 8, 'Mississippi': 4,
+  'Missouri': 8, 'Montana': 2, 'Nebraska': 3, 'Nevada': 4,
+  'New Hampshire': 2, 'New Jersey': 12, 'New Mexico': 3, 'New York': 26,
+  'North Carolina': 14, 'North Dakota': 1, 'Ohio': 15, 'Oklahoma': 5,
+  'Oregon': 6, 'Pennsylvania': 17, 'Rhode Island': 2, 'South Carolina': 7,
+  'South Dakota': 1, 'Tennessee': 9, 'Texas': 38, 'Utah': 4,
+  'Vermont': 1, 'Virginia': 11, 'Washington': 10, 'West Virginia': 2,
+  'Wisconsin': 8, 'Wyoming': 1,
+};
 
 const STATE_CODES = {
   'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR',
@@ -132,6 +49,16 @@ const STATE_CODES = {
   'Vermont': 'VT', 'Virginia': 'VA', 'Washington': 'WA', 'West Virginia': 'WV',
   'Wisconsin': 'WI', 'Wyoming': 'WY',
 };
+
+// Generate all 435 House districts from the per-state counts
+const HOUSE_DISTRICTS = [];
+for (const [state, count] of Object.entries(DISTRICTS_PER_STATE)) {
+  const code = STATE_CODES[state];
+  if (!code) continue;
+  for (let i = 1; i <= count; i++) {
+    HOUSE_DISTRICTS.push({ state, district: i, code: `${code}-${String(i).padStart(2, '0')}` });
+  }
+}
 
 function probabilityToRating(dProb) {
   if (dProb == null || !Number.isFinite(dProb)) return null;
@@ -439,12 +366,19 @@ class ElectionLiveService {
       .then(events => polymarketService.normalizeMarkets(events, { minVolume: 500 }))
       .catch(() => []);
 
+    // Direct Kalshi election series fetch (CONTROLS, CONTROLH) — guaranteed coverage
+    // Uses lower volume threshold ($500) since these are known election markets
+    const kalshiSeriesFetch = kalshiService.fetchElectionSeries()
+      .then(events => kalshiService.normalizeMarkets(events))
+      .catch(() => []);
+
     // Execute all in parallel
     const allResults = await Promise.allSettled([
       ...polySearches,
       ...kalshiSearches,
       ...predictitSearches,
       slugFetch,
+      kalshiSeriesFetch,
     ]);
 
     // Merge and deduplicate by market ID

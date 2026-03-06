@@ -17,13 +17,14 @@ services:
         value: production
       - key: PORT
         value: "4000"
-      # ── Data API keys (set these via DO dashboard or CLI) ──
+      # ── News APIs ──
       - key: NEWS_API_KEY
         type: SECRET
       - key: GNEWS_API_KEY
         type: SECRET
-      - key: ALPHA_VANTAGE_API_KEY
+      - key: NEWSDATA_API_KEY
         type: SECRET
+      # ── Social Media ──
       - key: TWITTER_BEARER_TOKEN
         type: SECRET
       - key: TWITTER_API_KEY
@@ -34,11 +35,38 @@ services:
         type: SECRET
       - key: REDDIT_CLIENT_SECRET
         type: SECRET
+      # ── Election & Civic ──
       - key: FEC_API_KEY
         type: SECRET
       - key: GOOGLE_CIVIC_API_KEY
         type: SECRET
-      # ── Database (use DO managed DB or set manually) ──
+      # ── Congress & Courts ──
+      - key: CONGRESS_API_KEY
+        type: SECRET
+      - key: COURTLISTENER_API_TOKEN
+        type: SECRET
+      - key: GOVINFO_API_KEY
+        type: SECRET
+      # ── Markets & Finance ──
+      - key: ALPHA_VANTAGE_API_KEY
+        type: SECRET
+      - key: FMP_API_KEY
+        type: SECRET
+      # ── Economic Data ──
+      - key: FRED_API_KEY
+        type: SECRET
+      - key: BLS_API_KEY
+        type: SECRET
+      - key: EIA_API_KEY
+        type: SECRET
+      - key: CENSUS_API_KEY
+        type: SECRET
+      # ── Geopolitical / Satellite ──
+      - key: NASA_FIRMS_MAP_KEY
+        type: SECRET
+      - key: UCDP_API_KEY
+        type: SECRET
+      # ── Database ──
       - key: DATABASE_URL
         type: SECRET
       - key: REDIS_URL

@@ -97,6 +97,12 @@
   flex-shrink: 0;
 }
 
+.account-panel-badge--anon {
+  background: rgba(236, 72, 153, 0.15);
+  border-color: rgba(236, 72, 153, 0.4);
+  color: #ec4899;
+}
+
 .account-panel-badge--pro {
   background: rgba(var(--accent-rgb), 0.15);
   border-color: rgba(var(--accent-rgb), 0.4);

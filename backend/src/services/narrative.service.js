@@ -412,10 +412,23 @@ class NarrativeService {
     this.lastFetchTime = Date.now();
 
     try {
-      const [narratives, crossCountryTone, toneMap] = await Promise.all([
+      // Use fallback topic shells if narrative fetch fails or returns empty
+      const fallbackTopics = TRACKED_TOPICS.map((topicDef) => ({
+        id: hashString(topicDef.query),
+        topic: topicDef.query,
+        label: topicDef.label,
+        articleCount: 0,
+        avgTone: 0,
+        toneDistribution: [],
+        toneHistory: [],
+        volumeHistory: [],
+        topArticles: [],
+      }));
+
+      const [rawNarratives, crossCountryTone, toneMap] = await Promise.all([
         this.fetchTopNarratives().catch((err) => {
           console.error('[Narrative] fetchTopNarratives failed:', err.message);
-          return [];
+          return fallbackTopics;
         }),
         this.fetchCrossCountryTone().catch((err) => {
           console.error('[Narrative] fetchCrossCountryTone failed:', err.message);
@@ -427,6 +440,13 @@ class NarrativeService {
         }),
       ]);
 
+      // Ensure we always have the 10 topic shells
+      const narratives = (rawNarratives.length > 0 ? rawNarratives : fallbackTopics).map(n => ({
+        ...n,
+        sentiment: n.avgTone > 1.5 ? 'positive' : n.avgTone < -1.5 ? 'negative' : 'neutral',
+        momentum: n.articleCount > 10 ? 'increasing' : n.articleCount > 0 ? 'stable' : 'decreasing',
+      }));
+
       // Compute global average tone
       const totalArticles = narratives.reduce((sum, n) => sum + n.articleCount, 0);
       const allTones = narratives.filter((n) => n.articleCount > 0).map((n) => n.avgTone);
@@ -434,8 +454,48 @@ class NarrativeService {
         ? Math.round((allTones.reduce((s, t) => s + t, 0) / allTones.length) * 100) / 100
         : 0;
 
+      // Build sentimentMap (country code → { code, name, avgTone, articleCount })
+      const sentimentMap = {};
+      for (const [code, entry] of Object.entries(toneMap)) {
+        const tone = entry.avgTone || 0;
+        sentimentMap[code] = {
+          code,
+          name: entry.name || code,
+          avgTone: tone,
+          articleCount: entry.articleCount || 0,
+          sentiment: tone > 1.5 ? 'positive' : tone < -1.5 ? 'negative' : 'neutral',
+        };
+      }
+
+      // Build divergences from crossCountryTone
+      const divergences = crossCountryTone.map(cct => {
+        const countryTones = Object.values(cct.toneByCountry || {});
+        if (countryTones.length < 2) return null;
+        const toneValues = countryTones.map(c => c.avgTone || 0);
+        const maxTone = Math.max(...toneValues);
+        const minTone = Math.min(...toneValues);
+        const divergence = Math.abs(maxTone - minTone);
+        const isDiverging = divergence > 3;
+        return {
+          id: cct.id,
+          topic: cct.topic || cct.label,
+          label: cct.label,
+          isDiverging,
+          maxDivergence: Math.round(divergence * 100) / 100,
+          sources: countryTones.map(c => ({
+            country: c.countryCode || c.code,
+            tone: c.avgTone || 0,
+            articles: c.articleCount || 0,
+          })),
+        };
+      }).filter(Boolean);
+
+      const divergenceCount = divergences.filter(d => d.isDiverging).length;
+
       const result = {
         narratives,
+        sentimentMap,
+        divergences,
         toneByCountry: toneMap,
         crossCountryTone,
         summary: {
@@ -443,6 +503,7 @@ class NarrativeService {
           totalArticles,
           avgGlobalTone,
           countriesTracked: Object.keys(toneMap).length,
+          divergenceCount,
         },
         dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback)',
         updatedAt: new Date().toISOString(),
@@ -482,6 +543,8 @@ class NarrativeService {
 
     return {
       narratives: fallbackNarratives,
+      sentimentMap: {},
+      divergences: [],
       toneByCountry: {},
       crossCountryTone: [],
       summary: {
@@ -489,6 +552,7 @@ class NarrativeService {
         totalArticles: 0,
         avgGlobalTone: 0,
         countriesTracked: 0,
+        divergenceCount: 0,
       },
       dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback)',
       updatedAt: new Date().toISOString(),

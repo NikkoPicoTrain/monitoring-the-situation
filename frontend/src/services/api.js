@@ -2,6 +2,11 @@
 // go through the Vite dev-server proxy which avoids CORS/IPv6 issues.
 export const API_URL = import.meta.env.VITE_API_URL || '';
 
+// Drop-in fetch replacement that prepends API_URL in production.
+export function apiFetch(path, options) {
+  return fetch(`${API_URL}${path}`, options);
+}
+
 export const api = {
   async fetch(endpoint) {
     const response = await fetch(`${API_URL}/api${endpoint}`);
@@ -38,6 +43,7 @@ export const api = {
   getIranConflictLive: () => api.fetch('/iran-conflict'),
   getIranConflictHotspots: () => api.fetch('/iran-conflict/hotspots'),
   getIranConflictEvents: () => api.fetch('/iran-conflict/events'),
+  getIranConflictStrikes: () => api.fetch('/iran-conflict/strikes'),
 
   // Tariffs (US trade policy live data)
   getTariffLive: () => api.fetch('/tariffs'),

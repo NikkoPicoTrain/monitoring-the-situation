@@ -13,7 +13,7 @@
 // excessive Firestore document sizes.
 const LIMITS = {
   displayName: 50,
-  message: 2000,
+  message: 250,
   configName: 100,
   configJson: 50000, // 50KB max for config JSON
   reportReason: 500,

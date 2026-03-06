@@ -1,6 +1,6 @@
 /**
- * SevereWeatherPanel — displays active severe weather and natural disaster events.
- * Two top-level modes: Weather (USGS/NWS) and Disasters (NASA EONET / ReliefWeb)
+ * SevereWeatherPanel — displays active severe weather, natural disasters, and earthquakes.
+ * Three top-level modes: Weather (USGS/NWS), Disasters (NASA EONET / ReliefWeb), Earthquakes (USGS)
  */
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -63,6 +63,169 @@ const DISASTER_TABS = [
   { id: 'reliefweb', label: 'ReliefWeb' },
   { id: 'summary', label: 'Summary' },
 ];
+
+/* ─── Earthquake constants ─── */
+const EQ_SEVERITY_COLORS = {
+  critical: '#ff4444', high: '#ff8c00', moderate: '#ffd700', low: '#4ecdc4', minor: '#8899aa',
+};
+
+const EQ_TABS = ['Recent (24h)', 'Significant', 'Past 7 Days'];
+const MAG_FILTERS = ['All', 'M5+', 'M6+', 'M7+'];
+
+/* ─── Earthquake Tab Content ─── */
+
+function EarthquakeRow({ quake, onClick }) {
+  const color = EQ_SEVERITY_COLORS[quake.severity] || '#8899aa';
+  return (
+    <button
+      className="severe-event-item"
+      type="button"
+      onClick={() => onClick?.(quake)}
+      style={{ width: '100%', textAlign: 'left' }}
+    >
+      <div style={{
+        width: 36, height: 36, borderRadius: '50%', background: `${color}22`, border: `2px solid ${color}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13, color,
+        flexShrink: 0,
+      }}>
+        {quake.magnitude?.toFixed(1)}
+      </div>
+      <div className="severe-event-info">
+        <div className="severe-event-title">{quake.place}</div>
+        <div className="severe-event-meta">
+          <span>Depth: {quake.depth}km</span>
+          <span>{timeAgo(quake.time)}</span>
+          {quake.tsunami && <span style={{ color: '#ff4444', fontWeight: 600 }}>TSUNAMI</span>}
+          {quake.alert && <span style={{ color: EQ_SEVERITY_COLORS[quake.alert] || '#ffd700' }}>PAGER: {quake.alert}</span>}
+        </div>
+      </div>
+      <span
+        className="severe-event-severity"
+        style={{ background: EQ_SEVERITY_COLORS[quake.severity] || '#666' }}
+      >
+        {quake.severity}
+      </span>
+    </button>
+  );
+}
+
+function EarthquakeContent({ earthquakeData, earthquakeLoading, onRefreshEarthquakes, onQuakeClick }) {
+  const [tab, setTab] = useState('Recent (24h)');
+  const [magFilter, setMagFilter] = useState('All');
+
+  const events = useMemo(() => {
+    if (!earthquakeData) return [];
+    let list;
+    // "Significant" = USGS significant events (past day + week) plus any M5.5+ from recent
+    if (tab === 'Significant') {
+      const sig = earthquakeData.significant || [];
+      const sigIds = new Set(sig.map(e => e.id));
+      const highMag = (earthquakeData.recent || []).filter(e => e.magnitude >= 5.5 && !sigIds.has(e.id));
+      list = [...sig, ...highMag].sort((a, b) => new Date(b.time) - new Date(a.time));
+    } else if (tab === 'Past 7 Days') {
+      list = earthquakeData.weeklyM45 || [];
+    } else {
+      list = earthquakeData.recent || [];
+    }
+    const minMag = magFilter === 'M5+' ? 5 : magFilter === 'M6+' ? 6 : magFilter === 'M7+' ? 7 : 0;
+    if (minMag > 0) list = list.filter(e => e.magnitude >= minMag);
+    return list;
+  }, [earthquakeData, tab, magFilter]);
+
+  if (earthquakeLoading && !earthquakeData) {
+    return (
+      <div className="severe-loading">
+        <span className="severe-loading-dot" />
+        Loading earthquake data...
+      </div>
+    );
+  }
+
+  if (!earthquakeData) {
+    return <div className="severe-empty">No earthquake data available</div>;
+  }
+
+  const { summary } = earthquakeData;
+
+  return (
+    <>
+      {/* Summary stats bar */}
+      <div className="disaster-stats">
+        <div className="disaster-stat">
+          <span className="disaster-stat-val">{summary?.totalPast24h || 0}</span>
+          <span className="disaster-stat-lbl">24h</span>
+        </div>
+        <div className="disaster-stat">
+          <span className="disaster-stat-val">{summary?.totalPast7d || 0}</span>
+          <span className="disaster-stat-lbl">7 days</span>
+        </div>
+        <div className="disaster-stat">
+          <span className="disaster-stat-val" style={{ color: (summary?.criticalCount || 0) > 0 ? '#ff4444' : '#4ecdc4' }}>
+            {summary?.criticalCount || 0}
+          </span>
+          <span className="disaster-stat-lbl">Critical</span>
+        </div>
+        <div className="disaster-stat">
+          <span className="disaster-stat-val" style={{ color: (summary?.maxMagnitude || 0) >= 6 ? '#ff8c00' : '#4ecdc4' }}>
+            M{summary?.maxMagnitude?.toFixed(1) || '—'}
+          </span>
+          <span className="disaster-stat-lbl">Max Mag</span>
+        </div>
+      </div>
+
+      {/* Tsunami warning */}
+      {summary?.hasTsunamiWarning && (
+        <div style={{ padding: '8px 12px', background: '#ff444415', borderBottom: '1px solid #ff444433', fontSize: 11, color: '#ff4444', fontWeight: 600 }}>
+          Active Tsunami Warning
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="severe-tabs">
+        {EQ_TABS.map(t => (
+          <button key={t} className={`severe-tab${tab === t ? ' severe-tab--active' : ''}`} onClick={() => setTab(t)}>{t}</button>
+        ))}
+        <button className="disaster-refresh-btn" onClick={onRefreshEarthquakes} disabled={earthquakeLoading}>
+          {earthquakeLoading ? '...' : '↻'}
+        </button>
+      </div>
+
+      {/* Magnitude filter */}
+      <div className="disaster-filters">
+        <div className="disaster-filter-row">
+          <span className="disaster-filter-lbl">Min Mag</span>
+          {MAG_FILTERS.map(f => (
+            <button
+              key={f}
+              className={`disaster-filter-chip${magFilter === f ? ' disaster-filter-chip--active' : ''}`}
+              onClick={() => setMagFilter(f)}
+            >{f}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Info note */}
+      <div style={{ padding: '4px 12px', fontSize: 9, color: '#667788', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+        Magnitude: energy released (log scale). M5=moderate, M6=strong, M7+=major. PAGER: USGS impact alert (green/yellow/orange/red). Depth in km below surface.
+      </div>
+
+      {/* Event list */}
+      <div className="severe-event-list">
+        {events.length === 0 && !earthquakeLoading && (
+          <div className="severe-empty">No earthquakes match this filter</div>
+        )}
+        {events.map(eq => <EarthquakeRow key={eq.id} quake={eq} onClick={onQuakeClick} />)}
+      </div>
+
+      <div className="severe-panel-footer">
+        <span className="severe-panel-sources">USGS Earthquake Hazards Program</span>
+        {earthquakeData?.updatedAt && (
+          <span className="severe-panel-sources">Updated {timeAgo(earthquakeData.updatedAt)}</span>
+        )}
+      </div>
+    </>
+  );
+}
 
 /* ─── Disaster Tab Content ─── */
 
@@ -133,6 +296,11 @@ function DisasterContent({ disasterData, disasterLoading, onRefreshDisasters, on
             <span className="disaster-stat-lbl">{sev}</span>
           </div>
         ))}
+      </div>
+
+      {/* Info note */}
+      <div style={{ padding: '4px 12px', fontSize: 9, color: '#667788', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+        NASA EONET tracks natural events globally. Severity: critical (volcanoes, major quakes), high (floods, wildfires, storms), moderate (landslides, snow), low (ice, water color changes).
       </div>
 
       {/* Sub-tabs */}
@@ -227,7 +395,7 @@ function DisasterContent({ disasterData, disasterLoading, onRefreshDisasters, on
       {disasterTab === 'reliefweb' && (
         <div className="severe-event-list">
           <div className="disaster-section-note">
-            Recent humanitarian reports from ReliefWeb (OCHA)
+            Recent humanitarian reports from ReliefWeb (UN OCHA) — tracks global disaster response and humanitarian crises.
           </div>
           {reliefItems.length === 0 && !disasterLoading && (
             <div className="severe-empty">No ReliefWeb reports available</div>
@@ -293,7 +461,7 @@ function DisasterContent({ disasterData, disasterLoading, onRefreshDisasters, on
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   Main Panel — top-level mode toggle: Weather vs Disasters
+   Main Panel — top-level mode toggle: Weather / Disasters / Earthquakes
    ═══════════════════════════════════════════════════════════════════ */
 
 export function SevereWeatherPanel({
@@ -308,8 +476,12 @@ export function SevereWeatherPanel({
   disasterLoading,
   onRefreshDisasters,
   onDisasterEventClick,
+  earthquakeData,
+  earthquakeLoading,
+  onRefreshEarthquakes,
+  onQuakeClick,
 }) {
-  const [mode, setMode] = useState('weather'); // 'weather' | 'disasters'
+  const [mode, setMode] = useState('weather'); // 'weather' | 'disasters' | 'earthquakes'
   const [activeTab, setActiveTab] = useState('all');
   const listRef = useRef(null);
   const selectedRef = useRef(null);
@@ -350,6 +522,7 @@ export function SevereWeatherPanel({
   };
 
   const disasterCount = disasterData?.activeEvents?.length || 0;
+  const eqCount = earthquakeData?.summary?.totalPast24h || 0;
 
   return (
     <div className="severe-weather-integrated">
@@ -359,15 +532,22 @@ export function SevereWeatherPanel({
           className={`severe-mode-btn${mode === 'weather' ? ' severe-mode-btn--active' : ''}`}
           onClick={() => setMode('weather')}
         >
-          Severe Weather
+          Weather
           {events.length > 0 && <span className="severe-mode-count">{events.length}</span>}
         </button>
         <button
           className={`severe-mode-btn${mode === 'disasters' ? ' severe-mode-btn--active' : ''}`}
           onClick={() => setMode('disasters')}
         >
-          Natural Disasters
+          Disasters
           {disasterCount > 0 && <span className="severe-mode-count">{disasterCount}</span>}
+        </button>
+        <button
+          className={`severe-mode-btn${mode === 'earthquakes' ? ' severe-mode-btn--active' : ''}`}
+          onClick={() => setMode('earthquakes')}
+        >
+          Quakes
+          {eqCount > 0 && <span className="severe-mode-count">{eqCount}</span>}
         </button>
       </div>
 
@@ -450,6 +630,16 @@ export function SevereWeatherPanel({
           disasterLoading={disasterLoading}
           onRefreshDisasters={onRefreshDisasters}
           onEventClick={onDisasterEventClick}
+        />
+      )}
+
+      {/* ── Earthquakes mode ── */}
+      {mode === 'earthquakes' && (
+        <EarthquakeContent
+          earthquakeData={earthquakeData}
+          earthquakeLoading={earthquakeLoading}
+          onRefreshEarthquakes={onRefreshEarthquakes}
+          onQuakeClick={onQuakeClick}
         />
       )}
     </div>

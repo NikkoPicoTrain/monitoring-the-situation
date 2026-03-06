@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { calculateBlastZones, formatRadius } from './blastCalc';
+import { apiFetch } from '../../services/api.js';
 import './nuclear.css';
 
 const RISK_COLORS = {
@@ -30,16 +32,219 @@ function timeAgo(dateStr) {
   return `${days}d ago`;
 }
 
-function getRiskBarColor(score) {
-  if (score >= 80) return '#ff1744';
-  if (score >= 60) return '#ff5722';
-  if (score >= 40) return '#ff9800';
-  if (score >= 20) return '#ffc107';
-  return '#4caf50';
+/* ── Simulator Sub-component ── */
+
+function SimulatorTab({
+  simMode,
+  onSimModeToggle,
+  simData,
+  onSimulate,
+  onClearSim,
+  weaponYields,
+}) {
+  const [selectedYield, setSelectedYield] = useState(null);
+  const [customYield, setCustomYield] = useState('');
+  const [burstType, setBurstType] = useState('airburst');
+
+  // Initialize with first weapon yield when data loads
+  useEffect(() => {
+    if (weaponYields?.length > 0 && selectedYield === null) {
+      const midIdx = weaponYields.findIndex(w => w.yieldKt >= 100 && w.yieldKt <= 500);
+      setSelectedYield(midIdx >= 0 ? midIdx : 0);
+    }
+  }, [weaponYields, selectedYield]);
+
+  const currentYieldKt = selectedYield !== null && weaponYields?.[selectedYield]
+    ? weaponYields[selectedYield].yieldKt === null
+      ? parseFloat(customYield) || 0
+      : weaponYields[selectedYield].yieldKt
+    : 0;
+
+  const isCustom = selectedYield !== null && weaponYields?.[selectedYield]?.yieldKt === null;
+
+  const handleActivate = useCallback(() => {
+    onSimModeToggle(true);
+  }, [onSimModeToggle]);
+
+  const handleDeactivate = useCallback(() => {
+    onSimModeToggle(false);
+    onClearSim();
+  }, [onSimModeToggle, onClearSim]);
+
+  // Recalculate when yield or burst type changes (if we have a detonation point)
+  useEffect(() => {
+    if (simData?.lat && simData?.lon && currentYieldKt > 0) {
+      onSimulate(simData.lat, simData.lon, currentYieldKt, burstType);
+    }
+  }, [currentYieldKt, burstType]);
+
+  return (
+    <div className="nu-tab-body nu-sim-tab">
+      {/* Yield selector */}
+      <div className="nu-sim-section">
+        <div className="nu-sim-label">Weapon / Yield</div>
+        <select
+          className="nu-sim-select"
+          value={selectedYield ?? ''}
+          onChange={e => setSelectedYield(parseInt(e.target.value, 10))}
+        >
+          {(weaponYields || []).map((w, i) => (
+            <option key={i} value={i}>
+              {w.name}{w.yieldKt !== null ? ` (${w.yieldKt >= 1000 ? `${w.yieldKt / 1000} Mt` : `${w.yieldKt} kt`})` : ''}
+            </option>
+          ))}
+        </select>
+        {isCustom && (
+          <input
+            type="number"
+            className="nu-sim-input"
+            placeholder="Yield in kilotons"
+            value={customYield}
+            onChange={e => setCustomYield(e.target.value)}
+            min="0.001"
+            step="any"
+          />
+        )}
+      </div>
+
+      {/* Burst type */}
+      <div className="nu-sim-section">
+        <div className="nu-sim-label">Detonation Type</div>
+        <div className="nu-sim-burst-toggle">
+          <button
+            className={`nu-sim-burst-btn${burstType === 'airburst' ? ' nu-sim-burst-btn--active' : ''}`}
+            onClick={() => setBurstType('airburst')}
+          >
+            Airburst
+          </button>
+          <button
+            className={`nu-sim-burst-btn${burstType === 'surface' ? ' nu-sim-burst-btn--active' : ''}`}
+            onClick={() => setBurstType('surface')}
+          >
+            Surface
+          </button>
+        </div>
+        <div className="nu-sim-burst-desc">
+          {burstType === 'airburst'
+            ? 'Detonation at optimal altitude — maximizes blast area, minimal fallout'
+            : 'Ground-level detonation — creates crater, significant radioactive fallout'}
+        </div>
+      </div>
+
+      {/* Activate / Deactivate */}
+      {!simMode ? (
+        <button
+          className="nu-sim-activate"
+          onClick={handleActivate}
+          disabled={currentYieldKt <= 0}
+        >
+          Activate Simulator — Click Map to Detonate
+        </button>
+      ) : (
+        <div className="nu-sim-active-banner">
+          <span className="nu-sim-active-dot" />
+          <span>SIMULATOR ACTIVE — Click map to set detonation point</span>
+          <button className="nu-sim-deactivate" onClick={handleDeactivate}>
+            Deactivate
+          </button>
+        </div>
+      )}
+
+      {/* Results */}
+      {simData && simData.zones && (
+        <div className="nu-sim-results">
+          <div className="nu-sim-coords">
+            Detonation: {simData.lat.toFixed(4)}°N, {simData.lon.toFixed(4)}°E
+            <span className="nu-sim-yield-badge">
+              {currentYieldKt >= 1000 ? `${currentYieldKt / 1000} Mt` : `${currentYieldKt} kt`}
+              {' '}{burstType}
+            </span>
+          </div>
+
+          {/* Zone breakdown */}
+          <div className="nu-sim-zones">
+            {simData.zones.map(zone => (
+              <div key={zone.id} className="nu-sim-zone-row">
+                <div className="nu-sim-zone-color" style={{ background: zone.color }} />
+                <div className="nu-sim-zone-info">
+                  <div className="nu-sim-zone-label">{zone.label}</div>
+                  <div className="nu-sim-zone-desc">{zone.description}</div>
+                </div>
+                <div className="nu-sim-zone-radius">{formatRadius(zone.radiusKm)}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Population estimates */}
+          {simData.population && (
+            <div className="nu-sim-population">
+              <div className="nu-sim-pop-header">Estimated Impact</div>
+              {simData.population.zones.map(pz => (
+                <div key={pz.label} className="nu-sim-pop-row">
+                  <span className="nu-sim-pop-zone">{pz.label}</span>
+                  <span className="nu-sim-pop-count">
+                    {pz.population > 0 ? `~${pz.population.toLocaleString()} people` : '--'}
+                  </span>
+                  <span className="nu-sim-pop-fatalities" style={{ color: '#ff4444' }}>
+                    {pz.estimatedFatalities > 0 ? `~${pz.estimatedFatalities.toLocaleString()} est. fatalities` : ''}
+                  </span>
+                </div>
+              ))}
+              <div className="nu-sim-pop-total">
+                <span>Total Estimated Fatalities</span>
+                <span style={{ color: '#ff1744', fontWeight: 700 }}>
+                  ~{(simData.population.totalEstimatedFatalities || 0).toLocaleString()}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {simData.populationLoading && (
+            <div className="nu-sim-pop-loading">Loading population data...</div>
+          )}
+
+          {/* Clear */}
+          <button className="nu-sim-clear" onClick={onClearSim}>
+            Clear Simulation
+          </button>
+
+          {/* Disclaimer */}
+          <div className="nu-sim-disclaimer">
+            Estimates are approximate, based on Glasstone & Dolan scaling laws and
+            GeoNames population data. Actual effects depend on burst altitude,
+            weather, terrain, and shelter availability.
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export function NuclearPanel({ data, loading, onRefresh }) {
+/* ── Main Panel ── */
+
+export function NuclearPanel({
+  data,
+  loading,
+  onRefresh,
+  simMode,
+  onSimModeToggle,
+  simData,
+  onSimulate,
+  onClearSim,
+}) {
   const [activeTab, setActiveTab] = useState('risk');
+
+  // When sim mode activates externally, switch to sim tab
+  useEffect(() => {
+    if (simMode && activeTab !== 'sim') setActiveTab('sim');
+  }, [simMode]);
+
+  // When user switches away from sim tab, deactivate sim mode
+  useEffect(() => {
+    if (activeTab !== 'sim' && simMode) {
+      onSimModeToggle?.(false);
+    }
+  }, [activeTab]);
 
   if (!data && loading) {
     return (
@@ -120,6 +325,12 @@ export function NuclearPanel({ data, loading, onRefresh }) {
         >
           News Feed
         </button>
+        <button
+          className={`nu-tab${activeTab === 'sim' ? ' nu-tab--active' : ''}`}
+          onClick={() => setActiveTab('sim')}
+        >
+          Simulator
+        </button>
       </div>
 
       {/* Content */}
@@ -179,6 +390,17 @@ export function NuclearPanel({ data, loading, onRefresh }) {
               ))
             )}
           </div>
+        )}
+
+        {activeTab === 'sim' && (
+          <SimulatorTab
+            simMode={simMode}
+            onSimModeToggle={onSimModeToggle}
+            simData={simData}
+            onSimulate={onSimulate}
+            onClearSim={onClearSim}
+            weaponYields={data.weaponYields || []}
+          />
         )}
       </div>
 

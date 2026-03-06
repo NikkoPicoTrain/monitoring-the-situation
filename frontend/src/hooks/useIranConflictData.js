@@ -5,6 +5,7 @@
  *   - events: GDELT conflict events for Iran/Middle East region
  *   - hotspots: live satellite thermal anomaly data (NASA FIRMS) for Iran
  *   - news: latest Iran war news articles
+ *   - dynamicStrikes: auto-detected conflict activity events with locations
  *   - loading / error states
  *   - lastUpdated timestamp
  *
@@ -21,6 +22,7 @@ export default function useIranConflictData(enabled = true) {
   const [events, setEvents] = useState(null);
   const [hotspots, setHotspots] = useState(null);
   const [news, setNews] = useState([]);
+  const [dynamicStrikes, setDynamicStrikes] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -32,19 +34,29 @@ export default function useIranConflictData(enabled = true) {
     setError(null);
 
     try {
-      const [combinedRes, hotspotsRes] = await Promise.allSettled([
+      const [combinedRes, hotspotsRes, strikesRes] = await Promise.allSettled([
         api.getIranConflictLive(),
         api.getIranConflictHotspots(),
+        api.getIranConflictStrikes(),
       ]);
 
       if (combinedRes.status === 'fulfilled' && combinedRes.value?.success) {
         setEvents(combinedRes.value.data.events || null);
         setNews(combinedRes.value.data.news || []);
         setLastUpdated(combinedRes.value.data.fetchedAt || new Date().toISOString());
+        // Also pick up strikes from combined if the separate call fails
+        if (combinedRes.value.data.strikes) {
+          setDynamicStrikes(combinedRes.value.data.strikes);
+        }
       }
 
       if (hotspotsRes.status === 'fulfilled' && hotspotsRes.value?.success) {
         setHotspots(hotspotsRes.value.data);
+      }
+
+      // Prefer the dedicated strikes endpoint (fresher cache)
+      if (strikesRes.status === 'fulfilled' && strikesRes.value?.success) {
+        setDynamicStrikes(strikesRes.value.data);
       }
     } catch (err) {
       console.warn('[useIranConflictData] Failed to fetch live data:', err.message);
@@ -72,6 +84,7 @@ export default function useIranConflictData(enabled = true) {
     events,
     hotspots,
     news,
+    dynamicStrikes,
     loading,
     error,
     lastUpdated,

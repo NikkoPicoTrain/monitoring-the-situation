@@ -28,24 +28,30 @@ const CACHE_TTL = 1800; // 30 minutes
 const SERIES_CONFIG = [
   // Petroleum
   { key: 'crude_inventory', name: 'US Crude Oil Inventories', unit: 'thousand barrels',
-    route: '/petroleum/sum/sndw/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { product: ['EPC0'], process: ['SAE'], duoarea: ['NUS'] } }, category: 'petroleum' },
+    route: '/petroleum/sum/sndw/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { product: ['EPC0'], process: ['SAE'], duoarea: ['NUS'] } }, category: 'petroleum' },
   { key: 'crude_production', name: 'US Crude Oil Production', unit: 'thousand barrels/day',
-    route: '/petroleum/crd/crpdn/data/', params: { frequency: 'monthly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 13, facets: { duoarea: ['NUS'] } }, category: 'petroleum' },
+    route: '/petroleum/crd/crpdn/data/', params: { frequency: 'monthly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 13, facets: { duoarea: ['NUS'] } }, category: 'petroleum' },
   { key: 'spr_level', name: 'Strategic Petroleum Reserve', unit: 'thousand barrels',
-    route: '/petroleum/stoc/wstk/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { product: ['EPC0'], process: ['SAR'], duoarea: ['NUS'] } }, category: 'petroleum' },
+    route: '/petroleum/stoc/wstk/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { product: ['EPC0'], process: ['SAR'], duoarea: ['NUS'] } }, category: 'petroleum' },
 
   // Natural Gas
-  { key: 'ng_storage', name: 'Natural Gas Storage', unit: 'billion cubic feet',
-    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: '[{"column":"period","direction":"desc"}]', length: 20, facets: { process: ['SAT'] } }, category: 'natural-gas' },
+  { key: 'ng_storage', name: 'Natural Gas Working Storage', unit: 'billion cubic feet',
+    route: '/natural-gas/stor/wkly/data/', params: { frequency: 'weekly', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 20, facets: { process: ['SAW'] } }, category: 'natural-gas' },
+  { key: 'ng_price', name: 'Henry Hub NG Spot Price', unit: '$/MMBtu',
+    route: '/natural-gas/pri/fut/data/', params: { frequency: 'daily', 'data[]': 'value', sort: [{ column: 'period', direction: 'desc' }], length: 30, facets: { series: ['RNGC1'] } }, category: 'natural-gas' },
 
   // Electricity
   { key: 'elec_generation', name: 'Total Electricity Generation', unit: 'thousand MWh',
-    route: '/electricity/electric-power-operational-data/data/', params: { frequency: 'monthly', 'data[]': 'generation', sort: '[{"column":"period","direction":"desc"}]', length: 13, facets: { sectorid: ['99'], location: ['US'], fueltypeid: ['ALL'] } }, category: 'electricity' },
+    route: '/electricity/electric-power-operational-data/data/', params: { frequency: 'monthly', 'data[]': 'generation', sort: [{ column: 'period', direction: 'desc' }], length: 13, facets: { sectorid: ['99'], location: ['US'], fueltypeid: ['ALL'] } }, category: 'electricity' },
 ];
 
 class EIAService {
-  constructor() {
-    this.apiKey = process.env.EIA_API_KEY || '';
+  /**
+   * Read API key fresh each time (not cached in constructor)
+   * so .env changes take effect without restart.
+   */
+  get apiKey() {
+    return process.env.EIA_API_KEY || '';
   }
 
   /**
@@ -59,8 +65,16 @@ class EIAService {
 
     // Add standard params
     for (const [k, v] of Object.entries(config.params || {})) {
-      if (k === 'facets') continue;
-      url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+      if (k === 'facets' || k === 'sort') continue;
+      url.searchParams.set(k, String(v));
+    }
+
+    // Add sort with bracket notation: sort[0][column]=period&sort[0][direction]=desc
+    if (config.params?.sort) {
+      config.params.sort.forEach((s, i) => {
+        url.searchParams.append(`sort[${i}][column]`, s.column);
+        url.searchParams.append(`sort[${i}][direction]`, s.direction);
+      });
     }
 
     // Add facets
@@ -72,19 +86,33 @@ class EIAService {
       }
     }
 
+    // Retry up to 2 times with backoff
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await new Promise(r => setTimeout(r, 1000 * attempt));
     try {
       const res = await fetch(url.toString(), {
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(20000),
       });
       if (!res.ok) {
+        if (attempt < 2) { console.warn(`[EIA] ${config.key} returned ${res.status}, retrying...`); continue; }
         console.warn(`[EIA] ${config.key} returned ${res.status}`);
         return null;
       }
 
       const json = await res.json();
+
+      // EIA returns error objects for invalid keys or bad requests
+      if (json?.error) {
+        console.warn(`[EIA] API error for ${config.key}: ${json.error}`);
+        return null;
+      }
+
       const data = json?.response?.data;
-      if (!Array.isArray(data) || data.length === 0) return null;
+      if (!Array.isArray(data) || data.length === 0) {
+        console.warn(`[EIA] No data returned for ${config.key}`);
+        return null;
+      }
 
       // Extract time series
       const points = data
@@ -118,9 +146,11 @@ class EIAService {
         trend,
       };
     } catch (err) {
+      if (attempt < 2) { console.warn(`[EIA] ${config.key} attempt ${attempt + 1} failed: ${err.message}`); continue; }
       console.warn(`[EIA] Error fetching ${config.key}:`, err.message);
       return null;
     }
+    } // end retry loop
   }
 
   /**
@@ -139,15 +169,16 @@ class EIAService {
 
     // Fetch all series (sequentially to respect rate limits)
     const results = {};
-    for (const config of SERIES_CONFIG) {
-      const result = await this.fetchSeries(config);
+    for (const seriesConfig of SERIES_CONFIG) {
+      const result = await this.fetchSeries(seriesConfig);
       if (result) {
-        results[config.key] = result;
+        results[seriesConfig.key] = result;
       }
       await new Promise(r => setTimeout(r, 300));
     }
 
     const seriesCount = Object.keys(results).length;
+    console.log(`[EIA] ${seriesCount}/${SERIES_CONFIG.length} series fetched`);
     if (seriesCount === 0) return null;
 
     // Group by category
@@ -168,6 +199,8 @@ class EIAService {
         sprLevel: results.spr_level?.value,
         ngStorage: results.ng_storage?.value,
         ngStorageChange: results.ng_storage?.change,
+        ngPrice: results.ng_price?.value,
+        ngPriceChange: results.ng_price?.change,
       },
       source: 'U.S. Energy Information Administration',
       updatedAt: new Date().toISOString(),

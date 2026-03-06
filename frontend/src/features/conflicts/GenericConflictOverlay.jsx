@@ -180,7 +180,7 @@ const GENERIC_NATO_SVG = {
 const GENERIC_SIZE_PIPS = { battalion: 'II', regiment: 'III', brigade: 'X', division: 'XX', corps: 'XXX' };
 const GENERIC_SIZE_SCALE = { battalion: 0.85, regiment: 0.95, brigade: 1.05, division: 1.2, corps: 1.35 };
 
-function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
+const NatoSymbol = memo(function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
   const isA = unit.side === 'sideA';
   const bgColor = isA ? sideAColor : sideBColor;
   const borderColor = '#fff';
@@ -200,9 +200,9 @@ function NatoSymbol({ unit, sideAColor, sideBColor, onClick }) {
       </div>
     </div>
   );
-}
+});
 
-function CapitalMarker({ city, color }) {
+const CapitalMarker = memo(function CapitalMarker({ city, color }) {
   return (
     <div className="conflict-capital" title={`${city.name} — Capital`}>
       <svg viewBox="0 0 24 24" width="26" height="26">
@@ -212,14 +212,50 @@ function CapitalMarker({ city, color }) {
       <span className="conflict-capital-label">{city.name}</span>
     </div>
   );
-}
+});
 
-function CityMarker({ city, sideAColor, sideBColor }) {
+const CityMarker = memo(function CityMarker({ city, sideAColor, sideBColor, onClick }) {
   const color = city.country === 'sideA' ? sideAColor : city.country === 'sideB' ? sideBColor : '#ffa500';
   return (
-    <div className="conflict-city" title={city.note || city.name} style={{ '--city-color': color }}>
+    <div className="conflict-city conflict-city--clickable" title={city.note || city.name} style={{ '--city-color': color }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(city); }}>
       <span className="conflict-city-dot" style={{ background: color }} />
       <span className="conflict-city-label">{city.name}</span>
+    </div>
+  );
+});
+
+function CityPopup({ city, onClose, sideAColor, sideBColor, sideAName, sideBName, nearbyStrikes, nearbyHotspots, relatedNews }) {
+  if (!city) return null;
+  const color = city.country === 'sideA' ? sideAColor : city.country === 'sideB' ? sideBColor : '#ffa500';
+  const affiliation = city.country === 'sideA' ? sideAName : city.country === 'sideB' ? sideBName : 'Neutral / Contested';
+  const maxFrp = nearbyHotspots?.length ? Math.max(...nearbyHotspots.map(h => h.properties?.frp || h.properties?.intensity || 0)) : 0;
+  const newsQuery = encodeURIComponent(`${city.name} military conflict`);
+  return (
+    <div className="conflict-city-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="conflict-infra-popup-header">
+        <div className="conflict-infra-popup-title">{city.name}</div>
+        <button className="conflict-infra-popup-close" onClick={onClose}>{'\u2715'}</button>
+      </div>
+      <div className="conflict-infra-popup-badges">
+        <span className="conflict-infra-popup-side-badge" style={{ background: `${color}22`, color, borderColor: `${color}44` }}>
+          {affiliation}
+        </span>
+      </div>
+      <div className="conflict-infra-popup-body">
+        {city.note && (
+          <div className="conflict-infra-popup-note" style={{ marginBottom: 6 }}>{city.note}</div>
+        )}
+        <div className="conflict-infra-popup-row"><span>Position</span><span className="conflict-infra-popup-coords">{city.lat.toFixed(3)}&deg;N, {city.lon.toFixed(3)}&deg;E</span></div>
+      </div>
+
+      <SatelliteActivityRow hotspotCount={nearbyHotspots?.length || 0} maxFrp={maxFrp} />
+      <LiveReportsSection strikes={nearbyStrikes} />
+      <RelatedNewsSection articles={relatedNews} />
+
+      <div className="conflict-infra-popup-footer">
+        <a className="conflict-infra-popup-news-link" href={`https://news.google.com/search?q=${newsQuery}`} target="_blank" rel="noopener noreferrer">Search latest news &rarr;</a>
+      </div>
     </div>
   );
 }
@@ -261,7 +297,31 @@ const INFRA_SVG = {
   ),
 };
 
-function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }) {
+/* ─── Country code → flag emoji ─── */
+function countryFlag(code) {
+  if (!code || code.length !== 2) return '';
+  return String.fromCodePoint(
+    ...code.toUpperCase().split('').map((c) => 0x1F1E6 + c.charCodeAt(0) - 65)
+  );
+}
+
+/* ─── Airbase affiliation colors (for NATO-style box) ─── */
+const AIRBASE_COLORS = {
+  US: { bg: '#003078', border: '#5baaff' },
+  GB: { bg: '#1a1a5c', border: '#cc3333' },
+  FR: { bg: '#002654', border: '#ef4135' },
+  DE: { bg: '#1a1a1a', border: '#dd0000' },
+  IR: { bg: '#1a4a1a', border: '#239f40' },
+  IL: { bg: '#002060', border: '#0038b8' },
+  SA: { bg: '#003a00', border: '#006c35' },
+  AE: { bg: '#1a1a1a', border: '#cc0000' },
+  BH: { bg: '#3a0000', border: '#cc0000' },
+  QA: { bg: '#3a0a1a', border: '#8a1538' },
+  KW: { bg: '#003a00', border: '#007a3d' },
+};
+const DEFAULT_AIRBASE_COLOR = { bg: '#2a2a2a', border: '#999' };
+
+const InfraMarker = memo(function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }) {
   const isA = item.side === 'sideA';
   const color = isA ? sideAColor : sideBColor;
   const lightColor = isA ? `${sideAColor}88` : `${sideBColor}88`;
@@ -269,6 +329,29 @@ function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }
   const statusClass = item.status ? `conflict-infra--${item.status}` : '';
   const staggerDuration = (item.status === 'struck' ? 1.5 : item.status === 'degraded' ? 2.5 : 4) + ((index || 0) * 0.17) % 0.8;
   const staggerDelay = ((index || 0) * 0.43) % 2.5;
+
+  // NATO-style box marker for airbases
+  if (item.type === 'airbase' && item.countryCode) {
+    const aff = AIRBASE_COLORS[item.countryCode] || DEFAULT_AIRBASE_COLOR;
+    const flag = countryFlag(item.countryCode);
+    const statusColor = item.status === 'struck' ? '#ff4444' : item.status === 'destroyed' ? '#cc0000' : item.status === 'degraded' ? '#ff8c00' : null;
+    return (
+      <div className={`conflict-airbase-nato ${statusClass} conflict-infra--clickable`}
+        onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
+        title={`${item.name} \u2014 Click for details`}
+        style={{ '--anim-duration': `${staggerDuration}s`, '--anim-delay': `${staggerDelay}s` }}>
+        {statusColor && <span className="conflict-airbase-nato-status" style={{ background: statusColor }} />}
+        <div className="conflict-airbase-nato-row">
+          <div className="conflict-airbase-nato-box" style={{ '--nato-bg': aff.bg, '--nato-border': statusColor || aff.border }}>
+            <span className="conflict-airbase-nato-icon">{'\u2708'}</span>
+          </div>
+          <span className="conflict-airbase-nato-flag">{flag}</span>
+        </div>
+        {showLabel && <span className="conflict-airbase-nato-label" style={{ color: statusColor || aff.border }}>{item.name}</span>}
+      </div>
+    );
+  }
+
   return (
     <div className={`conflict-infra conflict-infra--${item.type} ${statusClass} conflict-infra--clickable`}
       onClick={(e) => { e.stopPropagation(); onClick?.(item); }}
@@ -280,13 +363,13 @@ function InfraMarker({ item, sideAColor, sideBColor, showLabel, onClick, index }
       {showLabel && <span className="conflict-infra-label">{item.name.split(' ')[0]}</span>}
     </div>
   );
-}
+});
 
 const INFRA_TYPE_LABELS = { airbase: 'Airbase', port: 'Port / Naval Base', depot: 'Depot / Facility', bridge: 'Bridge', airdefense: 'Air Defense' };
-const INFRA_STATUS_LABELS = { struck: 'STRUCK', destroyed: 'DESTROYED', degraded: 'DEGRADED', active: 'ACTIVE', unknown: 'STATUS UNKNOWN' };
-const INFRA_STATUS_COLORS = { struck: '#ff4444', destroyed: '#cc0000', degraded: '#ff8c00', active: '#44bb44', unknown: '#888' };
+const INFRA_STATUS_LABELS = { struck: 'STRUCK', destroyed: 'DESTROYED', degraded: 'DEGRADED', active: 'ACTIVE', unknown: 'STATUS UNKNOWN', 'reported-strike': 'REPORTED STRIKE' };
+const INFRA_STATUS_COLORS = { struck: '#ff4444', destroyed: '#cc0000', degraded: '#ff8c00', active: '#44bb44', unknown: '#888', 'reported-strike': '#ff6600' };
 
-function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBName }) {
+function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBName, nearbyStrikes, nearbyHotspots, relatedNews }) {
   if (!item) return null;
   const isA = item.side === 'sideA';
   const color = isA ? sideAColor : sideBColor;
@@ -294,11 +377,14 @@ function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBNam
   const statusColor = INFRA_STATUS_COLORS[item.status] || '#888';
   const statusLabel = INFRA_STATUS_LABELS[item.status] || '';
   const newsQuery = encodeURIComponent(`${item.name} ${sideName} military`);
+  const flag = item.countryCode ? countryFlag(item.countryCode) : '';
+  const maxFrp = nearbyHotspots?.length ? Math.max(...nearbyHotspots.map(h => h.properties?.frp || h.properties?.intensity || 0)) : 0;
   return (
     <div className="conflict-infra-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="conflict-infra-popup-header">
         <div className="conflict-infra-popup-title">
           <span className="conflict-infra-popup-type-icon">{INFRA_SVG[item.type]?.(color)}</span>
+          {flag && <span style={{ marginRight: 4 }}>{flag}</span>}
           {item.name}
         </div>
         <button className="conflict-infra-popup-close" onClick={onClose}>{'\u2715'}</button>
@@ -315,9 +401,17 @@ function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBNam
       </div>
       <div className="conflict-infra-popup-body">
         <div className="conflict-infra-popup-row"><span>Type</span><span>{INFRA_TYPE_LABELS[item.type] || item.type}</span></div>
+        {item.type === 'airdefense' && item.rangeKm && (
+          <div className="conflict-infra-popup-row"><span>Engagement Range</span><span style={{ color: '#ff8c00' }}>{item.rangeKm} km</span></div>
+        )}
         <div className="conflict-infra-popup-row"><span>Position</span><span className="conflict-infra-popup-coords">{item.lat.toFixed(3)}&deg;N, {item.lon.toFixed(3)}&deg;E</span></div>
       </div>
       {item.note && <div className="conflict-infra-popup-note">{item.note}</div>}
+
+      <SatelliteActivityRow hotspotCount={nearbyHotspots?.length || 0} maxFrp={maxFrp} />
+      <LiveReportsSection strikes={nearbyStrikes} />
+      <RelatedNewsSection articles={relatedNews} />
+
       <div className="conflict-infra-popup-footer">
         <a className="conflict-infra-popup-news-link" href={`https://news.google.com/search?q=${newsQuery}`} target="_blank" rel="noopener noreferrer">Search latest news &rarr;</a>
       </div>
@@ -327,7 +421,7 @@ function InfraPopup({ item, onClose, sideAColor, sideBColor, sideAName, sideBNam
 
 function BattleIcon({ color }) {
   return (
-    <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+    <svg viewBox="0 0 28 28" width="16" height="16" fill="none">
       <line x1="4" y1="4" x2="24" y2="24" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
       <line x1="24" y1="4" x2="4" y2="24" stroke={color} strokeWidth="2.5" strokeLinecap="round"/>
       <line x1="2" y1="6" x2="6" y2="2" stroke={color} strokeWidth="2" strokeLinecap="round"/>
@@ -338,30 +432,41 @@ function BattleIcon({ color }) {
   );
 }
 
-function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
-  const isAResult = site.result?.toLowerCase().includes(sideAName?.toLowerCase()?.slice(0, 4)) || site.result?.toLowerCase().includes('captured');
-  const isBResult = site.result?.toLowerCase().includes(sideBName?.toLowerCase()?.slice(0, 4)) || site.result?.toLowerCase().includes('resistance') || site.result?.toLowerCase().includes('victory');
-  const resultClass = isAResult && !isBResult ? 'ru' : isBResult ? 'ua' : 'contested';
-  const color = resultClass === 'ru' ? '#ff6b6b' : resultClass === 'ua' ? '#5baaff' : '#ffa500';
+const SIDE_COLORS = {
+  coalition: '#4a9eff',
+  axis: '#ff4444',
+  contested: '#ffa500',
+};
+
+const BattleSiteMarker = memo(function BattleSiteMarker({ site, onClick, sideAName, sideBName, index }) {
+  // Determine side from the battle's `side` field, or infer from result
+  let sideClass;
+  if (site.side === 'coalition') sideClass = 'coalition';
+  else if (site.side === 'axis') sideClass = 'axis';
+  else {
+    const isAResult = site.result?.toLowerCase().includes(sideAName?.toLowerCase()?.slice(0, 4)) || site.result?.toLowerCase().includes('captured');
+    const isBResult = site.result?.toLowerCase().includes(sideBName?.toLowerCase()?.slice(0, 4)) || site.result?.toLowerCase().includes('resistance') || site.result?.toLowerCase().includes('victory');
+    sideClass = isAResult && !isBResult ? 'coalition' : isBResult ? 'axis' : 'contested';
+  }
+  const color = SIDE_COLORS[sideClass] || SIDE_COLORS.contested;
   const baseDelay = ((index || 0) * 0.7) % 3;
   const baseDuration = 2.8 + ((index || 0) * 0.3) % 1.2;
   return (
-    <div className={`conflict-battle conflict-battle--${resultClass}`}
+    <div className={`conflict-battle conflict-battle--${sideClass}`}
       onClick={(e) => { e.stopPropagation(); onClick?.(site); }}
-      title={`${site.name} \u2014 Click for details`}
-      style={{ position: 'relative', '--anim-duration': `${baseDuration}s`, '--anim-delay': `${baseDelay}s` }}>
+      title={`${site.name} — Click for details`}
+      style={{ position: 'relative', '--anim-duration': `${baseDuration}s`, '--anim-delay': `${baseDelay}s`, '--battle-color': color }}>
       <div className="conflict-battle-ripple-container">
         <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}88`, '--ripple-duration': `${baseDuration}s`, '--ripple-delay': `${baseDelay}s` }} />
         <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}55`, '--ripple-duration': `${baseDuration + 0.4}s`, '--ripple-delay': `${baseDelay + baseDuration / 3}s` }} />
-        <div className="conflict-battle-ripple" style={{ '--ripple-color': `${color}33`, '--ripple-duration': `${baseDuration + 0.8}s`, '--ripple-delay': `${baseDelay + (baseDuration * 2) / 3}s` }} />
       </div>
       <span className="conflict-battle-icon conflict-battle-icon--svg"><BattleIcon color={color} /></span>
-      <span className="conflict-battle-label">{site.name.replace(/^(Battle of |Siege of |Operation )/, '')}</span>
+      <span className="conflict-battle-label" style={{ color }}>{site.name.replace(/^(Battle of |Siege of |Operation )/, '')}</span>
     </div>
   );
-}
+});
 
-function ThreatRadiusCircle({ item, zoom, index }) {
+const ThreatRadiusCircle = memo(function ThreatRadiusCircle({ item, zoom, index }) {
   if (item.type !== 'airdefense' || !item.rangeKm) return null;
   const pixelsPerKm = (40 / 111) * Math.pow(2, zoom - 5);
   const radiusPx = Math.min(Math.max(item.rangeKm * pixelsPerKm, 20), 400);
@@ -372,13 +477,12 @@ function ThreatRadiusCircle({ item, zoom, index }) {
     <div className={`conflict-threat-radius ${statusClass}`}
       style={{ width: radiusPx * 2, height: radiusPx * 2, '--threat-delay': `${(index || 0) * 0.6}s` }} />
   );
-}
+});
 
 function LiveOpsBanner({ summary }) {
   const opName = summary.operationName;
   if (!opName) return null;
   const [elapsed, setElapsed] = useState('');
-  const [mif, setMif] = useState(0);
   useEffect(() => {
     const update = () => {
       const start = summary.startDate;
@@ -386,25 +490,17 @@ function LiveOpsBanner({ summary }) {
       const diff = Math.max(0, Date.now() - start.getTime());
       const h = Math.floor(diff / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
-      setElapsed(h < 24 ? `H+${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `D+${Math.floor(h / 24)} ${String(h % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
-      // Simulate missiles in flight — varies with a pseudo-random wobble
-      const base = 30 + Math.floor(h * 12);
-      const wobble = Math.floor(Math.sin(diff / 7000) * 8 + Math.cos(diff / 3000) * 5);
-      setMif(Math.min(200, Math.max(12, base + wobble)));
+      setElapsed(h < 24 ? `${h}h ${m}m` : `Day ${Math.floor(h / 24)}, ${h % 24}h`);
     };
     update();
-    const id = setInterval(update, 1000);
+    const id = setInterval(update, 30000);
     return () => clearInterval(id);
   }, [summary.startDate]);
   return (
-    <div className="conflict-live-ops-banner">
-      <span className="conflict-live-ops-classified">TOP SECRET // SCI</span>
-      <span className="conflict-live-ops-dot" />
-      <span className="conflict-live-ops-text">LIVE &mdash; {opName.toUpperCase()}</span>
-      <span className="conflict-live-ops-phase">PHASE: DEEP STRIKE</span>
-      <span className="conflict-live-ops-mif">MIF: {mif}</span>
-      <span className="conflict-live-ops-elapsed">{elapsed}</span>
+    <div className="osint-banner">
+      <span className="osint-banner-live" />
+      <span className="osint-banner-title">{opName}</span>
+      <span className="osint-banner-elapsed">{elapsed}</span>
     </div>
   );
 }
@@ -446,7 +542,7 @@ function NewsTicker({ liveNews, timeline }) {
   );
 }
 
-/* ─── SITREP HUD (consolidated — includes threatcon, force status, phase tracker) ─── */
+/* ─── OSINT Dashboard Panel ─── */
 function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipment }) {
   if (!summary?.operationName) return null;
   const totalInfra = infra.length;
@@ -455,129 +551,55 @@ function SitrepHUD({ summary, infra, battles, liveNews, liveDataUpdated, equipme
   const adDown = infra.filter(i => i.type === 'airdefense' && (i.status === 'destroyed' || i.status === 'struck')).length;
   const nukeHit = infra.filter(i => i.type === 'depot' && (i.status === 'struck' || i.status === 'destroyed')).length;
   const nukeTotal = infra.filter(i => i.type === 'depot').length;
-  const hours = summary.hoursSince?.() || 0;
   const updatedAt = liveDataUpdated ? new Date(liveDataUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
-  // Force readiness data
-  const coalitionAircraft = (equipment?.sideA?.deployed || [])
-    .filter(e => /F-35|F-15|F-16|F\/A-18|B-2|B-1|B-52/.test(e.type))
-    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
-  const missilesTotal = (equipment?.sideA?.deployed || [])
-    .filter(e => /Tomahawk|JASSM|MOP/.test(e.type))
-    .reduce((sum, e) => sum + (typeof e.count === 'number' ? e.count : parseInt(e.count) || 0), 0);
-  // Phase tracker
-  const phases = [
-    { id: 'sead', label: 'SEAD', startH: 0, endH: 1.5 },
-    { id: 'deep-strike', label: 'DEEP', startH: 0.75, endH: null },
-    { id: 'naval', label: 'NAV', startH: 2, endH: null },
-    { id: 'bda', label: 'BDA', startH: 3, endH: null },
-  ];
-  const [phaseElapsed, setPhaseElapsed] = useState(0);
-  useEffect(() => {
-    if (!summary.startDate) return;
-    const tick = () => setPhaseElapsed((Date.now() - summary.startDate.getTime()) / 3600000);
-    tick();
-    const id = setInterval(tick, 10000);
-    return () => clearInterval(id);
-  }, [summary.startDate]);
+
+  // Count coalition vs axis battles
+  const coalitionStrikes = battles.filter(b => b.side === 'coalition' || (!b.side && !b.result?.toLowerCase().includes('iran'))).length;
+  const axisStrikes = battles.filter(b => b.side === 'axis').length;
+
   return (
-    <div className="conflict-sitrep-hud">
-      <div className="conflict-sitrep-header">
-        <div className="conflict-sitrep-title">SITREP</div>
-        <div className="conflict-sitrep-threatcon">
-          <span className="conflict-sitrep-threatcon-label">THREATCON</span>
-          <span className="conflict-sitrep-threatcon-level">DELTA</span>
-          <span className="conflict-sitrep-threatcon-bar">
-            <i /><i /><i /><i /><i />
-          </span>
+    <div className="osint-dashboard">
+      <div className="osint-section">
+        <div className="osint-section-title">Conflict Status</div>
+        <div className="osint-row"><span>Started</span><span>{summary.started}</span></div>
+        <div className="osint-row"><span>Phase</span><span>{summary.phase?.replace('Active combat — ', '') || 'Active'}</span></div>
+        <div className="osint-row"><span>Engagements</span><span className="osint-value-accent">{battles.length}</span></div>
+      </div>
+      <div className="osint-section">
+        <div className="osint-section-title">Infrastructure</div>
+        <div className="osint-row"><span>Targets struck</span><span className="osint-value-red">{struck}/{totalInfra}</span></div>
+        <div className="osint-row"><span>Air defense down</span><span className="osint-value-orange">{adDown}/{adTotal}</span></div>
+        <div className="osint-row"><span>Nuclear sites hit</span><span className="osint-value-red">{nukeHit}/{nukeTotal}</span></div>
+      </div>
+      <div className="osint-section">
+        <div className="osint-section-title">Activity by Side</div>
+        <div className="osint-row">
+          <span><span className="osint-dot osint-dot--coalition" /> Coalition</span>
+          <span>{coalitionStrikes} strikes</span>
+        </div>
+        <div className="osint-row">
+          <span><span className="osint-dot osint-dot--axis" /> Iran / Axis</span>
+          <span>{axisStrikes} strikes</span>
         </div>
       </div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">TARGETS HIT</span><span className="conflict-sitrep-value">{struck}/{totalInfra}</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">IADS DEGRADED</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">{adDown}/{adTotal}</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">NUCLEAR SITES</span><span className="conflict-sitrep-value conflict-sitrep-value--crit">{nukeHit}/{nukeTotal}</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">ENGAGEMENTS</span><span className="conflict-sitrep-value">{battles.length}</span></div>
-      <div className="conflict-sitrep-divider" />
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">A/C DEPLOYED</span><span className="conflict-sitrep-value">{coalitionAircraft}+</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">MISSILES</span><span className="conflict-sitrep-value">{missilesTotal.toLocaleString()}+</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">SORTIES</span><span className="conflict-sitrep-value">{Math.floor(hours * 50)}+</span></div>
-      <div className="conflict-sitrep-row"><span className="conflict-sitrep-label">OIL (BRT)</span><span className="conflict-sitrep-value conflict-sitrep-value--warn">$120+/bbl</span></div>
-      <div className="conflict-sitrep-divider" />
-      <div className="conflict-sitrep-phases">
-        {phases.map((p, i) => {
-          const active = phaseElapsed >= p.startH && (p.endH === null || phaseElapsed < p.endH);
-          const complete = p.endH !== null && phaseElapsed >= p.endH;
-          return (
-            <span key={p.id} className={`conflict-sitrep-phase ${active ? 'conflict-sitrep-phase--active' : ''} ${complete ? 'conflict-sitrep-phase--complete' : ''}`}>
-              {p.label}{i < phases.length - 1 ? ' \u203a ' : ''}
-            </span>
-          );
-        })}
-      </div>
       {updatedAt && (
-        <div className="conflict-sitrep-row conflict-sitrep-row--muted"><span className="conflict-sitrep-label">UPDATED</span><span className="conflict-sitrep-value conflict-sitrep-value--muted">{updatedAt}</span></div>
+        <div className="osint-updated">Updated {updatedAt}</div>
       )}
     </div>
   );
 }
 
-/* ─── Carrier Group Marker ─── */
-function CarrierGroupMarker({ group }) {
-  const isSub = group.type === 'submarine';
-  const isAmphibious = group.type === 'amphibious';
-  return (
-    <div className="conflict-carrier-marker" title={group.fullName}>
-      <svg viewBox="0 0 48 20" width={isSub ? 30 : 36} height={isSub ? 13 : 15} className="conflict-carrier-svg">
-        {isSub ? (
-          <>
-            <path d="M4 10 Q10 4 24 4 Q38 4 44 10 Q38 15 24 16 Q10 15 4 10Z" fill="none" stroke="rgba(100,200,255,0.7)" strokeWidth="1.2" />
-            <line x1="22" y1="2" x2="22" y2="5" stroke="rgba(100,200,255,0.5)" strokeWidth="0.8" />
-            <rect x="20" y="1" width="4" height="2" rx="1" fill="rgba(100,200,255,0.4)" />
-          </>
-        ) : isAmphibious ? (
-          <>
-            <path d="M2 14 L4 14 L5 8 L43 8 L44 14 L46 15 L2 15Z" fill="none" stroke="rgba(100,200,255,0.7)" strokeWidth="1.2" />
-            <rect x="8" y="4" width="12" height="4" rx="1" fill="none" stroke="rgba(100,200,255,0.5)" strokeWidth="0.8" />
-            <line x1="14" y1="1" x2="14" y2="4" stroke="rgba(100,200,255,0.4)" strokeWidth="0.8" />
-          </>
-        ) : (
-          <>
-            <path d="M2 13 L4 13 L5 9 L43 9 L44 13 L46 14 L2 14Z" fill="none" stroke="rgba(100,200,255,0.7)" strokeWidth="1.2" />
-            <line x1="5" y1="9" x2="43" y2="9" stroke="rgba(100,200,255,0.3)" strokeWidth="0.5" />
-            <rect x="30" y="4" width="6" height="5" rx="1" fill="none" stroke="rgba(100,200,255,0.5)" strokeWidth="0.8" />
-            <line x1="33" y1="1" x2="33" y2="4" stroke="rgba(100,200,255,0.4)" strokeWidth="0.8" />
-            <line x1="10" y1="7" x2="18" y2="7" stroke="rgba(100,200,255,0.3)" strokeWidth="0.4" />
-          </>
-        )}
-      </svg>
-      <span className="conflict-carrier-label">{group.name}</span>
-    </div>
-  );
-}
-
-/* ─── Target Reticle ─── */
-function TargetReticle() {
-  return (
-    <div className="conflict-target-reticle">
-      <svg viewBox="0 0 32 32" width={20} height={20}>
-        <circle cx="16" cy="16" r="10" fill="none" stroke="rgba(255,80,50,0.35)" strokeWidth="0.8" />
-        <circle cx="16" cy="16" r="5" fill="none" stroke="rgba(255,80,50,0.25)" strokeWidth="0.6" />
-        <line x1="16" y1="2" x2="16" y2="10" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-        <line x1="16" y1="22" x2="16" y2="30" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-        <line x1="2" y1="16" x2="10" y2="16" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-        <line x1="22" y1="16" x2="30" y2="16" stroke="rgba(255,80,50,0.3)" strokeWidth="0.6" />
-      </svg>
-    </div>
-  );
-}
+/* Carrier groups and target reticles removed */
 
 /* ─── Casualty Tracker ─── */
 function CasualtyTracker({ casualties }) {
   if (!casualties) return null;
   return (
-    <div className="conflict-casualty-tracker">
-      <div className="conflict-casualty-tracker-title">CASUALTIES <span className="conflict-casualty-tracker-fog">FOG OF WAR</span></div>
-      <div className="conflict-casualty-tracker-row"><span>COALITION</span><span>{casualties.sideA?.killed?.low || 0}&ndash;{casualties.sideA?.killed?.high || '?'} KIA</span></div>
-      <div className="conflict-casualty-tracker-row"><span>IRAN MIL</span><span>{casualties.sideB?.killed?.low || 0}&ndash;{casualties.sideB?.killed?.high || '?'} KIA</span></div>
-      <div className="conflict-casualty-tracker-row"><span>CIVILIAN</span><span className="conflict-sitrep-value--warn">{casualties.civilian?.killed?.low || 0}&ndash;{casualties.civilian?.killed?.high || '?'}</span></div>
+    <div className="osint-casualties">
+      <div className="osint-section-title">Estimated Casualties <span className="osint-fog-badge">unverified</span></div>
+      <div className="osint-row"><span>Coalition</span><span>{casualties.sideA?.killed?.low || 0}&ndash;{casualties.sideA?.killed?.high || '?'} KIA</span></div>
+      <div className="osint-row"><span>Iran military</span><span>{casualties.sideB?.killed?.low || 0}&ndash;{casualties.sideB?.killed?.high || '?'} KIA</span></div>
+      <div className="osint-row"><span>Civilian</span><span className="osint-value-orange">{casualties.civilian?.killed?.low || 0}&ndash;{casualties.civilian?.killed?.high || '?'}</span></div>
     </div>
   );
 }
@@ -614,13 +636,21 @@ function TroopPopup({ unit, onClose, sideAColor, sideBColor, sideAName, sideBNam
   );
 }
 
-function BattlePopup({ site, onClose, sideAColor, sideBColor, sideAName, sideBName }) {
+function BattlePopup({ site, onClose, sideAColor, sideBColor, sideAName, sideBName, nearbyStrikes, nearbyHotspots, relatedNews }) {
   if (!site) return null;
+  const sideColor = site.side === 'coalition' ? '#4a9eff' : site.side === 'axis' ? '#ff4444' : '#ffa500';
+  const sideLabel = site.side === 'coalition' ? 'Coalition Strike' : site.side === 'axis' ? 'Iran / Axis Strike' : 'Engagement';
+  const maxFrp = nearbyHotspots?.length ? Math.max(...nearbyHotspots.map(h => h.properties?.frp || h.properties?.intensity || 0)) : 0;
+  const newsQuery = encodeURIComponent(`${site.name} military strike`);
   return (
     <div className="conflict-battle-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="conflict-battle-popup-header">
         <div className="conflict-battle-popup-title">{site.name}</div>
         <button className="conflict-battle-popup-close" onClick={onClose}>{'\u2715'}</button>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+        <span className="osint-side-badge" style={{ background: `${sideColor}22`, color: sideColor, borderColor: `${sideColor}44` }}>{sideLabel}</span>
+        {site.battleType && <span className="osint-type-badge">{site.battleType}</span>}
       </div>
       <div className="conflict-battle-popup-result">{site.result}</div>
       <div className="conflict-battle-popup-date">{site.date}</div>
@@ -630,19 +660,19 @@ function BattlePopup({ site, onClose, sideAColor, sideBColor, sideAName, sideBNa
           <div className="conflict-battle-popup-side-label">
             <span className="conflict-side-dot" style={{ background: sideAColor }} /> {sideAName}
           </div>
-          <div className="conflict-battle-popup-row"><span>Commander</span><span>{site.sideACommander}</span></div>
-          <div className="conflict-battle-popup-row"><span>Troops</span><span>{site.sideATroops}</span></div>
-          <div className="conflict-battle-popup-row"><span>Equipment</span><span>{site.sideAEquipment}</span></div>
-          <div className="conflict-battle-popup-row"><span>Casualties</span><span>{site.sideACasualties}</span></div>
+          {site.sideACommander && <div className="conflict-battle-popup-row"><span>Commander</span><span>{site.sideACommander}</span></div>}
+          {site.sideATroops && <div className="conflict-battle-popup-row"><span>Forces</span><span>{site.sideATroops}</span></div>}
+          {site.sideAEquipment && <div className="conflict-battle-popup-row"><span>Equipment</span><span>{site.sideAEquipment}</span></div>}
+          {site.sideACasualties && <div className="conflict-battle-popup-row"><span>Casualties</span><span>{site.sideACasualties}</span></div>}
         </div>
         <div className="conflict-battle-popup-side">
           <div className="conflict-battle-popup-side-label">
             <span className="conflict-side-dot" style={{ background: sideBColor }} /> {sideBName}
           </div>
-          <div className="conflict-battle-popup-row"><span>Commander</span><span>{site.sideBCommander}</span></div>
-          <div className="conflict-battle-popup-row"><span>Troops</span><span>{site.sideBTroops}</span></div>
-          <div className="conflict-battle-popup-row"><span>Equipment</span><span>{site.sideBEquipment}</span></div>
-          <div className="conflict-battle-popup-row"><span>Casualties</span><span>{site.sideBCasualties}</span></div>
+          {site.sideBCommander && <div className="conflict-battle-popup-row"><span>Commander</span><span>{site.sideBCommander}</span></div>}
+          {site.sideBTroops && <div className="conflict-battle-popup-row"><span>Forces</span><span>{site.sideBTroops}</span></div>}
+          {site.sideBEquipment && <div className="conflict-battle-popup-row"><span>Equipment</span><span>{site.sideBEquipment}</span></div>}
+          {site.sideBCasualties && <div className="conflict-battle-popup-row"><span>Casualties</span><span>{site.sideBCasualties}</span></div>}
         </div>
       </div>
 
@@ -653,6 +683,17 @@ function BattlePopup({ site, onClose, sideAColor, sideBColor, sideAName, sideBNa
         </div>
       )}
       {site.note && <div className="conflict-battle-popup-note">{site.note}</div>}
+
+      <SatelliteActivityRow hotspotCount={nearbyHotspots?.length || 0} maxFrp={maxFrp} />
+      <LiveReportsSection strikes={nearbyStrikes} />
+      <RelatedNewsSection articles={relatedNews} />
+
+      <div className="conflict-battle-popup-coords">
+        {site.lat?.toFixed(3)}&deg;N, {site.lon?.toFixed(3)}&deg;E
+      </div>
+      <div className="conflict-popup-footer">
+        <a className="conflict-infra-popup-news-link" href={`https://news.google.com/search?q=${newsQuery}`} target="_blank" rel="noopener noreferrer">Search latest news &rarr;</a>
+      </div>
     </div>
   );
 }
@@ -763,18 +804,18 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
           {/* Battle sites */}
           {hasBattles && (
             <div className="conflict-map-legend-section">
-              <div className="conflict-map-legend-heading">Combat</div>
+              <div className="conflict-map-legend-heading">Engagements</div>
+              <div className="conflict-map-legend-row">
+                <span className="conflict-map-legend-icon"><BattleIcon color="#4a9eff" /></span>
+                <span>Coalition strike</span>
+              </div>
+              <div className="conflict-map-legend-row">
+                <span className="conflict-map-legend-icon"><BattleIcon color="#ff4444" /></span>
+                <span>Iran / Axis strike</span>
+              </div>
               <div className="conflict-map-legend-row">
                 <span className="conflict-map-legend-icon"><BattleIcon color="#ffa500" /></span>
-                <span>Battle site (click for details)</span>
-              </div>
-              <div className="conflict-map-legend-row">
-                <span className="conflict-map-legend-icon"><BattleIcon color={sideAColor} /></span>
-                <span>{summary.sideA.shortName} victory</span>
-              </div>
-              <div className="conflict-map-legend-row">
-                <span className="conflict-map-legend-icon"><BattleIcon color={sideBColor} /></span>
-                <span>{summary.sideB.shortName} victory</span>
+                <span>Contested / naval battle</span>
               </div>
             </div>
           )}
@@ -854,12 +895,237 @@ export const GenericMapLegend = memo(function GenericMapLegend({ open, onToggle,
   );
 });
 
+/* ─── Dynamic strike event marker ─── */
+
+const STRIKE_TYPE_COLORS = {
+  strike: '#ff4422',
+  missile: '#ff6600',
+  naval: '#2288ff',
+  movement: '#ffcc00',
+  defense: '#44bb44',
+  general: '#cc88ff',
+};
+
+const STRIKE_TYPE_LABELS = {
+  strike: 'AIRSTRIKE',
+  missile: 'MISSILE',
+  naval: 'NAVAL',
+  movement: 'MOVEMENT',
+  defense: 'AIR DEFENSE',
+  general: 'ACTIVITY',
+};
+
+function timeAgoShort(ts) {
+  const diff = Date.now() - new Date(ts).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+const DynamicStrikeMarker = memo(function DynamicStrikeMarker({ feature, onClick }) {
+  const p = feature.properties;
+  const color = STRIKE_TYPE_COLORS[p.eventType] || STRIKE_TYPE_COLORS.general;
+  const isHigh = p.confidence === 'high';
+  const age = Date.now() - new Date(p.timestamp).getTime();
+  const opacity = age < 3600000 ? 1 : age < 43200000 ? 0.8 : 0.55; // <1h full, <12h 0.8, else faded
+  const size = isHigh ? 32 : 24;
+
+  return (
+    <div
+      className={`conflict-dynamic-strike conflict-dynamic-strike--${p.eventType} ${isHigh ? 'conflict-dynamic-strike--high' : ''}`}
+      style={{ opacity, cursor: 'pointer' }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(feature); }}
+      title={`${p.locationName} — ${STRIKE_TYPE_LABELS[p.eventType] || 'ACTIVITY'}`}
+    >
+      {/* Pulsing rings */}
+      <div className="conflict-dynamic-strike-pulse" style={{ '--strike-color': color, '--strike-size': `${size}px` }} />
+      <div className="conflict-dynamic-strike-pulse conflict-dynamic-strike-pulse--delayed" style={{ '--strike-color': color, '--strike-size': `${size}px` }} />
+      {/* Center dot */}
+      <div className="conflict-dynamic-strike-dot" style={{ background: color, width: isHigh ? 10 : 7, height: isHigh ? 10 : 7 }} />
+      {/* Label */}
+      <span className="conflict-dynamic-strike-label" style={{ color }}>
+        {p.locationName}
+      </span>
+      {p.sourceCount > 1 && (
+        <span className="conflict-dynamic-strike-badge">{p.sourceCount}</span>
+      )}
+    </div>
+  );
+});
+
+const REGION_LABELS = { iran: 'IRAN', iraq: 'IRAQ', israel: 'ISRAEL', gulf: 'PERSIAN GULF', waterway: 'WATERWAY', yemen: 'YEMEN', syria: 'SYRIA', lebanon: 'LEBANON' };
+const SIDE_LABELS = { sideA: 'Coalition', sideB: 'Iran / Axis', neutral: 'Neutral' };
+
+function DynamicStrikePopup({ feature, onClose, nearbyInfraItems }) {
+  if (!feature) return null;
+  const p = feature.properties;
+  const color = STRIKE_TYPE_COLORS[p.eventType] || STRIKE_TYPE_COLORS.general;
+  const label = STRIKE_TYPE_LABELS[p.eventType] || 'ACTIVITY';
+
+  return (
+    <div className="osint-strike-popup" onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+      <div className="osint-strike-popup-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="osint-strike-popup-badge" style={{ background: color }}>{label}</span>
+          {p.region && <span className="conflict-popup-region-badge">{REGION_LABELS[p.region] || p.region.toUpperCase()}</span>}
+          <strong>{p.locationName}</strong>
+        </div>
+        <button className="osint-popup-close" onClick={onClose}>{'\u2715'}</button>
+      </div>
+      <div className="osint-strike-popup-body">
+        {/* Side + activity tags */}
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 }}>
+          {p.side && <span className="conflict-popup-side-tag" style={{ color: p.side === 'sideA' ? '#4a9eff' : p.side === 'sideB' ? '#ff6b6b' : '#aaa' }}>{SIDE_LABELS[p.side] || p.side}</span>}
+          {p.activityCategories?.map((cat, i) => (
+            <span key={i} className="conflict-popup-activity-tag">{cat}</span>
+          ))}
+          {p.sourceCount > 1 && <span className="conflict-popup-activity-tag" style={{ color: '#44bb44' }}>{p.sourceCount} sources</span>}
+        </div>
+        <div className="osint-strike-popup-headline">
+          {p.sourceUrl ? <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer">{p.headline}</a> : p.headline}
+        </div>
+        <div className="osint-strike-popup-meta">
+          <span>{p.source}</span>
+          <span>{timeAgoShort(p.timestamp)}</span>
+          <span style={{ color: p.confidence === 'high' ? '#44bb44' : '#ffcc00' }}>
+            {p.confidence === 'high' ? 'High' : 'Medium'} conf.
+          </span>
+        </div>
+        {p.additionalSources?.length > 0 && (
+          <div className="osint-strike-popup-sources">
+            <div style={{ fontSize: 10, color: '#aaa', marginTop: 6 }}>+{p.additionalSources.length} more source{p.additionalSources.length > 1 ? 's' : ''}:</div>
+            {p.additionalSources.slice(0, 3).map((s, i) => (
+              <div key={i} className="osint-strike-popup-source-item">
+                {s.sourceUrl ? <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer">{s.headline}</a> : s.headline}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Nearby infrastructure at risk */}
+        {nearbyInfraItems?.length > 0 && (
+          <div className="conflict-popup-live-section" style={{ marginTop: 8 }}>
+            <div className="conflict-popup-live-title">Nearby Infrastructure</div>
+            {nearbyInfraItems.slice(0, 4).map((inf, i) => (
+              <div key={i} className="conflict-popup-live-item">
+                <span className="conflict-popup-live-badge" style={{ background: INFRA_STATUS_COLORS[inf.status] || '#888' }}>{(INFRA_STATUS_LABELS[inf.status] || '').slice(0, 7)}</span>
+                <span className="conflict-popup-live-text">{inf.name}</span>
+                <span className="conflict-popup-live-meta">{INFRA_TYPE_LABELS[inf.type] || inf.type}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Proximity & live-data matching utilities ─── */
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const dLat = (lat1 - lat2) * 111;
+  const dLon = (lon1 - lon2) * 111 * Math.cos((lat1 * Math.PI) / 180);
+  return Math.sqrt(dLat * dLat + dLon * dLon);
+}
+
+function findNearbyStrikes(lat, lon, dynamicStrikes, radiusKm = 50) {
+  if (!dynamicStrikes?.geojson?.features?.length) return [];
+  return dynamicStrikes.geojson.features.filter((f) => {
+    const [sLon, sLat] = f.geometry.coordinates;
+    return distanceKm(lat, lon, sLat, sLon) < radiusKm;
+  });
+}
+
+function findNearbyHotspots(lat, lon, hotspots, radiusKm = 30) {
+  if (!hotspots?.geojson?.features?.length) return [];
+  return hotspots.geojson.features.filter((f) => {
+    const [hLon, hLat] = f.geometry.coordinates;
+    return distanceKm(lat, lon, hLat, hLon) < radiusKm;
+  });
+}
+
+function findRelatedNews(name, liveNews, limit = 3) {
+  if (!liveNews?.length || !name) return [];
+  const keywords = name.toLowerCase().replace(/^(battle of |siege of |operation )/, '').split(/[\s\-\/]+/).filter(w => w.length > 2);
+  return liveNews.filter((n) => {
+    const text = (n.title || '').toLowerCase();
+    return keywords.some((kw) => text.includes(kw));
+  }).slice(0, limit);
+}
+
+function findNearbyInfra(lat, lon, infra, radiusKm = 50) {
+  if (!infra?.length) return [];
+  return infra.filter((i) => distanceKm(lat, lon, i.lat, i.lon) < radiusKm);
+}
+
+/* ─── Live data popup sections (shared across popups) ─── */
+
+function LiveReportsSection({ strikes }) {
+  if (!strikes?.length) return null;
+  return (
+    <div className="conflict-popup-live-section">
+      <div className="conflict-popup-live-title">Live Reports</div>
+      {strikes.slice(0, 4).map((f, i) => {
+        const p = f.properties;
+        const color = STRIKE_TYPE_COLORS[p.eventType] || STRIKE_TYPE_COLORS.general;
+        return (
+          <div key={i} className="conflict-popup-live-item">
+            <span className="conflict-popup-live-badge" style={{ background: color }}>{(STRIKE_TYPE_LABELS[p.eventType] || 'ACTIVITY').slice(0, 6)}</span>
+            <span className="conflict-popup-live-text">
+              {p.sourceUrl ? <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer">{p.headline}</a> : p.headline}
+            </span>
+            <span className="conflict-popup-live-meta">{p.source} &middot; {timeAgoShort(p.timestamp)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SatelliteActivityRow({ hotspotCount, maxFrp }) {
+  if (!hotspotCount) return null;
+  return (
+    <div className="conflict-popup-hotspot-row">
+      <span className="conflict-popup-hotspot-icon">🛰</span>
+      <span>{hotspotCount} thermal anomal{hotspotCount === 1 ? 'y' : 'ies'} detected</span>
+      {maxFrp > 0 && <span className="conflict-popup-hotspot-frp">Peak: {maxFrp.toFixed(0)} MW</span>}
+    </div>
+  );
+}
+
+function RelatedNewsSection({ articles }) {
+  if (!articles?.length) return null;
+  return (
+    <div className="conflict-popup-live-section">
+      <div className="conflict-popup-live-title">Related News</div>
+      {articles.map((a, i) => (
+        <a key={i} className="conflict-popup-news-item" href={a.link || a.url} target="_blank" rel="noopener noreferrer">
+          {a.title}
+          <span className="conflict-popup-news-source">{a.source || a.feedName}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
 /* ─── Main overlay ─── */
 
-function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null }) {
+function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom = 2, onTroopClick, isMarkerVisible, showLegend = false, onLegendToggle, liveNews = [], liveEvents = null, liveDataUpdated = null, dynamicStrikes = null, hotspots = null }) {
   const [selectedBattle, setSelectedBattle] = useState(null);
   const [selectedTroop, setSelectedTroop] = useState(null);
   const [selectedInfra, setSelectedInfra] = useState(null);
+  const [selectedStrike, setSelectedStrike] = useState(null);
+  const [selectedCity, setSelectedCity] = useState(null);
+
+  // Stable callbacks to prevent child marker re-renders
+  const handleBattleClick = useCallback((site) => setSelectedBattle(site), []);
+  const handleTroopClick = useCallback((unit) => setSelectedTroop(unit), []);
+  const handleInfraClick = useCallback((item) => setSelectedInfra(item), []);
+  const handleStrikeClick = useCallback((feature) => setSelectedStrike(feature), []);
+  const handleCityClick = useCallback((city) => setSelectedCity(city), []);
 
   const showDetail = zoom >= ZOOM_SHOW_DETAIL;
   const showLabels = zoom >= ZOOM_SHOW_LABELS;
@@ -961,6 +1227,39 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       return { id: seg.id, label: seg.label, status: seg.status, lon: mid[0], lat: mid[1] };
     }), [frontlines]);
 
+  // ── Dynamic strikes: infrastructure status override ──
+  // If a dynamic strike is near a known infrastructure point that's 'active',
+  // visually upgrade it to 'reported-strike'.
+  const OVERRIDE_RADIUS_KM = 50;
+  const mergedInfra = useMemo(() => {
+    if (!dynamicStrikes?.geojson?.features?.length || !infra.length) return infra;
+    const strikeFeatures = dynamicStrikes.geojson.features.filter(
+      (f) => f.properties.confidence === 'high' && (f.properties.eventType === 'strike' || f.properties.eventType === 'missile')
+    );
+    if (!strikeFeatures.length) return infra;
+
+    return infra.map((item) => {
+      if (item.status !== 'active') return item;
+      // Check if any high-confidence strike is within radius
+      const nearby = strikeFeatures.find((f) => {
+        const [sLon, sLat] = f.geometry.coordinates;
+        const dLat = (item.lat - sLat) * 111;
+        const dLon = (item.lon - sLon) * 111 * Math.cos((item.lat * Math.PI) / 180);
+        return Math.sqrt(dLat * dLat + dLon * dLon) < OVERRIDE_RADIUS_KM;
+      });
+      if (nearby) {
+        return { ...item, status: 'reported-strike', _strikeHeadline: nearby.properties.headline };
+      }
+      return item;
+    });
+  }, [infra, dynamicStrikes]);
+
+  // ── Dynamic strikes features for rendering ──
+  const strikeFeatures = useMemo(() => {
+    if (!dynamicStrikes?.geojson?.features?.length) return [];
+    return dynamicStrikes.geojson.features;
+  }, [dynamicStrikes]);
+
   const visibility = visible ? 'visible' : 'none';
   const mv = (lon, lat) => !isMarkerVisible || isMarkerVisible(lon, lat);
 
@@ -1037,47 +1336,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       ))}
 
-      {/* Attack vector great-circle arcs — smooth curved flight paths */}
-      {attackVectorGeoJSON && (
-        <Source id={`${conflictId}-attack-vectors`} type="geojson" data={attackVectorGeoJSON}>
-          {/* Wide soft glow */}
-          <Layer id={`${conflictId}-av-glow`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'], 'ballistic-retaliation', 'rgba(255, 60, 40, 0.12)', 'rgba(100, 180, 255, 0.12)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 4, 5, 6, 8, 8],
-              'line-blur': ['interpolate', ['linear'], ['zoom'], 2, 3, 5, 5, 8, 6],
-            }} />
-          {/* Solid thin core line */}
-          <Layer id={`${conflictId}-av-core`} type="line"
-            layout={{ visibility, 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 80, 50, 0.35)',
-                'cruise-missile', 'rgba(100, 200, 255, 0.30)',
-                'stealth-strike', 'rgba(180, 220, 255, 0.28)',
-                'bomber', 'rgba(140, 200, 255, 0.28)',
-                'naval-air', 'rgba(80, 160, 255, 0.30)',
-                'rgba(100, 180, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1, 5, 1.5, 8, 2],
-            }} />
-          {/* Fine dashed overlay for directionality */}
-          <Layer id={`${conflictId}-av-dash`} type="line"
-            layout={{ visibility, 'line-cap': 'butt', 'line-join': 'round' }}
-            paint={{
-              'line-color': ['match', ['get', 'type'],
-                'ballistic-retaliation', 'rgba(255, 100, 60, 0.4)',
-                'cruise-missile', 'rgba(120, 210, 255, 0.35)',
-                'stealth-strike', 'rgba(200, 230, 255, 0.30)',
-                'bomber', 'rgba(160, 210, 255, 0.30)',
-                'naval-air', 'rgba(100, 180, 255, 0.35)',
-                'rgba(120, 200, 255, 0.30)'],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 5, 1, 8, 1.5],
-              'line-dasharray': [4, 6],
-              'line-opacity': 0.7,
-            }} />
-        </Source>
-      )}
+      {/* Attack vectors removed — replaced by dynamic strike activity markers */}
 
       {/* Contested zones — pulsing semi-transparent overlays */}
       {contestedZoneGeoJSON && (
@@ -1112,43 +1371,9 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         );
       })}
 
-      {/* Attack vector — animated plane/missile/rocket icons traveling along arcs */}
-      {visible && attackVectorArcs.map((av, avIdx) => {
-        const pts = interpolateAlongPath(av.arcCoordinates, 2);
-        const isRetaliation = av.type === 'ballistic-retaliation';
-        const iconFn = AV_ICONS[av.type] || AV_ICONS['cruise-missile'];
-        const cycleDuration = 6 + avIdx * 0.5;
-        return pts.map((pt, ptIdx) => (
-          <Marker key={`av-icon-${av.id}-${ptIdx}`} longitude={pt.lon} latitude={pt.lat} anchor="center">
-            <div className={`conflict-av-traveler-icon ${isRetaliation ? 'conflict-av-traveler-icon--hostile' : ''}`}
-              style={{
-                '--traveler-duration': `${cycleDuration}s`,
-                '--traveler-delay': `${(ptIdx / 2) * cycleDuration + avIdx * 1.1}s`,
-                transform: `rotate(${pt.heading}deg)`,
-              }}
-              title={av.label}>
-              {iconFn(null, undefined)}
-            </div>
-          </Marker>
-        ));
-      })}
+      {/* Attack vector animated icons and reticles removed */}
 
-      {/* Target reticles at coalition strike endpoints */}
-      {visible && attackVectors.filter(av => av.type !== 'ballistic-retaliation').map(av => {
-        const target = av.coordinates[av.coordinates.length - 1];
-        return (
-          <Marker key={`reticle-${av.id}`} longitude={target[0]} latitude={target[1]} anchor="center">
-            <TargetReticle />
-          </Marker>
-        );
-      })}
-
-      {/* Carrier strike group markers */}
-      {visible && carrierGroups.map(group => (
-        <Marker key={`carrier-${group.id}`} longitude={group.lon} latitude={group.lat} anchor="center">
-          <CarrierGroupMarker group={group} />
-        </Marker>
-      ))}
+      {/* Carrier groups removed — no labels or outlines */}
 
       {/* Threat radius circles for air defense — only at zoom >= 6 to reduce clutter */}
       {visible && zoom >= 6 && infra.filter(i => i.type === 'airdefense' && i.rangeKm && mv(i.lon, i.lat)).map((item, idx) => (
@@ -1160,7 +1385,7 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Battle sites */}
       {visible && showDetail && battles.filter(s => mv(s.lon, s.lat)).map((site, idx) => (
         <Marker key={site.id} longitude={site.lon} latitude={site.lat} anchor="center">
-          <BattleSiteMarker site={site} onClick={setSelectedBattle} sideAName={summary.sideA.shortName} sideBName={summary.sideB.shortName} index={idx} />
+          <BattleSiteMarker site={site} onClick={handleBattleClick} sideAName={summary.sideA.shortName} sideBName={summary.sideB.shortName} index={idx} />
         </Marker>
       ))}
 
@@ -1174,6 +1399,9 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
             sideBColor={sideBColor}
             sideAName={summary.sideA.name}
             sideBName={summary.sideB.name}
+            nearbyStrikes={findNearbyStrikes(selectedBattle.lat, selectedBattle.lon, dynamicStrikes)}
+            nearbyHotspots={findNearbyHotspots(selectedBattle.lat, selectedBattle.lon, hotspots)}
+            relatedNews={findRelatedNews(selectedBattle.name, liveNews)}
           />
         </Marker>
       )}
@@ -1188,14 +1416,31 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
       {/* Major cities */}
       {visible && showDetail && cities.filter(c => mv(c.lon, c.lat)).map((c) => (
         <Marker key={c.id} longitude={c.lon} latitude={c.lat} anchor="left">
-          <CityMarker city={c} sideAColor={sideAColor} sideBColor={sideBColor} />
+          <CityMarker city={c} sideAColor={sideAColor} sideBColor={sideBColor} onClick={handleCityClick} />
         </Marker>
       ))}
 
-      {/* Military infrastructure */}
-      {visible && showDetail && infra.filter(i => mv(i.lon, i.lat)).map((item, idx) => (
+      {/* City popup */}
+      {visible && selectedCity && (
+        <Marker longitude={selectedCity.lon} latitude={selectedCity.lat} anchor="bottom" style={{ zIndex: 1000 }}>
+          <CityPopup
+            city={selectedCity}
+            onClose={() => setSelectedCity(null)}
+            sideAColor={sideAColor}
+            sideBColor={sideBColor}
+            sideAName={summary.sideA.name}
+            sideBName={summary.sideB.name}
+            nearbyStrikes={findNearbyStrikes(selectedCity.lat, selectedCity.lon, dynamicStrikes)}
+            nearbyHotspots={findNearbyHotspots(selectedCity.lat, selectedCity.lon, hotspots)}
+            relatedNews={findRelatedNews(selectedCity.name, liveNews)}
+          />
+        </Marker>
+      )}
+
+      {/* Military infrastructure (with dynamic strike overrides) */}
+      {visible && showDetail && mergedInfra.filter(i => i.countryCode !== 'US' && mv(i.lon, i.lat)).map((item, idx) => (
         <Marker key={item.id} longitude={item.lon} latitude={item.lat} anchor="center">
-          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={setSelectedInfra} index={idx} />
+          <InfraMarker item={item} sideAColor={sideAColor} sideBColor={sideBColor} showLabel={showLabels} onClick={handleInfraClick} index={idx} />
         </Marker>
       ))}
 
@@ -1209,6 +1454,9 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
             sideBColor={sideBColor}
             sideAName={summary.sideA.name}
             sideBName={summary.sideB.name}
+            nearbyStrikes={findNearbyStrikes(selectedInfra.lat, selectedInfra.lon, dynamicStrikes)}
+            nearbyHotspots={findNearbyHotspots(selectedInfra.lat, selectedInfra.lon, hotspots)}
+            relatedNews={findRelatedNews(selectedInfra.name, liveNews)}
           />
         </Marker>
       )}
@@ -1236,11 +1484,33 @@ function GenericConflictOverlay({ visible, conflictData, showTroops = true, zoom
         </Marker>
       )}
 
-      {/* LIVE OPERATIONS HUD — fixed top-right of map viewport */}
+      {/* ── Dynamic conflict activity markers ── */}
+      {visible && showDetail && strikeFeatures.filter(f => mv(f.geometry.coordinates[0], f.geometry.coordinates[1])).map((feature) => {
+        const { coordinates } = feature.geometry;
+        const p = feature.properties;
+        return (
+          <Marker key={p.id} longitude={coordinates[0]} latitude={coordinates[1]} anchor="center">
+            <DynamicStrikeMarker feature={feature} onClick={handleStrikeClick} />
+          </Marker>
+        );
+      })}
+
+      {/* Dynamic strike popup */}
+      {visible && selectedStrike && (
+        <Marker longitude={selectedStrike.geometry.coordinates[0]} latitude={selectedStrike.geometry.coordinates[1]} anchor="bottom" style={{ zIndex: 1000 }}>
+          <DynamicStrikePopup
+            feature={selectedStrike}
+            onClose={() => setSelectedStrike(null)}
+            nearbyInfraItems={findNearbyInfra(selectedStrike.geometry.coordinates[1], selectedStrike.geometry.coordinates[0], mergedInfra)}
+          />
+        </Marker>
+      )}
+
+      {/* OSINT Dashboard — fixed top-right of map viewport */}
       {visible && summary.operationName && (
-        <div className="conflict-hud-container">
+        <div className="osint-hud-container">
           <LiveOpsBanner summary={summary} />
-          <SitrepHUD summary={summary} infra={infra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} />
+          <SitrepHUD summary={summary} infra={mergedInfra} battles={battles} liveNews={liveNews} liveDataUpdated={liveDataUpdated} equipment={equipment} />
           <CasualtyTracker casualties={casualties} />
         </div>
       )}

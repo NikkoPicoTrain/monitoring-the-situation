@@ -47,6 +47,8 @@ export const clearChat = httpsCallable(functions, 'adminClearChat');
 export const muteUser = httpsCallable(functions, 'adminMuteUser');
 export const adminDeleteUser = httpsCallable(functions, 'adminDeleteUser');
 export const adminFilterWords = httpsCallable(functions, 'adminFilterWords');
+export const deleteMessage = httpsCallable(functions, 'chatDeleteMessage');
+export const listMutedUsers = httpsCallable(functions, 'adminListMutedUsers');
 
 // ===========================================
 // FIRESTORE READS

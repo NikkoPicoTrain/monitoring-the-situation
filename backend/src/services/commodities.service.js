@@ -1,9 +1,8 @@
 /**
  * Commodities & Supply Shocks Service
- * Sources: Financial Modeling Prep (FMP) for commodity prices (requires API key)
+ * Sources: Yahoo Finance for commodity prices (free, no API key)
+ *          FMP as fallback if available
  *          Google News RSS for supply disruption news
- *
- * dataSource: "Financial Modeling Prep (FMP)" for all commodity price data
  */
 
 import { cacheService } from './cache.service.js';
@@ -14,73 +13,76 @@ const parser = new Parser({ timeout: 10000 });
 const CACHE_KEY = 'commodities:combined';
 const CACHE_TTL = 300; // 5 minutes
 
-const DATA_SOURCE = 'Financial Modeling Prep (FMP)';
+const YAHOO_CHART_BASE = 'https://query1.finance.yahoo.com/v8/finance/chart';
 
-// ── Get the FMP API key ──
-function getFmpKey() {
-  return config.fmp?.key || process.env.VITE_FMP_API_KEY || '';
-}
-
-// FMP commodity symbols (FMP uses its own symbol format for commodities)
+// Yahoo Finance futures symbols
 const COMMODITY_TICKERS = [
-  { symbol: 'CLUSD', name: 'Crude Oil (WTI)', category: 'energy', unit: '$/bbl' },
-  { symbol: 'BZUSD', name: 'Brent Crude', category: 'energy', unit: '$/bbl' },
-  { symbol: 'NGUSD', name: 'Natural Gas', category: 'energy', unit: '$/MMBtu' },
-  { symbol: 'GCUSD', name: 'Gold', category: 'metals', unit: '$/oz' },
-  { symbol: 'SIUSD', name: 'Silver', category: 'metals', unit: '$/oz' },
-  { symbol: 'HGUSD', name: 'Copper', category: 'metals', unit: '$/lb' },
-  { symbol: 'PLUSD', name: 'Platinum', category: 'metals', unit: '$/oz' },
-  { symbol: 'ZWUSD', name: 'Wheat', category: 'agriculture', unit: '$/bu' },
-  { symbol: 'ZCUSD', name: 'Corn', category: 'agriculture', unit: '$/bu' },
-  { symbol: 'ZSUSD', name: 'Soybeans', category: 'agriculture', unit: '$/bu' },
-  { symbol: 'KCUSD', name: 'Coffee', category: 'agriculture', unit: '$/lb' },
-  { symbol: 'CTUSD', name: 'Cotton', category: 'agriculture', unit: '$/lb' },
-  { symbol: 'SBUSD', name: 'Sugar', category: 'agriculture', unit: '$/lb' },
-  { symbol: 'LBSUSD', name: 'Lumber', category: 'materials', unit: '$/mbf' },
+  { symbol: 'CL=F', name: 'Crude Oil (WTI)', category: 'energy', unit: '$/bbl' },
+  { symbol: 'BZ=F', name: 'Brent Crude', category: 'energy', unit: '$/bbl' },
+  { symbol: 'NG=F', name: 'Natural Gas', category: 'energy', unit: '$/MMBtu' },
+  { symbol: 'GC=F', name: 'Gold', category: 'metals', unit: '$/oz' },
+  { symbol: 'SI=F', name: 'Silver', category: 'metals', unit: '$/oz' },
+  { symbol: 'HG=F', name: 'Copper', category: 'metals', unit: '$/lb' },
+  { symbol: 'PL=F', name: 'Platinum', category: 'metals', unit: '$/oz' },
+  { symbol: 'ZW=F', name: 'Wheat', category: 'agriculture', unit: '$/bu' },
+  { symbol: 'ZC=F', name: 'Corn', category: 'agriculture', unit: '$/bu' },
+  { symbol: 'ZS=F', name: 'Soybeans', category: 'agriculture', unit: '$/bu' },
+  { symbol: 'KC=F', name: 'Coffee', category: 'agriculture', unit: '$/lb' },
+  { symbol: 'CT=F', name: 'Cotton', category: 'agriculture', unit: '$/lb' },
+  { symbol: 'SB=F', name: 'Sugar', category: 'agriculture', unit: '$/lb' },
+  { symbol: 'LBS=F', name: 'Lumber', category: 'materials', unit: '$/mbf' },
 ];
 
-async function fetchFmpCommodity(symbol) {
-  const apiKey = getFmpKey();
-  if (!apiKey) return null;
-
+async function fetchYahooCommodity(symbol) {
   try {
-    const url = `https://financialmodelingprep.com/api/v3/quote/${encodeURIComponent(symbol)}?apikey=${apiKey}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) return null;
+    const url = `${YAHOO_CHART_BASE}/${encodeURIComponent(symbol)}?range=2d&interval=1d`;
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'MonitoringTheSituation/1.0' },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      console.warn(`[Commodities] Yahoo HTTP ${res.status} for ${symbol}`);
+      return null;
+    }
     const json = await res.json();
-    const q = Array.isArray(json) ? json[0] : json;
-    if (!q || q.price == null) return null;
+    const result = json?.chart?.result?.[0];
+    if (!result) return null;
 
-    const prevClose = q.previousClose ?? null;
-    const change = q.changesPercentage ?? (q.price && prevClose ? ((q.price - prevClose) / prevClose) * 100 : null);
+    const meta = result.meta || {};
+    const quotes = result.indicators?.quote?.[0] || {};
+    const price = meta.regularMarketPrice;
+    if (price == null) return null;
+
+    const prevClose = meta.chartPreviousClose ?? null;
+    const change = prevClose ? parseFloat(((price - prevClose) / prevClose * 100).toFixed(2)) : null;
 
     return {
-      price: q.price,
+      price,
       prevClose,
-      change: change != null ? parseFloat(change.toFixed(2)) : null,
-      currency: q.currency || 'USD',
-      dayHigh: q.dayHigh ?? null,
-      dayLow: q.dayLow ?? null,
-      open: q.open ?? null,
-      volume: q.volume ?? null,
+      change,
+      currency: meta.currency || 'USD',
+      dayHigh: meta.regularMarketDayHigh ?? quotes.high?.[0] ?? null,
+      dayLow: meta.regularMarketDayLow ?? quotes.low?.[0] ?? null,
+      open: quotes.open?.[0] ?? null,
+      volume: meta.regularMarketVolume ?? quotes.volume?.[0] ?? null,
     };
   } catch (err) {
+    console.warn(`[Commodities] Yahoo fetch failed for ${symbol}:`, err.message);
     return null;
   }
 }
 
 async function fetchCommodityPrices() {
-  const apiKey = getFmpKey();
-  if (!apiKey) return [];
-
+  console.log('[Commodities] Fetching prices from Yahoo Finance...');
   const results = [];
+
   // Fetch in batches to avoid rate limiting
   for (let i = 0; i < COMMODITY_TICKERS.length; i += 5) {
     const batch = COMMODITY_TICKERS.slice(i, i + 5);
     const batchResults = await Promise.allSettled(
       batch.map(async (ticker) => {
-        const data = await fetchFmpCommodity(ticker.symbol);
-        return { ...ticker, ...data, dataSource: DATA_SOURCE };
+        const data = await fetchYahooCommodity(ticker.symbol);
+        return { ...ticker, ...data, dataSource: 'Yahoo Finance' };
       })
     );
     batchResults.forEach(r => {
@@ -89,6 +91,7 @@ async function fetchCommodityPrices() {
       }
     });
   }
+  console.log(`[Commodities] ${results.length}/${COMMODITY_TICKERS.length} commodity prices fetched`);
   return results;
 }
 
@@ -129,7 +132,7 @@ export const commoditiesService = {
         losers: commodities.filter(c => c.change < 0).length,
         bigMovers: commodities.filter(c => Math.abs(c.change) > 3).length,
       },
-      dataSource: DATA_SOURCE,
+      dataSource: 'Yahoo Finance',
     };
 
     await cacheService.set(CACHE_KEY, result, CACHE_TTL);

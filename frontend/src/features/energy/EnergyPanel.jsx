@@ -7,6 +7,16 @@ function fmt(n, decimals = 1) {
 }
 
 const CATEGORY_COLORS = { petroleum: '#f59e0b', 'natural-gas': '#3b82f6', electricity: '#22c55e' };
+const CATEGORY_LABELS = { petroleum: 'Petroleum', 'natural-gas': 'Natural Gas', electricity: 'Electricity' };
+
+const DATA_TOOLTIPS = {
+  crude_inventory: 'Total US commercial crude oil stocks (excl. SPR). Indicates supply buffer. Rising = oversupply or weak demand; falling = tightening market.',
+  crude_production: 'US domestic crude oil production rate. Higher production can ease prices; lower can tighten global supply.',
+  spr_level: 'Strategic Petroleum Reserve — US emergency crude oil stockpile. Drawn down during crises (wars, hurricanes). Normal ~600M bbl, currently depleted.',
+  ng_storage: 'Underground natural gas working storage volume. Seasonally filled in summer, drawn in winter for heating. Below 5-year avg = bullish for prices.',
+  ng_price: 'Henry Hub spot price — US benchmark for natural gas trading. MMBtu = Million British Thermal Units (standard energy unit for gas).',
+  elec_generation: 'Total US electricity generated across all fuel types (coal, gas, nuclear, renewables). MWh = megawatt-hours.',
+};
 
 function Sparkline({ trend, change }) {
   if (!trend || trend.length < 2) return null;
@@ -24,12 +34,13 @@ function Sparkline({ trend, change }) {
 
 function EnergyCard({ series }) {
   const catColor = CATEGORY_COLORS[series.category] || '#888';
+  const tooltip = DATA_TOOLTIPS[series.key] || '';
   return (
-    <div className="cmd-card" style={{ borderTop: `2px solid ${catColor}` }}>
+    <div className="cmd-card" style={{ borderTop: `2px solid ${catColor}` }} title={tooltip}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary, #e0e8f0)' }}>{series.name}</span>
         <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 8, background: `${catColor}22`, color: catColor, textTransform: 'capitalize', fontWeight: 600 }}>
-          {series.category}
+          {CATEGORY_LABELS[series.category] || series.category}
         </span>
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, margin: '6px 0 2px' }}>
@@ -42,7 +53,10 @@ function EnergyCard({ series }) {
         </div>
       )}
       <Sparkline trend={series.trend} change={series.changePct || 0} />
-      <div style={{ fontSize: 9, color: '#556677', marginTop: 2 }}>{series.period}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2 }}>
+        <span style={{ fontSize: 9, color: '#556677' }}>{series.period}</span>
+        {tooltip && <span style={{ fontSize: 8, color: '#445566' }}>ⓘ hover for info</span>}
+      </div>
     </div>
   );
 }
@@ -70,24 +84,29 @@ export function EnergyPanel({ data, loading, onRefresh }) {
   return (
     <div className="commodities-panel">
       <div className="cmd-summary">
-        <div className="cmd-stat">
+        <div className="cmd-stat" title="US commercial crude oil inventories in thousands of barrels">
           <span className="cmd-stat-value">{fmt(summary.crudeInventory, 0)}</span>
           <span className="cmd-stat-label">Crude Inv (Kbbl)</span>
         </div>
-        <div className="cmd-stat">
+        <div className="cmd-stat" title="Week-over-week change in crude inventories">
           <span className="cmd-stat-value" style={{ color: summary.crudeInventoryChange > 0 ? '#4ecdc4' : '#ff6b6b' }}>
             {summary.crudeInventoryChange > 0 ? '+' : ''}{fmt(summary.crudeInventoryChange, 0)}
           </span>
-          <span className="cmd-stat-label">Weekly Change</span>
+          <span className="cmd-stat-label">Weekly Δ</span>
         </div>
-        <div className="cmd-stat">
+        <div className="cmd-stat" title="Strategic Petroleum Reserve — US emergency crude oil stockpile (Kbbl = thousand barrels)">
           <span className="cmd-stat-value">{fmt(summary.sprLevel, 0)}</span>
-          <span className="cmd-stat-label">SPR Level (Kbbl)</span>
+          <span className="cmd-stat-label">SPR (Kbbl)</span>
         </div>
-        <div className="cmd-stat">
+        <div className="cmd-stat" title="Natural gas in underground working storage (Bcf = billion cubic feet)">
           <span className="cmd-stat-value">{fmt(summary.ngStorage, 0)}</span>
-          <span className="cmd-stat-label">NG Storage (Bcf)</span>
+          <span className="cmd-stat-label">NG Stor (Bcf)</span>
         </div>
+      </div>
+
+      {/* Acronym legend */}
+      <div style={{ padding: '4px 12px', fontSize: 9, color: '#667788', borderBottom: '1px solid rgba(255,255,255,0.04)', lineHeight: 1.4 }}>
+        Kbbl = thousand barrels · SPR = Strategic Petroleum Reserve · Bcf = billion cubic feet · NG = Natural Gas · MMBtu = million BTU · MWh = megawatt-hours. Hover cards for details.
       </div>
 
       <div className="cmd-filters">
@@ -103,7 +122,7 @@ export function EnergyPanel({ data, loading, onRefresh }) {
       </div>
 
       <div style={{ padding: '8px 12px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#556677' }}>
-        <span>Data: U.S. Energy Information Administration</span>
+        <span>Data: U.S. Energy Information Administration (EIA)</span>
         {data.updatedAt && <span>Updated {timeAgo(data.updatedAt)}</span>}
       </div>
     </div>
