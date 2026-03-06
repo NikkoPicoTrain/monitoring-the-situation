@@ -292,6 +292,10 @@
   cursor: pointer;
   appearance: none;
 }
+.nu-sim-select option {
+  background: #1a1a2e;
+  color: rgba(255,255,255,0.85);
+}
 .nu-sim-select:hover { border-color: rgba(255,87,34,0.4); }
 .nu-sim-select:focus { outline: none; border-color: #ff5722; }
 
