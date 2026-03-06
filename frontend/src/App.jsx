@@ -1952,16 +1952,19 @@ function App({ initialPath }) {
     // Set zones immediately (client-side math)
     setNuclearSimData({ lat, lon, yieldKt, burstType, zones, population: null, populationLoading: true });
 
+    // Pause auto-rotate when simulating
+    setAutoRotate(false);
+
     // Fly to detonation point — fitBounds so blast circles are visible in context
     if (mapRef.current) {
       const kmPerDegLat = 111.32;
       const kmPerDegLng = 111.32 * Math.cos((lat * Math.PI) / 180);
-      const padFactor = 1.4;
+      const padFactor = 2.2;
       const dLat = (outerRadius * padFactor) / kmPerDegLat;
       const dLng = (outerRadius * padFactor) / kmPerDegLng;
       mapRef.current.fitBounds(
         [[lon - dLng, lat - dLat], [lon + dLng, lat + dLat]],
-        { duration: 1400, essential: true, maxZoom: 14, padding: 50 }
+        { duration: 1800, essential: true, maxZoom: 10, padding: 60 }
       );
     }
 
