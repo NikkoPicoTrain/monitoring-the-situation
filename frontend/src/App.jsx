@@ -124,6 +124,9 @@ import { CommandPalette, PANEL_INDEX, CONFLICT_INDEX, COUNTRY_INDEX } from './co
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ClimatePanel } from './features/climate/ClimatePanel';
 import { NuclearPanel } from './features/nuclear/NuclearPanel';
+import NuclearSimOverlay from './features/nuclear/NuclearSimOverlay';
+import { calculateBlastZones } from './features/nuclear/blastCalc';
+import { apiFetch } from './services/api.js';
 import { AITechPanel } from './features/aitech/AITechPanel';
 import { useClimate } from './hooks/useClimate';
 import { useNuclear } from './hooks/useNuclear';
@@ -675,11 +678,12 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 
 const THEMES = [
   { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
-  { id: 'dark-minimal', label: 'Dark Minimal', swatch: '#8080ff' },
+  { id: 'dark-minimal', label: 'Obsidian', swatch: '#9060ff' },
   { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
   { id: 'terra', label: 'Terra', swatch: '#30c050' },
+  { id: 'amber', label: 'Amber', swatch: '#ff8c00' },
 ];
 
 // Chat Panel Component (sidebar inline)
@@ -1770,6 +1774,8 @@ function App({ initialPath }) {
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const [showClimatePanel, setShowClimatePanel] = useState(false);
   const [showNuclearPanel, setShowNuclearPanel] = useState(false);
+  const [nuclearSimMode, setNuclearSimMode] = useState(false);
+  const [nuclearSimData, setNuclearSimData] = useState(null);
   const [showAiTechPanel, setShowAiTechPanel] = useState(false);
   const [showEarthquakePanel, setShowEarthquakePanel] = useState(false);
   const [showEnergyPanel, setShowEnergyPanel] = useState(false);
@@ -1932,6 +1938,50 @@ function App({ initialPath }) {
   const { data: edgarData, loading: edgarLoading, refresh: refreshEdgar } = useEdgar(showEdgarPanel);
   const { data: foodSecurityData, loading: foodSecurityLoading, refresh: refreshFoodSecurity } = useFoodSecurity(showFoodSecurityPanel);
 
+  // Nuclear simulator handler
+  const nuclearSimModeRef = useRef(false);
+  nuclearSimModeRef.current = nuclearSimMode;
+  const nuclearSimDataRef = useRef(null);
+  nuclearSimDataRef.current = nuclearSimData;
+
+  const handleNuclearSimulate = useCallback(async (lat, lon, yieldKt, burstType = 'airburst') => {
+    const zones = calculateBlastZones(yieldKt, burstType);
+    const outerRadius = zones.length > 0 ? Math.max(...zones.map(z => z.radiusKm)) : 10;
+
+    // Set zones immediately (client-side math)
+    setNuclearSimData({ lat, lon, yieldKt, burstType, zones, population: null, populationLoading: true });
+
+    // Fly to detonation point — fitBounds so blast circles are visible in context
+    if (mapRef.current) {
+      const kmPerDegLat = 111.32;
+      const kmPerDegLng = 111.32 * Math.cos((lat * Math.PI) / 180);
+      const padFactor = 1.4;
+      const dLat = (outerRadius * padFactor) / kmPerDegLat;
+      const dLng = (outerRadius * padFactor) / kmPerDegLng;
+      mapRef.current.fitBounds(
+        [[lon - dLng, lat - dLat], [lon + dLng, lat + dLat]],
+        { duration: 1400, essential: true, maxZoom: 14, padding: 50 }
+      );
+    }
+
+    // Fetch population estimate from backend
+    try {
+      const zonesParam = encodeURIComponent(JSON.stringify(zones.map(z => ({
+        id: z.id, label: z.label, radiusKm: z.radiusKm, fatalityRate: z.fatalityRate,
+      }))));
+      const res = await apiFetch(`/api/nuclear/population?lat=${lat}&lon=${lon}&radiusKm=${outerRadius}&zones=${zonesParam}`);
+      const json = await res.json();
+      if (json.success && json.data) {
+        setNuclearSimData(prev => prev ? { ...prev, population: json.data, populationLoading: false } : prev);
+      } else {
+        setNuclearSimData(prev => prev ? { ...prev, populationLoading: false } : prev);
+      }
+    } catch (err) {
+      console.error('[NuclearSim] Population fetch error:', err);
+      setNuclearSimData(prev => prev ? { ...prev, populationLoading: false } : prev);
+    }
+  }, []);
+
   // Notifications system
   const notifications = useNotifications();
 
@@ -1939,10 +1989,15 @@ function App({ initialPath }) {
   const isDuneTheme = theme === 'dune';
   const isRubyTheme = theme === 'ruby';
   const isTerraTheme = theme === 'terra';
-  const isThemedDark = isDuneTheme || isRubyTheme || isTerraTheme; // non-default dark themes with custom earth styling
-  // Helper: pick color by themed-dark variant (dune/ruby/terra), returns default for other dark themes
-  const themedColor = (duneVal, rubyVal, terraVal, defaultVal) =>
-    isDuneTheme ? duneVal : isRubyTheme ? rubyVal : isTerraTheme ? terraVal : defaultVal;
+  const isObsidianTheme = theme === 'dark-minimal';
+  const isAmberTheme = theme === 'amber';
+  const isThemedDark = isDuneTheme || isRubyTheme || isTerraTheme || isAmberTheme || isObsidianTheme;
+  // Helper: pick color by themed-dark variant; optional 5th=obsidian, 6th=amber overrides
+  const themedColor = (duneVal, rubyVal, terraVal, defaultVal, obsidianVal, amberVal) =>
+    isDuneTheme ? duneVal : isRubyTheme ? rubyVal : isTerraTheme ? terraVal
+    : isObsidianTheme ? (obsidianVal !== undefined ? obsidianVal : defaultVal)
+    : isAmberTheme ? (amberVal !== undefined ? amberVal : duneVal)
+    : defaultVal;
 
   // Keyboard shortcuts
   useKeyboardShortcuts({
@@ -2088,12 +2143,12 @@ function App({ initialPath }) {
       // Update background color without triggering full style reload
       if (map.getLayer('background')) {
         const bg = isLightTheme ? '#3a7ab0'
-          : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', '#060e18')
+          : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', '#060e18', '#08060e', '#0e0804')
           : (holoMode ? '#020810' : '#060e18');
         map.setPaintProperty('background', 'background-color', bg);
       }
     } catch {}
-  }, [useGlobe, isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode]);
+  }, [useGlobe, isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, isObsidianTheme, isAmberTheme, holoMode]);
 
   // Disable MapLibre's built-in atmosphere (it's directional/one-sided).
   // The uniform halo is rendered by EarthOverlay instead.
@@ -2514,7 +2569,7 @@ function App({ initialPath }) {
     if (isLightTheme) {
       bgColor = '#488FACFB';
     } else if (isThemedDark) {
-      bgColor = themedColor('#0e0a04', '#0c0408', '#040c06', '#060e18');
+      bgColor = themedColor('#0e0a04', '#0c0408', '#040c06', '#060e18', '#08060e', '#0e0804');
     } else {
       bgColor = holoMode ? '#020810' : '#060e18';
     }
@@ -2534,7 +2589,7 @@ function App({ initialPath }) {
         'raster-brightness-max': 0.30,
         'raster-saturation': -0.8,
         'raster-contrast': 0.10,
-        'raster-hue-rotate': themedColor(30, -10, 90, 0),
+        'raster-hue-rotate': themedColor(30, -10, 90, 0, 270, 20),
       };
     } else {
       basemapPaint = {
@@ -2549,9 +2604,9 @@ function App({ initialPath }) {
     if (isThemedDark) {
       hillshadePaint = {
         'hillshade-exaggeration': 0.35,
-        'hillshade-shadow-color': themedColor('rgba(10,5,0,0.35)', 'rgba(10,0,2,0.35)', 'rgba(0,5,2,0.35)', 'rgba(0,0,10,0.3)'),
-        'hillshade-highlight-color': themedColor('rgba(224,180,100,0.10)', 'rgba(224,100,120,0.10)', 'rgba(100,224,120,0.10)', 'rgba(180,200,230,0.08)'),
-        'hillshade-accent-color': themedColor('rgba(20,12,4,0.15)', 'rgba(20,4,8,0.15)', 'rgba(4,20,8,0.15)', 'rgba(5,10,25,0.12)'),
+        'hillshade-shadow-color': themedColor('rgba(10,5,0,0.35)', 'rgba(10,0,2,0.35)', 'rgba(0,5,2,0.35)', 'rgba(0,0,10,0.3)', 'rgba(5,0,10,0.35)', 'rgba(10,5,0,0.35)'),
+        'hillshade-highlight-color': themedColor('rgba(224,180,100,0.10)', 'rgba(224,100,120,0.10)', 'rgba(100,224,120,0.10)', 'rgba(180,200,230,0.08)', 'rgba(180,160,224,0.10)', 'rgba(224,160,80,0.10)'),
+        'hillshade-accent-color': themedColor('rgba(20,12,4,0.15)', 'rgba(20,4,8,0.15)', 'rgba(4,20,8,0.15)', 'rgba(5,10,25,0.12)', 'rgba(12,4,20,0.15)', 'rgba(20,10,4,0.15)'),
         'hillshade-illumination-direction': 315,
       };
     } else {
@@ -2612,7 +2667,7 @@ function App({ initialPath }) {
       layers,
       glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     };
-  }, [isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, holoMode, isMobile]);
+  }, [isLightTheme, isThemedDark, isDuneTheme, isRubyTheme, isTerraTheme, isObsidianTheme, isAmberTheme, holoMode, isMobile]);
 
   // Selected region filters for MapLibre layers
   const selectedCountryFilter = useMemo(() => {
@@ -2940,6 +2995,17 @@ function App({ initialPath }) {
   const clickTimerRef = useRef(null);
 
   const handleMapClick = useCallback((event) => {
+    // Nuclear simulator: intercept click when sim mode is active
+    if (nuclearSimModeRef.current && event.lngLat) {
+      const { lat, lng } = event.lngLat;
+      // Use current yield from the sim data or default to 100kt
+      const currentSim = nuclearSimDataRef.current;
+      const yieldKt = currentSim?.yieldKt || 100;
+      const burstType = currentSim?.burstType || 'airburst';
+      handleNuclearSimulate(lat, lng, yieldKt, burstType);
+      return; // Don't process other click handlers
+    }
+
     // Clear popups on any map click (re-set if target is clicked below)
     setSelectedVessel(null);
     setVesselPopupPos(null);
@@ -4768,7 +4834,7 @@ function App({ initialPath }) {
           <PanelWindow
             id="nuclear"
             title="Nuclear Threat Monitor"
-            onClose={() => setShowNuclearPanel(false)}
+            onClose={() => { setShowNuclearPanel(false); setNuclearSimMode(false); setNuclearSimData(null); }}
             defaultWidth={420}
             defaultHeight={560}
             defaultMode="floating"
@@ -4777,6 +4843,11 @@ function App({ initialPath }) {
               data={nuclearData}
               loading={nuclearLoading}
               onRefresh={refreshNuclear}
+              simMode={nuclearSimMode}
+              onSimModeToggle={setNuclearSimMode}
+              simData={nuclearSimData}
+              onSimulate={handleNuclearSimulate}
+              onClearSim={() => { setNuclearSimData(null); setNuclearSimMode(false); }}
             />
           </PanelWindow>
         )}
@@ -5390,7 +5461,7 @@ function App({ initialPath }) {
               type="line"
               layout={{ visibility: visualLayers.contours ? 'visible' : 'none' }}
               paint={{
-                'line-color': isLightTheme ? 'rgba(100, 120, 160, 0.18)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.14)', 'rgba(224, 48, 80, 0.14)', 'rgba(48, 192, 80, 0.14)', 'rgba(73, 198, 255, 0.16)') : 'rgba(73, 198, 255, 0.16)',
+                'line-color': isLightTheme ? 'rgba(100, 120, 160, 0.18)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.14)', 'rgba(224, 48, 80, 0.14)', 'rgba(48, 192, 80, 0.14)', 'rgba(73, 198, 255, 0.16)', 'rgba(144, 96, 255, 0.16)', 'rgba(255, 140, 0, 0.14)') : 'rgba(73, 198, 255, 0.16)',
                 'line-width': 0.7,
               }}
             />
@@ -5403,7 +5474,7 @@ function App({ initialPath }) {
               id="compass-lines-glow"
               type="line"
               paint={{
-                'line-color': isLightTheme ? 'rgba(194, 120, 62, 0.08)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.08)', 'rgba(224, 48, 80, 0.08)', 'rgba(48, 192, 80, 0.08)', 'rgba(73, 198, 255, 0.10)') : 'rgba(73, 198, 255, 0.10)',
+                'line-color': isLightTheme ? 'rgba(194, 120, 62, 0.08)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.08)', 'rgba(224, 48, 80, 0.08)', 'rgba(48, 192, 80, 0.08)', 'rgba(73, 198, 255, 0.10)', 'rgba(144, 96, 255, 0.10)', 'rgba(255, 140, 0, 0.08)') : 'rgba(73, 198, 255, 0.10)',
                 'line-width': useGlobe ? 4 : 2,
                 'line-blur': 4,
               }}
@@ -5413,7 +5484,7 @@ function App({ initialPath }) {
               id="compass-lines-layer"
               type="line"
               paint={{
-                'line-color': isLightTheme ? 'rgba(0, 4, 255, 0.28)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.22)', 'rgba(224, 48, 80, 0.22)', 'rgba(48, 192, 80, 0.22)', 'rgba(73, 198, 255, 0.25)') : 'rgba(73, 198, 255, 0.25)',
+                'line-color': isLightTheme ? 'rgba(0, 4, 255, 0.28)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.22)', 'rgba(224, 48, 80, 0.22)', 'rgba(48, 192, 80, 0.22)', 'rgba(73, 198, 255, 0.25)', 'rgba(144, 96, 255, 0.25)', 'rgba(255, 140, 0, 0.22)') : 'rgba(73, 198, 255, 0.25)',
                 'line-width': useGlobe ? 1.2 : 0.8,
                 'line-dasharray': [8, 6],
               }}
@@ -5426,7 +5497,7 @@ function App({ initialPath }) {
               id="equator-line"
               type="line"
               paint={{
-                'line-color': isLightTheme ? 'rgba(50, 8, 167, 0)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.22)', 'rgba(224, 48, 80, 0.22)', 'rgba(48, 192, 80, 0.22)', 'rgba(73, 198, 255, 0.25)') : 'rgba(73, 198, 255, 0.25)',
+                'line-color': isLightTheme ? 'rgba(50, 8, 167, 0)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.22)', 'rgba(224, 48, 80, 0.22)', 'rgba(48, 192, 80, 0.22)', 'rgba(73, 198, 255, 0.25)', 'rgba(144, 96, 255, 0.25)', 'rgba(255, 140, 0, 0.22)') : 'rgba(73, 198, 255, 0.25)',
                 'line-width': 1,
                 'line-dasharray': [6, 4],
               }}
@@ -5440,7 +5511,7 @@ function App({ initialPath }) {
               type="line"
               filter={['!=', ['get', 'isPrimeMeridian'], true]}
               paint={{
-                'line-color': isLightTheme ? 'rgba(80, 93, 166, 0.2)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.18)', 'rgba(224, 48, 80, 0.18)', 'rgba(48, 192, 80, 0.18)', 'rgba(73, 198, 255, 0.2)') : 'rgba(73, 198, 255, 0.2)',
+                'line-color': isLightTheme ? 'rgba(80, 93, 166, 0.2)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.18)', 'rgba(224, 48, 80, 0.18)', 'rgba(48, 192, 80, 0.18)', 'rgba(73, 198, 255, 0.2)', 'rgba(144, 96, 255, 0.2)', 'rgba(255, 140, 0, 0.18)') : 'rgba(73, 198, 255, 0.2)',
                 'line-width': 0.8,
                 'line-dasharray': [3, 3],
               }}
@@ -5450,7 +5521,7 @@ function App({ initialPath }) {
               type="line"
               filter={['==', ['get', 'isPrimeMeridian'], true]}
               paint={{
-                'line-color': isLightTheme ? 'rgba(86, 80, 166, 0.2)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.18)', 'rgba(224, 48, 80, 0.18)', 'rgba(48, 192, 80, 0.18)', 'rgba(73, 198, 255, 0.2)') : 'rgba(73, 198, 255, 0.2)',
+                'line-color': isLightTheme ? 'rgba(86, 80, 166, 0.2)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.18)', 'rgba(224, 48, 80, 0.18)', 'rgba(48, 192, 80, 0.18)', 'rgba(73, 198, 255, 0.2)', 'rgba(144, 96, 255, 0.2)', 'rgba(255, 140, 0, 0.18)') : 'rgba(73, 198, 255, 0.2)',
                 'line-width': 1.5,
               }}
             />
@@ -5466,7 +5537,7 @@ function App({ initialPath }) {
                   ? [
                       'case',
                       ['boolean', ['feature-state', 'hover'], false],
-                      isLightTheme ? '#a8c090' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
+                      isLightTheme ? '#a8c090' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040', '#1c1830', '#2a1808') : '#1c3040',
                       ['get', 'tariffColor'],
                     ]
                   : showEUCountries
@@ -5476,14 +5547,14 @@ function App({ initialPath }) {
                         'rgba(0,0,0,0)',
                         ['case',
                           ['boolean', ['feature-state', 'hover'], false],
-                          isLightTheme ? '#a8c090' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
+                          isLightTheme ? '#a8c090' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040', '#1c1830', '#2a1808') : '#1c3040',
                           ['get', 'fillColor'],
                         ],
                       ]
                     : [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        isLightTheme ? '#FFFD7C' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040') : '#1c3040',
+                        isLightTheme ? '#FFFD7C' : isThemedDark ? themedColor('#2a2010', '#2a1018', '#102a14', '#1c3040', '#1c1830', '#2a1808') : '#1c3040',
                         ['get', 'fillColor'],
                       ],
                 'fill-opacity': showTariffHeatmap ? 0.85 : (visualLayers.countryFill ? 0.75 : 0),
@@ -5495,7 +5566,7 @@ function App({ initialPath }) {
                 id="countries-glow-outer"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff',
                   'line-width': 4,
                   'line-blur': 6,
                   'line-opacity': showEUCountries
@@ -5509,7 +5580,7 @@ function App({ initialPath }) {
                 id="countries-glow-mid"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#8855dd') : '#49c6ff',
                   'line-width': 2,
                   'line-blur': 3,
                   'line-opacity': showEUCountries
@@ -5525,10 +5596,10 @@ function App({ initialPath }) {
                 'line-color': showTariffHeatmap
                   ? (isLightTheme ? 'rgba(30, 20, 50, 0.75)' : 'rgba(200, 210, 235, 0.6)')
                   : holoMode
-                    ? (isLightTheme ? 'rgba(39, 35, 12, 0.82)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.60)', 'rgba(224, 48, 80, 0.60)', 'rgba(48, 192, 80, 0.60)', 'rgba(73, 198, 255, 0.65)') : 'rgba(73, 198, 255, 0.65)')
+                    ? (isLightTheme ? 'rgba(39, 35, 12, 0.82)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.60)', 'rgba(224, 48, 80, 0.60)', 'rgba(48, 192, 80, 0.60)', 'rgba(160, 112, 255, 0.65)') : 'rgba(73, 198, 255, 0.65)')
                     : (isLightTheme
                         ? 'rgba(30, 25, 50, 0.5)'
-                        : isThemedDark ? themedColor('rgba(20, 16, 8, 0.7)', 'rgba(20, 8, 12, 0.7)', 'rgba(8, 20, 10, 0.7)', 'rgba(15, 20, 30, 0.7)') : 'rgba(15, 20, 30, 0.7)'),
+                        : isThemedDark ? themedColor('rgba(20, 16, 8, 0.7)', 'rgba(20, 8, 12, 0.7)', 'rgba(8, 20, 10, 0.7)', 'rgba(20, 15, 35, 0.7)') : 'rgba(15, 20, 30, 0.7)'),
                 'line-width': showTariffHeatmap
                   ? [
                       'case',
@@ -5561,10 +5632,10 @@ function App({ initialPath }) {
               filter={selectedCountryFilter}
               paint={{
                 'fill-color': holoMode
-                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(73, 198, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
+                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(160, 112, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
                   : (isLightTheme
                       ? 'rgba(194, 120, 62, 0.25)'
-                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(61, 194, 208, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
+                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(140, 90, 220, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
               }}
             />
             {holoMode && (
@@ -5573,7 +5644,7 @@ function App({ initialPath }) {
                 type="line"
                 filter={selectedCountryFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff',
                   'line-width': 5,
                   'line-blur': 6,
                   'line-opacity': 0.5,
@@ -5586,8 +5657,8 @@ function App({ initialPath }) {
               filter={selectedCountryFilter}
               paint={{
                 'line-color': holoMode
-                  ? (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff')
-                  : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0'),
+                  ? (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff')
+                  : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#9060dd') : '#3dc2d0'),
                 'line-width': holoMode ? 1.2 : 1.6,
               }}
             />
@@ -5599,7 +5670,7 @@ function App({ initialPath }) {
               id="water-canals-line"
               type="line"
               paint={{
-                'line-color': isLightTheme ? '#488FACFB' : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', (holoMode ? '#0a1a30' : '#0a1525')) : (holoMode ? '#0a1a30' : '#0a1525'),
+                'line-color': isLightTheme ? '#488FACFB' : isThemedDark ? themedColor('#0e0a04', '#0c0408', '#040c06', (holoMode ? '#0a1a30' : '#0a1525'), '#0e0a18', '#0e0a04') : (holoMode ? '#0a1a30' : '#0a1525'),
                 'line-width': [
                   'interpolate', ['linear'], ['zoom'],
                   2, 1,
@@ -5615,7 +5686,7 @@ function App({ initialPath }) {
                 id="water-canals-glow"
                 type="line"
                 paint={{
-                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#49c6ff') : '#49c6ff',
+                  'line-color': isLightTheme ? '#3dc2d0' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff',
                   'line-width': [
                     'interpolate', ['linear'], ['zoom'],
                     2, 2,
@@ -5637,7 +5708,7 @@ function App({ initialPath }) {
               type="fill"
               source-layer="water"
               paint={{
-                'fill-color': isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(12,8,2,0.85)', 'rgba(10,4,6,0.85)', 'rgba(3,10,5,0.85)', 'rgba(6,16,32,0.85)') : (holoMode ? 'rgba(4,14,28,0.85)' : 'rgba(6,16,32,0.85)'),
+                'fill-color': isLightTheme ? 'rgba(72,143,172,0.3)' : isThemedDark ? themedColor('rgba(12,8,2,0.85)', 'rgba(10,4,6,0.85)', 'rgba(3,10,5,0.85)', 'rgba(6,16,32,0.85)', 'rgba(10,6,20,0.85)', 'rgba(12,8,2,0.85)') : (holoMode ? 'rgba(4,14,28,0.85)' : 'rgba(6,16,32,0.85)'),
               }}
             />
             {/* River/canal lines */}
@@ -5647,7 +5718,7 @@ function App({ initialPath }) {
               source-layer="waterway"
               filter={['in', 'class', 'river', 'canal']}
               paint={{
-                'line-color': isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(12,8,2,0.7)', 'rgba(10,4,6,0.7)', 'rgba(3,10,5,0.7)', 'rgba(8,20,40,0.7)') : (holoMode ? 'rgba(6,18,35,0.7)' : 'rgba(8,20,40,0.7)'),
+                'line-color': isLightTheme ? 'rgba(72,143,172,0.4)' : isThemedDark ? themedColor('rgba(12,8,2,0.7)', 'rgba(10,4,6,0.7)', 'rgba(3,10,5,0.7)', 'rgba(8,20,40,0.7)', 'rgba(14,8,28,0.7)', 'rgba(12,8,2,0.7)') : (holoMode ? 'rgba(6,18,35,0.7)' : 'rgba(8,20,40,0.7)'),
                 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
               }}
             />
@@ -5669,8 +5740,8 @@ function App({ initialPath }) {
                 'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
               }}
               paint={{
-                'text-color': isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)'),
-                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)'),
+                'text-color': isLightTheme ? '#2a5d7c' : isThemedDark ? themedColor('rgba(180,150,90,0.75)', 'rgba(200,120,140,0.75)', 'rgba(110,180,130,0.75)', 'rgba(120,185,230,0.75)', 'rgba(160,140,220,0.75)', 'rgba(200,150,80,0.75)') : (holoMode ? 'rgba(80,200,240,0.65)' : 'rgba(120,185,230,0.75)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.9)' : isThemedDark ? themedColor('rgba(14,10,4,0.9)', 'rgba(12,4,8,0.9)', 'rgba(4,12,6,0.9)', 'rgba(6,14,24,0.9)', 'rgba(10,6,18,0.9)', 'rgba(14,10,4,0.9)') : (holoMode ? 'rgba(2,8,16,0.9)' : 'rgba(6,14,24,0.9)'),
                 'text-halo-width': 1.5,
               }}
             />
@@ -5690,8 +5761,8 @@ function App({ initialPath }) {
                 'text-padding': 8,
               }}
               paint={{
-                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)'),
-                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(14,10,4,0.85)', 'rgba(12,4,8,0.85)', 'rgba(4,12,6,0.85)', 'rgba(6,14,24,0.85)') : (holoMode ? 'rgba(2,8,16,0.85)' : 'rgba(6,14,24,0.85)'),
+                'text-color': isLightTheme ? '#3a6d8c' : isThemedDark ? themedColor('rgba(170,140,80,0.65)', 'rgba(190,110,130,0.65)', 'rgba(100,170,120,0.65)', 'rgba(110,170,215,0.65)', 'rgba(145,125,200,0.65)', 'rgba(185,135,70,0.65)') : (holoMode ? 'rgba(70,185,225,0.55)' : 'rgba(110,170,215,0.65)'),
+                'text-halo-color': isLightTheme ? 'rgba(255,255,255,0.85)' : isThemedDark ? themedColor('rgba(14,10,4,0.85)', 'rgba(12,4,8,0.85)', 'rgba(4,12,6,0.85)', 'rgba(6,14,24,0.85)', 'rgba(10,6,18,0.85)', 'rgba(14,10,4,0.85)') : (holoMode ? 'rgba(2,8,16,0.85)' : 'rgba(6,14,24,0.85)'),
                 'text-halo-width': 1.2,
               }}
             />
@@ -5708,7 +5779,7 @@ function App({ initialPath }) {
                     ? [
                         'case',
                         ['boolean', ['feature-state', 'hover'], false],
-                        isLightTheme ? 'rgba(153, 0, 0, 0.8)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.3)', 'rgba(224, 48, 80, 0.3)', 'rgba(48, 192, 80, 0.3)', 'rgba(200, 180, 255, 0.3)') : 'rgba(200, 180, 255, 0.3)',
+                        isLightTheme ? 'rgba(153, 0, 0, 0.8)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.3)', 'rgba(224, 48, 80, 0.3)', 'rgba(48, 192, 80, 0.3)', 'rgba(200, 180, 255, 0.3)', undefined, 'rgba(255, 140, 0, 0.3)') : 'rgba(200, 180, 255, 0.3)',
                         ['get', electionMapView === 'house' ? 'houseColor' : 'electionColor'],
                       ]
                     : [
@@ -5716,7 +5787,7 @@ function App({ initialPath }) {
                         ['boolean', ['feature-state', 'hover'], false],
                         isLightTheme
                           ? 'rgba(0, 18, 22, 0.15)'
-                          : isThemedDark ? themedColor('rgba(224, 160, 32, 0.12)', 'rgba(224, 48, 80, 0.12)', 'rgba(48, 192, 80, 0.12)', 'rgba(61, 194, 208, 0.15)') : 'rgba(61, 194, 208, 0.15)',
+                          : isThemedDark ? themedColor('rgba(224, 160, 32, 0.12)', 'rgba(224, 48, 80, 0.12)', 'rgba(48, 192, 80, 0.12)', 'rgba(61, 194, 208, 0.15)', 'rgba(144, 96, 255, 0.15)', 'rgba(255, 140, 0, 0.12)') : 'rgba(61, 194, 208, 0.15)',
                         'rgba(0, 0, 0, 0)',
                       ],
                   'fill-opacity': electionMode ? 0.7 : 1,
@@ -5728,7 +5799,7 @@ function App({ initialPath }) {
                 paint={{
                   'line-color': isLightTheme
                     ? 'rgba(11, 84, 167, 0.35)'
-                    : isThemedDark ? themedColor('rgba(224, 160, 32, 0.30)', 'rgba(224, 48, 80, 0.30)', 'rgba(48, 192, 80, 0.30)', 'rgba(35, 220, 245, 0.35)') : 'rgba(35, 220, 245, 0.35)',
+                    : isThemedDark ? themedColor('rgba(224, 160, 32, 0.30)', 'rgba(224, 48, 80, 0.30)', 'rgba(48, 192, 80, 0.30)', 'rgba(35, 220, 245, 0.35)', 'rgba(144, 96, 255, 0.35)', 'rgba(255, 140, 0, 0.30)') : 'rgba(35, 220, 245, 0.35)',
                   'line-width': 2,
                 }}
               />
@@ -5739,7 +5810,7 @@ function App({ initialPath }) {
                 paint={{
                   'fill-color': isLightTheme
                     ? 'rgba(0, 153, 255, 0.22)'
-                    : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(61, 194, 208, 0.25)') : 'rgba(61, 194, 208, 0.25)',
+                    : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(61, 194, 208, 0.25)', 'rgba(140, 90, 220, 0.25)', 'rgba(255, 140, 0, 0.20)') : 'rgba(61, 194, 208, 0.25)',
                 }}
               />
               <Layer
@@ -5747,7 +5818,7 @@ function App({ initialPath }) {
                 type="line"
                 filter={selectedStateFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#3F3CD896' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
+                  'line-color': isLightTheme ? '#3F3CD896' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#9060dd') : '#3dc2d0',
                   'line-width': 2.5,
                 }}
               />
@@ -5812,8 +5883,8 @@ function App({ initialPath }) {
                   'line-color': [
                     'case',
                     ['boolean', ['feature-state', 'hover'], false],
-                    isLightTheme ? 'rgba(20, 51, 136, 0.7)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.55)', 'rgba(224, 48, 80, 0.55)', 'rgba(48, 192, 80, 0.55)', 'rgba(3, 165, 157, 0.6)') : 'rgba(3, 165, 157, 0.6)',
-                    isLightTheme ? 'rgba(27, 84, 189, 0.3)' : isThemedDark ? themedColor('rgba(200, 144, 32, 0.5)', 'rgba(200, 48, 80, 0.5)', 'rgba(48, 160, 64, 0.5)', 'rgb(0, 238, 226)') : 'rgb(0, 238, 226)',
+                    isLightTheme ? 'rgba(20, 51, 136, 0.7)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.55)', 'rgba(224, 48, 80, 0.55)', 'rgba(48, 192, 80, 0.55)', 'rgba(3, 165, 157, 0.6)', 'rgba(144, 96, 255, 0.6)', 'rgba(255, 140, 0, 0.55)') : 'rgba(3, 165, 157, 0.6)',
+                    isLightTheme ? 'rgba(27, 84, 189, 0.3)' : isThemedDark ? themedColor('rgba(200, 144, 32, 0.5)', 'rgba(200, 48, 80, 0.5)', 'rgba(48, 160, 64, 0.5)', 'rgb(0, 238, 226)', 'rgba(120, 80, 200, 0.5)', 'rgba(200, 120, 0, 0.5)') : 'rgb(0, 238, 226)',
                   ],
                   'line-width': [
                     'case',
@@ -5829,7 +5900,7 @@ function App({ initialPath }) {
                 type="line"
                 filter={selectedProvinceFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#3dc2d0') : '#3dc2d0',
+                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#c89020', '#c83040', '#28a040', '#9060dd') : '#3dc2d0',
                   'line-width': 2,
                 }}
               />
@@ -6143,6 +6214,11 @@ function App({ initialPath }) {
             fleetPositions={stabilityData?.fleetPositions}
           />
 
+          {/* Nuclear blast simulator overlay */}
+          {nuclearSimData && nuclearSimData.zones && (
+            <NuclearSimOverlay simData={nuclearSimData} />
+          )}
+
           {/* Disaster markers on map */}
           {enabledLayers.severeWeather && disasterData?.activeEvents && (
             <DisasterOverlay
@@ -6206,10 +6282,10 @@ function App({ initialPath }) {
                 'heatmap-color': [
                   'interpolate', ['linear'], ['heatmap-density'],
                   0, 'rgba(0,0,0,0)',
-                  0.15, isLightTheme ? 'rgba(100,160,220,0.4)' : isThemedDark ? themedColor('rgba(180,140,40,0.25)', 'rgba(180,48,60,0.25)', 'rgba(48,160,60,0.25)', 'rgba(73,198,255,0.25)') : 'rgba(73,198,255,0.25)',
-                  0.4, isLightTheme ? 'rgba(60,190,170,0.55)' : isThemedDark ? themedColor('rgba(200,120,20,0.45)', 'rgba(200,48,60,0.45)', 'rgba(48,160,50,0.45)', 'rgba(100,80,220,0.5)') : 'rgba(100,80,220,0.5)',
-                  0.65, isLightTheme ? 'rgba(240,170,50,0.65)' : isThemedDark ? themedColor('rgba(220,80,20,0.55)', 'rgba(220,48,40,0.55)', 'rgba(48,180,50,0.55)', 'rgba(220,80,200,0.6)') : 'rgba(220,80,200,0.6)',
-                  1.0, isLightTheme ? 'rgba(220,60,40,0.75)' : isThemedDark ? themedColor('rgba(200,40,20,0.65)', 'rgba(200,30,40,0.65)', 'rgba(40,160,40,0.65)', 'rgba(255,85,85,0.7)') : 'rgba(255,85,85,0.7)',
+                  0.15, isLightTheme ? 'rgba(100,160,220,0.4)' : isThemedDark ? themedColor('rgba(180,140,40,0.25)', 'rgba(180,48,60,0.25)', 'rgba(48,160,60,0.25)', 'rgba(73,198,255,0.25)', 'rgba(120,80,200,0.25)', 'rgba(255,140,0,0.25)') : 'rgba(73,198,255,0.25)',
+                  0.4, isLightTheme ? 'rgba(60,190,170,0.55)' : isThemedDark ? themedColor('rgba(200,120,20,0.45)', 'rgba(200,48,60,0.45)', 'rgba(48,160,50,0.45)', 'rgba(100,80,220,0.5)', 'rgba(130,80,220,0.5)', 'rgba(255,106,0,0.45)') : 'rgba(100,80,220,0.5)',
+                  0.65, isLightTheme ? 'rgba(240,170,50,0.65)' : isThemedDark ? themedColor('rgba(220,80,20,0.55)', 'rgba(220,48,40,0.55)', 'rgba(48,180,50,0.55)', 'rgba(220,80,200,0.6)', 'rgba(180,60,220,0.6)', 'rgba(255,80,0,0.55)') : 'rgba(220,80,200,0.6)',
+                  1.0, isLightTheme ? 'rgba(220,60,40,0.75)' : isThemedDark ? themedColor('rgba(200,40,20,0.65)', 'rgba(200,30,40,0.65)', 'rgba(40,160,40,0.65)', 'rgba(255,85,85,0.7)', 'rgba(255,85,85,0.7)', 'rgba(255,50,20,0.65)') : 'rgba(255,85,85,0.7)',
                 ],
               }}
             />
@@ -6224,7 +6300,7 @@ function App({ initialPath }) {
                 paint={{
                   'line-color': isLightTheme
                     ? 'rgba(59, 141, 255, 0.7)'
-                    : isThemedDark ? themedColor('rgba(200, 144, 32, 0.6)', 'rgba(200, 48, 80, 0.6)', 'rgba(48, 160, 64, 0.6)', 'rgba(73, 198, 255, 0.7)') : 'rgba(73, 198, 255, 0.7)',
+                    : isThemedDark ? themedColor('rgba(200, 144, 32, 0.6)', 'rgba(200, 48, 80, 0.6)', 'rgba(48, 160, 64, 0.6)', 'rgba(73, 198, 255, 0.7)', 'rgba(144, 96, 255, 0.7)', 'rgba(255, 140, 0, 0.6)') : 'rgba(73, 198, 255, 0.7)',
                   'line-width': 2,
                   'line-dasharray': [6, 6],
                 }}

@@ -119,7 +119,7 @@ class KalshiService {
   async fetchAllEvents() {
     const allEvents = [];
     let cursor = null;
-    const maxPages = 5;
+    const maxPages = 3;
 
     for (let page = 0; page < maxPages; page++) {
       if (page > 0) await new Promise(r => setTimeout(r, BATCH_DELAY_MS));
@@ -139,26 +139,16 @@ class KalshiService {
    * SENATE{ST} (per-state), GOVPARTY{ST} (per-state), KXRHOUSESEATS.
    */
   _getElectionSeriesTickers() {
-    const series = [
+    // Start with high-level tickers that aggregate election markets.
+    // Per-state tickers (SENATE{ST}, GOVPARTY{ST}) are omitted for now —
+    // most 2026 state-level markets aren't listed yet, and the ~70 extra
+    // API calls burn rate-limit budget for empty responses.
+    return [
       'CONTROLS',       // Senate control
       'CONTROLH',       // House control
       'KXHOUSERACE',    // Individual House races
       'KXRHOUSESEATS',  // Republican House seat count
     ];
-
-    // Per-state Senate series: SENATE{ST} (e.g., SENATEGA, SENATETX)
-    for (const state of SENATE_STATES) {
-      const code = STATE_CODES[state];
-      if (code) series.push(`SENATE${code}`);
-    }
-
-    // Per-state Governor series: GOVPARTY{ST} (e.g., GOVPARTYCA, GOVPARTYGA)
-    for (const state of GOVERNOR_STATES) {
-      const code = STATE_CODES[state];
-      if (code) series.push(`GOVPARTY${code}`);
-    }
-
-    return series;
   }
 
   /**
@@ -168,8 +158,8 @@ class KalshiService {
   async fetchElectionSeries() {
     const allTickers = this._getElectionSeriesTickers();
 
-    // Batch into groups of 3 with delays to avoid 429 rate-limit errors
-    const batchSize = 3;
+    // Batch into groups of 4 with delays to avoid 429 rate-limit errors
+    const batchSize = 4;
     const events = [];
     const seen = new Set();
 
@@ -180,14 +170,23 @@ class KalshiService {
         batch.map(ticker => this.fetchEvents(200, { seriesTicker: ticker }))
       );
 
+      let batchHasEvents = false;
       for (const r of results) {
         if (r.status !== 'fulfilled') continue;
         for (const event of r.value.events) {
+          batchHasEvents = true;
           if (!seen.has(event.event_ticker)) {
             seen.add(event.event_ticker);
             events.push(event);
           }
         }
+      }
+
+      // If the first batch returned nothing, Kalshi likely hasn't listed
+      // these election markets yet — skip remaining batches.
+      if (i === 0 && !batchHasEvents) {
+        console.log('[Kalshi] Election series: first batch returned 0 events, skipping remaining tickers');
+        break;
       }
     }
 
