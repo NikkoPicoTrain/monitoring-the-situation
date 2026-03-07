@@ -59,11 +59,12 @@ function CountrySchematic({ countryCode, data, capitalName, minimal = false }) {
 
   if (!countryFeature) return null;
 
-  const width = 600;
-  const height = 500;
+  const width = 800;
+  const height = 600;
+  const pad = minimal ? 30 : 80;
   const centroid = geoCentroid(countryFeature);
   const projectionFit = geoMercator().fitExtent(
-    [[80, 60], [width - 80, height - 60]],
+    [[pad, pad], [width - pad, height - pad]],
     countryFeature
   );
   const pathGen = geoPath(projectionFit);
@@ -1070,9 +1071,11 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
-        {/* Center: transparent area — 3D MapGL globe shows through */}
-        {!isScope && (
-          <div className="cp-center-earth" />
+        {/* Center: country schematic with capital pointer */}
+        {data.cca2 && !isScope && (
+          <div className="cp-schematic-area">
+            <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
+          </div>
         )}
 
         {/* Right: scrollable detail panel */}

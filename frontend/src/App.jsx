@@ -3119,9 +3119,8 @@ function App({ initialPath }) {
       const name = feat.properties?.name || 'Unknown';
       const originalId = feat.properties?.originalId;
 
-      // Keep globe rotating when clicking a country (visible through panel center)
-      // Only pause for sub-region clicks
-      if (sourceId && sourceId !== 'countries' && autoRotateRef.current) {
+      // Auto-pause globe rotation when user clicks into a region
+      if (sourceId && autoRotateRef.current) {
         setAutoRotate(false);
       }
 
@@ -3179,8 +3178,10 @@ function App({ initialPath }) {
                 openCountryPanel(name);
               }
             }
-            // Keep globe full-size behind the country panel — transparent center shows it
-            // Mini-globe mode no longer used with country panel
+            // Shrink globe to mini-view in corner when a country is selected in 3D mode
+            if (useGlobeRef.current) {
+              setMiniGlobe(true);
+            }
           }
         }
       } else if (sourceId === 'us-states') {
