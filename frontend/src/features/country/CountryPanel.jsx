@@ -844,11 +844,14 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
 
   return (
     <div className="cp-panel">
-      {/* Header */}
+      {/* Header with country code badge */}
       <div className="cp-header">
         <div className="cp-header-left">
-          {data.flag && <span className="cp-flag-emoji">{data.flag}</span>}
-          {!data.flag && data.flagUrl && (
+          {data.cca2 && !isScope && (
+            <span className="cp-country-code">{data.cca2}</span>
+          )}
+          {!data.cca2 && data.flag && <span className="cp-flag-emoji">{data.flag}</span>}
+          {!data.cca2 && !data.flag && data.flagUrl && (
             <img className="cp-flag-img" src={data.flagUrl} alt="" />
           )}
           <div>

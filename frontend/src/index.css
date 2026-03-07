@@ -1720,18 +1720,33 @@ body {
   position: fixed !important;
   bottom: 24px;
   right: 24px;
-  width: 280px;
-  height: 280px;
+  width: 220px;
+  height: 220px;
   border-radius: 50%;
   z-index: 900;
   box-shadow:
     0 0 0 2px rgba(73, 198, 255, 0.3),
     0 0 24px rgba(73, 198, 255, 0.15),
     0 8px 32px rgba(0, 0, 0, 0.6);
-  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+              height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+              bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+              right 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.3s ease,
+              transform 0.3s ease;
+  cursor: default;
   overflow: hidden;
   flex: none;
+  will-change: transform;
+  contain: layout style paint;
+}
+
+/* Disable map interaction in mini mode for performance */
+.map-container.mini-globe-mode .maplibregl-canvas {
+  pointer-events: none;
+}
+.map-container.mini-globe-mode .maplibregl-control-container {
+  display: none !important;
 }
 
 .map-container.mini-globe-mode .maplibregl-map {
@@ -1782,18 +1797,18 @@ body {
   transform: scale(1.04);
 }
 
-/* Expand button overlaid on the mini globe */
+/* Expand button overlaid on the mini globe — top-right corner */
 .mini-globe-expand-btn {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   z-index: 910;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(0, 0, 0, 0.6);
-  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.65);
+  color: rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1882,8 +1897,8 @@ body {
 /* Mobile: smaller mini globe */
 @media (max-width: 768px) {
   .map-container.mini-globe-mode {
-    width: 180px;
-    height: 180px;
+    width: 150px;
+    height: 150px;
     bottom: 16px;
     right: 16px;
   }

@@ -3175,6 +3175,8 @@ function App({ initialPath }) {
             // Shrink globe to mini-view in corner when a country is selected in 3D mode
             if (useGlobeRef.current) {
               setMiniGlobe(true);
+              // Re-enable rotation so the mini globe keeps spinning
+              setAutoRotate(true);
             }
           }
         }
@@ -3631,11 +3633,20 @@ function App({ initialPath }) {
   useEffect(() => { useGlobeRef.current = useGlobe; }, [useGlobe]);
 
   // Resize map when mini-globe mode changes (container size changes via CSS transition)
+  // Also reduce rendering overhead in mini mode for performance
+  const miniGlobeRef = useRef(false);
+  miniGlobeRef.current = miniGlobe;
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     // Wait for CSS transition to complete before triggering resize
-    const timer = setTimeout(() => map.resize(), 500);
+    const timer = setTimeout(() => {
+      map.resize();
+      // In mini mode, zoom out a bit for a nice globe overview
+      if (miniGlobe) {
+        map.easeTo({ zoom: Math.min(map.getZoom(), 1.8), duration: 600 });
+      }
+    }, 500);
     return () => clearTimeout(timer);
   }, [miniGlobe]);
 
@@ -5457,15 +5468,16 @@ function App({ initialPath }) {
             ...(enabledLayers.vessels ? ['vessel-points'] : []),
             ...(enabledLayers.flights ? ['flight-points'] : []),
           ]}
-          onMove={handleMapMove}
-          onMouseMove={handleMapMouseMove}
-          onMouseLeave={handleMapMouseLeave}
-          onClick={handleMapClick}
-          onDblClick={handleMapDblClick}
-          doubleClickZoom={false}
-          dragRotate={useGlobe}
-          pitchWithRotate={conflictMode && !useGlobe}
-          touchPitch={conflictMode && !useGlobe}
+          onMove={miniGlobe ? undefined : handleMapMove}
+          onMouseMove={miniGlobe ? undefined : handleMapMouseMove}
+          onMouseLeave={miniGlobe ? undefined : handleMapMouseLeave}
+          onClick={miniGlobe ? undefined : handleMapClick}
+          onDblClick={miniGlobe ? undefined : handleMapDblClick}
+          doubleClickZoom={!miniGlobe}
+          dragRotate={!miniGlobe && useGlobe}
+          pitchWithRotate={!miniGlobe && conflictMode && !useGlobe}
+          touchPitch={!miniGlobe && conflictMode && !useGlobe}
+          scrollZoom={!miniGlobe}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
           maxZoom={8}
@@ -6233,8 +6245,8 @@ function App({ initialPath }) {
             fleetPositions={stabilityData?.fleetPositions}
           />
 
-          {/* Nuclear blast simulator overlay */}
-          {nuclearSimData && nuclearSimData.zones && (
+          {/* Nuclear blast simulator overlay (hidden in mini globe) */}
+          {!miniGlobe && nuclearSimData && nuclearSimData.zones && (
             <NuclearSimOverlay simData={nuclearSimData} />
           )}
 
@@ -6264,13 +6276,13 @@ function App({ initialPath }) {
             />
           )}
 
-          {/* Live AIS vessel positions */}
-          {enabledLayers.vessels && vesselData?.vessels && (
+          {/* Live AIS vessel positions (hidden in mini globe) */}
+          {!miniGlobe && enabledLayers.vessels && vesselData?.vessels && (
             <VesselOverlay vessels={vesselData.vessels} />
           )}
 
-          {/* Refugee displacement markers on map */}
-          {showRefugeePanel && refugeeData?.situations && (
+          {/* Refugee displacement markers on map (hidden in mini globe) */}
+          {!miniGlobe && showRefugeePanel && refugeeData?.situations && (
             <RefugeeOverlay
               situations={refugeeData.situations}
               isMarkerVisible={isMarkerVisible}
@@ -6278,8 +6290,8 @@ function App({ initialPath }) {
             />
           )}
 
-          {/* Country risk markers on map */}
-          {showCountryRiskMode && countryRiskData?.scores && (
+          {/* Country risk markers on map (hidden in mini globe) */}
+          {!miniGlobe && showCountryRiskMode && countryRiskData?.scores && (
             <RiskOverlay
               scores={countryRiskData.scores}
               isMarkerVisible={isMarkerVisible}
@@ -6330,13 +6342,13 @@ function App({ initialPath }) {
             </Source>
           )}
 
-          {/* Live aircraft positions from OpenSky */}
-          {enabledLayers.flights && flightData?.flights && (
+          {/* Live aircraft positions from OpenSky (hidden in mini globe) */}
+          {!miniGlobe && enabledLayers.flights && flightData?.flights && (
             <FlightOverlay flights={flightData.flights} />
           )}
 
-          {/* Severe weather event markers */}
-          {enabledLayers.severeWeather && severeEvents
+          {/* Severe weather event markers (hidden in mini globe) */}
+          {!miniGlobe && enabledLayers.severeWeather && severeEvents
             .filter((e) => isMarkerVisible(e.lon, e.lat))
             .slice(0, 150)
             .map((event) => {
@@ -6417,8 +6429,8 @@ function App({ initialPath }) {
             </>
           )}
 
-          {/* Selected country capital — hidden when conflict overlay is active (it renders its own styled capitals) */}
-          {selectedCapital && !conflictMode && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
+          {/* Selected country capital — hidden when conflict overlay is active or in mini globe */}
+          {selectedCapital && !conflictMode && !miniGlobe && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
             <Marker longitude={selectedCapital.lon} latitude={selectedCapital.lat} anchor="center">
               <div className="selected-capital-marker">
                 <svg width="14" height="14" viewBox="-7 -7 14 14">
@@ -6434,8 +6446,8 @@ function App({ initialPath }) {
             </Marker>
           )}
 
-          {/* Hotspots — dot size scales with article count */}
-          {spreadHotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
+          {/* Hotspots — dot size scales with article count (hidden in mini globe for perf) */}
+          {!miniGlobe && spreadHotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const ageMs = Date.now() - new Date(hotspot.lastUpdated).getTime();
             const isRecent = ageMs < 3600000;
@@ -6506,10 +6518,10 @@ function App({ initialPath }) {
           <button
             className="mini-globe-expand-btn"
             title="Expand to full Earth view"
-            onClick={() => setMiniGlobe(false)}
+            onClick={() => { setMiniGlobe(false); setAutoRotate(false); }}
             aria-label="Expand globe"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 3 21 3 21 9" />
               <polyline points="9 21 3 21 3 15" />
               <line x1="21" y1="3" x2="14" y2="10" />
