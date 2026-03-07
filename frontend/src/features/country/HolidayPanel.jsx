@@ -1,12 +1,12 @@
 /**
- * HolidayPanel — displays holidays for any country via API Ninjas
+ * HolidayPanel — displays public holidays for any country via Nager.Date
+ * Completely free, no API key needed. 100+ countries supported.
  * Shows today's holidays prominently, upcoming next, then past.
- * Comprehensive coverage for all 230+ countries.
  */
 
 import { useState, useEffect, useMemo } from 'react';
 
-// Map common country names to ISO 3166-2 codes for the API
+// Map common country names to ISO 3166-1 alpha-2 codes for the API
 const NAME_TO_ISO = {
   'United States': 'US', 'United Kingdom': 'GB', 'South Korea': 'KR',
   'North Korea': 'KP', 'Czech Republic': 'CZ', 'Czechia': 'CZ',
@@ -61,19 +61,14 @@ const NAME_TO_ISO = {
   'European Union': 'BE', // Use Belgium as proxy for EU
 };
 
-// Type badge colors
+// Type badge colors — Nager.Date types: Public, Bank, School, Authorities, Optional, Observance
 const TYPE_COLORS = {
-  'Federal Holiday': { bg: 'rgba(255, 59, 48, 0.15)', border: 'rgba(255, 59, 48, 0.4)', text: '#ff6b6b' },
-  'National Holiday': { bg: 'rgba(255, 149, 0, 0.15)', border: 'rgba(255, 149, 0, 0.4)', text: '#ffb340' },
   'Public Holiday': { bg: 'rgba(52, 199, 89, 0.15)', border: 'rgba(52, 199, 89, 0.4)', text: '#5cd97d' },
-  'Major Holiday': { bg: 'rgba(255, 204, 0, 0.15)', border: 'rgba(255, 204, 0, 0.4)', text: '#ffd633' },
   'Bank Holiday': { bg: 'rgba(90, 200, 250, 0.15)', border: 'rgba(90, 200, 250, 0.4)', text: '#5ac8fa' },
+  'Government Holiday': { bg: 'rgba(255, 149, 0, 0.15)', border: 'rgba(255, 149, 0, 0.4)', text: '#ffb340' },
+  'Optional Holiday': { bg: 'rgba(175, 130, 255, 0.12)', border: 'rgba(175, 130, 255, 0.3)', text: '#af82ff' },
+  'School Holiday': { bg: 'rgba(255, 204, 0, 0.15)', border: 'rgba(255, 204, 0, 0.4)', text: '#ffd633' },
   'Observance': { bg: 'rgba(142, 142, 147, 0.12)', border: 'rgba(142, 142, 147, 0.3)', text: '#98989d' },
-  'Christian': { bg: 'rgba(175, 130, 255, 0.12)', border: 'rgba(175, 130, 255, 0.3)', text: '#af82ff' },
-  'Jewish': { bg: 'rgba(90, 130, 255, 0.12)', border: 'rgba(90, 130, 255, 0.3)', text: '#5a82ff' },
-  'Muslim': { bg: 'rgba(52, 199, 148, 0.12)', border: 'rgba(52, 199, 148, 0.3)', text: '#34c794' },
-  'Hindu': { bg: 'rgba(255, 159, 10, 0.12)', border: 'rgba(255, 159, 10, 0.3)', text: '#ff9f0a' },
-  'Season': { bg: 'rgba(100, 210, 255, 0.12)', border: 'rgba(100, 210, 255, 0.3)', text: '#64d2ff' },
 };
 
 const DEFAULT_COLOR = { bg: 'rgba(73, 198, 255, 0.1)', border: 'rgba(73, 198, 255, 0.25)', text: '#49c6ff' };
@@ -85,22 +80,12 @@ function getTypeColor(typeLabel) {
 // Holiday type icons
 function getTypeIcon(typeLabel) {
   const icons = {
-    'Federal Holiday': '🏛️',
-    'National Holiday': '🇺🇸',
     'Public Holiday': '📅',
-    'Major Holiday': '⭐',
     'Bank Holiday': '🏦',
+    'Government Holiday': '🏛️',
+    'Optional Holiday': '🔹',
+    'School Holiday': '🎓',
     'Observance': '👁️',
-    'Christian': '✝️',
-    'Jewish': '✡️',
-    'Muslim': '☪️',
-    'Hindu': '🕉️',
-    'Season': '🌿',
-    'Local Holiday': '📍',
-    'Half-Day Holiday': '🕐',
-    'Clock Change': '🕐',
-    'UN Observance': '🇺🇳',
-    'Worldwide Observance': '🌍',
   };
   return icons[typeLabel] || '🎉';
 }
@@ -125,7 +110,7 @@ export default function HolidayPanel({ countryName, cca2 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [filter, setFilter] = useState('all'); // 'all', 'upcoming', 'public', 'religious'
+  const [filter, setFilter] = useState('all'); // 'all', 'upcoming', 'public', 'observance'
   const [showYear, setShowYear] = useState(new Date().getFullYear());
 
   // Resolve country to ISO code
@@ -168,12 +153,11 @@ export default function HolidayPanel({ countryName, cca2 }) {
         return data.upcoming || [];
       case 'public':
         return holidays.filter(h =>
-          ['Federal Holiday', 'National Holiday', 'Public Holiday', 'Major Holiday', 'Bank Holiday', 'Half-Day Holiday']
-            .includes(h.typeLabel)
+          ['Public Holiday', 'Bank Holiday', 'Government Holiday'].includes(h.typeLabel)
         );
-      case 'religious':
+      case 'observance':
         return holidays.filter(h =>
-          ['Christian', 'Jewish', 'Muslim', 'Hindu'].includes(h.typeLabel)
+          ['Observance', 'Optional Holiday', 'School Holiday'].includes(h.typeLabel)
         );
       default:
         return holidays;
@@ -200,10 +184,8 @@ export default function HolidayPanel({ countryName, cca2 }) {
     return (
       <div className="holiday-panel">
         <div className="holiday-error">
-          <span className="holiday-error-icon">⚠️</span>
-          <span>{error === 'API_NINJAS_API_KEY not configured'
-            ? 'Holiday API key not configured. Add API_NINJAS_API_KEY to your .env file.'
-            : `Unable to load holidays: ${error}`}</span>
+          <span className="holiday-error-icon">&#x26A0;&#xFE0F;</span>
+          <span>{error}</span>
         </div>
       </div>
     );
@@ -223,20 +205,20 @@ export default function HolidayPanel({ countryName, cca2 }) {
       <div className="holiday-header">
         <div className="holiday-title-row">
           <h3 className="holiday-title">
-            {isUS ? '🇺🇸' : '🌍'} {countryName} Holidays
+            {isUS ? '\uD83C\uDDFA\uD83C\uDDF8' : '\uD83C\uDF0D'} {countryName} Holidays
           </h3>
           <div className="holiday-year-selector">
             <button
               className="holiday-year-btn"
-              onClick={() => setShowYear(y => Math.max(2010, y - 1))}
+              onClick={() => setShowYear(y => Math.max(2000, y - 1))}
               title="Previous year"
-            >◀</button>
+            >&#9664;</button>
             <span className="holiday-year">{showYear}</span>
             <button
               className="holiday-year-btn"
-              onClick={() => setShowYear(y => Math.min(2030, y + 1))}
+              onClick={() => setShowYear(y => Math.min(2099, y + 1))}
               title="Next year"
-            >▶</button>
+            >&#9654;</button>
           </div>
         </div>
 
@@ -245,9 +227,9 @@ export default function HolidayPanel({ countryName, cca2 }) {
           {[
             { id: 'all', label: 'All', count: data.holidays.length },
             { id: 'upcoming', label: 'Upcoming', count: data.upcoming?.length || 0 },
-            { id: 'public', label: 'Public/Federal', count: data.holidays.filter(h => ['Federal Holiday', 'National Holiday', 'Public Holiday', 'Major Holiday', 'Bank Holiday', 'Half-Day Holiday'].includes(h.typeLabel)).length },
-            { id: 'religious', label: 'Religious', count: data.holidays.filter(h => ['Christian', 'Jewish', 'Muslim', 'Hindu'].includes(h.typeLabel)).length },
-          ].map(f => (
+            { id: 'public', label: 'Public/Bank', count: data.holidays.filter(h => ['Public Holiday', 'Bank Holiday', 'Government Holiday'].includes(h.typeLabel)).length },
+            { id: 'observance', label: 'Observances', count: data.holidays.filter(h => ['Observance', 'Optional Holiday', 'School Holiday'].includes(h.typeLabel)).length },
+          ].filter(f => f.count > 0 || f.id === 'all').map(f => (
             <button
               key={f.id}
               className={`holiday-filter-pill ${filter === f.id ? 'holiday-filter-pill--active' : ''}`}
@@ -281,10 +263,13 @@ export default function HolidayPanel({ countryName, cca2 }) {
       {/* Today's holidays - highlighted */}
       {todayHolidays.length > 0 && filter !== 'upcoming' && (
         <div className="holiday-today-banner">
-          <div className="holiday-today-label">🎉 Today</div>
+          <div className="holiday-today-label">{'\uD83C\uDF89'} Today</div>
           {todayHolidays.map((h, i) => (
             <div key={i} className="holiday-today-item">
               <span className="holiday-today-name">{h.name}</span>
+              {h.localName && h.localName !== h.name && (
+                <span className="holiday-today-local">{h.localName}</span>
+              )}
               <span className="holiday-today-type" style={{
                 background: getTypeColor(h.typeLabel).bg,
                 borderColor: getTypeColor(h.typeLabel).border,
@@ -304,7 +289,7 @@ export default function HolidayPanel({ countryName, cca2 }) {
           return (
             <div
               key={`${h.date}-${h.name}-${i}`}
-              className={`holiday-card ${isToday ? 'holiday-card--today' : ''} ${isPast ? 'holiday-card--past' : ''}`}
+              className={`holiday-card ${isToday ? 'holiday-card--today' : ''} ${isPast ? 'holiday-card--past' : ''} ${h.isNext ? 'holiday-card--next' : ''}`}
             >
               <div className="holiday-card-date">
                 <span className="holiday-card-month">{formatDate(h.date)}</span>
@@ -314,27 +299,40 @@ export default function HolidayPanel({ countryName, cca2 }) {
                 </span>
               </div>
               <div className="holiday-card-info">
-                <span className="holiday-card-name">
-                  {getTypeIcon(h.typeLabel)} {h.name}
-                </span>
-                <span
-                  className="holiday-card-type-badge"
-                  style={{ background: color.bg, borderColor: color.border, color: color.text }}
-                >
-                  {h.typeLabel}
-                </span>
+                <div className="holiday-card-names">
+                  <span className="holiday-card-name">
+                    {getTypeIcon(h.typeLabel)} {h.name}
+                  </span>
+                  {h.localName && h.localName !== h.name && (
+                    <span className="holiday-card-local-name">{h.localName}</span>
+                  )}
+                </div>
+                <div className="holiday-card-meta">
+                  <span
+                    className="holiday-card-type-badge"
+                    style={{ background: color.bg, borderColor: color.border, color: color.text }}
+                  >
+                    {h.typeLabel}
+                  </span>
+                  {h.global === false && (
+                    <span className="holiday-card-regional">Regional</span>
+                  )}
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Cache indicator */}
-      {data.cached && (
-        <div className="holiday-cache-note">
-          Cached data · fetched {new Date(data.fetchedAt).toLocaleDateString()}
-        </div>
-      )}
+      {/* Footer info */}
+      <div className="holiday-footer">
+        {data.cached && (
+          <span className="holiday-cache-note">
+            Cached &middot; fetched {new Date(data.fetchedAt).toLocaleDateString()}
+          </span>
+        )}
+        <span className="holiday-source">Source: Nager.Date (free, open source)</span>
+      </div>
     </div>
   );
 }

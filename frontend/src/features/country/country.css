@@ -919,6 +919,11 @@
   font-weight: 700;
 }
 
+.holiday-card--next {
+  background: rgba(52, 199, 89, 0.06);
+  border-left: 3px solid rgba(52, 199, 89, 0.5);
+}
+
 .holiday-card-info {
   display: flex;
   align-items: center;
@@ -928,6 +933,13 @@
   gap: 8px;
 }
 
+.holiday-card-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
 .holiday-card-name {
   font-weight: 600;
   color: var(--color-text-primary, #e0e0e0);
@@ -935,6 +947,22 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.holiday-card-local-name {
+  font-size: 0.55rem;
+  color: var(--color-text-muted, #888);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.holiday-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .holiday-card-type-badge {
@@ -947,13 +975,39 @@
   flex-shrink: 0;
 }
 
-/* Cache note */
-.holiday-cache-note {
+.holiday-card-regional {
+  font-size: 0.45rem;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 159, 10, 0.1);
+  border: 1px solid rgba(255, 159, 10, 0.25);
+  color: #ff9f0a;
+  white-space: nowrap;
+}
+
+.holiday-today-local {
+  font-size: 0.6rem;
+  color: var(--color-text-muted, #888);
+  font-style: italic;
+}
+
+/* Footer */
+.holiday-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 4px 16px 8px;
   font-size: 0.5rem;
   color: var(--color-text-muted, #666);
-  text-align: right;
+}
+
+.holiday-cache-note {
   font-style: italic;
+}
+
+.holiday-source {
+  opacity: 0.6;
 }
 
 /* ── Population Pyramid ── */
