@@ -707,17 +707,17 @@ body {
 }
 
 /* When country panel is open, move sidebar to bottom-center as a floating horizontal control strip */
-/* ── Country-view bottom drawer (sidebar becomes full-width bottom panel) ── */
+/* ── Country-view bottom drawer — right-aligned, avoids mini globe ── */
 .cp-panel-open .sidebar {
   position: fixed;
   bottom: 0;
-  left: 0;
+  left: 290px; /* clear the 260px mini globe + gap */
   right: 0;
   top: auto;
-  width: 100% !important;
-  max-width: 100%;
+  width: auto !important;
+  max-width: none;
   height: auto;
-  max-height: 50vh;
+  max-height: none;
   z-index: 1200;
   flex-direction: column;
   border-right: none;
@@ -729,7 +729,6 @@ body {
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.5), 0 -2px 12px rgba(73, 198, 255, 0.08);
-  transition: max-height 0.3s ease;
   transform: none;
 }
 
@@ -748,7 +747,7 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-content {
-  padding: 10px 20px 14px;
+  padding: 8px 24px 16px;
   overflow: visible !important;
   overflow-y: visible !important;
   overflow-x: visible !important;
@@ -758,7 +757,7 @@ body {
 .cp-panel-open .sidebar .sidebar-content--sections {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: nowrap;
 }
 
@@ -775,11 +774,13 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-section-header {
-  padding: 4px 8px;
+  padding: 2px 4px;
+  font-size: 0.6rem;
+  opacity: 0.5;
 }
 
 .cp-panel-open .sidebar .sidebar-section-body {
-  padding: 6px 8px;
+  padding: 4px 0;
 }
 
 .cp-panel-open .sidebar .sidebar-resize-handle {
@@ -790,18 +791,70 @@ body {
   display: none;
 }
 
-/* Preset tabs — spread full width */
+/* ── Preset tabs — bigger, pill-shaped, spread out ── */
 .cp-panel-open .sidebar .preset-tabs {
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   display: flex;
   justify-content: center;
+  gap: 8px;
+}
+
+.cp-panel-open .sidebar .preset-tab {
+  padding: 8px 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 8px;
+  border: 1px solid rgba(73, 198, 255, 0.15);
+  background: rgba(73, 198, 255, 0.04);
+  transition: all 0.2s;
+}
+.cp-panel-open .sidebar .preset-tab:hover {
+  background: rgba(73, 198, 255, 0.12);
+  border-color: rgba(73, 198, 255, 0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(73, 198, 255, 0.1);
+}
+
+/* ── Folder grid — bigger cards with glow effects ── */
+.cp-panel-open .sidebar .folder-grid {
+  grid-template-columns: repeat(10, 1fr);
   gap: 6px;
 }
 
-/* Folder grid — full width, larger cells */
-.cp-panel-open .sidebar .folder-grid {
-  grid-template-columns: repeat(10, 1fr);
-  gap: 5px;
+.cp-panel-open .sidebar .folder-card {
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(73, 198, 255, 0.1);
+  background: rgba(73, 198, 255, 0.03);
+  transition: all 0.2s ease;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.cp-panel-open .sidebar .folder-card:hover {
+  background: rgba(73, 198, 255, 0.1);
+  border-color: rgba(73, 198, 255, 0.3);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(73, 198, 255, 0.12);
+}
+.cp-panel-open .sidebar .folder-card--open {
+  background: rgba(73, 198, 255, 0.12);
+  border-color: rgba(73, 198, 255, 0.4);
+  box-shadow: 0 0 12px rgba(73, 198, 255, 0.15), inset 0 0 8px rgba(73, 198, 255, 0.05);
+}
+
+.cp-panel-open .sidebar .folder-card-icon {
+  font-size: 1.1rem;
+}
+.cp-panel-open .sidebar .folder-card-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
 }
 
 .cp-panel-open .sidebar .source-toggles {
@@ -816,12 +869,12 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 0 2px;
+  padding: 8px 0 4px;
   cursor: pointer;
   user-select: none;
 }
 .cp-drawer-handle-bar {
-  width: 48px;
+  width: 56px;
   height: 4px;
   border-radius: 2px;
   background: rgba(73, 198, 255, 0.3);
@@ -837,42 +890,45 @@ body {
 }
 .cp-panel-open .sidebar .cp-drawer-country-tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px 0 6px;
+  gap: 6px;
+  padding: 6px 24px 8px;
   justify-content: center;
   flex-wrap: wrap;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .cp-drawer-ctab {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
+  gap: 6px;
+  padding: 8px 16px;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   color: var(--color-text-muted);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all 0.2s;
   white-space: nowrap;
 }
 .cp-drawer-ctab:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--color-text-primary);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
 }
 .cp-drawer-ctab--active {
-  background: rgba(var(--accent-rgb), 0.1);
-  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.4);
   color: var(--color-accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.1);
 }
 
 /* ── Collapsed drawer: just shows handle + country tabs ── */
 .cp-panel-open .sidebar.collapsed {
-  width: 100% !important;
+  width: auto !important;
   max-height: none;
   border-radius: 16px 16px 0 0;
 }
@@ -882,6 +938,9 @@ body {
 
 /* Small devices */
 @media (max-width: 900px) {
+  .cp-panel-open .sidebar {
+    left: 0;
+  }
   .cp-panel-open .sidebar .folder-grid {
     grid-template-columns: repeat(5, 1fr);
   }
@@ -2058,12 +2117,11 @@ body {
   flex: none;
 }
 
-/* Position the mini globe at top-left area, above the bottom drawer */
+/* Position the mini globe at bottom-left */
 .map-container.mini-globe-mode {
-  width: 220px;
-  height: 220px;
-  bottom: auto;
-  top: 50px;
+  width: 260px;
+  height: 260px;
+  bottom: 16px;
   left: 16px;
 }
 
