@@ -711,7 +711,7 @@ body {
 .cp-panel-open .sidebar {
   position: fixed;
   bottom: 0;
-  left: 390px; /* clear the 260px mini globe + gap */
+  left: 300px; /* clear the 260px mini globe + gap */
   right: 0;
   top: auto;
   width: auto !important;
