@@ -589,13 +589,21 @@
 /* ── Bottom Toggles Bar ── */
 
 .cp-bottom-bar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
   display: flex;
-  gap: 2px;
-  padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.4);
-  flex-shrink: 0;
+  gap: 3px;
+  padding: 5px 10px;
+  background: rgba(4, 8, 16, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   overflow-x: auto;
+  white-space: nowrap;
 }
 
 .cp-bottom-toggle {
@@ -629,11 +637,20 @@
 /* ── Bottom Content Panel ── */
 
 .cp-bottom-content {
-  max-height: 200px;
+  position: absolute;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-height: 240px;
+  max-width: 500px;
+  width: 80%;
   overflow-y: auto;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(4, 8, 16, 0.8);
-  flex-shrink: 0;
+  background: rgba(4, 8, 16, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   animation: cp-bottom-slide 0.2s ease-out;
 }
 

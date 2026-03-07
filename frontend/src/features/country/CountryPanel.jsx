@@ -5,7 +5,7 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { feature } from 'topojson-client';
-import { geoPath, geoMercator, geoCentroid } from 'd3-geo';
+import { geoPath, geoMercator, geoCentroid, geoArea } from 'd3-geo';
 import worldTopo from 'world-atlas/countries-50m.json';
 import countriesList from 'world-countries';
 import CAPITAL_COORDS from '../../capitalCoords';
@@ -57,18 +57,53 @@ function CountrySchematic({ countryCode, data, capitalName, minimal = false }) {
     [numCode]
   );
 
-  if (!countryFeature) return null;
+  // For countries with non-contiguous territories (USA, France, etc.),
+  // focus on the main landmass cluster so it doesn't appear tiny
+  const displayFeature = useMemo(() => {
+    if (!countryFeature) return null;
+    const geom = countryFeature.geometry;
+    if (geom.type !== 'MultiPolygon' || geom.coordinates.length <= 1) return countryFeature;
+
+    // Measure each polygon's geographic area
+    const polys = geom.coordinates.map((coords, i) => ({
+      idx: i,
+      coords,
+      area: geoArea({ type: 'Polygon', coordinates: coords }),
+    }));
+    polys.sort((a, b) => b.area - a.area);
+
+    // Keep the largest polygon and any polygon whose centroid is within a reasonable
+    // distance of the largest polygon's centroid (to keep nearby islands/territories)
+    const mainPoly = polys[0];
+    const mainCentroid = geoCentroid({ type: 'Polygon', coordinates: mainPoly.coords });
+    const threshold = 30; // degrees — keeps neighboring territories, drops far-flung ones
+
+    const keptCoords = polys.filter(p => {
+      if (p.idx === mainPoly.idx) return true;
+      const c = geoCentroid({ type: 'Polygon', coordinates: p.coords });
+      const dist = Math.sqrt((c[0] - mainCentroid[0]) ** 2 + (c[1] - mainCentroid[1]) ** 2);
+      return dist < threshold;
+    }).map(p => p.coords);
+
+    if (keptCoords.length === geom.coordinates.length) return countryFeature;
+    return {
+      ...countryFeature,
+      geometry: { type: 'MultiPolygon', coordinates: keptCoords },
+    };
+  }, [countryFeature]);
+
+  if (!displayFeature) return null;
 
   const width = 800;
   const height = 600;
   const pad = minimal ? 30 : 80;
-  const centroid = geoCentroid(countryFeature);
+  const centroid = geoCentroid(displayFeature);
   const projectionFit = geoMercator().fitExtent(
     [[pad, pad], [width - pad, height - pad]],
-    countryFeature
+    displayFeature
   );
   const pathGen = geoPath(projectionFit);
-  const pathD = pathGen(countryFeature);
+  const pathD = pathGen(displayFeature);
   const accentColor = 'var(--color-accent, #49c6ff)';
 
   /* Find capital position on the map */
@@ -1142,6 +1177,83 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               </div>
             )}
             <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
+
+            {/* Country info tabs — floating at bottom of schematic area */}
+            <div className="cp-bottom-bar">
+              {[
+                { id: 'buildings', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
+                { id: 'landmarks', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
+                { id: 'events', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
+                { id: 'holidays', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
+                { id: 'population', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
+              ].map(toggle => (
+                <button
+                  key={toggle.id}
+                  className={`cp-bottom-toggle ${bottomToggle === toggle.id ? 'cp-bottom-toggle--active' : ''}`}
+                  onClick={() => setBottomToggle(prev => prev === toggle.id ? null : toggle.id)}
+                >
+                  {toggle.icon}
+                  <span>{toggle.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Bottom toggle content — overlaid on schematic */}
+            {bottomToggle && (
+              <div className="cp-bottom-content">
+                {bottomToggle === 'buildings' && (
+                  <div className="cp-bottom-content-inner">
+                    <span className="cp-bottom-placeholder">Notable government and institutional buildings in {data.name} — data loading...</span>
+                  </div>
+                )}
+                {bottomToggle === 'landmarks' && (
+                  <div className="cp-bottom-content-inner">
+                    <span className="cp-bottom-placeholder">Historical landmarks and heritage sites in {data.name} — data loading...</span>
+                  </div>
+                )}
+                {bottomToggle === 'events' && (
+                  <div className="cp-bottom-content-inner">
+                    <span className="cp-bottom-placeholder">Upcoming national events in {data.name} — data loading...</span>
+                  </div>
+                )}
+                {bottomToggle === 'holidays' && (
+                  <div className="cp-bottom-content-inner">
+                    <span className="cp-bottom-placeholder">National holidays in {data.name} — data loading...</span>
+                  </div>
+                )}
+                {bottomToggle === 'population' && (
+                  <div className="cp-bottom-content-inner">
+                    <div className="cp-pop-pyramid">
+                      <div className="cp-pop-pyramid-title">Population Distribution — {data.name}</div>
+                      <div className="cp-pop-pyramid-chart">
+                        {[
+                          { age: '80+', m: 2, f: 3 },
+                          { age: '70-79', m: 4, f: 5 },
+                          { age: '60-69', m: 6, f: 7 },
+                          { age: '50-59', m: 7, f: 8 },
+                          { age: '40-49', m: 8, f: 8 },
+                          { age: '30-39', m: 9, f: 9 },
+                          { age: '20-29', m: 8, f: 8 },
+                          { age: '10-19', m: 7, f: 7 },
+                          { age: '0-9', m: 6, f: 6 },
+                        ].map(row => (
+                          <div key={row.age} className="cp-pop-row">
+                            <div className="cp-pop-bar-m" style={{ width: `${row.m * 10}%` }} />
+                            <span className="cp-pop-age">{row.age}</span>
+                            <div className="cp-pop-bar-f" style={{ width: `${row.f * 10}%` }} />
+                          </div>
+                        ))}
+                        <div className="cp-pop-legend">
+                          <span className="cp-pop-legend-m">Male</span>
+                          <span className="cp-pop-legend-f">Female</span>
+                        </div>
+                      </div>
+                      {data.population && <div className="cp-pop-total">Total: {data.population}</div>}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -2203,86 +2315,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         </div>{/* end cp-detail-panel */}
         </div>{/* end cp-right-wrapper */}
       </div>{/* end cp-fullscreen-body */}
-
-      {/* Bottom toggles bar */}
-      {!isScope && (
-        <div className="cp-bottom-bar">
-          {[
-            { id: 'buildings', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
-            { id: 'landmarks', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
-            { id: 'events', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
-            { id: 'holidays', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
-            { id: 'population', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
-          ].map(toggle => (
-            <button
-              key={toggle.id}
-              className={`cp-bottom-toggle ${bottomToggle === toggle.id ? 'cp-bottom-toggle--active' : ''}`}
-              onClick={() => setBottomToggle(prev => prev === toggle.id ? null : toggle.id)}
-            >
-              {toggle.icon}
-              <span>{toggle.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Bottom toggle content panel */}
-      {bottomToggle && (
-        <div className="cp-bottom-content">
-          {bottomToggle === 'buildings' && (
-            <div className="cp-bottom-content-inner">
-              <span className="cp-bottom-placeholder">Notable government and institutional buildings in {data.name} — data loading...</span>
-            </div>
-          )}
-          {bottomToggle === 'landmarks' && (
-            <div className="cp-bottom-content-inner">
-              <span className="cp-bottom-placeholder">Historical landmarks and heritage sites in {data.name} — data loading...</span>
-            </div>
-          )}
-          {bottomToggle === 'events' && (
-            <div className="cp-bottom-content-inner">
-              <span className="cp-bottom-placeholder">Upcoming national events in {data.name} — data loading...</span>
-            </div>
-          )}
-          {bottomToggle === 'holidays' && (
-            <div className="cp-bottom-content-inner">
-              <span className="cp-bottom-placeholder">National holidays in {data.name} — data loading...</span>
-            </div>
-          )}
-          {bottomToggle === 'population' && (
-            <div className="cp-bottom-content-inner">
-              <div className="cp-pop-pyramid">
-                <div className="cp-pop-pyramid-title">Population Distribution — {data.name}</div>
-                <div className="cp-pop-pyramid-chart">
-                  {/* Age-sex pyramid (violin chart style) */}
-                  {[
-                    { age: '80+', m: 2, f: 3 },
-                    { age: '70-79', m: 4, f: 5 },
-                    { age: '60-69', m: 6, f: 7 },
-                    { age: '50-59', m: 7, f: 8 },
-                    { age: '40-49', m: 8, f: 8 },
-                    { age: '30-39', m: 9, f: 9 },
-                    { age: '20-29', m: 8, f: 8 },
-                    { age: '10-19', m: 7, f: 7 },
-                    { age: '0-9', m: 6, f: 6 },
-                  ].map(row => (
-                    <div key={row.age} className="cp-pop-row">
-                      <div className="cp-pop-bar-m" style={{ width: `${row.m * 10}%` }} />
-                      <span className="cp-pop-age">{row.age}</span>
-                      <div className="cp-pop-bar-f" style={{ width: `${row.f * 10}%` }} />
-                    </div>
-                  ))}
-                  <div className="cp-pop-legend">
-                    <span className="cp-pop-legend-m">Male</span>
-                    <span className="cp-pop-legend-f">Female</span>
-                  </div>
-                </div>
-                {data.population && <div className="cp-pop-total">Total: {data.population}</div>}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Approval popup overlay */}
       {showApproval && hasApproval && (

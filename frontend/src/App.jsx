@@ -2064,6 +2064,11 @@ function App({ initialPath }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
+    // Ensure sidebar is expanded when country panel opens so control panel is visible
+    if (countryPanel.open) {
+      setSidebarExpanded(true);
+      setControlsOpen(true);
+    }
   }, [countryPanel.open]);
 
   useEffect(() => {
@@ -3678,8 +3683,13 @@ function App({ initialPath }) {
       // In mini mode, zoom out to show full spinning earth
       if (miniGlobe) {
         map.easeTo({ zoom: 1.0, center: [0, 20], duration: 800 });
-        // Enable auto-rotate so the mini globe spins
-        setAutoRotate(true);
+        // Force auto-rotate: set it to false first, then true, to ensure the
+        // auto-rotate effect re-runs even if it was already true
+        setAutoRotate(false);
+        setTimeout(() => {
+          setAutoRotate(true);
+          userInteractingRef.current = false;
+        }, 100);
       }
     }, 650);
     return () => clearTimeout(timer);
@@ -4376,7 +4386,7 @@ function App({ initialPath }) {
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef} onClick={miniGlobe ? () => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); } : undefined}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef} onClick={miniGlobe ? (e) => { if (e.target === e.currentTarget || e.target.closest('.maplibregl-canvas-container')) { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); } } : undefined}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
