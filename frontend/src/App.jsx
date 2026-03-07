@@ -1562,7 +1562,7 @@ function App({ initialPath }) {
   }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
-  const [miniGlobe, setMiniGlobe] = useState(false); // shrink globe to corner when country selected
+  const [miniGlobe, setMiniGlobe] = useState(true); // mini globe is the default view
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
@@ -2042,7 +2042,7 @@ function App({ initialPath }) {
       for (const [isOpen, setter] of panelSetters) {
         if (isOpen) { setter(false); return; }
       }
-      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); }
+      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(true); }
     },
     onHelp: () => setShowShortcutsHelp(prev => !prev),
     onToggleRotate: () => setAutoRotate(prev => !prev),
@@ -5532,12 +5532,12 @@ function App({ initialPath }) {
         >
           {/* Basemap raster + hillshade are baked into mapStyle for globe compatibility */}
 
-          {/* Graticule (Micro Topographic Contours) */}
+          {/* Graticule (Micro Topographic Contours) — hidden in mini globe */}
           <Source id="graticule" type="geojson" data={GRATICULE_GEOJSON}>
             <Layer
               id="graticule-lines"
               type="line"
-              layout={{ visibility: visualLayers.contours ? 'visible' : 'none' }}
+              layout={{ visibility: !miniGlobe && visualLayers.contours ? 'visible' : 'none' }}
               paint={{
                 'line-color': isLightTheme ? 'rgba(100, 120, 160, 0.18)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.14)', 'rgba(224, 48, 80, 0.14)', 'rgba(48, 192, 80, 0.14)', 'rgba(73, 198, 255, 0.16)', 'rgba(144, 96, 255, 0.16)', 'rgba(255, 140, 0, 0.14)') : 'rgba(73, 198, 255, 0.16)',
                 'line-width': 0.7,
@@ -5545,8 +5545,8 @@ function App({ initialPath }) {
             />
           </Source>
 
-          {/* Compass crosshair lines — holographic glow through globe */}
-          <Source id="compass-lines" type="geojson" data={COMPASS_LINES_GEOJSON}>
+          {/* Compass crosshair lines — holographic glow through globe (hidden in mini globe) */}
+          {!miniGlobe && <Source id="compass-lines" type="geojson" data={COMPASS_LINES_GEOJSON}>
             {/* Outer glow layer */}
             <Layer
               id="compass-lines-glow"
@@ -5567,10 +5567,10 @@ function App({ initialPath }) {
                 'line-dasharray': [8, 6],
               }}
             />
-          </Source>
+          </Source>}
 
-          {/* Equator line (always visible) */}
-          <Source id="equator" type="geojson" data={EQUATOR_GEOJSON}>
+          {/* Equator line — hidden in mini globe */}
+          {!miniGlobe && <Source id="equator" type="geojson" data={EQUATOR_GEOJSON}>
             <Layer
               id="equator-line"
               type="line"
@@ -5580,10 +5580,10 @@ function App({ initialPath }) {
                 'line-dasharray': [6, 4],
               }}
             />
-          </Source>
+          </Source>}
 
-          {/* Timezone Lines (dashed) */}
-          <Source id="timezone-lines" type="geojson" data={TIMEZONE_LINES_GEOJSON}>
+          {/* Timezone Lines (dashed) — hidden in mini globe */}
+          {!miniGlobe && <Source id="timezone-lines" type="geojson" data={TIMEZONE_LINES_GEOJSON}>
             <Layer
               id="timezone-lines-dashed"
               type="line"
@@ -5603,7 +5603,7 @@ function App({ initialPath }) {
                 'line-width': 1.5,
               }}
             />
-          </Source>
+          </Source>}
 
           {/* Countries */}
           <Source id="countries" type="geojson" data={countriesGeoJSON}>
@@ -5638,8 +5638,8 @@ function App({ initialPath }) {
                 'fill-opacity': showTariffHeatmap ? 0.85 : (visualLayers.countryFill ? 0.75 : 0),
               }}
             />
-            {/* Holo glow layers: outer blur, mid glow, inner bright */}
-            {holoMode && (
+            {/* Holo glow layers: outer blur, mid glow, inner bright (hidden in mini globe) */}
+            {holoMode && !miniGlobe && (
               <Layer
                 id="countries-glow-outer"
                 type="line"
@@ -5653,7 +5653,7 @@ function App({ initialPath }) {
                 }}
               />
             )}
-            {holoMode && (
+            {holoMode && !miniGlobe && (
               <Layer
                 id="countries-glow-mid"
                 type="line"
@@ -5703,29 +5703,31 @@ function App({ initialPath }) {
                   : 1,
               }}
             />
-            {/* Selected country highlight */}
+            {/* Selected country highlight — brighter in mini globe mode */}
             <Layer
               id="countries-selected-fill"
               type="fill"
               filter={selectedCountryFilter}
               paint={{
-                'fill-color': holoMode
-                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(160, 112, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
-                  : (isLightTheme
-                      ? 'rgba(194, 120, 62, 0.25)'
-                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(140, 90, 220, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
+                'fill-color': miniGlobe
+                  ? 'rgba(73, 198, 255, 0.45)'
+                  : holoMode
+                    ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(160, 112, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
+                    : (isLightTheme
+                        ? 'rgba(194, 120, 62, 0.25)'
+                        : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(140, 90, 220, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
               }}
             />
-            {holoMode && (
+            {(holoMode || miniGlobe) && (
               <Layer
                 id="countries-selected-glow"
                 type="line"
                 filter={selectedCountryFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff',
-                  'line-width': 5,
-                  'line-blur': 6,
-                  'line-opacity': 0.5,
+                  'line-color': miniGlobe ? '#49c6ff' : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff'),
+                  'line-width': miniGlobe ? 3 : 5,
+                  'line-blur': miniGlobe ? 4 : 6,
+                  'line-opacity': miniGlobe ? 0.8 : 0.5,
                 }}
               />
             )}
@@ -5800,7 +5802,7 @@ function App({ initialPath }) {
                 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
               }}
             />
-            {/* Water body labels */}
+            {/* Water body labels — hidden in mini globe */}
             <Layer
               id="water-name-labels"
               type="symbol"
@@ -5808,6 +5810,7 @@ function App({ initialPath }) {
               minzoom={2}
               filter={['has', 'name']}
               layout={{
+                visibility: miniGlobe ? 'none' : 'visible',
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
                 'text-font': ['Noto Sans Bold'],
                 'text-size': ['interpolate', ['linear'], ['zoom'], 3, 11, 6, 13, 10, 15],
@@ -5830,6 +5833,7 @@ function App({ initialPath }) {
               minzoom={5}
               filter={['all', ['has', 'name'], ['in', 'class', 'river', 'canal']]}
               layout={{
+                visibility: miniGlobe ? 'none' : 'visible',
                 'symbol-placement': 'line',
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
                 'text-font': ['Noto Sans Regular'],
@@ -6550,8 +6554,8 @@ function App({ initialPath }) {
           <NavigationControl position="bottom-left" showCompass={false} />
         </MapGL>
 
-        {/* Fixed cardinal directions for 3D globe */}
-        {useGlobe && (
+        {/* Fixed cardinal directions for 3D globe — hidden in mini globe */}
+        {useGlobe && !miniGlobe && (
           <div className="cardinal-overlay">
             <span className="cardinal-fixed cardinal-n">N</span>
             <span className="cardinal-fixed cardinal-s">S</span>
@@ -6745,7 +6749,7 @@ function App({ initialPath }) {
     {countryPanel.open && countryPanel.data && (
       <CountryPanel
         data={countryPanel.data}
-        onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
+        onClose={() => { closeCountryPanel(); setMiniGlobe(true); }}
         weather={panelWeather}
         weatherLoading={panelWeatherLoading}
         tempUnit={tempUnit}
