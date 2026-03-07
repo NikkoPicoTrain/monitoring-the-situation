@@ -4017,19 +4017,6 @@ function App({ initialPath }) {
               </div>
             )}
 
-            {/* News Feed */}
-            {sidebarExpanded && sidebarTab === 'world' && (
-              <>
-                <div className="sidebar-divider" />
-                <NewsFeed
-                  items={filteredDisplayFeed}
-                  viewMode={viewMode}
-                  selectedRegion={selectedRegion}
-                  onBackToWorld={handleBackToWorld}
-                />
-              </>
-            )}
-
             {/* Overlays Tab */}
             {sidebarExpanded && sidebarTab === 'overlays' && (
               <div className="settings-panel">
@@ -4292,6 +4279,22 @@ function App({ initialPath }) {
             <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
           )}
         </div>
+
+        {/* ═══ News Feed — Separate Entity ═══ */}
+        {sidebarExpanded && sidebarTab === 'world' && !countryPanel.open && (
+          <div className="news-panel-entity" style={{ '--panel-opacity': panelOpacity }}>
+            <div className="news-panel-entity-header">
+              <span className="news-panel-entity-title">NEWS</span>
+              <span className="news-panel-entity-count">{filteredDisplayFeed.length}</span>
+            </div>
+            <NewsFeed
+              items={filteredDisplayFeed}
+              viewMode={viewMode}
+              selectedRegion={selectedRegion}
+              onBackToWorld={handleBackToWorld}
+            />
+          </div>
+        )}
 
         {/* Map */}
         <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
@@ -5391,65 +5394,36 @@ function App({ initialPath }) {
           </div>
         )}
 
+        {/* Fullscreen country panel */}
         {countryPanel.open && countryPanel.data && (
-          <PanelWindow
-            id="country"
-            title={countryPanel.data?.name || 'Country'}
+          <CountryPanel
+            data={countryPanel.data}
             onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
-            defaultWidth={360}
-            defaultHeight={600}
-            defaultPosition={{ x: window.innerWidth - 400, y: 60 }}
-            defaultMode="floating"
-          >
-            <CountryPanel
-              data={countryPanel.data}
-              onClose={() => { closeCountryPanel(); }}
-              weather={panelWeather}
-              weatherLoading={panelWeatherLoading}
-              tempUnit={tempUnit}
-              currencyData={currencyData}
-              currencyLoading={currencyLoading}
-              approvalData={approvalData}
-              approvalLoading={approvalLoading}
-              economicData={economicData}
-              economicLoading={economicLoading}
-              marketData={marketData}
-              marketLoading={marketLoading}
-              fredData={cpFredData}
-              fredLoading={cpFredLoading}
-              blsData={cpBlsData}
-              blsLoading={cpBlsLoading}
-              treasuryData={cpTreasuryData}
-              treasuryLoading={cpTreasuryLoading}
-              censusData={cpCensusData}
-              censusLoading={cpCensusLoading}
-              energyData={cpEnergyData}
-              energyLoading={cpEnergyLoading}
-              recessionData={cpRecessionData}
-              recessionLoading={cpRecessionLoading}
-            />
-          </PanelWindow>
+            weather={panelWeather}
+            weatherLoading={panelWeatherLoading}
+            tempUnit={tempUnit}
+            currencyData={currencyData}
+            currencyLoading={currencyLoading}
+            approvalData={approvalData}
+            approvalLoading={approvalLoading}
+            economicData={economicData}
+            economicLoading={economicLoading}
+            marketData={marketData}
+            marketLoading={marketLoading}
+            fredData={cpFredData}
+            fredLoading={cpFredLoading}
+            blsData={cpBlsData}
+            blsLoading={cpBlsLoading}
+            treasuryData={cpTreasuryData}
+            treasuryLoading={cpTreasuryLoading}
+            censusData={cpCensusData}
+            censusLoading={cpCensusLoading}
+            energyData={cpEnergyData}
+            energyLoading={cpEnergyLoading}
+            recessionData={cpRecessionData}
+            recessionLoading={cpRecessionLoading}
+          />
         )}
-
-        {/* Extra panels (multi-instance — opened when clicking countries while a panel is already open) */}
-        {extraPanels.filter(p => p.type === 'country' && !p.minimized).map(panel => (
-          <PanelWindow
-            key={panel.id}
-            id={panel.id}
-            title={panel.data?.name || 'Country'}
-            onClose={() => closeExtraPanel(panel.id)}
-            defaultWidth={360}
-            defaultHeight={600}
-            defaultMode="floating"
-            defaultPosition={panel.position}
-          >
-            <CountryPanel
-              data={panel.data}
-              onClose={() => closeExtraPanel(panel.id)}
-              tempUnit={tempUnit}
-            />
-          </PanelWindow>
-        ))}
 
         <MapGL
           mapLib={maplibregl}

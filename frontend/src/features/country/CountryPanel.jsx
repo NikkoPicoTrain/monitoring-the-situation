@@ -8,6 +8,7 @@ import { feature } from 'topojson-client';
 import { geoPath, geoMercator, geoCentroid } from 'd3-geo';
 import worldTopo from 'world-atlas/countries-50m.json';
 import countriesList from 'world-countries';
+import CAPITAL_COORDS from '../../capitalCoords';
 import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION } from './scotusData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { formatTimeForTimezone } from '../../services/timezoneMap';
@@ -20,8 +21,36 @@ function getNumericCodeFromAlpha2(alpha2) {
   return c ? c.ccn3 : null;
 }
 
-/* Country shape SVG hero — shows isolated country outline like elections panel */
-function CountryShapeHero({ countryCode }) {
+/* Schematic pointer line — angled line from origin to a label position */
+function SchematicPointer({ x1, y1, bendX, bendY, x2, y2, label, sublabel, side = 'right', color = 'var(--color-accent, #49c6ff)' }) {
+  const textAnchor = side === 'right' ? 'start' : 'end';
+  const labelOffset = side === 'right' ? 6 : -6;
+  return (
+    <g className="cp-schematic-pointer">
+      {/* Dot at origin */}
+      <circle cx={x1} cy={y1} r="3" fill={color} opacity="0.8" />
+      <circle cx={x1} cy={y1} r="6" fill={color} opacity="0.15" />
+      {/* Line from origin to bend */}
+      <line x1={x1} y1={y1} x2={bendX} y2={bendY} stroke={color} strokeWidth="1" opacity="0.5" />
+      {/* Line from bend to end (horizontal) */}
+      <line x1={bendX} y1={bendY} x2={x2} y2={y2} stroke={color} strokeWidth="1" opacity="0.5" />
+      {/* Small tick at end */}
+      <line x1={x2} y1={y2 - 4} x2={x2} y2={y2 + 4} stroke={color} strokeWidth="1" opacity="0.4" />
+      {/* Label at bend */}
+      <text x={bendX + labelOffset} y={bendY - 5} fill={color} fontSize="9" fontWeight="700" textAnchor={textAnchor} letterSpacing="1.2" fontFamily="inherit" textTransform="uppercase" opacity="0.9">
+        {label}
+      </text>
+      {sublabel && (
+        <text x={bendX + labelOffset} y={bendY + 8} fill="rgba(255,255,255,0.5)" fontSize="8" textAnchor={textAnchor} fontFamily="inherit">
+          {sublabel}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/* Large country shape SVG with schematic pointer annotations */
+function CountrySchematic({ countryCode, data, capitalName }) {
   const numCode = getNumericCodeFromAlpha2(countryCode);
   const countryFeature = useMemo(
     () => worldFeatures.find(f => f.id === numCode),
@@ -30,50 +59,116 @@ function CountryShapeHero({ countryCode }) {
 
   if (!countryFeature) return null;
 
-  const width = 360;
-  const height = 120;
+  const width = 600;
+  const height = 500;
   const centroid = geoCentroid(countryFeature);
   const projectionFit = geoMercator().fitExtent(
-    [[20, 8], [width - 20, height - 8]],
+    [[80, 60], [width - 80, height - 60]],
     countryFeature
   );
   const pathGen = geoPath(projectionFit);
   const pathD = pathGen(countryFeature);
   const accentColor = 'var(--color-accent, #49c6ff)';
 
+  /* Find capital position on the map */
+  const capitalCoords = numCode && CAPITAL_COORDS[numCode];
+  const capitalPx = capitalCoords ? projectionFit([capitalCoords[1], capitalCoords[0]]) : null;
+  const centroidPx = projectionFit(centroid);
+
+  /* Generate pointer positions around the shape */
+  const pointers = [];
+
+  /* Capital pointer — from capital location to the right */
+  if (capitalPx && capitalName) {
+    pointers.push({
+      key: 'capital',
+      x1: capitalPx[0], y1: capitalPx[1],
+      bendX: width - 100, bendY: capitalPx[1] - 30,
+      x2: width - 40, y2: capitalPx[1] - 30,
+      label: 'CAPITAL', sublabel: capitalName, side: 'right',
+    });
+  }
+
+  /* Leader pointer — from top of country to upper-left */
+  if (data?.leader && data.leader !== 'Unavailable' && data.leader !== 'Loading...') {
+    const topY = Math.max(40, centroidPx[1] - 80);
+    pointers.push({
+      key: 'leader',
+      x1: centroidPx[0] - 30, y1: topY,
+      bendX: 50, bendY: topY - 40,
+      x2: 10, y2: topY - 40,
+      label: data.leaderTitle || 'LEADER', sublabel: data.leader, side: 'right',
+    });
+  }
+
+  /* Population pointer — from bottom of country to lower-right */
+  if (data?.population && data.population !== 'Loading...') {
+    const botY = Math.min(height - 40, centroidPx[1] + 80);
+    pointers.push({
+      key: 'population',
+      x1: centroidPx[0] + 40, y1: botY,
+      bendX: width - 100, bendY: botY + 30,
+      x2: width - 40, y2: botY + 30,
+      label: 'POPULATION', sublabel: data.population, side: 'right',
+    });
+  }
+
+  /* Currency pointer — from left of country to lower-left */
+  if (data?.currency) {
+    const leftY = Math.min(height - 60, centroidPx[1] + 30);
+    pointers.push({
+      key: 'currency',
+      x1: centroidPx[0] - 60, y1: leftY,
+      bendX: 50, bendY: leftY + 40,
+      x2: 10, y2: leftY + 40,
+      label: 'CURRENCY', sublabel: `${data.currency.name} (${data.currency.symbol})`, side: 'right',
+    });
+  }
+
+  /* Region pointer — from upper-right */
+  if (data?.region) {
+    const ury = Math.max(30, centroidPx[1] - 50);
+    pointers.push({
+      key: 'region',
+      x1: centroidPx[0] + 50, y1: ury,
+      bendX: width - 100, bendY: ury - 30,
+      x2: width - 40, y2: ury - 30,
+      label: 'REGION', sublabel: data.subregion || data.region, side: 'right',
+    });
+  }
+
   return (
-    <div className="cp-map-hero">
-      <svg viewBox={`0 0 ${width} ${height}`} className="cp-map-svg" preserveAspectRatio="xMidYMid meet">
+    <div className="cp-schematic">
+      <svg viewBox={`0 0 ${width} ${height}`} className="cp-schematic-svg" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <radialGradient id={`cp-glow-${countryCode}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={accentColor} stopOpacity="0.2" />
+          <radialGradient id={`cp-glow-lg-${countryCode}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.15" />
             <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
           </radialGradient>
-          <filter id={`cp-shadow-${countryCode}`}>
-            <feDropShadow dx="0" dy="1" stdDeviation="3" floodColor={accentColor} floodOpacity="0.25" />
+          <filter id={`cp-shadow-lg-${countryCode}`}>
+            <feDropShadow dx="0" dy="2" stdDeviation="6" floodColor={accentColor} floodOpacity="0.3" />
           </filter>
         </defs>
-        <ellipse
-          cx={projectionFit(centroid)[0]}
-          cy={projectionFit(centroid)[1]}
-          rx="100" ry="50"
-          fill={`url(#cp-glow-${countryCode})`}
-        />
-        <path
-          d={pathD}
-          fill={accentColor}
-          fillOpacity="0.12"
-          stroke={accentColor}
-          strokeWidth="1.2"
-          filter={`url(#cp-shadow-${countryCode})`}
-        />
-        <path
-          d={pathD}
-          fill="none"
-          stroke={accentColor}
-          strokeWidth="0.4"
-          strokeOpacity="0.5"
-        />
+
+        {/* Background glow */}
+        <ellipse cx={centroidPx[0]} cy={centroidPx[1]} rx="200" ry="160" fill={`url(#cp-glow-lg-${countryCode})`} />
+
+        {/* Country shape */}
+        <path d={pathD} fill={accentColor} fillOpacity="0.08" stroke={accentColor} strokeWidth="1.5" filter={`url(#cp-shadow-lg-${countryCode})`} />
+        <path d={pathD} fill="none" stroke={accentColor} strokeWidth="0.5" strokeOpacity="0.4" />
+
+        {/* Capital marker star */}
+        {capitalPx && (
+          <g>
+            <circle cx={capitalPx[0]} cy={capitalPx[1]} r="2.5" fill="#fff" opacity="0.9" />
+            <circle cx={capitalPx[0]} cy={capitalPx[1]} r="6" fill="none" stroke="#fff" strokeWidth="0.8" opacity="0.4" />
+          </g>
+        )}
+
+        {/* Schematic pointer lines */}
+        {pointers.map(p => (
+          <SchematicPointer key={p.key} {...p} color={accentColor} />
+        ))}
       </svg>
     </div>
   );
@@ -913,43 +1008,68 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const bgImage = weather?.image?.url;
 
   return (
-    <div className="cp-panel">
-      {/* Header with country code badge */}
-      <div className="cp-header">
-        <div className="cp-header-left">
-          {data.cca2 && !isScope && (
-            <span className="cp-country-code">{data.cca2}</span>
-          )}
-          {!data.cca2 && data.flag && <span className="cp-flag-emoji">{data.flag}</span>}
-          {!data.cca2 && !data.flag && data.flagUrl && (
-            <img className="cp-flag-img" src={data.flagUrl} alt="" />
-          )}
+    <div className={`cp-panel ${isScope ? 'cp-panel--scope' : 'cp-panel--fullscreen'}`}>
+      {/* Top bar */}
+      <div className="cp-topbar">
+        <div className="cp-topbar-left">
+          {data.flag && <span className="cp-topbar-flag">{data.flag}</span>}
+          {!data.flag && data.flagUrl && <img className="cp-topbar-flag-img" src={data.flagUrl} alt="" />}
           <div>
-            <div className="cp-title-row">
-              <h3 className="cp-title">{data.name}</h3>
-              {localTimeDisplay.time !== '--' && (
-                <span className="cp-header-time">
-                  {localTimeDisplay.time}{localTimeDisplay.abbr ? ` ${localTimeDisplay.abbr}` : ''}
-                </span>
-              )}
-            </div>
+            <h2 className="cp-topbar-title">{data.name}</h2>
             {data.officialName && data.officialName !== data.name && (
-              <div className="cp-official-name">{data.officialName}</div>
-            )}
-            {data.region && (
-              <span className="cp-subtitle">
-                {data.region}{data.subregion ? ` — ${data.subregion}` : ''}
-              </span>
+              <span className="cp-topbar-subtitle">{data.officialName}</span>
             )}
           </div>
+          {data.cca2 && !isScope && <span className="cp-topbar-code">{data.cca2}</span>}
+          {localTimeDisplay.time !== '--' && (
+            <span className="cp-topbar-time">
+              {localTimeDisplay.time}{localTimeDisplay.abbr ? ` ${localTimeDisplay.abbr}` : ''}
+            </span>
+          )}
         </div>
+        <button className="cp-close" onClick={onClose} aria-label="Close country panel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
-      {/* Country shape hero */}
-      {data.cca2 && !isScope && <CountryShapeHero countryCode={data.cca2} />}
+      <div className="cp-fullscreen-body">
+        {/* Left: large country schematic with pointers */}
+        {data.cca2 && !isScope && (
+          <div className="cp-schematic-area">
+            <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} />
+            {/* Leader photo overlay card */}
+            {data.leader && data.leader !== 'Unavailable' && data.leader !== 'Loading...' && (
+              <div className="cp-schematic-leader-card">
+                {data.leaderPhoto && !leaderImgError ? (
+                  <img className="cp-schematic-leader-photo" src={data.leaderPhoto} alt={data.leader} onError={() => setLeaderImgError(true)} />
+                ) : (
+                  <div className="cp-schematic-leader-photo cp-schematic-leader-photo--placeholder">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                  </div>
+                )}
+                <div className="cp-schematic-leader-info">
+                  <div className="cp-schematic-leader-name">{data.leader}</div>
+                  <div className="cp-schematic-leader-title">{data.leaderTitle || 'Head of State'}</div>
+                  {hasApproval && (
+                    <button className="cp-schematic-approval-btn" onClick={() => setShowApproval(prev => !prev)}>Approval ▸</button>
+                  )}
+                </div>
+              </div>
+            )}
+            {/* Flag card overlay */}
+            {data.flagUrl && (
+              <div className="cp-schematic-flag-card">
+                <img src={data.flagUrl} alt={`${data.name} flag`} className="cp-schematic-flag-img" />
+              </div>
+            )}
+          </div>
+        )}
 
-      {/* Scrollable content */}
-      <div className="cp-content">
+        {/* Right: scrollable detail panel */}
+        <div className="cp-detail-panel">
+          <div className="cp-content">
         {/* State/Province leader + nickname */}
         {isScope && data.leader && (
           <div className="cp-section">
@@ -1022,14 +1142,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                 </button>
               )}
             </div>
-            {showApproval && hasApproval && (
-              <ApprovalPopup
-                countryName={data.name}
-                leaderName={data.leader}
-                onClose={() => setShowApproval(false)}
-                approval={approvalData}
-              />
-            )}
           </div>
         )}
         {!isScope && data.leader === 'Loading...' && (
@@ -1986,7 +2098,21 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             <div className="cp-error-notice">{data.error}</div>
           </div>
         )}
-      </div>
+          </div>{/* end cp-content */}
+        </div>{/* end cp-detail-panel */}
+      </div>{/* end cp-fullscreen-body */}
+
+      {/* Approval popup overlay */}
+      {showApproval && hasApproval && (
+        <div className="cp-overlay-popup">
+          <ApprovalPopup
+            countryName={data.name}
+            leaderName={data.leader}
+            onClose={() => setShowApproval(false)}
+            approval={approvalData}
+          />
+        </div>
+      )}
     </div>
   );
 }

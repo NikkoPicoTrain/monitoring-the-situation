@@ -1009,11 +1009,10 @@ body {
   flex-shrink: 0;
 }
 
-/* When mini-globe is shown in sidebar, split layout with bottom padding for globe */
+/* Mini-globe mode — no extra padding needed since news is separate */
 .sidebar-content.sidebar-content--with-earth {
   padding: 16px;
   overflow-y: auto;
-  padding-bottom: 210px; /* space for mini globe overlay */
 }
 
 .sidebar.collapsed .sidebar-content {
@@ -1042,6 +1041,61 @@ body {
 
 .sidebar.collapsed .source-toggles {
   display: none;
+}
+
+/* ═══ News Panel — Separate Entity ═══ */
+.news-panel-entity {
+  position: relative;
+  height: 100%;
+  width: 320px;
+  min-width: 260px;
+  flex-shrink: 0;
+  background: rgba(var(--sidebar-bg-rgb, 8,12,20), var(--panel-opacity, 0.92));
+  border-right: 1px solid var(--sidebar-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: newsEntitySlide 0.2s ease-out;
+}
+
+@keyframes newsEntitySlide {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.news-panel-entity-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--sidebar-border);
+  flex-shrink: 0;
+}
+
+.news-panel-entity-title {
+  font-family: var(--font-nav);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--color-accent);
+  text-transform: uppercase;
+}
+
+.news-panel-entity-count {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.news-panel-entity .news-feed {
+  flex: 1;
+  overflow-y: auto;
 }
 
 .toggle-group-title {
@@ -1734,7 +1788,7 @@ body {
 /* When a country is clicked, the globe shrinks to a corner thumbnail */
 .map-container.mini-globe-mode {
   position: fixed !important;
-  z-index: 900;
+  z-index: 1200;
   border-radius: 50%;
   box-shadow:
     0 0 0 2px rgba(73, 198, 255, 0.3),
@@ -1784,7 +1838,8 @@ body {
 .map-container.mini-globe-mode .map-controls-group,
 .map-container.mini-globe-mode .earth-data-overlay,
 .map-container.mini-globe-mode .globe-halo-ring,
-.map-container.mini-globe-mode .projection-transition {
+.map-container.mini-globe-mode .projection-transition,
+.map-container.mini-globe-mode .snap-zone-drawer {
   display: none !important;
 }
 
