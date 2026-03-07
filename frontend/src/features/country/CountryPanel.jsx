@@ -12,6 +12,7 @@ import CAPITAL_COORDS from '../../capitalCoords';
 import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION } from './scotusData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { formatTimeForTimezone } from '../../services/timezoneMap';
+import HolidayPanel from './HolidayPanel';
 import './country.css';
 
 const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
@@ -2265,8 +2266,8 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             </div>
           )}
           {bottomToggle === 'holidays' && (
-            <div className="cp-bottom-content-inner">
-              <span className="cp-bottom-placeholder">National holidays in {data.name} — data loading...</span>
+            <div className="cp-bottom-content-inner cp-bottom-content-inner--holidays">
+              <HolidayPanel countryName={data.name} cca2={data.cca2} />
             </div>
           )}
           {bottomToggle === 'population' && (

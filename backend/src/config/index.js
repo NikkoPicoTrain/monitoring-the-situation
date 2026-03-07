@@ -175,6 +175,12 @@ export const config = {
     baseUrl: 'https://api.census.gov/data',
   },
 
+  // API Ninjas (Holidays)
+  apiNinjas: {
+    key: process.env.API_NINJAS_API_KEY || '',
+    baseUrl: 'https://api.api-ninjas.com/v1',
+  },
+
   /**
    * Validate critical configuration on startup.
    * Warns about missing optional keys; throws on broken values.

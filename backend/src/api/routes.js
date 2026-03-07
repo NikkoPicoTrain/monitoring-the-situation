@@ -62,6 +62,7 @@ import { supplyChainService } from '../services/supplyChain.service.js';
 import { aisService } from '../services/ais.service.js';
 import { flightsService } from '../services/flights.service.js';
 import { censusService } from '../services/census.service.js';
+import { holidayService } from '../services/holiday.service.js';
 
 const router = Router();
 
@@ -1852,6 +1853,28 @@ router.get('/earthquakes', async (req, res) => {
   } catch (error) {
     console.error('[API] Earthquake error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch earthquake data' });
+  }
+});
+
+// ===========================================
+// HOLIDAYS (API Ninjas)
+// ===========================================
+
+/**
+ * GET /api/holidays/:country
+ * National/public holidays for any country (ISO 3166-2 code or name)
+ * Query params: ?year=2026&type=public_holiday
+ */
+router.get('/holidays/:country', async (req, res) => {
+  try {
+    const { country } = req.params;
+    const year = req.query.year ? parseInt(req.query.year, 10) : undefined;
+    const type = req.query.type || undefined;
+    const data = await holidayService.getHolidays(country, year, type);
+    res.json({ success: true, data, timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('[API] Holiday error:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch holiday data' });
   }
 });
 
