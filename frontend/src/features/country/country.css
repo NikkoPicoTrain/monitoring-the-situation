@@ -197,7 +197,7 @@
   justify-content: center;
   min-width: 0;
   overflow: hidden;
-  padding-bottom: 75px; /* shift map visual center upward */
+  padding-bottom: 140px; /* shift map visual center upward */
 }
 
 .cp-schematic {
@@ -222,6 +222,7 @@
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(4, 8, 16, 0.4);
   overflow: hidden;
+  padding-bottom: 280px; /* leave room for mini globe (260px + 16px bottom + 4px gap) */
 }
 
 .cp-news-section {
