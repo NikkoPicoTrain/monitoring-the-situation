@@ -3650,28 +3650,6 @@ function App({ initialPath }) {
     const container = mapContainerRef.current;
     if (!map || !container) return;
 
-    if (miniGlobe) {
-      // Pre-position: compute current rect as bottom/left coordinates (matching CSS target),
-      // set them as inline styles, force reflow, then remove so CSS transition kicks in
-      const rect = container.getBoundingClientRect();
-      const viewH = window.innerHeight;
-      container.style.setProperty('position', 'fixed', 'important');
-      container.style.left = rect.left + 'px';
-      container.style.bottom = (viewH - rect.bottom) + 'px';
-      container.style.top = 'auto';
-      container.style.right = 'auto';
-      container.style.width = rect.width + 'px';
-      container.style.height = rect.height + 'px';
-      container.style.flex = 'none';
-      container.style.borderRadius = '0';
-      // Force reflow so browser registers starting position
-      container.offsetHeight; // eslint-disable-line no-unused-expressions
-      // Clear inline styles — .mini-globe-mode CSS class drives the transition
-      requestAnimationFrame(() => {
-        container.style.cssText = '';
-      });
-    }
-
     // Wait for CSS transition to complete before triggering resize
     const timer = setTimeout(() => {
       map.resize();
@@ -6561,10 +6539,8 @@ function App({ initialPath }) {
             aria-label="Expand globe"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 3 21 3 21 9" />
-              <polyline points="9 21 3 21 3 15" />
-              <line x1="21" y1="3" x2="14" y2="10" />
-              <line x1="3" y1="21" x2="10" y2="14" />
+              <polyline points="7 17 17 7" />
+              <polyline points="10 7 17 7 17 14" />
             </svg>
           </button>
         )}

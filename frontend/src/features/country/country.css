@@ -1,97 +1,53 @@
 /* ═══ Country Panel — Fullscreen Schematic View ═══ */
 
-/* ── Scrolling Stock/Economic Ticker Bar ── */
+/* ── Static Live Ticker Grid ── */
 
-.cp-stock-ticker-bar {
-  height: 28px;
-  background: linear-gradient(90deg, rgba(8,8,18,0.97) 0%, rgba(12,12,24,0.97) 50%, rgba(8,8,18,0.97) 100%);
-  border-bottom: 1px solid rgba(var(--accent-rgb), 0.2);
+.cp-live-ticker-grid {
   display: flex;
-  align-items: center;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  user-select: none;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: rgba(0, 0, 0, 0.5);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.15);
   flex-shrink: 0;
-  contain: layout style;
+  font-family: var(--font-mono);
 }
 
-.cp-stock-ticker-label {
+.cp-live-tick {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 10px;
-  font-weight: 800;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  color: var(--color-accent);
+  padding: 2px 8px;
+  background: rgba(8, 12, 20, 0.95);
   white-space: nowrap;
-  flex-shrink: 0;
-  border-right: 1px solid rgba(var(--accent-rgb), 0.15);
-  height: 100%;
+  border-left: 2px solid transparent;
 }
 
-.cp-stock-ticker-live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #22c55e;
-  animation: cp-ticker-pulse 2s ease-in-out infinite;
-}
+.cp-live-tick.up { border-left-color: #22c55e; }
+.cp-live-tick.down { border-left-color: #ef4444; }
 
-@keyframes cp-ticker-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-.cp-stock-ticker-track {
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.cp-stock-ticker-content {
-  display: inline-flex;
-  align-items: center;
-  will-change: transform;
-}
-
-.cp-stock-tick {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  white-space: nowrap;
-}
-
-.cp-stock-tick-sym {
+.cp-live-tick-sym {
   font-weight: 700;
   color: var(--color-text-muted);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
-.cp-stock-tick-val {
+.cp-live-tick-val {
   font-weight: 600;
   color: var(--color-text-primary);
   font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
 }
 
-.cp-stock-tick-chg {
+.cp-live-tick-chg {
   font-weight: 700;
-  font-size: 10px;
+  font-size: 8.5px;
   font-variant-numeric: tabular-nums;
 }
 
-.cp-stock-tick-chg.up { color: #22c55e; }
-.cp-stock-tick-chg.down { color: #ef4444; }
-
-.cp-stock-tick-dot {
-  color: rgba(255, 255, 255, 0.15);
-  font-size: 14px;
-  margin: 0 2px;
-}
+.cp-live-tick-chg.up { color: #22c55e; }
+.cp-live-tick-chg.down { color: #ef4444; }
 
 .cp-panel {
   position: fixed;
@@ -660,20 +616,19 @@
 /* ── Bottom Toggles Bar ── */
 
 .cp-bottom-bar {
-  position: absolute;
-  bottom: 8px;
+  position: fixed;
+  bottom: 180px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 6;
+  z-index: 1201;
   display: flex;
   gap: 3px;
   padding: 5px 10px;
-  background: rgba(4, 8, 16, 0.75);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(4, 8, 16, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
-  overflow-x: auto;
   white-space: nowrap;
 }
 
@@ -708,19 +663,19 @@
 /* ── Bottom Content Panel ── */
 
 .cp-bottom-content {
-  position: absolute;
-  bottom: 44px;
+  position: fixed;
+  bottom: 215px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 6;
-  max-height: 240px;
-  max-width: 500px;
-  width: 80%;
+  z-index: 1201;
+  max-height: 280px;
+  max-width: 520px;
+  width: 40vw;
   overflow-y: auto;
-  background: rgba(4, 8, 16, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(4, 8, 16, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   animation: cp-bottom-slide 0.2s ease-out;
 }

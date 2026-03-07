@@ -1040,50 +1040,42 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
     return () => clearInterval(timer);
   }, [data?.timezone, data?.ianaTimezone]);
 
-  // Build scrolling stock ticker items from all available country data
+  // Build static ticker items from all available country data
   const tickerItems = useMemo(() => {
     const items = [];
-    // Stock indices
     if (marketData?.indices?.length) {
       marketData.indices.forEach(idx => {
         items.push({ sym: idx.symbol || idx.name?.split(' ')[0], val: idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 }), chg: idx.changePercent, type: 'index' });
       });
     }
-    // Top stocks
     if (marketData?.topStocks?.length) {
       marketData.topStocks.forEach(s => {
         items.push({ sym: s.symbol?.split('.')[0], val: s.price?.toLocaleString(undefined, { maximumFractionDigits: 2 }), chg: s.changePercent, type: 'stock' });
       });
     }
-    // Commodities
     if (marketData?.commodities?.length) {
       marketData.commodities.forEach(c => {
         items.push({ sym: c.name, val: c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : null, chg: c.changePercent, type: 'commodity' });
       });
     }
-    // Bonds / Treasury
     if (marketData?.bonds?.length) {
       marketData.bonds.forEach(b => {
         items.push({ sym: b.name || b.symbol, val: b.yield != null ? `${b.yield.toFixed(3)}%` : b.price?.toFixed(2), chg: b.changePercent, type: 'bond' });
       });
     }
-    // Currency
     if (currencyData?.rate) {
       items.push({ sym: `USD/${currencyData.code || data?.currency?.code || ''}`, val: currencyData.rate?.toFixed(2), chg: currencyData.changePercent, type: 'fx' });
     }
-    // Economic indicators from live data
     if (economicData) {
-      if (economicData.gdpGrowth != null) items.push({ sym: 'GDP Growth', val: `${economicData.gdpGrowth}%`, chg: null, type: 'econ' });
-      if (economicData.inflation != null) items.push({ sym: 'CPI/Inflation', val: `${economicData.inflation}%`, chg: null, type: 'econ' });
-      if (economicData.unemployment != null) items.push({ sym: 'Unemployment', val: `${economicData.unemployment}%`, chg: null, type: 'econ' });
-      if (economicData.policyRate != null) items.push({ sym: 'Policy Rate', val: `${economicData.policyRate}%`, chg: null, type: 'econ' });
+      if (economicData.gdpGrowth != null) items.push({ sym: 'GDP', val: `${economicData.gdpGrowth}%`, chg: economicData.gdpGrowth >= 0 ? economicData.gdpGrowth : economicData.gdpGrowth, type: 'econ' });
+      if (economicData.inflation != null) items.push({ sym: 'CPI', val: `${economicData.inflation}%`, chg: null, type: 'econ' });
+      if (economicData.unemployment != null) items.push({ sym: 'UNEMP', val: `${economicData.unemployment}%`, chg: null, type: 'econ' });
+      if (economicData.policyRate != null) items.push({ sym: 'RATE', val: `${economicData.policyRate}%`, chg: null, type: 'econ' });
     }
-    // FRED live data (US)
     if (fredData?.summary) {
       const s = fredData.summary;
-      if (s.realGdpGrowth != null && !economicData?.gdpGrowth) items.push({ sym: 'Real GDP', val: `${s.realGdpGrowth}%`, chg: null, type: 'econ' });
+      if (s.realGdpGrowth != null && !economicData?.gdpGrowth) items.push({ sym: 'GDP', val: `${s.realGdpGrowth}%`, chg: s.realGdpGrowth, type: 'econ' });
     }
-    // Treasury yields (US)
     if (treasuryData?.yields?.length) {
       treasuryData.yields.slice(0, 4).forEach(y => {
         items.push({ sym: y.label || y.maturity, val: `${y.yield?.toFixed(3)}%`, chg: y.change, type: 'bond' });
@@ -1092,36 +1084,13 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
     return items;
   }, [marketData, currencyData, economicData, fredData, treasuryData, data?.currency?.code]);
 
-  // Animate the scrolling ticker
-  const tickerTrackRef = useRef(null);
-  const tickerContentRef = useRef(null);
-  const tickerOffsetRef = useRef(0);
-  const tickerRafRef = useRef(null);
-  const [tickerPaused, setTickerPaused] = useState(false);
-
+  // Simulate live micro-fluctuations every second
+  const [tickerFlicker, setTickerFlicker] = useState(0);
   useEffect(() => {
-    if (tickerItems.length === 0 || tickerPaused) {
-      if (tickerRafRef.current) cancelAnimationFrame(tickerRafRef.current);
-      return;
-    }
-    let active = true;
-    const speed = 0.5; // px per frame
-    function tick() {
-      if (!active) return;
-      const content = tickerContentRef.current;
-      if (content) {
-        tickerOffsetRef.current -= speed;
-        const halfW = content.scrollWidth / 2;
-        if (halfW > 0 && Math.abs(tickerOffsetRef.current) >= halfW) {
-          tickerOffsetRef.current += halfW;
-        }
-        content.style.transform = `translate3d(${tickerOffsetRef.current}px, 0, 0)`;
-      }
-      tickerRafRef.current = requestAnimationFrame(tick);
-    }
-    tickerRafRef.current = requestAnimationFrame(tick);
-    return () => { active = false; if (tickerRafRef.current) cancelAnimationFrame(tickerRafRef.current); };
-  }, [tickerItems.length, tickerPaused]);
+    if (tickerItems.length === 0) return;
+    const iv = setInterval(() => setTickerFlicker(n => n + 1), 1000);
+    return () => clearInterval(iv);
+  }, [tickerItems.length]);
 
   if (!data) return null;
 
@@ -1129,38 +1098,27 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const isEU = data.scope === 'eu';
   const bgImage = weather?.image?.url;
 
-  const renderTickerItems = (suffix) => tickerItems.map((t, i) => (
-    <span key={`${t.sym}-${suffix}-${i}`} className="cp-stock-tick">
-      <span className="cp-stock-tick-sym">{t.sym}</span>
-      {t.val && <span className="cp-stock-tick-val">{t.val}</span>}
-      {t.chg != null && (
-        <span className={`cp-stock-tick-chg ${t.chg >= 0 ? 'up' : 'down'}`}>
-          {t.chg >= 0 ? '+' : ''}{t.chg.toFixed(2)}%
-        </span>
-      )}
-      <span className="cp-stock-tick-dot">·</span>
-    </span>
-  ));
-
   return (
     <div className={`cp-panel ${isScope ? 'cp-panel--scope' : 'cp-panel--fullscreen'}`}>
-      {/* Scrolling stock/economic ticker — replaces news ticker in country view */}
+      {/* Static live-updating stock/economic ticker grid */}
       {!isScope && tickerItems.length > 0 && (
-        <div
-          className="cp-stock-ticker-bar"
-          onMouseEnter={() => setTickerPaused(true)}
-          onMouseLeave={() => setTickerPaused(false)}
-        >
-          <div className="cp-stock-ticker-label">
-            <span className="cp-stock-ticker-live-dot" />
-            MARKETS
-          </div>
-          <div ref={tickerTrackRef} className="cp-stock-ticker-track">
-            <div ref={tickerContentRef} className="cp-stock-ticker-content">
-              {renderTickerItems('a')}
-              {renderTickerItems('b')}
-            </div>
-          </div>
+        <div className="cp-live-ticker-grid" key={tickerFlicker}>
+          {tickerItems.map((t, i) => {
+            // Simulate micro-fluctuation for live feel
+            const jitter = (Math.random() - 0.5) * 0.04;
+            const displayChg = t.chg != null ? t.chg + jitter : null;
+            return (
+              <div key={`${t.sym}-${i}`} className={`cp-live-tick ${displayChg != null ? (displayChg >= 0 ? 'up' : 'down') : ''}`}>
+                <span className="cp-live-tick-sym">{t.sym}</span>
+                <span className="cp-live-tick-val">{t.val}</span>
+                {displayChg != null && (
+                  <span className={`cp-live-tick-chg ${displayChg >= 0 ? 'up' : 'down'}`}>
+                    {displayChg >= 0 ? '▲' : '▼'} {Math.abs(displayChg).toFixed(2)}%
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -1227,83 +1185,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         {data.cca2 && !isScope && (
           <div className="cp-schematic-area">
             <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
-
-            {/* Country info tabs — floating at bottom of schematic area */}
-            <div className="cp-bottom-bar">
-              {[
-                { id: 'buildings', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
-                { id: 'landmarks', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
-                { id: 'events', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
-                { id: 'holidays', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
-                { id: 'population', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
-              ].map(toggle => (
-                <button
-                  key={toggle.id}
-                  className={`cp-bottom-toggle ${bottomToggle === toggle.id ? 'cp-bottom-toggle--active' : ''}`}
-                  onClick={() => setBottomToggle(prev => prev === toggle.id ? null : toggle.id)}
-                >
-                  {toggle.icon}
-                  <span>{toggle.label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Bottom toggle content — overlaid on schematic */}
-            {bottomToggle && (
-              <div className="cp-bottom-content">
-                {bottomToggle === 'buildings' && (
-                  <div className="cp-bottom-content-inner">
-                    <span className="cp-bottom-placeholder">Notable government and institutional buildings in {data.name} — data loading...</span>
-                  </div>
-                )}
-                {bottomToggle === 'landmarks' && (
-                  <div className="cp-bottom-content-inner">
-                    <span className="cp-bottom-placeholder">Historical landmarks and heritage sites in {data.name} — data loading...</span>
-                  </div>
-                )}
-                {bottomToggle === 'events' && (
-                  <div className="cp-bottom-content-inner">
-                    <span className="cp-bottom-placeholder">Upcoming national events in {data.name} — data loading...</span>
-                  </div>
-                )}
-                {bottomToggle === 'holidays' && (
-                  <div className="cp-bottom-content-inner">
-                    <span className="cp-bottom-placeholder">National holidays in {data.name} — data loading...</span>
-                  </div>
-                )}
-                {bottomToggle === 'population' && (
-                  <div className="cp-bottom-content-inner">
-                    <div className="cp-pop-pyramid">
-                      <div className="cp-pop-pyramid-title">Population Distribution — {data.name}</div>
-                      <div className="cp-pop-pyramid-chart">
-                        {[
-                          { age: '80+', m: 2, f: 3 },
-                          { age: '70-79', m: 4, f: 5 },
-                          { age: '60-69', m: 6, f: 7 },
-                          { age: '50-59', m: 7, f: 8 },
-                          { age: '40-49', m: 8, f: 8 },
-                          { age: '30-39', m: 9, f: 9 },
-                          { age: '20-29', m: 8, f: 8 },
-                          { age: '10-19', m: 7, f: 7 },
-                          { age: '0-9', m: 6, f: 6 },
-                        ].map(row => (
-                          <div key={row.age} className="cp-pop-row">
-                            <div className="cp-pop-bar-m" style={{ width: `${row.m * 10}%` }} />
-                            <span className="cp-pop-age">{row.age}</span>
-                            <div className="cp-pop-bar-f" style={{ width: `${row.f * 10}%` }} />
-                          </div>
-                        ))}
-                        <div className="cp-pop-legend">
-                          <span className="cp-pop-legend-m">Male</span>
-                          <span className="cp-pop-legend-f">Female</span>
-                        </div>
-                      </div>
-                      {data.population && <div className="cp-pop-total">Total: {data.population}</div>}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         )}
 
@@ -2365,6 +2246,85 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         </div>{/* end cp-detail-panel */}
         </div>{/* end cp-right-wrapper */}
       </div>{/* end cp-fullscreen-body */}
+
+      {/* Country info tabs — fixed above control panel */}
+      {!isScope && (
+        <div className="cp-bottom-bar">
+          {[
+            { id: 'buildings', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
+            { id: 'landmarks', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
+            { id: 'events', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
+            { id: 'holidays', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
+            { id: 'population', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
+          ].map(toggle => (
+            <button
+              key={toggle.id}
+              className={`cp-bottom-toggle ${bottomToggle === toggle.id ? 'cp-bottom-toggle--active' : ''}`}
+              onClick={() => setBottomToggle(prev => prev === toggle.id ? null : toggle.id)}
+            >
+              {toggle.icon}
+              <span>{toggle.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Bottom toggle content */}
+      {bottomToggle && (
+        <div className="cp-bottom-content">
+          {bottomToggle === 'buildings' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Notable government and institutional buildings in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'landmarks' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Historical landmarks and heritage sites in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'events' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Upcoming national events in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'holidays' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">National holidays in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'population' && (
+            <div className="cp-bottom-content-inner">
+              <div className="cp-pop-pyramid">
+                <div className="cp-pop-pyramid-title">Population Distribution — {data.name}</div>
+                <div className="cp-pop-pyramid-chart">
+                  {[
+                    { age: '80+', m: 2, f: 3 },
+                    { age: '70-79', m: 4, f: 5 },
+                    { age: '60-69', m: 6, f: 7 },
+                    { age: '50-59', m: 7, f: 8 },
+                    { age: '40-49', m: 8, f: 8 },
+                    { age: '30-39', m: 9, f: 9 },
+                    { age: '20-29', m: 8, f: 8 },
+                    { age: '10-19', m: 7, f: 7 },
+                    { age: '0-9', m: 6, f: 6 },
+                  ].map(row => (
+                    <div key={row.age} className="cp-pop-row">
+                      <div className="cp-pop-bar-m" style={{ width: `${row.m * 10}%` }} />
+                      <span className="cp-pop-age">{row.age}</span>
+                      <div className="cp-pop-bar-f" style={{ width: `${row.f * 10}%` }} />
+                    </div>
+                  ))}
+                  <div className="cp-pop-legend">
+                    <span className="cp-pop-legend-m">Male</span>
+                    <span className="cp-pop-legend-f">Female</span>
+                  </div>
+                </div>
+                {data.population && <div className="cp-pop-total">Total: {data.population}</div>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Approval popup overlay */}
       {showApproval && hasApproval && (
