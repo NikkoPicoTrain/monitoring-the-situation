@@ -26,13 +26,20 @@
 /* ── Top Bar ── */
 
 .cp-topbar {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  padding: 8px 16px;
-  gap: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 6px 14px;
+  gap: 10px;
+  border-bottom: none;
+  border-radius: 0 0 10px 0;
   flex-shrink: 0;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10;
 }
 
 .cp-topbar-left {
@@ -94,43 +101,41 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Ticker area in the topbar — fills remaining space */
-.cp-topbar-ticker {
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  max-height: 72px;
-  padding: 0 8px;
+/* Ticker floating at top of center schematic area */
+.cp-center-ticker {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  justify-content: center;
+  padding: 6px 14px;
+  background: rgba(4, 8, 16, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  max-width: 90%;
 }
 
-.cp-topbar-ticker .cp-resource-ticker-row {
-  margin-bottom: 1px;
-}
-
-.cp-topbar-ticker .cp-resource-ticker-label {
-  min-width: 42px;
-  font-size: 7px;
-}
-
-.cp-topbar-ticker .cp-resource-ticker-item {
-  font-size: 9px;
-}
-
-.cp-topbar-ticker .cp-resource-ticker-sym {
-  font-size: 8px;
-}
-
-.cp-topbar-ticker .cp-resource-ticker-chg {
-  font-size: 8px;
+.cp-center-ticker .cp-resource-ticker-row {
+  margin-bottom: 0;
 }
 
 .cp-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 10;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--color-border);
   color: var(--color-text-muted);
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
   border-radius: var(--radius-md);
   cursor: pointer;
   display: flex;
@@ -138,6 +143,7 @@
   justify-content: center;
   transition: all 0.15s ease;
   flex-shrink: 0;
+  backdrop-filter: blur(10px);
 }
 
 .cp-close:hover {
@@ -151,6 +157,7 @@
   flex: 1;
   display: flex;
   overflow: hidden;
+  min-height: 0;
 }
 
 /* ── Schematic Area (center, country shape background) ── */

@@ -1604,7 +1604,7 @@ function App({ initialPath }) {
   const [showRUOblasts, setShowRUOblasts] = useState(false);
   const [showUKNations, setShowUKNations] = useState(false);
   const [showEUCountries, setShowEUCountries] = useState(false);
-  const [mapZoom, setMapZoom] = useState(2);
+  const [mapZoom, setMapZoom] = useState(2.8);
   const [showTariffHeatmap, setShowTariffHeatmap] = useState(false);
   const [electionMode, setElectionMode] = useState(false);
   const [electionMapView, setElectionMapView] = useState('senate'); // 'senate' | 'house'
@@ -3603,7 +3603,7 @@ function App({ initialPath }) {
     if (!map) return;
     map.flyTo({
       center: [0, 20],
-      zoom: 2.0,
+      zoom: 2.8,
       pitch: 0,
       bearing: 0,
       duration: 1400,
@@ -3642,7 +3642,36 @@ function App({ initialPath }) {
   miniGlobeRef.current = miniGlobe;
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    const container = mapContainerRef.current;
+    if (!map || !container) return;
+
+    if (miniGlobe) {
+      // Pre-position: set the container to its current screen rect as fixed
+      // so the CSS transition animates smoothly from current position to mini position
+      const rect = container.getBoundingClientRect();
+      container.style.position = 'fixed';
+      container.style.left = rect.left + 'px';
+      container.style.top = rect.top + 'px';
+      container.style.width = rect.width + 'px';
+      container.style.height = rect.height + 'px';
+      container.style.bottom = 'auto';
+      container.style.right = 'auto';
+      container.style.flex = 'none';
+      // Force reflow so the browser registers the starting position
+      container.offsetHeight; // eslint-disable-line no-unused-expressions
+      // Now clear inline styles — the .mini-globe-mode CSS class handles the rest via transition
+      requestAnimationFrame(() => {
+        container.style.position = '';
+        container.style.left = '';
+        container.style.top = '';
+        container.style.width = '';
+        container.style.height = '';
+        container.style.bottom = '';
+        container.style.right = '';
+        container.style.flex = '';
+      });
+    }
+
     // Wait for CSS transition to complete before triggering resize
     const timer = setTimeout(() => {
       map.resize();
@@ -3652,7 +3681,7 @@ function App({ initialPath }) {
         // Enable auto-rotate so the mini globe spins
         setAutoRotate(true);
       }
-    }, 500);
+    }, 650);
     return () => clearTimeout(timer);
   }, [miniGlobe]);
 
@@ -5454,7 +5483,7 @@ function App({ initialPath }) {
           initialViewState={{
             longitude: 0,
             latitude: 20,
-            zoom: 2.0,
+            zoom: 2.8,
           }}
           style={{ width: '100%', height: '100%' }}
           interactiveLayerIds={[

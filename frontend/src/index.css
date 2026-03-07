@@ -706,20 +706,27 @@ body {
   contain: layout style;
 }
 
-/* When country panel is open, move sidebar to bottom of screen as a control strip */
+/* When country panel is open, move sidebar to bottom-center as a floating horizontal control strip */
 .cp-panel-open .sidebar {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  right: auto;
   height: auto;
-  max-height: 160px;
-  width: 100% !important;
+  max-height: 140px;
+  width: auto !important;
+  max-width: 80vw;
   z-index: 1200;
   flex-direction: column;
   border-right: none;
-  border-top: 1px solid var(--sidebar-border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
   overflow: hidden;
+  background: rgba(4, 8, 16, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.4);
 }
 
 .cp-panel-open .sidebar::before {
@@ -737,15 +744,15 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-content {
-  padding: 8px 12px;
+  padding: 6px 10px;
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 .cp-panel-open .sidebar .sidebar-content--sections {
   flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   flex-wrap: nowrap;
 }
 
@@ -762,11 +769,11 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-section-header {
-  padding: 4px 10px;
+  padding: 3px 8px;
 }
 
 .cp-panel-open .sidebar .sidebar-section-body {
-  padding: 4px 10px;
+  padding: 3px 8px;
 }
 
 .cp-panel-open .sidebar .sidebar-resize-handle {
@@ -779,7 +786,12 @@ body {
 
 /* Make control panel compact in bottom mode */
 .cp-panel-open .sidebar .preset-tabs {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+
+.cp-panel-open .sidebar .folder-grid {
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
 }
 
 .cp-panel-open .sidebar .source-toggles {
@@ -788,8 +800,9 @@ body {
 }
 
 .cp-panel-open .sidebar.collapsed {
-  width: 100% !important;
-  max-height: 40px;
+  width: auto !important;
+  max-height: 36px;
+  border-radius: 10px;
 }
 
 /* Sidebar top neon accent line */
@@ -1954,23 +1967,24 @@ body {
     0 0 0 2px rgba(73, 198, 255, 0.3),
     0 0 24px rgba(73, 198, 255, 0.15),
     0 8px 32px rgba(0, 0, 0, 0.6);
-  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-              height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-              bottom 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-              left 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+              height 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+              bottom 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+              left 0.6s cubic-bezier(0.4, 0, 0.2, 1),
+              border-radius 0.4s cubic-bezier(0.4, 0, 0.2, 1),
               box-shadow 0.3s ease,
               transform 0.3s ease;
   cursor: pointer;
   overflow: hidden;
   flex: none;
-  will-change: transform;
+  will-change: width, height, bottom, left, border-radius;
 }
 
-/* Position the mini globe at bottom-left, overlapping sidebar */
+/* Position the mini globe at bottom-left, bigger default size */
 .map-container.mini-globe-mode {
-  width: 180px;
-  height: 180px;
-  bottom: 200px;
+  width: 260px;
+  height: 260px;
+  bottom: 80px;
   left: 16px;
 }
 
@@ -2031,18 +2045,18 @@ body {
   transform: scale(1.04);
 }
 
-/* Expand button overlaid on the mini globe — bottom-left corner */
+/* Expand button on outer border of mini globe — bottom-right outside edge */
 .mini-globe-expand-btn {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  z-index: 910;
-  width: 28px;
-  height: 28px;
+  bottom: -14px;
+  right: -14px;
+  z-index: 1210;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(0, 0, 0, 0.65);
-  color: rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(73, 198, 255, 0.35);
+  background: rgba(4, 8, 16, 0.85);
+  color: rgba(73, 198, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2051,6 +2065,7 @@ body {
   transition: all 0.2s ease;
   opacity: 0;
   pointer-events: none;
+  box-shadow: 0 0 8px rgba(73, 198, 255, 0.15);
 }
 
 .map-container.mini-globe-mode .mini-globe-expand-btn,
@@ -2131,10 +2146,10 @@ body {
 /* Mobile: smaller mini globe */
 @media (max-width: 768px) {
   .map-container.mini-globe-mode {
-    width: 120px;
-    height: 120px;
-    bottom: 180px;
-    left: 16px;
+    width: 180px;
+    height: 180px;
+    bottom: 80px;
+    left: 12px;
   }
 }
 
