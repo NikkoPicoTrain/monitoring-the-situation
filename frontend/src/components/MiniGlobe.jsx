@@ -4,7 +4,7 @@
  * Shows only country borders + selected country highlight.
  */
 
-import { useRef, useEffect, useCallback, useMemo } from 'react';
+import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { Map as MapGL, Source, Layer } from '@vis.gl/react-maplibre';
 import { feature } from 'topojson-client';
 import worldData from 'world-atlas/countries-50m.json';
@@ -32,25 +32,67 @@ const MINI_COUNTRIES_GEOJSON = {
     })),
 };
 
-// Minimal dark style — just a background color, no tiles
-const MINI_STYLE = {
-  version: 8,
-  name: 'mini-globe',
-  sources: {},
-  layers: [
-    {
-      id: 'background',
-      type: 'background',
-      paint: { 'background-color': '#060e18' },
-    },
-  ],
-  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-};
+/** Read mini-globe CSS custom properties from the document */
+function getThemeColors() {
+  const s = getComputedStyle(document.documentElement);
+  const borderRgb = s.getPropertyValue('--mini-globe-border-rgb').trim() || '73, 198, 255';
+  return {
+    bg: s.getPropertyValue('--mini-globe-bg').trim() || '#060e18',
+    land: s.getPropertyValue('--mini-globe-land').trim() || '#0a1628',
+    borderRgb,
+    borderLine: `rgba(${borderRgb}, 0.35)`,
+    selectedFill: `rgba(${borderRgb}, 0.45)`,
+    selectedGlow: `rgb(${borderRgb})`,
+  };
+}
+
+function buildStyle(bgColor) {
+  return {
+    version: 8,
+    name: 'mini-globe',
+    sources: {},
+    layers: [
+      {
+        id: 'background',
+        type: 'background',
+        paint: { 'background-color': bgColor },
+      },
+    ],
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  };
+}
 
 export default function MiniGlobe({ selectedRegion, onExpand }) {
   const mapRef = useRef(null);
   const rafRef = useRef(null);
   const lngRef = useRef(0);
+  const [colors, setColors] = useState(getThemeColors);
+
+  // Watch for theme changes via data-theme attribute
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setColors(getThemeColors());
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  // Update map background when theme changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || map._removed) return;
+    try {
+      const bgLayer = map.getLayer('background');
+      if (bgLayer) {
+        map.setPaintProperty('background', 'background-color', colors.bg);
+      }
+    } catch {}
+  }, [colors]);
+
+  const mapStyle = useMemo(() => buildStyle(colors.bg), []);
 
   // Start rotation once the map is loaded
   const handleLoad = useCallback((e) => {
@@ -86,7 +128,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
   return (
     <div className="mini-globe-container" onClick={onExpand}>
       <MapGL
-        mapStyle={MINI_STYLE}
+        mapStyle={mapStyle}
         projection="globe"
         onLoad={handleLoad}
         initialViewState={{
@@ -107,7 +149,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
             id="mini-countries-fill"
             type="fill"
             paint={{
-              'fill-color': '#0a1628',
+              'fill-color': colors.land,
               'fill-opacity': 0.8,
             }}
           />
@@ -115,7 +157,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
             id="mini-countries-line"
             type="line"
             paint={{
-              'line-color': 'rgba(73, 198, 255, 0.35)',
+              'line-color': colors.borderLine,
               'line-width': 0.6,
             }}
           />
@@ -125,7 +167,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
             type="fill"
             filter={selectedFilter}
             paint={{
-              'fill-color': 'rgba(73, 198, 255, 0.45)',
+              'fill-color': colors.selectedFill,
             }}
           />
           <Layer
@@ -133,7 +175,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
             type="line"
             filter={selectedFilter}
             paint={{
-              'line-color': '#49c6ff',
+              'line-color': colors.selectedGlow,
               'line-width': 2.5,
               'line-blur': 3,
               'line-opacity': 0.8,

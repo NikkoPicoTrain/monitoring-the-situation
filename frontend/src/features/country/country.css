@@ -197,7 +197,7 @@
   justify-content: center;
   min-width: 0;
   overflow: hidden;
-  padding-bottom: 140px; /* shift map visual center upward */
+  padding-bottom: 220px; /* shift map visual center upward */
 }
 
 .cp-schematic {
