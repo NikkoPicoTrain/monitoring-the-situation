@@ -5501,7 +5501,7 @@ function App({ initialPath }) {
           initialViewState={{
             longitude: 0,
             latitude: 20,
-            zoom: 2.8,
+            zoom: 2.2,
           }}
           style={{ width: '100%', height: '100%' }}
           interactiveLayerIds={[
