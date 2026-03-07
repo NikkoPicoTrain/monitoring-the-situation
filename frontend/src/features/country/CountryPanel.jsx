@@ -1040,14 +1040,130 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
     return () => clearInterval(timer);
   }, [data?.timezone, data?.ianaTimezone]);
 
+  // Build scrolling stock ticker items from all available country data
+  const tickerItems = useMemo(() => {
+    const items = [];
+    // Stock indices
+    if (marketData?.indices?.length) {
+      marketData.indices.forEach(idx => {
+        items.push({ sym: idx.symbol || idx.name?.split(' ')[0], val: idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 }), chg: idx.changePercent, type: 'index' });
+      });
+    }
+    // Top stocks
+    if (marketData?.topStocks?.length) {
+      marketData.topStocks.forEach(s => {
+        items.push({ sym: s.symbol?.split('.')[0], val: s.price?.toLocaleString(undefined, { maximumFractionDigits: 2 }), chg: s.changePercent, type: 'stock' });
+      });
+    }
+    // Commodities
+    if (marketData?.commodities?.length) {
+      marketData.commodities.forEach(c => {
+        items.push({ sym: c.name, val: c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : null, chg: c.changePercent, type: 'commodity' });
+      });
+    }
+    // Bonds / Treasury
+    if (marketData?.bonds?.length) {
+      marketData.bonds.forEach(b => {
+        items.push({ sym: b.name || b.symbol, val: b.yield != null ? `${b.yield.toFixed(3)}%` : b.price?.toFixed(2), chg: b.changePercent, type: 'bond' });
+      });
+    }
+    // Currency
+    if (currencyData?.rate) {
+      items.push({ sym: `USD/${currencyData.code || data?.currency?.code || ''}`, val: currencyData.rate?.toFixed(2), chg: currencyData.changePercent, type: 'fx' });
+    }
+    // Economic indicators from live data
+    if (economicData) {
+      if (economicData.gdpGrowth != null) items.push({ sym: 'GDP Growth', val: `${economicData.gdpGrowth}%`, chg: null, type: 'econ' });
+      if (economicData.inflation != null) items.push({ sym: 'CPI/Inflation', val: `${economicData.inflation}%`, chg: null, type: 'econ' });
+      if (economicData.unemployment != null) items.push({ sym: 'Unemployment', val: `${economicData.unemployment}%`, chg: null, type: 'econ' });
+      if (economicData.policyRate != null) items.push({ sym: 'Policy Rate', val: `${economicData.policyRate}%`, chg: null, type: 'econ' });
+    }
+    // FRED live data (US)
+    if (fredData?.summary) {
+      const s = fredData.summary;
+      if (s.realGdpGrowth != null && !economicData?.gdpGrowth) items.push({ sym: 'Real GDP', val: `${s.realGdpGrowth}%`, chg: null, type: 'econ' });
+    }
+    // Treasury yields (US)
+    if (treasuryData?.yields?.length) {
+      treasuryData.yields.slice(0, 4).forEach(y => {
+        items.push({ sym: y.label || y.maturity, val: `${y.yield?.toFixed(3)}%`, chg: y.change, type: 'bond' });
+      });
+    }
+    return items;
+  }, [marketData, currencyData, economicData, fredData, treasuryData, data?.currency?.code]);
+
+  // Animate the scrolling ticker
+  const tickerTrackRef = useRef(null);
+  const tickerContentRef = useRef(null);
+  const tickerOffsetRef = useRef(0);
+  const tickerRafRef = useRef(null);
+  const [tickerPaused, setTickerPaused] = useState(false);
+
+  useEffect(() => {
+    if (tickerItems.length === 0 || tickerPaused) {
+      if (tickerRafRef.current) cancelAnimationFrame(tickerRafRef.current);
+      return;
+    }
+    let active = true;
+    const speed = 0.5; // px per frame
+    function tick() {
+      if (!active) return;
+      const content = tickerContentRef.current;
+      if (content) {
+        tickerOffsetRef.current -= speed;
+        const halfW = content.scrollWidth / 2;
+        if (halfW > 0 && Math.abs(tickerOffsetRef.current) >= halfW) {
+          tickerOffsetRef.current += halfW;
+        }
+        content.style.transform = `translate3d(${tickerOffsetRef.current}px, 0, 0)`;
+      }
+      tickerRafRef.current = requestAnimationFrame(tick);
+    }
+    tickerRafRef.current = requestAnimationFrame(tick);
+    return () => { active = false; if (tickerRafRef.current) cancelAnimationFrame(tickerRafRef.current); };
+  }, [tickerItems.length, tickerPaused]);
+
   if (!data) return null;
 
   const isScope = ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(data.scope);
   const isEU = data.scope === 'eu';
   const bgImage = weather?.image?.url;
 
+  const renderTickerItems = (suffix) => tickerItems.map((t, i) => (
+    <span key={`${t.sym}-${suffix}-${i}`} className="cp-stock-tick">
+      <span className="cp-stock-tick-sym">{t.sym}</span>
+      {t.val && <span className="cp-stock-tick-val">{t.val}</span>}
+      {t.chg != null && (
+        <span className={`cp-stock-tick-chg ${t.chg >= 0 ? 'up' : 'down'}`}>
+          {t.chg >= 0 ? '+' : ''}{t.chg.toFixed(2)}%
+        </span>
+      )}
+      <span className="cp-stock-tick-dot">·</span>
+    </span>
+  ));
+
   return (
     <div className={`cp-panel ${isScope ? 'cp-panel--scope' : 'cp-panel--fullscreen'}`}>
+      {/* Scrolling stock/economic ticker — replaces news ticker in country view */}
+      {!isScope && tickerItems.length > 0 && (
+        <div
+          className="cp-stock-ticker-bar"
+          onMouseEnter={() => setTickerPaused(true)}
+          onMouseLeave={() => setTickerPaused(false)}
+        >
+          <div className="cp-stock-ticker-label">
+            <span className="cp-stock-ticker-live-dot" />
+            MARKETS
+          </div>
+          <div ref={tickerTrackRef} className="cp-stock-ticker-track">
+            <div ref={tickerContentRef} className="cp-stock-ticker-content">
+              {renderTickerItems('a')}
+              {renderTickerItems('b')}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top bar */}
       <div className="cp-topbar">
         <div className="cp-topbar-left">
@@ -1107,75 +1223,9 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
-        {/* Center: country schematic with ticker overlay above */}
+        {/* Center: country schematic */}
         {data.cca2 && !isScope && (
           <div className="cp-schematic-area">
-            {/* Ticker floating at top of center area */}
-            {marketData && (marketData.indices?.length > 0 || marketData.commodities?.length > 0 || marketData.topStocks?.length > 0) && (
-              <div className="cp-center-ticker">
-                {marketData.indices?.length > 0 && (
-                  <div className="cp-resource-ticker-row">
-                    <span className="cp-resource-ticker-label">Index</span>
-                    <div className="cp-resource-ticker-items">
-                      {marketData.indices.slice(0, 3).map(idx => (
-                        <div key={idx.symbol} className="cp-resource-ticker-item">
-                          <span className="cp-resource-ticker-sym">{idx.symbol || idx.name?.split(' ')[0]}</span>
-                          <span className="cp-resource-ticker-val">{idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                          <span className={`cp-resource-ticker-chg ${(idx.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
-                            {(idx.changePercent || 0) >= 0 ? '+' : ''}{(idx.changePercent || 0).toFixed(2)}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {marketData.topStocks?.length > 0 && (
-                  <div className="cp-resource-ticker-row">
-                    <span className="cp-resource-ticker-label">Stocks</span>
-                    <div className="cp-resource-ticker-items">
-                      {marketData.topStocks.slice(0, 6).map(s => (
-                        <div key={s.symbol} className="cp-resource-ticker-item">
-                          <span className="cp-resource-ticker-sym">{s.symbol.split('.')[0]}</span>
-                          <span className="cp-resource-ticker-val">{s.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                          <span className={`cp-resource-ticker-chg ${(s.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
-                            {(s.changePercent || 0) >= 0 ? '+' : ''}{(s.changePercent || 0).toFixed(1)}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {marketData.commodities?.length > 0 && (() => {
-                  const grouped = {};
-                  marketData.commodities.forEach(c => {
-                    const cat = c.category || 'other';
-                    if (!grouped[cat]) grouped[cat] = [];
-                    grouped[cat].push(c);
-                  });
-                  const catLabels = { precious: 'Metals', energy: 'Energy', industrial: 'Industrial', agriculture: 'Agri', crypto: 'Crypto' };
-                  return Object.entries(grouped).map(([cat, items]) => (
-                    <div key={cat} className="cp-resource-ticker-row">
-                      <span className="cp-resource-ticker-label">{catLabels[cat] || cat}</span>
-                      <div className="cp-resource-ticker-items">
-                        {items.map(c => (
-                          <div key={c.symbol} className="cp-resource-ticker-item">
-                            <span className="cp-resource-ticker-sym">{c.name}</span>
-                            <span className="cp-resource-ticker-val">
-                              {c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '--'}
-                            </span>
-                            {c.changePercent != null && (
-                              <span className={`cp-resource-ticker-chg ${c.changePercent >= 0 ? 'up' : 'down'}`}>
-                                {c.changePercent >= 0 ? '+' : ''}{c.changePercent.toFixed(1)}%
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ));
-                })()}
-              </div>
-            )}
             <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
 
             {/* Country info tabs — floating at bottom of schematic area */}

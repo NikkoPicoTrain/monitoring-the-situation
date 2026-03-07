@@ -3651,29 +3651,24 @@ function App({ initialPath }) {
     if (!map || !container) return;
 
     if (miniGlobe) {
-      // Pre-position: set the container to its current screen rect as fixed
-      // so the CSS transition animates smoothly from current position to mini position
+      // Pre-position: compute current rect as bottom/left coordinates (matching CSS target),
+      // set them as inline styles, force reflow, then remove so CSS transition kicks in
       const rect = container.getBoundingClientRect();
-      container.style.position = 'fixed';
+      const viewH = window.innerHeight;
+      container.style.setProperty('position', 'fixed', 'important');
       container.style.left = rect.left + 'px';
-      container.style.top = rect.top + 'px';
+      container.style.bottom = (viewH - rect.bottom) + 'px';
+      container.style.top = 'auto';
+      container.style.right = 'auto';
       container.style.width = rect.width + 'px';
       container.style.height = rect.height + 'px';
-      container.style.bottom = 'auto';
-      container.style.right = 'auto';
       container.style.flex = 'none';
-      // Force reflow so the browser registers the starting position
+      container.style.borderRadius = '0';
+      // Force reflow so browser registers starting position
       container.offsetHeight; // eslint-disable-line no-unused-expressions
-      // Now clear inline styles — the .mini-globe-mode CSS class handles the rest via transition
+      // Clear inline styles — .mini-globe-mode CSS class drives the transition
       requestAnimationFrame(() => {
-        container.style.position = '';
-        container.style.left = '';
-        container.style.top = '';
-        container.style.width = '';
-        container.style.height = '';
-        container.style.bottom = '';
-        container.style.right = '';
-        container.style.flex = '';
+        container.style.cssText = '';
       });
     }
 

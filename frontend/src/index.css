@@ -714,15 +714,15 @@ body {
   transform: translateX(-50%);
   right: auto;
   height: auto;
-  max-height: 140px;
+  max-height: none;
   width: auto !important;
-  max-width: 80vw;
+  max-width: 92vw;
   z-index: 1200;
   flex-direction: column;
   border-right: none;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible;
   background: rgba(4, 8, 16, 0.8);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -745,8 +745,7 @@ body {
 
 .cp-panel-open .sidebar .sidebar-content {
   padding: 6px 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: visible;
 }
 
 .cp-panel-open .sidebar .sidebar-content--sections {
@@ -795,14 +794,25 @@ body {
 }
 
 .cp-panel-open .sidebar .source-toggles {
-  max-height: 90px;
-  overflow-y: auto;
+  max-height: none;
 }
 
 .cp-panel-open .sidebar.collapsed {
   width: auto !important;
   max-height: 36px;
   border-radius: 10px;
+}
+
+/* Only scroll on small devices */
+@media (max-width: 1200px) {
+  .cp-panel-open .sidebar {
+    max-height: 180px;
+    overflow: hidden;
+  }
+  .cp-panel-open .sidebar .sidebar-content {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
 }
 
 /* Sidebar top neon accent line */
@@ -4923,6 +4933,10 @@ body {
 /* When sidebar is collapsed, extend ticker to match */
 .sidebar-is-collapsed .news-ticker-bar {
   left: 64px;
+}
+/* Hide world news ticker when country panel is open */
+.cp-panel-open .news-ticker-bar {
+  display: none;
 }
 /* Timeline navigator respects sidebar width */
 .sidebar-is-collapsed .timeline-navigator {
