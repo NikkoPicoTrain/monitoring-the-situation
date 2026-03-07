@@ -2046,7 +2046,7 @@ body {
 /* When a country is clicked, the globe snaps to a corner thumbnail */
 .map-container.mini-globe-mode {
   position: fixed !important;
-  z-index: 1200;
+  z-index: 1250;
   border-radius: 50%;
   box-shadow:
     0 0 0 2px rgba(73, 198, 255, 0.3),
@@ -2058,11 +2058,12 @@ body {
   flex: none;
 }
 
-/* Position the mini globe at bottom-left, bigger default size */
+/* Position the mini globe at top-left area, above the bottom drawer */
 .map-container.mini-globe-mode {
-  width: 260px;
-  height: 260px;
-  bottom: 80px;
+  width: 220px;
+  height: 220px;
+  bottom: auto;
+  top: 50px;
   left: 16px;
 }
 
