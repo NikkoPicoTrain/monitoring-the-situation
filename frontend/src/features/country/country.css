@@ -334,6 +334,72 @@
 .cp-stock-ticker-change.up { color: #22c55e; }
 .cp-stock-ticker-change.down { color: #ef4444; }
 
+/* ── Resource / Commodities / Stocks ticker (always visible, separate) ── */
+.cp-resource-ticker {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 6px 10px 4px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.cp-resource-ticker-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.cp-resource-ticker-label {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  min-width: 52px;
+  padding-top: 3px;
+  flex-shrink: 0;
+}
+
+.cp-resource-ticker-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.cp-resource-ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.cp-resource-ticker-sym {
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 600;
+  font-size: 9px;
+}
+
+.cp-resource-ticker-val {
+  color: rgba(255, 255, 255, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-resource-ticker-chg {
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-resource-ticker-chg.up { color: #22c55e; }
+.cp-resource-ticker-chg.down { color: #ef4444; }
+
+[data-theme="light"] .cp-resource-ticker {
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+[data-theme="light"] .cp-resource-ticker-label { color: rgba(0, 0, 0, 0.4); }
+[data-theme="light"] .cp-resource-ticker-sym { color: rgba(0, 0, 0, 0.6); }
+[data-theme="light"] .cp-resource-ticker-val { color: rgba(0, 0, 0, 0.85); }
+
 /* ── Content area (condensed) ── */
 
 .cp-content {

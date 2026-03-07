@@ -41,7 +41,7 @@ function SchematicPointer({ x1, y1, bendX, bendY, x2, y2, label, sublabel, side 
         {label}
       </text>
       {sublabel && (
-        <text x={bendX + labelOffset} y={bendY + 8} fill="rgba(255,255,255,0.5)" fontSize="8" textAnchor={textAnchor} fontFamily="inherit">
+        <text x={bendX + labelOffset} y={bendY + 8} fill="rgba(255,255,255,0.6)" fontSize="11" textAnchor={textAnchor} fontFamily="inherit">
           {sublabel}
         </text>
       )}
@@ -79,14 +79,15 @@ function CountrySchematic({ countryCode, data, capitalName, minimal = false }) {
   /* Generate pointer positions around the shape */
   const pointers = [];
 
-  /* Capital pointer — from capital location to the right */
+  /* Capital pointer — route to nearest side based on capital position */
   if (capitalPx && capitalName) {
+    const goLeft = capitalPx[0] < width / 2;
     pointers.push({
       key: 'capital',
       x1: capitalPx[0], y1: capitalPx[1],
-      bendX: width - 100, bendY: capitalPx[1] - 30,
-      x2: width - 40, y2: capitalPx[1] - 30,
-      label: 'CAPITAL', sublabel: capitalName, side: 'right',
+      bendX: goLeft ? 100 : width - 100, bendY: capitalPx[1] - 30,
+      x2: goLeft ? 40 : width - 40, y2: capitalPx[1] - 30,
+      label: 'CAPITAL', sublabel: capitalName, side: goLeft ? 'left' : 'right',
     });
   }
 
@@ -1092,6 +1093,56 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+          {/* Commodities / Resources / Top Stocks ticker — always visible, separate from panels */}
+          {!isScope && marketData && (marketData.commodities?.length > 0 || marketData.topStocks?.length > 0) && (
+            <div className="cp-resource-ticker">
+              {marketData.topStocks?.length > 0 && (
+                <div className="cp-resource-ticker-row">
+                  <span className="cp-resource-ticker-label">Stocks</span>
+                  <div className="cp-resource-ticker-items">
+                    {marketData.topStocks.slice(0, 6).map(s => (
+                      <div key={s.symbol} className="cp-resource-ticker-item">
+                        <span className="cp-resource-ticker-sym">{s.symbol.split('.')[0]}</span>
+                        <span className="cp-resource-ticker-val">{s.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                        <span className={`cp-resource-ticker-chg ${(s.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
+                          {(s.changePercent || 0) >= 0 ? '+' : ''}{(s.changePercent || 0).toFixed(1)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {marketData.commodities?.length > 0 && (() => {
+                const grouped = {};
+                marketData.commodities.forEach(c => {
+                  const cat = c.category || 'other';
+                  if (!grouped[cat]) grouped[cat] = [];
+                  grouped[cat].push(c);
+                });
+                const catLabels = { precious: 'Metals', energy: 'Energy', industrial: 'Industrial', agriculture: 'Agri', crypto: 'Crypto' };
+                return Object.entries(grouped).map(([cat, items]) => (
+                  <div key={cat} className="cp-resource-ticker-row">
+                    <span className="cp-resource-ticker-label">{catLabels[cat] || cat}</span>
+                    <div className="cp-resource-ticker-items">
+                      {items.map(c => (
+                        <div key={c.symbol} className="cp-resource-ticker-item">
+                          <span className="cp-resource-ticker-sym">{c.name}</span>
+                          <span className="cp-resource-ticker-val">
+                            {c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '--'}
+                          </span>
+                          {c.changePercent != null && (
+                            <span className={`cp-resource-ticker-chg ${c.changePercent >= 0 ? 'up' : 'down'}`}>
+                              {c.changePercent >= 0 ? '+' : ''}{c.changePercent.toFixed(1)}%
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ));
+              })()}
             </div>
           )}
           <div className="cp-content cp-content--dense">
