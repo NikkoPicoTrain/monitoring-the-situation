@@ -4,7 +4,7 @@
  * Shows only country borders + selected country highlight.
  */
 
-import { useRef, useEffect, useMemo } from 'react';
+import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { Map as MapGL, Source, Layer } from '@vis.gl/react-maplibre';
 import { feature } from 'topojson-client';
 import worldData from 'world-atlas/countries-50m.json';
@@ -49,31 +49,29 @@ const MINI_STYLE = {
 
 export default function MiniGlobe({ selectedRegion, onExpand }) {
   const mapRef = useRef(null);
+  const rafRef = useRef(null);
+  const lngRef = useRef(0);
 
-  // Auto-rotate
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const onLoad = () => {
-      map.easeTo({ center: [map.getCenter().lng + 0.001, map.getCenter().lat], duration: 0 });
-    };
-    map.on('load', onLoad);
+  // Start rotation once the map is loaded
+  const handleLoad = useCallback((e) => {
+    const map = e.target;
+    mapRef.current = map;
 
-    let raf;
-    let lng = 0;
     const rotate = () => {
-      if (map && map.getCanvas()) {
-        lng += 0.15;
-        if (lng > 180) lng -= 360;
-        map.setCenter([lng, 15]);
+      if (map && !map._removed) {
+        lngRef.current += 0.15;
+        if (lngRef.current > 180) lngRef.current -= 360;
+        try { map.setCenter([lngRef.current, 15]); } catch {}
       }
-      raf = requestAnimationFrame(rotate);
+      rafRef.current = requestAnimationFrame(rotate);
     };
-    raf = requestAnimationFrame(rotate);
+    rafRef.current = requestAnimationFrame(rotate);
+  }, []);
 
+  // Cleanup on unmount
+  useEffect(() => {
     return () => {
-      cancelAnimationFrame(raf);
-      map.off('load', onLoad);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
@@ -88,9 +86,9 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
   return (
     <div className="mini-globe-container" onClick={onExpand}>
       <MapGL
-        ref={mapRef}
         mapStyle={MINI_STYLE}
         projection="globe"
+        onLoad={handleLoad}
         initialViewState={{
           longitude: 0,
           latitude: 15,
