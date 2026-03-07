@@ -2105,10 +2105,10 @@ body {
 .mini-globe-container {
   position: fixed;
   z-index: 1250;
-  width: 260px;
-  height: 260px;
+  width: 200px;
+  height: 200px;
   bottom: 16px;
-  left: 16px;
+  left: 45px;
   border-radius: 50%;
   overflow: hidden;
   cursor: pointer;
