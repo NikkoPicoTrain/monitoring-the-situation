@@ -1313,6 +1313,7 @@ function App({ initialPath }) {
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [controlsOpen, setControlsOpen] = useState(true);
+  const [countryBottomTab, setCountryBottomTab] = useState(null);
   const [newsOpen, setNewsOpen] = useState(true);
   const [earthOpen, setEarthOpen] = useState(true);
   const [sidebarTabOrder, setSidebarTabOrder] = useState([
@@ -2068,6 +2069,8 @@ function App({ initialPath }) {
     if (countryPanel.open) {
       setSidebarExpanded(true);
       setControlsOpen(true);
+    } else {
+      setCountryBottomTab(null);
     }
   }, [countryPanel.open]);
 
@@ -3810,6 +3813,33 @@ function App({ initialPath }) {
         )}
         {/* Sidebar */}
         <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
+          {/* Bottom drawer pull-tab handle (country view only) */}
+          <div className="cp-drawer-handle" onClick={() => setSidebarExpanded(p => !p)}>
+            <div className="cp-drawer-handle-bar" />
+          </div>
+
+          {/* Country info tabs inside drawer (Buildings, Landmarks, etc.) */}
+          {countryPanel.open && (
+            <div className="cp-drawer-country-tabs">
+              {[
+                { id: 'buildings', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
+                { id: 'landmarks', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
+                { id: 'events', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
+                { id: 'holidays', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
+                { id: 'population', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
+              ].map(toggle => (
+                <button
+                  key={toggle.id}
+                  className={`cp-drawer-ctab ${countryBottomTab === toggle.id ? 'cp-drawer-ctab--active' : ''}`}
+                  onClick={() => setCountryBottomTab(prev => prev === toggle.id ? null : toggle.id)}
+                >
+                  {toggle.icon}
+                  <span>{toggle.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">
@@ -4007,7 +4037,7 @@ function App({ initialPath }) {
                     )}
 
             {/* ═══ Folder-Card Layer Grid ═══ */}
-            {sidebarTab === 'world' && (
+            {(sidebarTab === 'world' || countryPanel.open) && (
               <div className="source-toggles">
                 {/* ── Preset Tabs ── */}
                 <div className="preset-tabs">
@@ -6754,6 +6784,7 @@ function App({ initialPath }) {
           if (name === 'United Kingdom') return Object.entries(UK_NATION_INFO).map(([n, v]) => ({ name: n, ...v }));
           return null;
         })()}
+        bottomToggle={countryBottomTab}
       />
     )}
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />

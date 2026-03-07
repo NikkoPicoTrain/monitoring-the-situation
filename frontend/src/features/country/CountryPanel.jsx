@@ -991,7 +991,7 @@ function RecessionGauge({ score, riskLevel }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null }) {
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
@@ -999,8 +999,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
-  /* Bottom toggle states */
-  const [bottomToggle, setBottomToggle] = useState(null);
+  /* Bottom toggle is now passed as prop from App (rendered in sidebar drawer) */
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
 
@@ -2247,29 +2246,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         </div>{/* end cp-right-wrapper */}
       </div>{/* end cp-fullscreen-body */}
 
-      {/* Country info tabs — fixed above control panel */}
-      {!isScope && (
-        <div className="cp-bottom-bar">
-          {[
-            { id: 'buildings', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
-            { id: 'landmarks', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
-            { id: 'events', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
-            { id: 'holidays', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
-            { id: 'population', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
-          ].map(toggle => (
-            <button
-              key={toggle.id}
-              className={`cp-bottom-toggle ${bottomToggle === toggle.id ? 'cp-bottom-toggle--active' : ''}`}
-              onClick={() => setBottomToggle(prev => prev === toggle.id ? null : toggle.id)}
-            >
-              {toggle.icon}
-              <span>{toggle.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Bottom toggle content */}
+      {/* Bottom toggle content — tab buttons are now in the sidebar drawer */}
       {bottomToggle && (
         <div className="cp-bottom-content">
           {bottomToggle === 'buildings' && (

@@ -615,62 +615,17 @@
 
 /* ── Bottom Toggles Bar ── */
 
-.cp-bottom-bar {
-  position: fixed;
-  bottom: 180px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1201;
-  display: flex;
-  gap: 3px;
-  padding: 5px 10px;
-  background: rgba(4, 8, 16, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  white-space: nowrap;
-}
-
-.cp-bottom-toggle {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 5px;
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.cp-bottom-toggle:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text-primary);
-}
-
-.cp-bottom-toggle--active {
-  background: rgba(var(--accent-rgb), 0.1);
-  border-color: rgba(var(--accent-rgb), 0.3);
-  color: var(--color-accent);
-}
-
-/* ── Bottom Content Panel ── */
+/* ── Bottom Content Panel (floats above the drawer) ── */
 
 .cp-bottom-content {
   position: fixed;
-  bottom: 215px;
+  bottom: 240px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 1201;
   max-height: 280px;
-  max-width: 520px;
-  width: 40vw;
+  max-width: 560px;
+  width: 50vw;
   overflow-y: auto;
   background: rgba(4, 8, 16, 0.92);
   backdrop-filter: blur(12px);
@@ -678,6 +633,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   animation: cp-bottom-slide 0.2s ease-out;
+  margin-bottom: 8px;
 }
 
 @keyframes cp-bottom-slide {

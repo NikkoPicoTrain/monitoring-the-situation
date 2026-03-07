@@ -707,26 +707,30 @@ body {
 }
 
 /* When country panel is open, move sidebar to bottom-center as a floating horizontal control strip */
+/* ── Country-view bottom drawer (sidebar becomes full-width bottom panel) ── */
 .cp-panel-open .sidebar {
   position: fixed;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  right: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  top: auto;
+  width: 100% !important;
+  max-width: 100%;
   height: auto;
-  max-height: none;
-  width: auto !important;
-  max-width: 92vw;
+  max-height: 50vh;
   z-index: 1200;
   flex-direction: column;
   border-right: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border: none;
+  border-top: 1px solid rgba(73, 198, 255, 0.15);
+  border-radius: 16px 16px 0 0;
   overflow: visible;
-  background: rgba(4, 8, 16, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.4);
+  background: rgba(4, 8, 16, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.5), 0 -2px 12px rgba(73, 198, 255, 0.08);
+  transition: max-height 0.3s ease;
+  transform: none;
 }
 
 .cp-panel-open .sidebar::before {
@@ -744,7 +748,7 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-content {
-  padding: 6px 10px;
+  padding: 10px 20px 14px;
   overflow: visible !important;
   overflow-y: visible !important;
   overflow-x: visible !important;
@@ -752,9 +756,9 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-content--sections {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   flex-wrap: nowrap;
 }
 
@@ -771,11 +775,11 @@ body {
 }
 
 .cp-panel-open .sidebar .sidebar-section-header {
-  padding: 3px 8px;
+  padding: 4px 8px;
 }
 
 .cp-panel-open .sidebar .sidebar-section-body {
-  padding: 3px 8px;
+  padding: 6px 8px;
 }
 
 .cp-panel-open .sidebar .sidebar-resize-handle {
@@ -786,34 +790,103 @@ body {
   display: none;
 }
 
-/* Make control panel compact in bottom mode */
+/* Preset tabs — spread full width */
 .cp-panel-open .sidebar .preset-tabs {
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
 }
 
+/* Folder grid — full width, larger cells */
 .cp-panel-open .sidebar .folder-grid {
   grid-template-columns: repeat(10, 1fr);
-  gap: 3px;
+  gap: 5px;
 }
 
 .cp-panel-open .sidebar .source-toggles {
   max-height: none;
 }
 
-.cp-panel-open .sidebar.collapsed {
-  width: auto !important;
-  max-height: 36px;
-  border-radius: 10px;
+/* ── Pull-tab handle at top of drawer ── */
+.cp-drawer-handle {
+  display: none;
+}
+.cp-panel-open .sidebar .cp-drawer-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0 2px;
+  cursor: pointer;
+  user-select: none;
+}
+.cp-drawer-handle-bar {
+  width: 48px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(73, 198, 255, 0.3);
+  transition: background 0.2s;
+}
+.cp-drawer-handle:hover .cp-drawer-handle-bar {
+  background: rgba(73, 198, 255, 0.6);
 }
 
-/* Small devices: scale down */
+/* ── Country info tabs row inside drawer ── */
+.cp-drawer-country-tabs {
+  display: none;
+}
+.cp-panel-open .sidebar .cp-drawer-country-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 4px;
+}
+
+.cp-drawer-ctab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.cp-drawer-ctab:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-primary);
+}
+.cp-drawer-ctab--active {
+  background: rgba(var(--accent-rgb), 0.1);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  color: var(--color-accent);
+}
+
+/* ── Collapsed drawer: just shows handle + country tabs ── */
+.cp-panel-open .sidebar.collapsed {
+  width: 100% !important;
+  max-height: none;
+  border-radius: 16px 16px 0 0;
+}
+.cp-panel-open .sidebar.collapsed .sidebar-content {
+  display: none;
+}
+
+/* Small devices */
 @media (max-width: 900px) {
-  .cp-panel-open .sidebar {
-    max-width: 98vw;
-    bottom: 4px;
-  }
   .cp-panel-open .sidebar .folder-grid {
     grid-template-columns: repeat(5, 1fr);
+  }
+  .cp-panel-open .sidebar .sidebar-content {
+    padding: 8px 10px 10px;
   }
 }
 
