@@ -17,6 +17,76 @@ import './country.css';
 
 const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
 
+/* Auto-scrolling news feed that loops continuously */
+function NewsFeedScroller({ items, countryName }) {
+  const feedRef = useRef(null);
+  const animRef = useRef(null);
+  const pausedRef = useRef(false);
+
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el || !items || items.length < 4) return;
+
+    const speed = 0.5; // pixels per frame (~30px/s at 60fps)
+    let pos = 0;
+
+    function tick() {
+      if (!pausedRef.current && el) {
+        pos += speed;
+        // When we've scrolled past the first copy, jump back seamlessly
+        const halfHeight = el.scrollHeight / 2;
+        if (halfHeight > 0 && pos >= halfHeight) {
+          pos -= halfHeight;
+        }
+        el.scrollTop = pos;
+      }
+      animRef.current = requestAnimationFrame(tick);
+    }
+    animRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+    };
+  }, [items]);
+
+  const handleEnter = () => { pausedRef.current = true; };
+  const handleLeave = () => { pausedRef.current = false; };
+
+  if (!items || items.length === 0) {
+    return (
+      <div className="cp-news-feed">
+        <div className="cp-news-empty">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /></svg>
+          <span>No recent news for {countryName}</span>
+        </div>
+      </div>
+    );
+  }
+
+  const renderItem = (item, i, keyPrefix = '') => (
+    <a key={`${keyPrefix}${item.id || i}`} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
+      <div className="cp-news-item-source">{item.source?.name || item.source}</div>
+      <div className="cp-news-item-title">{item.title}</div>
+      <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+    </a>
+  );
+
+  // Duplicate items for seamless looping (only if enough items to scroll)
+  const shouldLoop = items.length >= 4;
+
+  return (
+    <div
+      className="cp-news-feed cp-news-feed--autoscroll"
+      ref={feedRef}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      {items.map((item, i) => renderItem(item, i, 'a-'))}
+      {shouldLoop && items.map((item, i) => renderItem(item, i, 'b-'))}
+    </div>
+  );
+}
+
 function getNumericCodeFromAlpha2(alpha2) {
   const c = countriesList.find(x => x.cca2 === alpha2);
   return c ? c.ccn3 : null;
@@ -1161,22 +1231,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                 <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
                 {countryNews && <span className="cp-news-count">{countryNews.length}</span>}
               </div>
-              <div className="cp-news-feed">
-                {countryNews && countryNews.length > 0 ? (
-                  countryNews.map((item, i) => (
-                    <a key={item.id || i} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
-                      <div className="cp-news-item-source">{item.source?.name || item.source}</div>
-                      <div className="cp-news-item-title">{item.title}</div>
-                      <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
-                    </a>
-                  ))
-                ) : (
-                  <div className="cp-news-empty">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /></svg>
-                    <span>No recent news for {data.name}</span>
-                  </div>
-                )}
-              </div>
+              <NewsFeedScroller items={countryNews} countryName={data.name} />
             </div>
           </div>
         )}

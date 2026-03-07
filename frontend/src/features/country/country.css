@@ -197,6 +197,7 @@
   justify-content: center;
   min-width: 0;
   overflow: hidden;
+  padding-bottom: 75px; /* shift map visual center upward */
 }
 
 .cp-schematic {
@@ -267,6 +268,18 @@
 
 .cp-news-feed::-webkit-scrollbar { width: 3px; }
 .cp-news-feed::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+/* Auto-scrolling mode: hide scrollbar for seamless loop */
+.cp-news-feed--autoscroll {
+  overflow: hidden;
+  scrollbar-width: none;
+}
+.cp-news-feed--autoscroll::-webkit-scrollbar { display: none; }
+.cp-news-feed--autoscroll:hover {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.cp-news-feed--autoscroll:hover::-webkit-scrollbar { display: block; width: 3px; }
 
 .cp-news-item {
   display: block;
