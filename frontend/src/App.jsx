@@ -1312,6 +1312,9 @@ function App({ initialPath }) {
   const [sidebarWidth, setSidebarWidth] = useState(400);
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const [newsOpen, setNewsOpen] = useState(true);
+  const [earthOpen, setEarthOpen] = useState(true);
   const [sidebarTabOrder, setSidebarTabOrder] = useState([
     { id: 'world', label: 'World' },
     { id: 'overlays', label: 'Overlays' },
@@ -3963,20 +3966,30 @@ function App({ initialPath }) {
             )}
           </div>
 
-          <div className={`sidebar-content${miniGlobe && sidebarExpanded && sidebarTab === 'world' ? ' sidebar-content--with-earth' : ''}`}>
-            {sidebarTab === 'world' && feedLoading && sidebarExpanded && (
-              <div className="notice" style={{ marginBottom: '12px' }}>
-                Loading live feed...
-              </div>
-            )}
-            {sidebarTab === 'world' && feedError && sidebarExpanded && (
-              <div className="notice" style={{ marginBottom: '12px' }}>
-                Feed unavailable: {feedError.message}
-              </div>
-            )}
+          <div className="sidebar-content sidebar-content--sections">
+
+            {/* ═══ SECTION 1: CONTROL PANEL ═══ */}
+            {sidebarExpanded && (
+              <div className={`sidebar-section ${controlsOpen ? 'sidebar-section--open' : ''}`}>
+                <button className="sidebar-section-header" onClick={() => setControlsOpen(p => !p)}>
+                  <span className="sidebar-section-label">CONTROL PANEL</span>
+                  <svg className={`sidebar-section-chevron ${controlsOpen ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
+                {controlsOpen && (
+                  <div className="sidebar-section-body">
+                    {sidebarTab === 'world' && feedLoading && (
+                      <div className="notice" style={{ marginBottom: '12px' }}>
+                        Loading live feed...
+                      </div>
+                    )}
+                    {sidebarTab === 'world' && feedError && (
+                      <div className="notice" style={{ marginBottom: '12px' }}>
+                        Feed unavailable: {feedError.message}
+                      </div>
+                    )}
 
             {/* ═══ Folder-Card Layer Grid ═══ */}
-            {sidebarExpanded && sidebarTab === 'world' && (
+            {sidebarTab === 'world' && (
               <div className="source-toggles">
                 {/* ── Preset Tabs ── */}
                 <div className="preset-tabs">
@@ -4263,8 +4276,59 @@ function App({ initialPath }) {
               </div>
             )}
 
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* Chat moved to navbar PanelWindow */}
+            {/* ═══ SECTION 2: NEWS ═══ */}
+            {sidebarExpanded && sidebarTab === 'world' && (
+              <div className={`sidebar-section sidebar-section--news ${newsOpen ? 'sidebar-section--open' : ''}`}>
+                <button className="sidebar-section-header" onClick={() => setNewsOpen(p => !p)}>
+                  <span className="sidebar-section-label">NEWS</span>
+                  <span className="sidebar-section-badge">{filteredDisplayFeed.length}</span>
+                  <svg className={`sidebar-section-chevron ${newsOpen ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
+                {newsOpen && (
+                  <div className="sidebar-section-body sidebar-section-body--news">
+                    <NewsFeed
+                      items={filteredDisplayFeed}
+                      viewMode={viewMode}
+                      selectedRegion={selectedRegion}
+                      onBackToWorld={handleBackToWorld}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ═══ SECTION 3: MINI EARTH ═══ */}
+            {sidebarExpanded && sidebarTab === 'world' && (
+              <div className={`sidebar-section sidebar-section--earth ${earthOpen ? 'sidebar-section--open' : ''}`}>
+                <button className="sidebar-section-header" onClick={() => setEarthOpen(p => !p)}>
+                  <span className="sidebar-section-label">EARTH</span>
+                  {miniGlobe && <span className="sidebar-section-badge" style={{ background: 'rgba(73,198,255,0.15)', color: '#49c6ff' }}>MINI</span>}
+                  <svg className={`sidebar-section-chevron ${earthOpen ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
+                {earthOpen && (
+                  <div className="sidebar-section-body sidebar-section-body--earth">
+                    <div className="sidebar-earth-placeholder">
+                      {miniGlobe ? (
+                        <button className="sidebar-earth-expand-btn" onClick={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+                          Expand Earth
+                        </button>
+                      ) : (
+                        <div className="sidebar-earth-status">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.4"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg>
+                          <span>Click a country to activate</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {!sidebarExpanded && (
               <div className="sidebar-expand-area" onClick={() => setSidebarExpanded(true)} title="Expand sidebar">
@@ -4279,22 +4343,6 @@ function App({ initialPath }) {
             <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
           )}
         </div>
-
-        {/* ═══ News Feed — Separate Entity ═══ */}
-        {sidebarExpanded && sidebarTab === 'world' && !countryPanel.open && (
-          <div className="news-panel-entity" style={{ '--panel-opacity': panelOpacity }}>
-            <div className="news-panel-entity-header">
-              <span className="news-panel-entity-title">NEWS</span>
-              <span className="news-panel-entity-count">{filteredDisplayFeed.length}</span>
-            </div>
-            <NewsFeed
-              items={filteredDisplayFeed}
-              viewMode={viewMode}
-              selectedRegion={selectedRegion}
-              onBackToWorld={handleBackToWorld}
-            />
-          </div>
-        )}
 
         {/* Map */}
         <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
@@ -5394,36 +5442,7 @@ function App({ initialPath }) {
           </div>
         )}
 
-        {/* Fullscreen country panel */}
-        {countryPanel.open && countryPanel.data && (
-          <CountryPanel
-            data={countryPanel.data}
-            onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
-            weather={panelWeather}
-            weatherLoading={panelWeatherLoading}
-            tempUnit={tempUnit}
-            currencyData={currencyData}
-            currencyLoading={currencyLoading}
-            approvalData={approvalData}
-            approvalLoading={approvalLoading}
-            economicData={economicData}
-            economicLoading={economicLoading}
-            marketData={marketData}
-            marketLoading={marketLoading}
-            fredData={cpFredData}
-            fredLoading={cpFredLoading}
-            blsData={cpBlsData}
-            blsLoading={cpBlsLoading}
-            treasuryData={cpTreasuryData}
-            treasuryLoading={cpTreasuryLoading}
-            censusData={cpCensusData}
-            censusLoading={cpCensusLoading}
-            energyData={cpEnergyData}
-            energyLoading={cpEnergyLoading}
-            recessionData={cpRecessionData}
-            recessionLoading={cpRecessionLoading}
-          />
-        )}
+        {/* CountryPanel moved outside map-container — see below app closing div */}
 
         <MapGL
           mapLib={maplibregl}
@@ -6676,6 +6695,36 @@ function App({ initialPath }) {
       </div>
     </div>
     </div>
+    {/* Fullscreen country panel — outside app/map-container so position:fixed works */}
+    {countryPanel.open && countryPanel.data && (
+      <CountryPanel
+        data={countryPanel.data}
+        onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
+        weather={panelWeather}
+        weatherLoading={panelWeatherLoading}
+        tempUnit={tempUnit}
+        currencyData={currencyData}
+        currencyLoading={currencyLoading}
+        approvalData={approvalData}
+        approvalLoading={approvalLoading}
+        economicData={economicData}
+        economicLoading={economicLoading}
+        marketData={marketData}
+        marketLoading={marketLoading}
+        fredData={cpFredData}
+        fredLoading={cpFredLoading}
+        blsData={cpBlsData}
+        blsLoading={cpBlsLoading}
+        treasuryData={cpTreasuryData}
+        treasuryLoading={cpTreasuryLoading}
+        censusData={cpCensusData}
+        censusLoading={cpCensusLoading}
+        energyData={cpEnergyData}
+        energyLoading={cpEnergyLoading}
+        recessionData={cpRecessionData}
+        recessionLoading={cpRecessionLoading}
+      />
+    )}
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />
     {showPrivacy && <PrivacyPolicy onClose={handleClosePrivacy} />}
     {showTerms && <TermsOfUse onClose={handleCloseTerms} />}
