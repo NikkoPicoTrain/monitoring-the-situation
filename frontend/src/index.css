@@ -2141,7 +2141,7 @@ body {
   border-radius: 50%;
 }
 
-/* Hide controls and overlays in mini mode */
+/* Hide ALL controls, markers, and overlays in mini mode — keep only the canvas */
 .map-container.mini-globe-mode .maplibregl-ctrl-bottom-left,
 .map-container.mini-globe-mode .maplibregl-ctrl-attrib,
 .map-container.mini-globe-mode .cardinal-overlay,
@@ -2150,6 +2150,17 @@ body {
 .map-container.mini-globe-mode .globe-halo-ring,
 .map-container.mini-globe-mode .projection-transition,
 .map-container.mini-globe-mode .snap-zone-drawer {
+  display: none !important;
+}
+/* Hide every Mapbox/MapLibre marker and popup in mini globe */
+.map-container.mini-globe-mode .maplibregl-marker,
+.map-container.mini-globe-mode .maplibregl-popup,
+.map-container.mini-globe-mode .mapboxgl-marker,
+.map-container.mini-globe-mode .mapboxgl-popup {
+  display: none !important;
+}
+/* Hide any remaining HTML overlay children (conflict overlays, labels, etc.) */
+.map-container.mini-globe-mode > :not(.maplibregl-map):not(.mini-globe-expand-btn) {
   display: none !important;
 }
 
