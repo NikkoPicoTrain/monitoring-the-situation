@@ -4,10 +4,80 @@
  */
 
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { feature } from 'topojson-client';
+import { geoPath, geoMercator, geoCentroid } from 'd3-geo';
+import worldTopo from 'world-atlas/countries-50m.json';
+import countriesList from 'world-countries';
 import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION } from './scotusData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { formatTimeForTimezone } from '../../services/timezoneMap';
 import './country.css';
+
+const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
+
+function getNumericCodeFromAlpha2(alpha2) {
+  const c = countriesList.find(x => x.cca2 === alpha2);
+  return c ? c.ccn3 : null;
+}
+
+/* Country shape SVG hero — shows isolated country outline like elections panel */
+function CountryShapeHero({ countryCode }) {
+  const numCode = getNumericCodeFromAlpha2(countryCode);
+  const countryFeature = useMemo(
+    () => worldFeatures.find(f => f.id === numCode),
+    [numCode]
+  );
+
+  if (!countryFeature) return null;
+
+  const width = 360;
+  const height = 120;
+  const centroid = geoCentroid(countryFeature);
+  const projectionFit = geoMercator().fitExtent(
+    [[20, 8], [width - 20, height - 8]],
+    countryFeature
+  );
+  const pathGen = geoPath(projectionFit);
+  const pathD = pathGen(countryFeature);
+  const accentColor = 'var(--color-accent, #49c6ff)';
+
+  return (
+    <div className="cp-map-hero">
+      <svg viewBox={`0 0 ${width} ${height}`} className="cp-map-svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id={`cp-glow-${countryCode}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.2" />
+            <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
+          </radialGradient>
+          <filter id={`cp-shadow-${countryCode}`}>
+            <feDropShadow dx="0" dy="1" stdDeviation="3" floodColor={accentColor} floodOpacity="0.25" />
+          </filter>
+        </defs>
+        <ellipse
+          cx={projectionFit(centroid)[0]}
+          cy={projectionFit(centroid)[1]}
+          rx="100" ry="50"
+          fill={`url(#cp-glow-${countryCode})`}
+        />
+        <path
+          d={pathD}
+          fill={accentColor}
+          fillOpacity="0.12"
+          stroke={accentColor}
+          strokeWidth="1.2"
+          filter={`url(#cp-shadow-${countryCode})`}
+        />
+        <path
+          d={pathD}
+          fill="none"
+          stroke={accentColor}
+          strokeWidth="0.4"
+          strokeOpacity="0.5"
+        />
+      </svg>
+    </div>
+  );
+}
 
 /**
  * Get formatted local time and timezone abbreviation.
@@ -874,6 +944,9 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         </div>
       </div>
+
+      {/* Country shape hero */}
+      {data.cca2 && !isScope && <CountryShapeHero countryCode={data.cca2} />}
 
       {/* Scrollable content */}
       <div className="cp-content">

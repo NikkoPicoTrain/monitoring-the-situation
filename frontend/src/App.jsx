@@ -3178,8 +3178,6 @@ function App({ initialPath }) {
             // Shrink globe to mini-view in corner when a country is selected in 3D mode
             if (useGlobeRef.current) {
               setMiniGlobe(true);
-              // Re-enable rotation so the mini globe keeps spinning
-              setAutoRotate(true);
             }
           }
         }
@@ -4021,12 +4019,15 @@ function App({ initialPath }) {
 
             {/* News Feed */}
             {sidebarExpanded && sidebarTab === 'world' && (
-              <NewsFeed
-                items={filteredDisplayFeed}
-                viewMode={viewMode}
-                selectedRegion={selectedRegion}
-                onBackToWorld={handleBackToWorld}
-              />
+              <>
+                <div className="sidebar-divider" />
+                <NewsFeed
+                  items={filteredDisplayFeed}
+                  viewMode={viewMode}
+                  selectedRegion={selectedRegion}
+                  onBackToWorld={handleBackToWorld}
+                />
+              </>
             )}
 
             {/* Overlays Tab */}
@@ -4300,13 +4301,6 @@ function App({ initialPath }) {
         )}
         {/* Earth Overlay - scan line, atmospheric glow */}
         <EarthOverlay useGlobe={!isMobile && useGlobe} earthGlow={visualLayers.earthGlow} map={mapRef.current} />
-
-        {/* Country name title overlay — centered at top of map */}
-        {countryPanel.open && countryPanel.data?.name && (
-          <div className="map-country-title-overlay">
-            {countryPanel.data.name}
-          </div>
-        )}
 
         {/* ═══ Snap-Zone Floating Drawers ═══ */}
         {[

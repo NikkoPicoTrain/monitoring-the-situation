@@ -1001,13 +1001,19 @@ body {
 }
 
 
+/* Divider between sidebar sections */
+.sidebar-divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: 0;
+  flex-shrink: 0;
+}
+
 /* When mini-globe is shown in sidebar, split layout with bottom padding for globe */
 .sidebar-content.sidebar-content--with-earth {
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 200px; /* space for mini globe overlay */
+  padding: 16px;
+  overflow-y: auto;
+  padding-bottom: 210px; /* space for mini globe overlay */
 }
 
 .sidebar.collapsed .sidebar-content {
@@ -1338,27 +1344,6 @@ body {
   overflow: hidden;
   background: var(--map-bg);
   isolation: isolate;
-}
-
-/* Country name title overlay — centered at top of map when country selected */
-.map-country-title-overlay {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--color-text-primary);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-  animation: countryTitleFadeIn 0.4s ease-out;
-}
-
-@keyframes countryTitleFadeIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
 /* Globe mode: force black space behind the globe regardless of theme */
