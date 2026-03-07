@@ -706,6 +706,92 @@ body {
   contain: layout style;
 }
 
+/* When country panel is open, move sidebar to bottom of screen as a control strip */
+.cp-panel-open .sidebar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  max-height: 160px;
+  width: 100% !important;
+  z-index: 1200;
+  flex-direction: column;
+  border-right: none;
+  border-top: 1px solid var(--sidebar-border);
+  overflow: hidden;
+}
+
+.cp-panel-open .sidebar::before {
+  display: none;
+}
+
+.cp-panel-open .sidebar .sidebar-header {
+  display: none;
+}
+
+/* Hide the tabs row, breadcrumb, search */
+.cp-panel-open .sidebar .sidebar-tabs-row,
+.cp-panel-open .sidebar .sidebar-search {
+  display: none;
+}
+
+.cp-panel-open .sidebar .sidebar-content {
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.cp-panel-open .sidebar .sidebar-content--sections {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+/* Hide news and earth sections — only show control panel */
+.cp-panel-open .sidebar .sidebar-section--news,
+.cp-panel-open .sidebar .sidebar-section--earth {
+  display: none;
+}
+
+.cp-panel-open .sidebar .sidebar-section {
+  flex-shrink: 0;
+  border-bottom: none;
+  min-width: 0;
+}
+
+.cp-panel-open .sidebar .sidebar-section-header {
+  padding: 4px 10px;
+}
+
+.cp-panel-open .sidebar .sidebar-section-body {
+  padding: 4px 10px;
+}
+
+.cp-panel-open .sidebar .sidebar-resize-handle {
+  display: none;
+}
+
+.cp-panel-open .sidebar .sidebar-expand-area {
+  display: none;
+}
+
+/* Make control panel compact in bottom mode */
+.cp-panel-open .sidebar .preset-tabs {
+  margin-bottom: 4px;
+}
+
+.cp-panel-open .sidebar .source-toggles {
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.cp-panel-open .sidebar.collapsed {
+  width: 100% !important;
+  max-height: 40px;
+}
+
 /* Sidebar top neon accent line */
 .sidebar::before {
   content: '';

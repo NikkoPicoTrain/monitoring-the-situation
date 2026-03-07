@@ -3646,9 +3646,11 @@ function App({ initialPath }) {
     // Wait for CSS transition to complete before triggering resize
     const timer = setTimeout(() => {
       map.resize();
-      // In mini mode, zoom out a bit for a nice globe overview
+      // In mini mode, zoom out to show full spinning earth
       if (miniGlobe) {
-        map.easeTo({ zoom: Math.min(map.getZoom(), 1.8), duration: 600 });
+        map.easeTo({ zoom: 1.0, center: [0, 20], duration: 800 });
+        // Enable auto-rotate so the mini globe spins
+        setAutoRotate(true);
       }
     }, 500);
     return () => clearTimeout(timer);
