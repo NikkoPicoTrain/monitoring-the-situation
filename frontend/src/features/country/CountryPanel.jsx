@@ -954,7 +954,7 @@ function RecessionGauge({ score, riskLevel }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading }) {
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
@@ -962,6 +962,8 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
+  /* Bottom toggle states */
+  const [bottomToggle, setBottomToggle] = useState(null);
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
 
@@ -1035,41 +1037,94 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
       </div>
 
       <div className="cp-fullscreen-body">
-        {/* Left: large country schematic with pointers */}
-        {data.cca2 && !isScope && (
-          <div className="cp-schematic-area">
-            <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} />
-            {/* Leader photo overlay card */}
-            {data.leader && data.leader !== 'Unavailable' && data.leader !== 'Loading...' && (
-              <div className="cp-schematic-leader-card">
-                {data.leaderPhoto && !leaderImgError ? (
-                  <img className="cp-schematic-leader-photo" src={data.leaderPhoto} alt={data.leader} onError={() => setLeaderImgError(true)} />
+        {/* Left column: country news + mini rotating globe */}
+        {!isScope && (
+          <div className="cp-left-column">
+            {/* Country news feed */}
+            <div className="cp-news-section">
+              <div className="cp-news-header">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><line x1="10" y1="6" x2="18" y2="6" /><line x1="10" y1="10" x2="18" y2="10" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
+                <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
+                {countryNews && <span className="cp-news-count">{countryNews.length}</span>}
+              </div>
+              <div className="cp-news-feed">
+                {countryNews && countryNews.length > 0 ? (
+                  countryNews.map((item, i) => (
+                    <a key={item.id || i} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
+                      <div className="cp-news-item-source">{item.source?.name || item.source}</div>
+                      <div className="cp-news-item-title">{item.title}</div>
+                      <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+                    </a>
+                  ))
                 ) : (
-                  <div className="cp-schematic-leader-photo cp-schematic-leader-photo--placeholder">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                  <div className="cp-news-empty">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /></svg>
+                    <span>No recent news for {data.name}</span>
                   </div>
                 )}
-                <div className="cp-schematic-leader-info">
-                  <div className="cp-schematic-leader-name">{data.leader}</div>
-                  <div className="cp-schematic-leader-title">{data.leaderTitle || 'Head of State'}</div>
-                  {hasApproval && (
-                    <button className="cp-schematic-approval-btn" onClick={() => setShowApproval(prev => !prev)}>Approval ▸</button>
-                  )}
-                </div>
               </div>
-            )}
-            {/* Flag card overlay */}
-            {data.flagUrl && (
-              <div className="cp-schematic-flag-card">
-                <img src={data.flagUrl} alt={`${data.name} flag`} className="cp-schematic-flag-img" />
+            </div>
+
+            {/* Mini rotating globe */}
+            <div className="cp-mini-earth" onClick={onClose} title="Click to return to full Earth view">
+              <div className="cp-mini-earth-globe">
+                <svg viewBox="0 0 100 100" className="cp-globe-svg">
+                  <defs>
+                    <radialGradient id="cp-globe-grad" cx="35%" cy="35%">
+                      <stop offset="0%" stopColor="rgba(73,198,255,0.15)" />
+                      <stop offset="100%" stopColor="rgba(73,198,255,0.02)" />
+                    </radialGradient>
+                    <clipPath id="cp-globe-clip"><circle cx="50" cy="50" r="48" /></clipPath>
+                  </defs>
+                  <circle cx="50" cy="50" r="48" fill="url(#cp-globe-grad)" stroke="var(--color-accent)" strokeWidth="0.8" opacity="0.6" />
+                  <g clipPath="url(#cp-globe-clip)" className="cp-globe-features">
+                    {/* Stylized continent shapes */}
+                    <ellipse cx="35" cy="35" rx="15" ry="12" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
+                    <ellipse cx="60" cy="30" rx="20" ry="14" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
+                    <ellipse cx="55" cy="55" rx="10" ry="16" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
+                    <ellipse cx="30" cy="58" rx="8" ry="10" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
+                    <ellipse cx="75" cy="65" rx="12" ry="8" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
+                    {/* Grid lines */}
+                    <ellipse cx="50" cy="50" rx="48" ry="20" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.2" />
+                    <ellipse cx="50" cy="50" rx="48" ry="35" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.15" />
+                    <ellipse cx="50" cy="50" rx="20" ry="48" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.2" />
+                    <ellipse cx="50" cy="50" rx="35" ry="48" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.15" />
+                    <line x1="2" y1="50" x2="98" y2="50" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.2" />
+                    <line x1="50" y1="2" x2="50" y2="98" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.15" />
+                  </g>
+                  {/* Capital dot */}
+                  <circle cx="50" cy="45" r="2" fill="var(--color-accent)" opacity="0.8" />
+                  <circle cx="50" cy="45" r="4" fill="none" stroke="var(--color-accent)" strokeWidth="0.5" opacity="0.4">
+                    <animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.4;0.1;0.4" dur="2s" repeatCount="indefinite" />
+                  </circle>
+                </svg>
               </div>
-            )}
+              <div className="cp-mini-earth-label">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+                Return to Earth
+              </div>
+            </div>
           </div>
         )}
 
         {/* Right: scrollable detail panel */}
         <div className="cp-detail-panel">
-          <div className="cp-content">
+          {/* Stock index ticker bar at top */}
+          {!isScope && marketData?.indices?.length > 0 && (
+            <div className="cp-stock-ticker">
+              {marketData.indices.slice(0, 3).map(idx => (
+                <div key={idx.symbol} className="cp-stock-ticker-item">
+                  <span className="cp-stock-ticker-name">{idx.symbol || idx.name?.split(' ')[0]}</span>
+                  <span className="cp-stock-ticker-price">{idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                  <span className={`cp-stock-ticker-change ${(idx.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
+                    {(idx.changePercent || 0) >= 0 ? '+' : ''}{(idx.changePercent || 0).toFixed(2)}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="cp-content cp-content--dense">
         {/* State/Province leader + nickname */}
         {isScope && data.leader && (
           <div className="cp-section">
@@ -2023,6 +2078,28 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
+        {/* Regions / Subdivisions */}
+        {!isScope && subdivisions && subdivisions.length > 0 && (
+          <div className="cp-section">
+            <div className="cp-section-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
+              Regions ({subdivisions.length})
+            </div>
+            <div className="cp-regions-grid">
+              {subdivisions.slice(0, 12).map((sub, i) => (
+                <div key={sub.name || i} className="cp-region-chip">
+                  {sub.abbr && <span className="cp-region-abbr">{sub.abbr}</span>}
+                  <span className="cp-region-name">{sub.name}</span>
+                  {sub.population && <span className="cp-region-pop">{(sub.population / 1e6).toFixed(1)}M</span>}
+                </div>
+              ))}
+              {subdivisions.length > 12 && (
+                <div className="cp-region-chip cp-region-chip--more">+{subdivisions.length - 12} more</div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* EU-specific statistics */}
         {isEU && data.euStats && (
           <div className="cp-section">
@@ -2101,6 +2178,86 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>{/* end cp-content */}
         </div>{/* end cp-detail-panel */}
       </div>{/* end cp-fullscreen-body */}
+
+      {/* Bottom toggles bar */}
+      {!isScope && (
+        <div className="cp-bottom-bar">
+          {[
+            { id: 'buildings', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
+            { id: 'landmarks', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
+            { id: 'events', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
+            { id: 'holidays', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
+            { id: 'population', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
+          ].map(toggle => (
+            <button
+              key={toggle.id}
+              className={`cp-bottom-toggle ${bottomToggle === toggle.id ? 'cp-bottom-toggle--active' : ''}`}
+              onClick={() => setBottomToggle(prev => prev === toggle.id ? null : toggle.id)}
+            >
+              {toggle.icon}
+              <span>{toggle.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Bottom toggle content panel */}
+      {bottomToggle && (
+        <div className="cp-bottom-content">
+          {bottomToggle === 'buildings' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Notable government and institutional buildings in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'landmarks' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Historical landmarks and heritage sites in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'events' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Upcoming national events in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'holidays' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">National holidays in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'population' && (
+            <div className="cp-bottom-content-inner">
+              <div className="cp-pop-pyramid">
+                <div className="cp-pop-pyramid-title">Population Distribution — {data.name}</div>
+                <div className="cp-pop-pyramid-chart">
+                  {/* Age-sex pyramid (violin chart style) */}
+                  {[
+                    { age: '80+', m: 2, f: 3 },
+                    { age: '70-79', m: 4, f: 5 },
+                    { age: '60-69', m: 6, f: 7 },
+                    { age: '50-59', m: 7, f: 8 },
+                    { age: '40-49', m: 8, f: 8 },
+                    { age: '30-39', m: 9, f: 9 },
+                    { age: '20-29', m: 8, f: 8 },
+                    { age: '10-19', m: 7, f: 7 },
+                    { age: '0-9', m: 6, f: 6 },
+                  ].map(row => (
+                    <div key={row.age} className="cp-pop-row">
+                      <div className="cp-pop-bar-m" style={{ width: `${row.m * 10}%` }} />
+                      <span className="cp-pop-age">{row.age}</span>
+                      <div className="cp-pop-bar-f" style={{ width: `${row.f * 10}%` }} />
+                    </div>
+                  ))}
+                  <div className="cp-pop-legend">
+                    <span className="cp-pop-legend-m">Male</span>
+                    <span className="cp-pop-legend-f">Female</span>
+                  </div>
+                </div>
+                {data.population && <div className="cp-pop-total">Total: {data.population}</div>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Approval popup overlay */}
       {showApproval && hasApproval && (

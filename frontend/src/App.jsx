@@ -4345,7 +4345,7 @@ function App({ initialPath }) {
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef} onClick={miniGlobe ? () => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); } : undefined}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
@@ -6723,6 +6723,21 @@ function App({ initialPath }) {
         energyLoading={cpEnergyLoading}
         recessionData={cpRecessionData}
         recessionLoading={cpRecessionLoading}
+        countryNews={filteredDisplayFeed.filter(item => {
+          const name = countryPanel.data?.name;
+          if (!name) return false;
+          const text = `${item.title || ''} ${item.content || ''}`.toLowerCase();
+          return text.includes(name.toLowerCase());
+        })}
+        subdivisions={(() => {
+          const name = countryPanel.data?.name;
+          if (name === 'United States') return Object.entries(US_STATE_INFO).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'Canada') return Object.entries(CA_PROVINCE_INFO).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'India') return Object.entries(IN_STATE_INFO).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'Russia') return Object.entries(RU_OBLAST_INFO).filter(([, v]) => v.capital).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'United Kingdom') return Object.entries(UK_NATION_INFO).map(([n, v]) => ({ name: n, ...v }));
+          return null;
+        })()}
       />
     )}
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />
