@@ -1034,6 +1034,75 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             </span>
           )}
         </div>
+        {/* Ticker strip in topbar — uses the empty right/middle space */}
+        {!isScope && marketData && (marketData.indices?.length > 0 || marketData.commodities?.length > 0 || marketData.topStocks?.length > 0) && (
+          <div className="cp-topbar-ticker">
+            {/* Stock indices */}
+            {marketData.indices?.length > 0 && (
+              <div className="cp-resource-ticker-row">
+                <span className="cp-resource-ticker-label">Index</span>
+                <div className="cp-resource-ticker-items">
+                  {marketData.indices.slice(0, 3).map(idx => (
+                    <div key={idx.symbol} className="cp-resource-ticker-item">
+                      <span className="cp-resource-ticker-sym">{idx.symbol || idx.name?.split(' ')[0]}</span>
+                      <span className="cp-resource-ticker-val">{idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                      <span className={`cp-resource-ticker-chg ${(idx.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
+                        {(idx.changePercent || 0) >= 0 ? '+' : ''}{(idx.changePercent || 0).toFixed(2)}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Top stocks */}
+            {marketData.topStocks?.length > 0 && (
+              <div className="cp-resource-ticker-row">
+                <span className="cp-resource-ticker-label">Stocks</span>
+                <div className="cp-resource-ticker-items">
+                  {marketData.topStocks.slice(0, 6).map(s => (
+                    <div key={s.symbol} className="cp-resource-ticker-item">
+                      <span className="cp-resource-ticker-sym">{s.symbol.split('.')[0]}</span>
+                      <span className="cp-resource-ticker-val">{s.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                      <span className={`cp-resource-ticker-chg ${(s.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
+                        {(s.changePercent || 0) >= 0 ? '+' : ''}{(s.changePercent || 0).toFixed(1)}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {/* Commodities grouped by category */}
+            {marketData.commodities?.length > 0 && (() => {
+              const grouped = {};
+              marketData.commodities.forEach(c => {
+                const cat = c.category || 'other';
+                if (!grouped[cat]) grouped[cat] = [];
+                grouped[cat].push(c);
+              });
+              const catLabels = { precious: 'Metals', energy: 'Energy', industrial: 'Industrial', agriculture: 'Agri', crypto: 'Crypto' };
+              return Object.entries(grouped).map(([cat, items]) => (
+                <div key={cat} className="cp-resource-ticker-row">
+                  <span className="cp-resource-ticker-label">{catLabels[cat] || cat}</span>
+                  <div className="cp-resource-ticker-items">
+                    {items.map(c => (
+                      <div key={c.symbol} className="cp-resource-ticker-item">
+                        <span className="cp-resource-ticker-sym">{c.name}</span>
+                        <span className="cp-resource-ticker-val">
+                          {c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '--'}
+                        </span>
+                        {c.changePercent != null && (
+                          <span className={`cp-resource-ticker-chg ${c.changePercent >= 0 ? 'up' : 'down'}`}>
+                            {c.changePercent >= 0 ? '+' : ''}{c.changePercent.toFixed(1)}%
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ));
+            })()}
+          </div>
+        )}
         <button className="cp-close" onClick={onClose} aria-label="Close country panel">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -1079,78 +1148,8 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
-        {/* Right wrapper: ticker (fixed) + scrollable detail panel */}
+        {/* Right wrapper: scrollable detail panel */}
         <div className="cp-right-wrapper">
-          {/* Ticker strip — separate from the panel, always visible at top */}
-          {!isScope && marketData && (marketData.indices?.length > 0 || marketData.commodities?.length > 0 || marketData.topStocks?.length > 0) && (
-            <div className="cp-ticker-strip">
-              {/* Stock indices */}
-              {marketData.indices?.length > 0 && (
-                <div className="cp-resource-ticker-row">
-                  <span className="cp-resource-ticker-label">Index</span>
-                  <div className="cp-resource-ticker-items">
-                    {marketData.indices.slice(0, 3).map(idx => (
-                      <div key={idx.symbol} className="cp-resource-ticker-item">
-                        <span className="cp-resource-ticker-sym">{idx.symbol || idx.name?.split(' ')[0]}</span>
-                        <span className="cp-resource-ticker-val">{idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                        <span className={`cp-resource-ticker-chg ${(idx.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
-                          {(idx.changePercent || 0) >= 0 ? '+' : ''}{(idx.changePercent || 0).toFixed(2)}%
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {/* Top stocks */}
-              {marketData.topStocks?.length > 0 && (
-                <div className="cp-resource-ticker-row">
-                  <span className="cp-resource-ticker-label">Stocks</span>
-                  <div className="cp-resource-ticker-items">
-                    {marketData.topStocks.slice(0, 6).map(s => (
-                      <div key={s.symbol} className="cp-resource-ticker-item">
-                        <span className="cp-resource-ticker-sym">{s.symbol.split('.')[0]}</span>
-                        <span className="cp-resource-ticker-val">{s.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                        <span className={`cp-resource-ticker-chg ${(s.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
-                          {(s.changePercent || 0) >= 0 ? '+' : ''}{(s.changePercent || 0).toFixed(1)}%
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {/* Commodities grouped by category */}
-              {marketData.commodities?.length > 0 && (() => {
-                const grouped = {};
-                marketData.commodities.forEach(c => {
-                  const cat = c.category || 'other';
-                  if (!grouped[cat]) grouped[cat] = [];
-                  grouped[cat].push(c);
-                });
-                const catLabels = { precious: 'Metals', energy: 'Energy', industrial: 'Industrial', agriculture: 'Agri', crypto: 'Crypto' };
-                return Object.entries(grouped).map(([cat, items]) => (
-                  <div key={cat} className="cp-resource-ticker-row">
-                    <span className="cp-resource-ticker-label">{catLabels[cat] || cat}</span>
-                    <div className="cp-resource-ticker-items">
-                      {items.map(c => (
-                        <div key={c.symbol} className="cp-resource-ticker-item">
-                          <span className="cp-resource-ticker-sym">{c.name}</span>
-                          <span className="cp-resource-ticker-val">
-                            {c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '--'}
-                          </span>
-                          {c.changePercent != null && (
-                            <span className={`cp-resource-ticker-chg ${c.changePercent >= 0 ? 'up' : 'down'}`}>
-                              {c.changePercent >= 0 ? '+' : ''}{c.changePercent.toFixed(1)}%
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ));
-              })()}
-            </div>
-          )}
-          {/* Scrollable detail panel */}
           <div className="cp-detail-panel">
           <div className="cp-content cp-content--dense">
         {/* State/Province leader + nickname */}

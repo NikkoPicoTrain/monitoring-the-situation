@@ -28,8 +28,8 @@
 .cp-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 20px;
+  padding: 8px 16px;
+  gap: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
   background: rgba(0, 0, 0, 0.3);
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .cp-topbar-flag {
@@ -92,6 +92,36 @@
   white-space: nowrap;
   opacity: 0.7;
   font-variant-numeric: tabular-nums;
+}
+
+/* Ticker area in the topbar — fills remaining space */
+.cp-topbar-ticker {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  max-height: 72px;
+  padding: 0 8px;
+}
+
+.cp-topbar-ticker .cp-resource-ticker-row {
+  margin-bottom: 1px;
+}
+
+.cp-topbar-ticker .cp-resource-ticker-label {
+  min-width: 42px;
+  font-size: 7px;
+}
+
+.cp-topbar-ticker .cp-resource-ticker-item {
+  font-size: 9px;
+}
+
+.cp-topbar-ticker .cp-resource-ticker-sym {
+  font-size: 8px;
+}
+
+.cp-topbar-ticker .cp-resource-ticker-chg {
+  font-size: 8px;
 }
 
 .cp-close {
