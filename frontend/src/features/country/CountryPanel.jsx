@@ -1014,8 +1014,11 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
       {/* Top bar */}
       <div className="cp-topbar">
         <div className="cp-topbar-left">
-          {data.flag && <span className="cp-topbar-flag">{data.flag}</span>}
-          {!data.flag && data.flagUrl && <img className="cp-topbar-flag-img" src={data.flagUrl} alt="" />}
+          {data.flagUrl ? (
+            <img className="cp-topbar-flag-img" src={data.flagUrl} alt={`${data.name} flag`} />
+          ) : data.flag ? (
+            <span className="cp-topbar-flag">{data.flag}</span>
+          ) : null}
           <div>
             <h2 className="cp-topbar-title">{data.name}</h2>
             {data.officialName && data.officialName !== data.name && (
@@ -1067,11 +1070,9 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
-        {/* Center: country schematic background with capital pointer only */}
-        {data.cca2 && !isScope && (
-          <div className="cp-schematic-area">
-            <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
-          </div>
+        {/* Center: transparent area — 3D MapGL globe shows through */}
+        {!isScope && (
+          <div className="cp-center-earth" />
         )}
 
         {/* Right: scrollable detail panel */}
