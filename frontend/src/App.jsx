@@ -63,6 +63,7 @@ import MinimizedTray from './components/MinimizedTray';
 import AccountPanel from './components/AccountPanel';
 import GlobalStatusBar from './components/GlobalStatusBar';
 import NewsTicker from './components/NewsTicker';
+import MiniGlobe from './components/MiniGlobe';
 import { useDisasters } from './hooks/useDisasters';
 import { useCyber } from './hooks/useCyber';
 import { useHealth } from './hooks/useHealth';
@@ -4393,7 +4394,7 @@ function App({ initialPath }) {
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef} onClick={miniGlobe ? () => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); } : undefined}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-hidden' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
@@ -6564,20 +6565,7 @@ function App({ initialPath }) {
           </div>
         )}
 
-        {/* Mini-globe expand button — click to restore full earth view */}
-        {miniGlobe && (
-          <button
-            className="mini-globe-expand-btn"
-            title="Expand to full Earth view"
-            onClick={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); }}
-            aria-label="Expand globe"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="7 17 17 7" />
-              <polyline points="10 7 17 7 17 14" />
-            </svg>
-          </button>
-        )}
+        {/* Old mini-globe expand button removed — MiniGlobe is now a separate component */}
 
         {/* Map controls - bottom left, grouped with zoom */}
         {(() => {
@@ -6745,6 +6733,14 @@ function App({ initialPath }) {
       </div>
     </div>
     </div>
+    {/* Standalone mini globe — separate MapGL instance, no shared state with main map */}
+    {miniGlobe && (
+      <MiniGlobe
+        selectedRegion={selectedRegion}
+        onExpand={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); }}
+      />
+    )}
+
     {/* Fullscreen country panel — outside app/map-container so position:fixed works */}
     {countryPanel.open && countryPanel.data && (
       <CountryPanel
