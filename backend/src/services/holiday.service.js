@@ -93,7 +93,13 @@ async function getHolidays(country, year) {
 
     let raw = [];
     if (yearRes.status === 'fulfilled' && yearRes.value?.ok) {
-      raw = await yearRes.value.json();
+      try {
+        const text = await yearRes.value.text();
+        raw = text ? JSON.parse(text) : [];
+      } catch (parseErr) {
+        console.warn(`[HolidayService] JSON parse failed for ${code}/${targetYear}: ${parseErr.message}`);
+        raw = [];
+      }
     } else if (yearRes.status === 'fulfilled' && yearRes.value?.status === 404) {
       // Country not supported by Nager.Date — return empty gracefully
       return {
@@ -110,7 +116,10 @@ async function getHolidays(country, year) {
     // Extract next upcoming for highlighting (if current year)
     let nextUpcoming = [];
     if (nextRes.status === 'fulfilled' && nextRes.value?.ok) {
-      nextUpcoming = await nextRes.value.json();
+      try {
+        const text = await nextRes.value.text();
+        nextUpcoming = text ? JSON.parse(text) : [];
+      } catch { nextUpcoming = []; }
     }
 
     // Process Nager.Date format into our standard format
