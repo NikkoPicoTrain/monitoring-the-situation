@@ -1562,7 +1562,7 @@ function App({ initialPath }) {
   }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
-  const [miniGlobe, setMiniGlobe] = useState(true); // mini globe is the default view
+  const [miniGlobe, setMiniGlobe] = useState(false); // shrink globe to corner when country selected
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
@@ -2042,7 +2042,7 @@ function App({ initialPath }) {
       for (const [isOpen, setter] of panelSetters) {
         if (isOpen) { setter(false); return; }
       }
-      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(true); }
+      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); }
     },
     onHelp: () => setShowShortcutsHelp(prev => !prev),
     onToggleRotate: () => setAutoRotate(prev => !prev),
@@ -6749,7 +6749,7 @@ function App({ initialPath }) {
     {countryPanel.open && countryPanel.data && (
       <CountryPanel
         data={countryPanel.data}
-        onClose={() => { closeCountryPanel(); setMiniGlobe(true); }}
+        onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
         weather={panelWeather}
         weatherLoading={panelWeatherLoading}
         tempUnit={tempUnit}
