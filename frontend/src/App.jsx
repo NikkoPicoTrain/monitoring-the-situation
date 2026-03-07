@@ -3680,6 +3680,10 @@ function App({ initialPath }) {
     // Wait for CSS transition to complete before triggering resize
     const timer = setTimeout(() => {
       map.resize();
+      // Exiting mini mode — zoom back to default world view
+      if (!miniGlobe) {
+        map.easeTo({ zoom: 2.8, center: [0, 20], duration: 800 });
+      }
       // In mini mode, zoom out to show full spinning earth
       if (miniGlobe) {
         map.easeTo({ zoom: 1.0, center: [0, 20], duration: 800 });
