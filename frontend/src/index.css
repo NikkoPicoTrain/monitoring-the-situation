@@ -5061,10 +5061,11 @@ body {
 .sidebar-is-collapsed .news-ticker-bar {
   left: 64px;
 }
-/* Hide world news ticker, timeline, and status bar when country panel is open */
+/* Hide world news ticker, timeline, status bar, and conflict ticker when country panel is open */
 .cp-panel-open .news-ticker-bar,
 .cp-panel-open .timeline-navigator,
-.cp-panel-open .global-status-bar {
+.cp-panel-open .global-status-bar,
+.cp-panel-open .conflict-ticker-container {
   display: none !important;
 }
 /* Timeline navigator respects sidebar width */
