@@ -5443,7 +5443,7 @@ function App({ initialPath }) {
 
 
         {/* ══════════ Timeline Navigator ══════════ */}
-        {showTimeline && (
+        {showTimeline && !countryPanel.open && (
           <TimelineNavigator
             events={timelineEvents}
             onTimeSelect={(date) => {
@@ -5458,7 +5458,7 @@ function App({ initialPath }) {
         )}
 
         {/* News Ticker */}
-        <NewsTicker items={feed} visible={showNewsTicker && !activeConflicts['iran-israel']} />
+        <NewsTicker items={feed} visible={showNewsTicker && !activeConflicts['iran-israel'] && !countryPanel.open} />
 
         {/* Global Status Bar — removed, time moved to navbar */}
 

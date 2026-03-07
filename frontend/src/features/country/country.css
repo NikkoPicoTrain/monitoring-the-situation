@@ -275,11 +275,6 @@
   scrollbar-width: none;
 }
 .cp-news-feed--autoscroll::-webkit-scrollbar { display: none; }
-.cp-news-feed--autoscroll:hover {
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.cp-news-feed--autoscroll:hover::-webkit-scrollbar { display: block; width: 3px; }
 
 .cp-news-item {
   display: block;
