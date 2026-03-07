@@ -4363,7 +4363,7 @@ function App({ initialPath }) {
         </div>
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef} onClick={miniGlobe ? (e) => { if (e.target === e.currentTarget || e.target.closest('.maplibregl-canvas-container')) { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); } } : undefined}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef} onClick={miniGlobe ? () => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); } : undefined}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
