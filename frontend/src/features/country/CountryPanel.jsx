@@ -50,7 +50,7 @@ function SchematicPointer({ x1, y1, bendX, bendY, x2, y2, label, sublabel, side 
 }
 
 /* Large country shape SVG with schematic pointer annotations */
-function CountrySchematic({ countryCode, data, capitalName }) {
+function CountrySchematic({ countryCode, data, capitalName, minimal = false }) {
   const numCode = getNumericCodeFromAlpha2(countryCode);
   const countryFeature = useMemo(
     () => worldFeatures.find(f => f.id === numCode),
@@ -89,8 +89,8 @@ function CountrySchematic({ countryCode, data, capitalName }) {
     });
   }
 
-  /* Leader pointer — from top of country to upper-left */
-  if (data?.leader && data.leader !== 'Unavailable' && data.leader !== 'Loading...') {
+  /* Leader pointer — from top of country to upper-left (hidden in minimal mode) */
+  if (!minimal && data?.leader && data.leader !== 'Unavailable' && data.leader !== 'Loading...') {
     const topY = Math.max(40, centroidPx[1] - 80);
     pointers.push({
       key: 'leader',
@@ -101,8 +101,8 @@ function CountrySchematic({ countryCode, data, capitalName }) {
     });
   }
 
-  /* Population pointer — from bottom of country to lower-right */
-  if (data?.population && data.population !== 'Loading...') {
+  /* Population pointer — from bottom of country to lower-right (hidden in minimal mode) */
+  if (!minimal && data?.population && data.population !== 'Loading...') {
     const botY = Math.min(height - 40, centroidPx[1] + 80);
     pointers.push({
       key: 'population',
@@ -113,8 +113,8 @@ function CountrySchematic({ countryCode, data, capitalName }) {
     });
   }
 
-  /* Currency pointer — from left of country to lower-left */
-  if (data?.currency) {
+  /* Currency pointer — from left of country to lower-left (hidden in minimal mode) */
+  if (!minimal && data?.currency) {
     const leftY = Math.min(height - 60, centroidPx[1] + 30);
     pointers.push({
       key: 'currency',
@@ -125,8 +125,8 @@ function CountrySchematic({ countryCode, data, capitalName }) {
     });
   }
 
-  /* Region pointer — from upper-right */
-  if (data?.region) {
+  /* Region pointer — from upper-right (hidden in minimal mode) */
+  if (!minimal && data?.region) {
     const ury = Math.max(30, centroidPx[1] - 50);
     pointers.push({
       key: 'region',
@@ -1064,47 +1064,13 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                 )}
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Mini rotating globe */}
-            <div className="cp-mini-earth" onClick={onClose} title="Click to return to full Earth view">
-              <div className="cp-mini-earth-globe">
-                <svg viewBox="0 0 100 100" className="cp-globe-svg">
-                  <defs>
-                    <radialGradient id="cp-globe-grad" cx="35%" cy="35%">
-                      <stop offset="0%" stopColor="rgba(73,198,255,0.15)" />
-                      <stop offset="100%" stopColor="rgba(73,198,255,0.02)" />
-                    </radialGradient>
-                    <clipPath id="cp-globe-clip"><circle cx="50" cy="50" r="48" /></clipPath>
-                  </defs>
-                  <circle cx="50" cy="50" r="48" fill="url(#cp-globe-grad)" stroke="var(--color-accent)" strokeWidth="0.8" opacity="0.6" />
-                  <g clipPath="url(#cp-globe-clip)" className="cp-globe-features">
-                    {/* Stylized continent shapes */}
-                    <ellipse cx="35" cy="35" rx="15" ry="12" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
-                    <ellipse cx="60" cy="30" rx="20" ry="14" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
-                    <ellipse cx="55" cy="55" rx="10" ry="16" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
-                    <ellipse cx="30" cy="58" rx="8" ry="10" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
-                    <ellipse cx="75" cy="65" rx="12" ry="8" fill="var(--color-accent)" opacity="0.12" className="cp-globe-land" />
-                    {/* Grid lines */}
-                    <ellipse cx="50" cy="50" rx="48" ry="20" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.2" />
-                    <ellipse cx="50" cy="50" rx="48" ry="35" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.15" />
-                    <ellipse cx="50" cy="50" rx="20" ry="48" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.2" />
-                    <ellipse cx="50" cy="50" rx="35" ry="48" fill="none" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.15" />
-                    <line x1="2" y1="50" x2="98" y2="50" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.2" />
-                    <line x1="50" y1="2" x2="50" y2="98" stroke="var(--color-accent)" strokeWidth="0.3" opacity="0.15" />
-                  </g>
-                  {/* Capital dot */}
-                  <circle cx="50" cy="45" r="2" fill="var(--color-accent)" opacity="0.8" />
-                  <circle cx="50" cy="45" r="4" fill="none" stroke="var(--color-accent)" strokeWidth="0.5" opacity="0.4">
-                    <animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite" />
-                    <animate attributeName="opacity" values="0.4;0.1;0.4" dur="2s" repeatCount="indefinite" />
-                  </circle>
-                </svg>
-              </div>
-              <div className="cp-mini-earth-label">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
-                Return to Earth
-              </div>
-            </div>
+        {/* Center: country schematic background with capital pointer only */}
+        {data.cca2 && !isScope && (
+          <div className="cp-schematic-area">
+            <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
           </div>
         )}
 
