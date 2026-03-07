@@ -1079,25 +1079,29 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
-        {/* Right: scrollable detail panel */}
-        <div className="cp-detail-panel">
-          {/* Stock index ticker bar at top */}
-          {!isScope && marketData?.indices?.length > 0 && (
-            <div className="cp-stock-ticker">
-              {marketData.indices.slice(0, 3).map(idx => (
-                <div key={idx.symbol} className="cp-stock-ticker-item">
-                  <span className="cp-stock-ticker-name">{idx.symbol || idx.name?.split(' ')[0]}</span>
-                  <span className="cp-stock-ticker-price">{idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                  <span className={`cp-stock-ticker-change ${(idx.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
-                    {(idx.changePercent || 0) >= 0 ? '+' : ''}{(idx.changePercent || 0).toFixed(2)}%
-                  </span>
+        {/* Right wrapper: ticker (fixed) + scrollable detail panel */}
+        <div className="cp-right-wrapper">
+          {/* Ticker strip — separate from the panel, always visible at top */}
+          {!isScope && marketData && (marketData.indices?.length > 0 || marketData.commodities?.length > 0 || marketData.topStocks?.length > 0) && (
+            <div className="cp-ticker-strip">
+              {/* Stock indices */}
+              {marketData.indices?.length > 0 && (
+                <div className="cp-resource-ticker-row">
+                  <span className="cp-resource-ticker-label">Index</span>
+                  <div className="cp-resource-ticker-items">
+                    {marketData.indices.slice(0, 3).map(idx => (
+                      <div key={idx.symbol} className="cp-resource-ticker-item">
+                        <span className="cp-resource-ticker-sym">{idx.symbol || idx.name?.split(' ')[0]}</span>
+                        <span className="cp-resource-ticker-val">{idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                        <span className={`cp-resource-ticker-chg ${(idx.changePercent || 0) >= 0 ? 'up' : 'down'}`}>
+                          {(idx.changePercent || 0) >= 0 ? '+' : ''}{(idx.changePercent || 0).toFixed(2)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-          {/* Commodities / Resources / Top Stocks ticker — always visible, separate from panels */}
-          {!isScope && marketData && (marketData.commodities?.length > 0 || marketData.topStocks?.length > 0) && (
-            <div className="cp-resource-ticker">
+              )}
+              {/* Top stocks */}
               {marketData.topStocks?.length > 0 && (
                 <div className="cp-resource-ticker-row">
                   <span className="cp-resource-ticker-label">Stocks</span>
@@ -1114,6 +1118,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                   </div>
                 </div>
               )}
+              {/* Commodities grouped by category */}
               {marketData.commodities?.length > 0 && (() => {
                 const grouped = {};
                 marketData.commodities.forEach(c => {
@@ -1145,6 +1150,8 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               })()}
             </div>
           )}
+          {/* Scrollable detail panel */}
+          <div className="cp-detail-panel">
           <div className="cp-content cp-content--dense">
         {/* State/Province leader + nickname */}
         {isScope && data.leader && (
@@ -2198,6 +2205,7 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
         )}
           </div>{/* end cp-content */}
         </div>{/* end cp-detail-panel */}
+        </div>{/* end cp-right-wrapper */}
       </div>{/* end cp-fullscreen-body */}
 
       {/* Bottom toggles bar */}
