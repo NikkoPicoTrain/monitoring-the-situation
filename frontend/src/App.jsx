@@ -1559,8 +1559,6 @@ function App({ initialPath }) {
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
   const [miniGlobe, setMiniGlobe] = useState(false); // shrink globe to corner when country selected
-  const [sidebarCountryView, setSidebarCountryView] = useState(null); // country name for sidebar country schematic view
-  const [countryViewTab, setCountryViewTab] = useState('info'); // 'info' | 'overlays' | 'news'
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
@@ -2040,7 +2038,7 @@ function App({ initialPath }) {
       for (const [isOpen, setter] of panelSetters) {
         if (isOpen) { setter(false); return; }
       }
-      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); setSidebarCountryView(null); }
+      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); }
     },
     onHelp: () => setShowShortcutsHelp(prev => !prev),
     onToggleRotate: () => setAutoRotate(prev => !prev),
@@ -3177,9 +3175,6 @@ function App({ initialPath }) {
                 openCountryPanel(name);
               }
             }
-            // Activate sidebar country view
-            setSidebarCountryView(name);
-            setCountryViewTab('info');
             // Shrink globe to mini-view in corner when a country is selected in 3D mode
             if (useGlobeRef.current) {
               setMiniGlobe(true);
@@ -3460,7 +3455,6 @@ function App({ initialPath }) {
     setSelectedHotspotId(null);
     setSelectedCapital(null);
     setMiniGlobe(false);
-    setSidebarCountryView(null);
   };
 
   // Double-click: zoom into the clicked country/state centered on click point
@@ -3971,227 +3965,7 @@ function App({ initialPath }) {
             )}
           </div>
 
-          <div className={`sidebar-content${miniGlobe && sidebarExpanded && sidebarTab === 'world' ? ' sidebar-content--with-earth' : ''}${sidebarCountryView && sidebarExpanded ? ' sidebar-content--country-view' : ''}`}>
-            {/* ═══ Country View (schematic) ═══ */}
-            {sidebarExpanded && sidebarCountryView && sidebarTab === 'world' && countryPanel.data && (() => {
-              const d = countryPanel.data;
-              // Determine suggested overlays based on country & active conflicts
-              const suggestedOverlays = [];
-              if (activeConflicts && Object.keys(activeConflicts).some(k => activeConflicts[k])) {
-                suggestedOverlays.push({ label: 'Conflict Zones', badge: 'Active' });
-              }
-              suggestedOverlays.push({ label: 'Stability Monitor' });
-              suggestedOverlays.push({ label: 'Country Risk' });
-              if (d.name === 'United States') {
-                suggestedOverlays.push({ label: 'US State Borders' });
-                suggestedOverlays.push({ label: 'Tariffs & Trade' });
-              }
-              if (['Russia', 'Ukraine', 'Iran', 'Israel', 'China', 'North Korea'].includes(d.name)) {
-                suggestedOverlays.push({ label: 'Nuclear Threats', badge: 'Relevant' });
-                suggestedOverlays.push({ label: 'Sanctions' });
-              }
-              if (['Syria', 'Yemen', 'Sudan', 'Ethiopia', 'Somalia', 'Afghanistan'].includes(d.name)) {
-                suggestedOverlays.push({ label: 'Food Security', badge: 'Critical' });
-                suggestedOverlays.push({ label: 'Health & Pandemics' });
-              }
-              return (
-                <div className="sidebar-country-view">
-                  {/* Header: back + flag + name */}
-                  <div className="scv-header">
-                    <button className="scv-back-btn" onClick={() => { setSidebarCountryView(null); closeCountryPanel(); setMiniGlobe(false); }} title="Back to World">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
-                    </button>
-                    {d.flagUrl ? (
-                      <img className="scv-flag" src={d.flagUrl} alt={`${d.name} flag`} loading="lazy" />
-                    ) : d.flag ? (
-                      <span style={{ fontSize: 32 }}>{d.flag}</span>
-                    ) : null}
-                    <div className="scv-title-block">
-                      <h2 className="scv-country-name">{d.name}</h2>
-                      <div className="scv-region">{d.region}{d.subregion ? ` / ${d.subregion}` : ''}</div>
-                    </div>
-                  </div>
-
-                  {/* Leader card */}
-                  <div className="scv-leader-card">
-                    {d.leaderPhoto ? (
-                      <img className="scv-leader-photo" src={d.leaderPhoto} alt={d.leader} loading="lazy" />
-                    ) : (
-                      <div className="scv-leader-photo-placeholder">👤</div>
-                    )}
-                    <div className="scv-leader-info">
-                      <div className="scv-leader-name">{d.leader || 'Unknown'}</div>
-                      <div className="scv-leader-title">{d.leaderTitle || 'Head of State'}</div>
-                    </div>
-                  </div>
-
-                  {/* Info grid */}
-                  <div className="scv-info-grid">
-                    <div className="scv-info-item">
-                      <div className="scv-info-label">Capital</div>
-                      <div className="scv-info-value">{d.capital || '—'}</div>
-                    </div>
-                    <div className="scv-info-item">
-                      <div className="scv-info-label">Population</div>
-                      <div className="scv-info-value">{d.population || '—'}</div>
-                    </div>
-                    <div className="scv-info-item">
-                      <div className="scv-info-label">Currency</div>
-                      <div className="scv-info-value">{d.currency?.name || '—'}</div>
-                    </div>
-                    <div className="scv-info-item">
-                      <div className="scv-info-label">Languages</div>
-                      <div className="scv-info-value">{d.languages?.slice(0, 2).join(', ') || '—'}</div>
-                    </div>
-                    <div className="scv-info-item">
-                      <div className="scv-info-label">Area</div>
-                      <div className="scv-info-value">{d.area ? `${d.area.toLocaleString()} km²` : '—'}</div>
-                    </div>
-                    <div className="scv-info-item">
-                      <div className="scv-info-label">Continent</div>
-                      <div className="scv-info-value">{d.continent || d.region || '—'}</div>
-                    </div>
-                    {d.cca2 && (
-                      <div className="scv-info-item">
-                        <div className="scv-info-label">ISO Code</div>
-                        <div className="scv-info-value">{d.cca2}</div>
-                      </div>
-                    )}
-                    {d.dialingCode && (
-                      <div className="scv-info-item">
-                        <div className="scv-info-label">Dialing</div>
-                        <div className="scv-info-value">{d.dialingCode}</div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Tabs: Info | Suggested Overlays | News */}
-                  <div className="scv-tabs">
-                    <button className={`scv-tab ${countryViewTab === 'info' ? 'active' : ''}`} onClick={() => setCountryViewTab('info')}>Info</button>
-                    <button className={`scv-tab ${countryViewTab === 'overlays' ? 'active' : ''}`} onClick={() => setCountryViewTab('overlays')}>Overlays</button>
-                    <button className={`scv-tab ${countryViewTab === 'news' ? 'active' : ''}`} onClick={() => setCountryViewTab('news')}>News</button>
-                  </div>
-
-                  {/* Tab content */}
-                  {countryViewTab === 'info' && (
-                    <div>
-                      <div className="scv-section-title">Additional Details</div>
-                      <div className="scv-info-grid" style={{ marginTop: 8 }}>
-                        {d.tld && <div className="scv-info-item"><div className="scv-info-label">TLD</div><div className="scv-info-value">{d.tld}</div></div>}
-                        {d.drivingSide && <div className="scv-info-item"><div className="scv-info-label">Driving Side</div><div className="scv-info-value" style={{ textTransform: 'capitalize' }}>{d.drivingSide}</div></div>}
-                        {d.demonym && <div className="scv-info-item"><div className="scv-info-label">Demonym</div><div className="scv-info-value">{d.demonym}</div></div>}
-                        {d.gini && <div className="scv-info-item"><div className="scv-info-label">GINI Index</div><div className="scv-info-value">{typeof d.gini === 'object' ? Object.values(d.gini)[0] : d.gini}</div></div>}
-                        {d.borders?.length > 0 && <div className="scv-info-item" style={{ gridColumn: '1 / -1' }}><div className="scv-info-label">Borders</div><div className="scv-info-value" style={{ whiteSpace: 'normal' }}>{d.borders.join(', ')}</div></div>}
-                      </div>
-                      {marketData && (
-                        <>
-                          <div className="scv-section-title" style={{ marginTop: 12 }}>Markets</div>
-                          <div className="scv-info-grid" style={{ marginTop: 8 }}>
-                            {marketData.index && <div className="scv-info-item"><div className="scv-info-label">Index</div><div className="scv-info-value">{marketData.index.name}: {marketData.index.value}</div></div>}
-                            {currencyData && <div className="scv-info-item"><div className="scv-info-label">vs USD</div><div className="scv-info-value">{currencyData.rate?.toFixed(4)}</div></div>}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {countryViewTab === 'overlays' && (
-                    <div>
-                      <div className="scv-section-title">Suggested Overlays</div>
-                      <div className="scv-overlays-list" style={{ marginTop: 8 }}>
-                        {suggestedOverlays.map((ov, i) => (
-                          <div key={i} className="scv-overlay-item">
-                            <span>{ov.label}</span>
-                            {ov.badge && <span className="scv-overlay-badge">{ov.badge}</span>}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {countryViewTab === 'news' && (
-                    <div>
-                      <div className="scv-section-title">Country News</div>
-                      <NewsFeed
-                        items={filteredDisplayFeed.filter(item => {
-                          const t = (item.title || '').toLowerCase() + ' ' + (item.description || '').toLowerCase();
-                          return t.includes((d.name || '').toLowerCase());
-                        }).slice(0, 20)}
-                        viewMode="region"
-                        selectedRegion={{ type: 'country', name: d.name }}
-                        onBackToWorld={() => {}}
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* ═══ Normal sidebar content (when no country view) ═══ */}
-            {!(sidebarCountryView && sidebarExpanded && sidebarTab === 'world' && countryPanel.data) && (
-            <>
-            {/* Controls section wrapper for mini-earth layout */}
-            {miniGlobe && sidebarExpanded && sidebarTab === 'world' ? (
-              <div className="sidebar-section-controls">
-                {feedLoading && (
-                  <div className="notice" style={{ marginBottom: '12px' }}>Loading live feed...</div>
-                )}
-                {feedError && (
-                  <div className="notice" style={{ marginBottom: '12px' }}>Feed unavailable: {feedError.message}</div>
-                )}
-                <div className="source-toggles">
-                  <div className="preset-tabs">
-                    {PRESETS.map(p => (
-                      <div key={p.id} className="preset-tab" onClick={p.apply} title={p.desc}>
-                        <span className="preset-tab-icon">{p.id === 'clean' ? '◇' : p.id === 'conflict' ? '⬡' : p.id === 'markets' ? '◈' : '⬢'}</span>
-                        <span className="preset-tab-label">{p.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="folder-grid">
-                    {[
-                      { id: 'live-data', icon: '◉', label: 'Live Data' },
-                      { id: 'us-politics', icon: '⚑', label: 'US Politics' },
-                      { id: 'conflicts', icon: '⚔', label: 'Conflicts' },
-                      { id: 'intel', icon: '◎', label: 'Intel' },
-                      { id: 'disasters', icon: '⚠', label: 'Security' },
-                      { id: 'env-tech', icon: '❖', label: 'Env & Tech' },
-                      { id: 'trade', icon: '⬙', label: 'Trade' },
-                      { id: 'elections', icon: '⬡', label: 'Elections' },
-                      { id: 'geopolitical', icon: '◆', label: 'Geopolitics' },
-                      { id: 'lifestyle', icon: '✦', label: 'Lifestyle' },
-                    ].map(f => (
-                      <div
-                        key={f.id}
-                        className={`folder-card ${openSections.has(f.id) ? 'folder-card--open' : ''}`}
-                        onClick={() => toggleSection(f.id)}
-                      >
-                        <span className="folder-card-icon">{f.icon}</span>
-                        <span className="folder-card-label">{f.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {/* News section wrapper for mini-earth layout */}
-            {miniGlobe && sidebarExpanded && sidebarTab === 'world' ? (
-              <div className="sidebar-section-news">
-                <NewsFeed
-                  items={filteredDisplayFeed}
-                  viewMode={viewMode}
-                  selectedRegion={selectedRegion}
-                  onBackToWorld={handleBackToWorld}
-                />
-              </div>
-            ) : null}
-
-            {/* Mini Earth is positioned via CSS over the sidebar bottom-left area */}
-
-            {/* ═══ Standard (non-split) content when NOT in mini-globe mode ═══ */}
-            {!(miniGlobe && sidebarTab === 'world') && (
-            <>
+          <div className={`sidebar-content${miniGlobe && sidebarExpanded && sidebarTab === 'world' ? ' sidebar-content--with-earth' : ''}`}>
             {sidebarTab === 'world' && feedLoading && sidebarExpanded && (
               <div className="notice" style={{ marginBottom: '12px' }}>
                 Loading live feed...
@@ -4503,12 +4277,6 @@ function App({ initialPath }) {
 
 
             {/* Chat moved to navbar PanelWindow */}
-            </>
-            )}
-            {/* end standard non-split content */}
-            </>
-            )}
-            {/* end normal sidebar content (not country view) */}
 
             {!sidebarExpanded && (
               <div className="sidebar-expand-area" onClick={() => setSidebarExpanded(true)} title="Expand sidebar">
@@ -4532,6 +4300,13 @@ function App({ initialPath }) {
         )}
         {/* Earth Overlay - scan line, atmospheric glow */}
         <EarthOverlay useGlobe={!isMobile && useGlobe} earthGlow={visualLayers.earthGlow} map={mapRef.current} />
+
+        {/* Country name title overlay — centered at top of map */}
+        {countryPanel.open && countryPanel.data?.name && (
+          <div className="map-country-title-overlay">
+            {countryPanel.data.name}
+          </div>
+        )}
 
         {/* ═══ Snap-Zone Floating Drawers ═══ */}
         {[
@@ -5626,13 +5401,15 @@ function App({ initialPath }) {
           <PanelWindow
             id="country"
             title={countryPanel.data?.name || 'Country'}
-            onClose={() => { closeCountryPanel(); setMiniGlobe(false); setSidebarCountryView(null); }}
+            onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
             defaultWidth={360}
             defaultHeight={600}
+            defaultPosition={{ x: window.innerWidth - 400, y: 60 }}
+            defaultMode="floating"
           >
             <CountryPanel
               data={countryPanel.data}
-              onClose={() => { closeCountryPanel(); setSidebarCountryView(null); }}
+              onClose={() => { closeCountryPanel(); }}
               weather={panelWeather}
               weatherLoading={panelWeatherLoading}
               tempUnit={tempUnit}
@@ -6753,7 +6530,7 @@ function App({ initialPath }) {
           <button
             className="mini-globe-expand-btn"
             title="Expand to full Earth view"
-            onClick={() => { setMiniGlobe(false); setAutoRotate(false); setSidebarCountryView(null); closeCountryPanel(); }}
+            onClick={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); }}
             aria-label="Expand globe"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

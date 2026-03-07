@@ -1000,13 +1000,6 @@ body {
   padding: 16px;
 }
 
-/* When country view is active, sidebar-content becomes a flex column */
-.sidebar-content.sidebar-content--country-view {
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
 
 /* When mini-globe is shown in sidebar, split layout with bottom padding for globe */
 .sidebar-content.sidebar-content--with-earth {
@@ -1345,6 +1338,27 @@ body {
   overflow: hidden;
   background: var(--map-bg);
   isolation: isolate;
+}
+
+/* Country name title overlay — centered at top of map when country selected */
+.map-country-title-overlay {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-primary);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  animation: countryTitleFadeIn 0.4s ease-out;
+}
+
+@keyframes countryTitleFadeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
 /* Globe mode: force black space behind the globe regardless of theme */
@@ -1932,284 +1946,6 @@ body {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-}
-
-.sidebar-section-controls {
-  flex-shrink: 0;
-  overflow-y: auto;
-  max-height: 50%;
-  padding: 16px;
-  border-bottom: 1px solid var(--sidebar-border);
-}
-
-.sidebar-section-news {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 16px 16px;
-}
-
-.sidebar-section-earth {
-  flex-shrink: 0;
-  border-top: 1px solid var(--sidebar-border);
-  padding: 8px;
-  position: relative;
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.sidebar-mini-earth-wrapper {
-  width: 180px;
-  height: 180px;
-  margin: 0 auto;
-  border-radius: 50%;
-  overflow: hidden;
-  position: relative;
-}
-
-.sidebar-mini-earth-expand {
-  position: absolute;
-  bottom: 6px;
-  left: 6px;
-  z-index: 10;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(0, 0, 0, 0.65);
-  color: rgba(255, 255, 255, 0.9);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
-}
-
-.sidebar-mini-earth-expand:hover {
-  background: rgba(73, 198, 255, 0.3);
-  border-color: rgba(73, 198, 255, 0.5);
-  color: #fff;
-  transform: scale(1.1);
-}
-
-.sidebar-section-earth-label {
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-  text-align: center;
-  margin-top: 4px;
-}
-
-/* ═══ Country View in Sidebar ═══ */
-.sidebar-country-view {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.scv-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.scv-flag {
-  width: 64px;
-  height: 42px;
-  object-fit: cover;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.scv-title-block {
-  flex: 1;
-  min-width: 0;
-}
-
-.scv-country-name {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-  margin: 0;
-  line-height: 1.2;
-}
-
-.scv-region {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-
-.scv-back-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-
-.scv-back-btn:hover {
-  background: rgba(var(--accent-rgb), 0.15);
-  border-color: rgba(var(--accent-rgb), 0.4);
-  color: var(--color-accent);
-}
-
-.scv-leader-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--color-border);
-}
-
-.scv-leader-photo {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(var(--accent-rgb), 0.3);
-  flex-shrink: 0;
-}
-
-.scv-leader-photo-placeholder {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(var(--accent-rgb), 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.scv-leader-info {
-  min-width: 0;
-}
-
-.scv-leader-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.scv-leader-title {
-  font-size: 10px;
-  color: var(--color-text-muted);
-}
-
-.scv-info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.scv-info-item {
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-}
-
-.scv-info-label {
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-text-muted);
-  margin-bottom: 2px;
-}
-
-.scv-info-value {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.scv-section-title {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-  margin-top: 4px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.scv-tabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.scv-tab {
-  flex: 1;
-  padding: 6px 8px;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  text-align: center;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: all 0.2s;
-  border-bottom: 2px solid transparent;
-}
-
-.scv-tab:hover {
-  color: var(--color-text-secondary);
-}
-
-.scv-tab.active {
-  color: var(--color-accent);
-  border-bottom-color: var(--color-accent);
-}
-
-.scv-overlays-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.scv-overlay-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--color-border);
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-
-.scv-overlay-badge {
-  font-size: 9px;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: rgba(255, 80, 80, 0.15);
-  color: #ff6b6b;
-  border: 1px solid rgba(255, 80, 80, 0.25);
 }
 
 .header {
