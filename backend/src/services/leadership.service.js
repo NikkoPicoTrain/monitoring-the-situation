@@ -399,6 +399,7 @@ class LeadershipService {
           // Compute influence score — balanced across geopolitical weight,
           // media activity, nuclear status, tenure, and alliance networks
           const artCount = activity.articleCount || 0;
+          const tone = activity.avgTone ?? 0;
           const geoBase = GEO_WEIGHT[profile.iso2] || 10;
           const mediaScore = Math.min(25, artCount);
           const nucBonus = profile.nuclearAccess ? 10 : 0;
@@ -410,7 +411,6 @@ class LeadershipService {
           );
 
           // Compute change risk from tenure + succession style + article tone
-          const tone = activity.avgTone ?? 0;
           const longTenure = yearsInPower >= 20 ? 20 : yearsInPower >= 10 ? 10 : 0;
           const negTone = Math.min(30, Math.max(0, (-tone) * 5));
           const ageRisk = (profile.age || 0) >= 80 ? 15 : (profile.age || 0) >= 70 ? 8 : 0;
