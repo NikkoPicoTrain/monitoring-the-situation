@@ -9,6 +9,7 @@ import InlineMarkets from '../../components/InlineMarkets';
 import { formatTimeForTimezone } from '../../services/timezoneMap';
 import { IdeologyBadge, StyleBadge } from '../leadership/leaderBadges.jsx';
 import LeaderSummaryPopup from '../leadership/LeaderSummaryPopup';
+import { getLeaderProfile } from '../leadership/leaderProfiles';
 import './country.css';
 
 /**
@@ -797,9 +798,15 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const [showApproval, setShowApproval] = useState(false);
   const [showLeaderSummary, setShowLeaderSummary] = useState(false);
   const leaderProfile = useMemo(() => {
-    if (!leadershipData?.leaders || !data?.cca2) return null;
-    return leadershipData.leaders.find(l => l.iso2 === data.cca2) || null;
-  }, [leadershipData, data?.cca2]);
+    // Static profiles provide instant ideology/style badges
+    const staticProfile = getLeaderProfile(data?.cca2, data?.name);
+    // API data enriches with influence, media activity, change risk
+    const apiProfile = leadershipData?.leaders?.find(
+      l => (data?.cca2 && l.iso2 === data.cca2) || (data?.name && l.country === data.name)
+    );
+    if (apiProfile && staticProfile) return { ...staticProfile, ...apiProfile };
+    return apiProfile || staticProfile || null;
+  }, [leadershipData, data?.cca2, data?.name]);
   const [showEconomic, setShowEconomic] = useState(false);
   const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
