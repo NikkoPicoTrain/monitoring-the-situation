@@ -1702,8 +1702,21 @@ router.get('/credibility', async (req, res) => {
  */
 router.get('/leadership', async (req, res) => {
   try {
-    const data = await leadershipService.getCombinedData();
-    res.json({ success: true, data, timestamp: new Date().toISOString() });
+    // Try full cached data first (populated by background worker)
+    const { cacheService } = await import('../services/cache.service.js');
+    const cached = await cacheService.get('leadership:combined');
+    if (cached) {
+      return res.json({ success: true, data: cached, timestamp: new Date().toISOString() });
+    }
+
+    // No cached data — return static baseline instantly (no network calls)
+    const baseline = leadershipService.getStaticBaseline();
+    res.json({ success: true, data: baseline, timestamp: new Date().toISOString() });
+
+    // Fire-and-forget: trigger full data build in background
+    leadershipService.getCombinedData().catch((err) => {
+      console.warn('[API] Background leadership enrichment failed:', err.message);
+    });
   } catch (error) {
     console.error('[API] Leadership error:', error);
     res.status(500).json({ success: false, error: 'Failed to fetch leadership data' });

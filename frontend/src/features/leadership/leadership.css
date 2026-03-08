@@ -615,6 +615,16 @@
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
+/* ── Enrichment banner ── */
+.li-enriching {
+  padding: 6px 12px;
+  font-size: 10px;
+  color: #4a9eff;
+  background: rgba(74, 158, 255, 0.06);
+  border-bottom: 1px solid rgba(74, 158, 255, 0.1);
+  animation: fadeIn 0.3s ease-out;
+}
+
 /* ── Footer ── */
 .li-footer {
   display: flex;

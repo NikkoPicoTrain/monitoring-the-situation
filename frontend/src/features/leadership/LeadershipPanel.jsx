@@ -385,6 +385,12 @@ export function LeadershipPanel({ data, loading, error, onRefresh, onCountryClic
           </div>
         )}
 
+        {data?.dataSource === 'static' && (
+          <div className="li-enriching">
+            Fetching live media data... Rankings shown are based on geopolitical profiles.
+          </div>
+        )}
+
         {/* ── Power Rankings Tab ── */}
         {activeTab === 'rankings' && (
           <div className="li-tab-body">

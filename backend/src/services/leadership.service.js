@@ -485,7 +485,7 @@ class LeadershipService {
         ideologyDistribution: this._countByField(leaders, 'ideology'),
         styleDistribution: this._countByField(leaders, 'style'),
       },
-      dataSource: 'Google News RSS (primary), GDELT Project API v2 (fallback), Wikidata SPARQL',
+      dataSource: 'live',
       updatedAt: new Date().toISOString(),
     };
 
@@ -493,6 +493,87 @@ class LeadershipService {
     console.log(`[Leadership] Combined data ready: ${leaders.length} leaders, ${changeAlerts.length} change alerts`);
 
     return result;
+  }
+
+  /**
+   * Instant static baseline — computes leader profiles and rankings from
+   * LEADER_PROFILES alone (zero network calls). Returns the same shape as
+   * getCombinedData() so the frontend works identically. Media-dependent
+   * fields (articleCount, tone, visibility, changeAlerts) are empty until
+   * the background worker populates the full cache.
+   */
+  getStaticBaseline() {
+    const currentYear = new Date().getFullYear();
+
+    const leaders = LEADER_PROFILES.map((profile) => {
+      const yearsInPower = currentYear - profile.inPowerSince;
+
+      // Same influence formula, just with artCount=0 and tone=0
+      const geoBase = GEO_WEIGHT[profile.iso2] || 10;
+      const nucBonus = profile.nuclearAccess ? 10 : 0;
+      const tenureBonus = Math.min(10, yearsInPower);
+      const allianceBonus = Math.min(10, (profile.keyAllies?.length || 0) * 3);
+      const influenceScore = Math.round(
+        Math.min(100, Math.max(0, geoBase + nucBonus + tenureBonus + allianceBonus))
+      );
+
+      // Change risk from tenure + age (no tone data)
+      const longTenure = yearsInPower >= 20 ? 20 : yearsInPower >= 10 ? 10 : 0;
+      const ageRisk = (profile.age || 0) >= 80 ? 15 : (profile.age || 0) >= 70 ? 8 : 0;
+      const changeRiskScore = Math.round(Math.min(100, longTenure + ageRisk));
+      const changeRisk = changeRiskScore >= 60 ? 'high' : changeRiskScore >= 30 ? 'moderate' : 'low';
+
+      return {
+        name: profile.name,
+        country: profile.country,
+        iso2: profile.iso2,
+        title: profile.title,
+        ideology: profile.ideology,
+        style: profile.style,
+        age: profile.age,
+        inPowerSince: profile.inPowerSince,
+        yearsInPower,
+        term: profile.term,
+        nuclearAccess: profile.nuclearAccess,
+        keyAllies: profile.keyAllies,
+        keyRivals: profile.keyRivals,
+        region: REGION_MAP[profile.iso2] || 'Other',
+        score: influenceScore,
+        influence: { score: influenceScore, rank: null },
+        changeRisk,
+        gdpiMediaActivity: { articleCount: 0, avgTone: null },
+        visibility: 0,
+        tone: 0,
+        recentArticles: [],
+      };
+    });
+
+    // Assign ranks
+    leaders.sort((a, b) => (b.influence?.score || 0) - (a.influence?.score || 0));
+    leaders.forEach((l, i) => {
+      l.rank = i + 1;
+      if (l.influence) l.influence.rank = i + 1;
+    });
+
+    const nuclearPowers = leaders.filter((l) => l.nuclearAccess).length;
+    const totalTenure = leaders.reduce((sum, l) => sum + l.yearsInPower, 0);
+    const avgTenure = leaders.length > 0 ? Math.round((totalTenure / leaders.length) * 10) / 10 : 0;
+
+    return {
+      leaders,
+      changeAlerts: [],
+      summary: {
+        total: leaders.length,
+        nuclearPowers,
+        avgTenure,
+        changeAlerts: 0,
+        regions: this._countByRegion(leaders),
+        ideologyDistribution: this._countByField(leaders, 'ideology'),
+        styleDistribution: this._countByField(leaders, 'style'),
+      },
+      dataSource: 'static',
+      updatedAt: new Date().toISOString(),
+    };
   }
 
   // ─────────────────────────────────────────────────────────────────────────
