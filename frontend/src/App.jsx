@@ -106,7 +106,7 @@ import { AlliancePanel } from './features/alliance/AlliancePanel';
 import { InfrastructurePanel } from './features/infrastructure/InfrastructurePanel';
 import { DemographicPanel } from './features/demographic/DemographicPanel';
 import { CredibilityPanel } from './features/credibility/CredibilityPanel';
-import { LeadershipPanel } from './features/leadership/LeadershipPanel';
+// LeadershipPanel removed — leader data now shown inline in CountryPanel
 import StreamPanel from './features/streaming/StreamPanel';
 import { TimelineNavigator } from './components/TimelineNavigator';
 import { useI18n } from './i18n/I18nContext';
@@ -1495,7 +1495,7 @@ function App({ initialPath }) {
         setShowClimatePanel(false); setShowAiTechPanel(false);
         setShowCommoditiesPanel(false); setShowShippingMode(false); setShowShippingPanel(false);
         setShowWatchlistPanel(false); setShowDemographicPanel(false);
-        setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
+        setShowRegimePanel(false); setShowAlliancePanel(false); setShowTimeline(false);
         setShowSeverePanel(false);
         setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false);
         setOpenSections(new Set());
@@ -1540,7 +1540,7 @@ function App({ initialPath }) {
         setShowClimatePanel(true); setShowAiTechPanel(true);
         setShowCommoditiesPanel(true); setShowShippingMode(true); setShowShippingPanel(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
-        setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
+        setShowRegimePanel(true); setShowAlliancePanel(true);
         setShowSeverePanel(true); setEnabledLayers(prev => ({ ...prev, severeWeather: true }));
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
@@ -1769,7 +1769,7 @@ function App({ initialPath }) {
   const [showInfrastructurePanel, setShowInfrastructurePanel] = useState(false);
   const [showDemographicPanel, setShowDemographicPanel] = useState(false);
   const [showCredibilityPanel, setShowCredibilityPanel] = useState(false);
-  const [showLeadershipPanel, setShowLeadershipPanel] = useState(false);
+  // showLeadershipPanel removed — leader info now inline in CountryPanel
   const [showTimeline, setShowTimeline] = useState(false);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const [showClimatePanel, setShowClimatePanel] = useState(false);
@@ -1807,7 +1807,7 @@ function App({ initialPath }) {
     showClimatePanel, showAiTechPanel,
     showCommoditiesPanel, showShippingMode,
     showWatchlistPanel, showRegimePanel, showAlliancePanel,
-    showLeadershipPanel, showTimeline,
+    showTimeline,
     showNewsTicker, panelOpacity, textSize, tempUnit, theme,
     visualLayers, holoMode, transparentGlobe,
     showUSStates, showCAProvinces, showINStates, showRUOblasts,
@@ -1824,7 +1824,7 @@ function App({ initialPath }) {
     showCourtPanel, showSanctionsPanel, showInfrastructurePanel,
     showNuclearPanel, showDemographicPanel, showClimatePanel, showAiTechPanel,
     showCommoditiesPanel, showShippingMode, showWatchlistPanel, showRegimePanel,
-    showAlliancePanel, showLeadershipPanel, showTimeline, showNewsTicker,
+    showAlliancePanel, showTimeline, showNewsTicker,
     panelOpacity, textSize, tempUnit, theme, visualLayers, holoMode,
     transparentGlobe, showUSStates, showCAProvinces, showINStates,
     showRUOblasts, showUKNations, showEUCountries, sidebarTab,
@@ -1860,7 +1860,7 @@ function App({ initialPath }) {
     if (typeof cfg.showWatchlistPanel === 'boolean') setShowWatchlistPanel(cfg.showWatchlistPanel);
     if (typeof cfg.showRegimePanel === 'boolean') setShowRegimePanel(cfg.showRegimePanel);
     if (typeof cfg.showAlliancePanel === 'boolean') setShowAlliancePanel(cfg.showAlliancePanel);
-    if (typeof cfg.showLeadershipPanel === 'boolean') setShowLeadershipPanel(cfg.showLeadershipPanel);
+    // showLeadershipPanel config load removed
     if (typeof cfg.showTimeline === 'boolean') setShowTimeline(cfg.showTimeline);
     if (typeof cfg.showNewsTicker === 'boolean') setShowNewsTicker(cfg.showNewsTicker);
     if (typeof cfg.panelOpacity === 'number') setPanelOpacity(cfg.panelOpacity);
@@ -1929,7 +1929,7 @@ function App({ initialPath }) {
   const { data: infrastructureData, loading: infrastructureLoading, refresh: refreshInfrastructure } = useInfrastructure(showInfrastructurePanel);
   const { data: demographicData, loading: demographicLoading, refresh: refreshDemographic } = useDemographic(showDemographicPanel);
   const { data: credibilityData, loading: credibilityLoading, refresh: refreshCredibility } = useCredibility(showTimeline);
-  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(showLeadershipPanel || showTimeline);
+  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(true);
   const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
   const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
@@ -2010,7 +2010,6 @@ function App({ initialPath }) {
         [showAiTechPanel, setShowAiTechPanel],
         [showNuclearPanel, setShowNuclearPanel],
         [showClimatePanel, setShowClimatePanel],
-        [showLeadershipPanel, setShowLeadershipPanel],
         [showCredibilityPanel, setShowCredibilityPanel],
         [showDemographicPanel, setShowDemographicPanel],
         [showInfrastructurePanel, setShowInfrastructurePanel],
@@ -4463,7 +4462,6 @@ function App({ initialPath }) {
             <div className="source-group-items">
               <label className="switch switch-neutral"><span className="switch-label">Regime Stability<InfoTip tip="Government stability indices, coup risk analysis, and regime change probability by country. Sources: Political stability indices, OSINT." /></span><input type="checkbox" checked={showRegimePanel} onChange={() => setShowRegimePanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Alliance Networks<InfoTip tip="Alliance network visualization showing bilateral relations, treaty organizations, and geopolitical alignment. Sources: Geopolitical relationship databases." /></span><input type="checkbox" checked={showAlliancePanel} onChange={() => setShowAlliancePanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Leadership Intel<InfoTip tip="Political and military leadership profiles, succession risks, and power structure analysis for key countries. Sources: Government/military intelligence databases." /></span><input type="checkbox" checked={showLeadershipPanel} onChange={() => setShowLeadershipPanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Timeline Navigator<InfoTip tip="Interactive historical event timeline for tracking geopolitical developments and conflict milestones chronologically." /></span><input type="checkbox" checked={showTimeline} onChange={() => setShowTimeline(p => !p)} /><span className="slider" /></label>
             </div>
           )},
@@ -5221,29 +5219,6 @@ function App({ initialPath }) {
 
         {/* Source Credibility Panel removed — lean indicators shown inline on news articles */}
 
-        {/* ══════════ Leadership Intelligence Panel ══════════ */}
-        {showLeadershipPanel && (
-          <PanelWindow
-            id="leadership"
-            title="Leadership Intelligence"
-            onClose={() => setShowLeadershipPanel(false)}
-            defaultWidth={440}
-            defaultHeight={620}
-            defaultMode="floating"
-          >
-            <LeadershipPanel
-              data={leadershipData}
-              loading={leadershipLoading}
-              onRefresh={refreshLeadership}
-              onCountryClick={(item) => {
-                if (item.lat && item.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [item.lon, item.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
-            />
-          </PanelWindow>
-        )}
-
         {/* FRED/BLS/Treasury/Census/Recession panels merged into US Country Panel */}
 
         {/* ══════════ Earthquake Monitor ══════════ */}
@@ -5391,6 +5366,7 @@ function App({ initialPath }) {
               energyLoading={cpEnergyLoading}
               recessionData={cpRecessionData}
               recessionLoading={cpRecessionLoading}
+              leadershipData={leadershipData}
             />
           </PanelWindow>
         )}
@@ -5411,6 +5387,7 @@ function App({ initialPath }) {
               data={panel.data}
               onClose={() => closeExtraPanel(panel.id)}
               tempUnit={tempUnit}
+              leadershipData={leadershipData}
             />
           </PanelWindow>
         ))}
@@ -6767,7 +6744,6 @@ function App({ initialPath }) {
             alliance: setShowAlliancePanel,
             infrastructure: setShowInfrastructurePanel,
             demographic: setShowDemographicPanel,
-            leadership: setShowLeadershipPanel,
             watchlist: setShowWatchlistPanel,
             'severe-weather': () => { setEnabledLayers(prev => ({ ...prev, severeWeather: true })); setShowSeverePanel(true); },
             'country-risk': () => { setShowCountryRiskMode(true); setShowCountryRiskPanel(true); },

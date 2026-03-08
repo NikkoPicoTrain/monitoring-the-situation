@@ -167,6 +167,17 @@
   gap: 12px;
 }
 
+.cp-leader-portrait-btn {
+  all: unset;
+  flex-shrink: 0;
+  border-radius: 50%;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.cp-leader-portrait-btn[title]:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px var(--panel-neon-color);
+}
+
 .cp-leader-photo {
   width: 52px;
   height: 52px;
