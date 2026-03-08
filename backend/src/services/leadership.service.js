@@ -111,6 +111,41 @@ const LEADER_PROFILES = [
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Geopolitical weight — static composite of GDP, military, population, diplomacy
+// ─────────────────────────────────────────────────────────────────────────────
+
+const GEO_WEIGHT = {
+  US: 30, CN: 30,                                         // superpowers
+  RU: 25, IN: 25,                                         // major nuclear powers, large populations
+  GB: 20, FR: 20, DE: 20, JP: 20, SA: 20, IL: 20,        // major regional powers
+  IR: 20, TR: 20, BR: 20, KR: 20,
+  IT: 15, ES: 15, AU: 15, PK: 15, ID: 15, EG: 15,        // significant regional players
+  PL: 15, UA: 15, KP: 15,
+  // everyone else defaults to 10
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Change alert keyword classification
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CHANGE_KEYWORDS = [
+  { pattern: 'coup', type: 'coup', baseSeverity: 'critical' },
+  { pattern: 'assassination', type: 'assassination', baseSeverity: 'critical' },
+  { pattern: 'removed from office', type: 'impeachment', baseSeverity: 'critical' },
+  { pattern: 'impeach', type: 'impeachment', baseSeverity: 'high' },
+  { pattern: 'resign', type: 'resignation', baseSeverity: 'high' },
+  { pattern: 'succession crisis', type: 'succession', baseSeverity: 'high' },
+  { pattern: 'hospitalized', type: 'health', baseSeverity: 'elevated' },
+  { pattern: 'health', type: 'health', baseSeverity: 'elevated' },
+  { pattern: 'election result', type: 'election', baseSeverity: 'moderate' },
+  { pattern: 'election', type: 'election', baseSeverity: 'moderate' },
+  { pattern: 'term limit', type: 'term-limit', baseSeverity: 'moderate' },
+  { pattern: 'political instability', type: 'political-instability', baseSeverity: 'elevated' },
+];
+
+const SEVERITY_ESCALATION = { moderate: 'elevated', elevated: 'high', high: 'critical', critical: 'critical' };
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Region mapping for filtering
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -263,11 +298,34 @@ class LeadershipService {
         });
 
         if (matchedArticles.length > 0) {
+          // Classify alert type by scanning article titles for keywords
+          const allTitles = matchedArticles.map(a => (a.title || '').toLowerCase()).join(' ');
+          let alertType = 'political-instability';
+          let alertSeverity = 'moderate';
+          for (const kw of CHANGE_KEYWORDS) {
+            if (allTitles.includes(kw.pattern)) {
+              alertType = kw.type;
+              alertSeverity = kw.baseSeverity;
+              break;
+            }
+          }
+          // Escalate severity if many articles mention this leader
+          if (matchedArticles.length >= 5 && SEVERITY_ESCALATION[alertSeverity]) {
+            alertSeverity = SEVERITY_ESCALATION[alertSeverity];
+          }
+
           alerts.push({
             leaderName: profile.name,
             country: profile.country,
             iso2: profile.iso2,
+            type: alertType,
+            severity: alertSeverity,
+            description: `${matchedArticles.length} recent article(s) detected indicating potential ${alertType.replace(/-/g, ' ')} developments involving ${profile.name} (${profile.country}).`,
             articleCount: matchedArticles.length,
+            sources: matchedArticles.slice(0, 5).map((a) => ({
+              title: a.title || 'Untitled',
+              url: a.url || '',
+            })),
             articles: matchedArticles.slice(0, 5).map((a) => ({
               title: a.title || 'Untitled',
               url: a.url || '',
@@ -338,12 +396,18 @@ class LeadershipService {
           const currentYear = new Date().getFullYear();
           const yearsInPower = currentYear - profile.inPowerSince;
 
-          // Compute influence score from media activity + geopolitical weight
+          // Compute influence score — balanced across geopolitical weight,
+          // media activity, nuclear status, tenure, and alliance networks
           const artCount = activity.articleCount || 0;
-          const nucBonus = profile.nuclearAccess ? 15 : 0;
+          const geoBase = GEO_WEIGHT[profile.iso2] || 10;
+          const mediaScore = Math.min(25, artCount);
+          const nucBonus = profile.nuclearAccess ? 10 : 0;
           const tenureBonus = Math.min(10, yearsInPower);
-          const mediaScore = Math.min(50, artCount * 2);
-          const influenceScore = Math.round(Math.min(100, 25 + mediaScore + nucBonus + tenureBonus));
+          const allianceBonus = Math.min(10, (profile.keyAllies?.length || 0) * 3);
+          const toneAdj = tone < -2 ? -5 : tone < -1 ? -2 : 0;
+          const influenceScore = Math.round(
+            Math.min(100, Math.max(0, geoBase + mediaScore + nucBonus + tenureBonus + allianceBonus + toneAdj))
+          );
 
           // Compute change risk from tenure + succession style + article tone
           const tone = activity.avgTone ?? 0;
@@ -378,6 +442,8 @@ class LeadershipService {
               articleCount: activity.articleCount || 0,
               avgTone: activity.avgTone,
             },
+            visibility: Math.min(100, Math.round((artCount / 50) * 100)),
+            tone: activity.avgTone ?? 0,
             recentArticles: activity.recentArticles || [],
           };
         })
@@ -386,6 +452,8 @@ class LeadershipService {
       for (const result of batchResults) {
         if (result.status === 'fulfilled') {
           leaders.push(result.value);
+        } else {
+          console.warn('[Leadership] Batch item rejected:', result.reason?.message || result.reason);
         }
       }
     }

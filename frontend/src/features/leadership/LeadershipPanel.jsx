@@ -296,14 +296,15 @@ function LeaderCard({ leader, onClick }) {
       onClick={() => onClick?.(leader)}
       style={{
         display: 'flex', alignItems: 'center', gap: '12px',
-        width: '100%', padding: '10px 12px', border: 'none',
-        borderRadius: '8px', background: '#111827',
+        width: '100%', padding: '10px 12px',
+        border: '1px solid #1e293b',
+        borderRadius: '8px', background: '#0f172a',
         cursor: 'pointer', textAlign: 'left',
         borderLeft: `3px solid ${IDEOLOGY_COLORS[leader.ideology] || '#6b7280'}`,
         transition: 'background 0.15s ease',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = '#1a2236'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = '#111827'; }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = '#162032'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = '#0f172a'; }}
     >
       {/* Left: Influence gauge */}
       <InfluenceGauge score={leader.influence?.score || 0} rank={leader.influence?.rank} />
@@ -352,12 +353,13 @@ function LeaderCard({ leader, onClick }) {
 }
 
 function ChangeAlertCard({ alert }) {
-  const typeLabel = CHANGE_TYPE_LABELS[alert.type] || alert.type;
-  const severityColor = SEVERITY_COLORS[alert.severity] || SEVERITY_COLORS.moderate;
+  const typeLabel = CHANGE_TYPE_LABELS[alert.type] || alert.type || 'Change Detected';
+  const severityColor = SEVERITY_COLORS[alert.severity] || '#64748b';
 
   return (
     <div style={{
-      padding: '12px', borderRadius: '8px', background: '#111827',
+      padding: '12px', borderRadius: '8px', background: '#0f172a',
+      border: '1px solid #1e293b',
       borderLeft: `3px solid ${severityColor}`,
     }}>
       <div style={{
@@ -387,7 +389,7 @@ function ChangeAlertCard({ alert }) {
       </div>
 
       <div style={{ fontSize: '12px', color: '#cbd5e1', marginBottom: '8px', lineHeight: 1.4 }}>
-        {alert.description}
+        {alert.description || `${alert.articleCount || 0} article(s) mentioning ${alert.leaderName || alert.country}`}
       </div>
 
       {alert.leaderName && (
@@ -542,7 +544,7 @@ function SummaryRow({ summary }) {
 // Main Panel Component
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
+export function LeadershipPanel({ data, loading, error, onRefresh, onCountryClick }) {
   const [activeTab, setActiveTab] = useState('rankings');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterIdeology, setFilterIdeology] = useState('all');
@@ -551,10 +553,10 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
 
   const leaders = data?.leaders || [];
   const changeAlerts = data?.changeAlerts || [];
-  const powerRankings = data?.powerRankings || [...leaders].sort((a, b) =>
+  const powerRankings = (data?.powerRankings || [...leaders].sort((a, b) =>
     (b.influence?.score || b.gdpiMediaActivity?.articleCount || 0) -
     (a.influence?.score || a.gdpiMediaActivity?.articleCount || 0)
-  );
+  )).slice(0, 20);
   const summary = data?.summary || {};
 
   // Filtered leader list for All Leaders tab
@@ -679,6 +681,26 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
       <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
         {loading && !data && <LeaderSkeleton />}
 
+        {error && !data && !loading && (
+          <div style={{ padding: '32px 16px', textAlign: 'center' }}>
+            <div style={{ fontSize: '14px', color: '#f87171', marginBottom: '8px' }}>
+              Unable to load leadership data
+            </div>
+            <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '12px' }}>
+              {error}. Data may still be initializing.
+            </div>
+            <button
+              onClick={onRefresh}
+              style={{
+                border: '1px solid #3b82f6', background: 'transparent', color: '#60a5fa',
+                borderRadius: '6px', padding: '6px 16px', cursor: 'pointer', fontSize: '12px',
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* ── Power Rankings Tab ── */}
         {activeTab === 'rankings' && (
           <div style={{ padding: '12px 16px' }}>
@@ -689,8 +711,9 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
               power concentration, nuclear access, alliance networks, and global reach.
             </div>
             {powerRankings.length === 0 && !loading ? (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#475569', fontSize: '13px' }}>
-                No ranking data available
+              <div style={{ padding: '32px 20px', textAlign: 'center' }}>
+                <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '4px' }}>No ranking data available</div>
+                <div style={{ fontSize: '11px', color: '#475569' }}>Data is being collected. Try refreshing in a moment.</div>
               </div>
             ) : (
               <PowerRankingTable rankings={powerRankings} onCountryClick={onCountryClick} />
@@ -708,8 +731,9 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
               health concerns, term limits, and succession crises.
             </div>
             {changeAlerts.length === 0 && !loading ? (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#475569', fontSize: '13px' }}>
-                No active leadership change alerts
+              <div style={{ padding: '32px 20px', textAlign: 'center' }}>
+                <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '4px' }}>No active leadership change alerts</div>
+                <div style={{ fontSize: '11px', color: '#475569' }}>No destabilizing indicators detected in the last 72 hours.</div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -793,8 +817,9 @@ export function LeadershipPanel({ data, loading, onRefresh, onCountryClick }) {
 
             {/* Leader cards */}
             {filteredLeaders.length === 0 && !loading ? (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#475569', fontSize: '13px' }}>
-                No leaders match the current filters
+              <div style={{ padding: '32px 20px', textAlign: 'center' }}>
+                <div style={{ fontSize: '13px', color: '#64748b', marginBottom: '4px' }}>No leaders match the current filters</div>
+                <div style={{ fontSize: '11px', color: '#475569' }}>Try adjusting your search or filter criteria.</div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

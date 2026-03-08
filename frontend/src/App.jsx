@@ -1929,7 +1929,7 @@ function App({ initialPath }) {
   const { data: infrastructureData, loading: infrastructureLoading, refresh: refreshInfrastructure } = useInfrastructure(showInfrastructurePanel);
   const { data: demographicData, loading: demographicLoading, refresh: refreshDemographic } = useDemographic(showDemographicPanel);
   const { data: credibilityData, loading: credibilityLoading, refresh: refreshCredibility } = useCredibility(showTimeline);
-  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(showLeadershipPanel || showTimeline);
+  const { data: leadershipData, loading: leadershipLoading, error: leadershipError, refresh: refreshLeadership } = useLeadership(showLeadershipPanel || showTimeline);
   const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
   const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
@@ -5234,6 +5234,7 @@ function App({ initialPath }) {
             <LeadershipPanel
               data={leadershipData}
               loading={leadershipLoading}
+              error={leadershipError}
               onRefresh={refreshLeadership}
               onCountryClick={(item) => {
                 if (item.lat && item.lon && mapRef.current) {
