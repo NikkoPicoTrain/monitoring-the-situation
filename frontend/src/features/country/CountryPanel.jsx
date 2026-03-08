@@ -797,9 +797,9 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const [showApproval, setShowApproval] = useState(false);
   const [showLeaderSummary, setShowLeaderSummary] = useState(false);
   const leaderProfile = useMemo(() => {
-    if (!leadershipData?.leaders || !data?.iso2) return null;
-    return leadershipData.leaders.find(l => l.iso2 === data.iso2) || null;
-  }, [leadershipData, data?.iso2]);
+    if (!leadershipData?.leaders || !data?.cca2) return null;
+    return leadershipData.leaders.find(l => l.iso2 === data.cca2) || null;
+  }, [leadershipData, data?.cca2]);
   const [showEconomic, setShowEconomic] = useState(false);
   const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
