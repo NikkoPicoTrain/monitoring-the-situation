@@ -1623,17 +1623,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </>
         )}
 
-        {/* Prediction Markets */}
-        <div className="cp-section">
-          <InlineMarkets
-            require={[data.name]}
-            boost={isScope ? [data.region || '', data.leader || ''] : []}
-            title={`${data.name} Markets`}
-            enabled={true}
-            maxItems={4}
-          />
-        </div>
-
         {/* Weather section */}
         {(weather || weatherLoading) && (
           <div className="cp-section">
