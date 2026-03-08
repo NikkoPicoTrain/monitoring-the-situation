@@ -977,7 +977,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             {showLeaderSummary && leaderProfile && (
               <LeaderSummaryPopup
                 leader={leaderProfile}
-                leaderPhoto={data.leaderPhoto && !leaderImgError ? data.leaderPhoto : null}
                 onClose={() => setShowLeaderSummary(false)}
               />
             )}

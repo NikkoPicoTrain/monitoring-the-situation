@@ -5,7 +5,6 @@
  */
 
 import { useRef, useEffect } from 'react';
-import { IdeologyBadge, StyleBadge } from './leaderBadges.jsx';
 
 const TERM_LABELS = {
   fixed: 'Fixed Term',
@@ -66,7 +65,7 @@ function StatRow({ label, children }) {
   );
 }
 
-export default function LeaderSummaryPopup({ leader, leaderPhoto, onClose }) {
+export default function LeaderSummaryPopup({ leader, onClose }) {
   const popupRef = useRef(null);
 
   useEffect(() => {
@@ -105,41 +104,8 @@ export default function LeaderSummaryPopup({ leader, leaderPhoto, onClose }) {
         </button>
       </div>
 
-      {/* Leader identity */}
-      <div style={{ padding: '10px 10px 6px', display: 'flex', gap: '10px', alignItems: 'center' }}>
-        {leaderPhoto ? (
-          <img
-            src={leaderPhoto}
-            alt={leader.name}
-            style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.15)' }}
-          />
-        ) : (
-          <div style={{
-            width: '48px', height: '48px', borderRadius: '50%', display: 'flex', alignItems: 'center',
-            justifyContent: 'center', background: 'rgba(255,255,255,0.06)', border: '2px solid rgba(255,255,255,0.1)',
-            color: 'rgba(255,255,255,0.3)',
-          }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-            </svg>
-          </div>
-        )}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: '13px', fontWeight: 700, color: 'rgba(255,255,255,0.95)', lineHeight: 1.2 }}>
-            {leader.name}
-          </div>
-          <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>
-            {leader.title}{leader.country ? ` · ${leader.country}` : ''}
-          </div>
-          <div style={{ display: 'flex', gap: '4px', marginTop: '5px', flexWrap: 'wrap' }}>
-            <IdeologyBadge ideology={leader.ideology} />
-            <StyleBadge style={leader.style} />
-          </div>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div style={{ padding: '6px 10px 4px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      {/* Stats — identity info already visible on the card above */}
+      <div style={{ padding: '6px 10px 4px' }}>
         {leader.age && <StatRow label="Age">{leader.age}</StatRow>}
         <StatRow label="In power since">
           {leader.inPowerSince}{yearsInPower > 0 ? ` (${yearsInPower} yr${yearsInPower !== 1 ? 's' : ''})` : ''}
