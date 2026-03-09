@@ -4464,11 +4464,12 @@ function App({ initialPath }) {
             )}
           </div>
         </div>
-        {/* Resize handle — outside sidebar, between sidebar and map */}
+        {/* Resize handle — fixed position overlay at sidebar edge */}
         {sidebarExpanded && !countryPanel.open && (
           <div
             ref={resizeHandleRef}
             className="sidebar-resize-handle"
+            style={{ left: sidebarWidth - 5 }}
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -6658,66 +6659,18 @@ function App({ initialPath }) {
 
         {/* Map controls - bottom left, grouped with zoom */}
         {(() => {
-          // Determine if arrow is in top or bottom half of map — controls expand away from the edge
-          const containerH = mapContainerRef.current?.getBoundingClientRect().height || 600;
-          const bottomPx = mapControlsPos ? mapControlsPos.y : 150;
-          const arrowInBottomHalf = bottomPx < containerH / 2;
-          // When arrow is in bottom half → controls above arrow (column, arrow last)
-          // When arrow is in top half → controls below arrow (column-reverse, arrow first)
-
           const collapseBtn = (
             <div className="map-collapse-toggle-bl">
               <button
-                className={`map-autorotate-btn map-controls-collapse-btn${mapControlsCollapsed ? ' map-controls-draggable' : ''}`}
-                onClick={() => {
-                  if (!mapControlsDragRef.current?.dragged) {
-                    setMapControlsCollapsed(prev => !prev);
-                  }
-                  if (mapControlsDragRef.current) mapControlsDragRef.current.dragged = false;
-                }}
-                onMouseDown={mapControlsCollapsed ? (e) => {
-                  const startX = e.clientX;
-                  const startY = e.clientY;
-                  const container = mapContainerRef.current;
-                  if (!container) return;
-                  const rect = container.getBoundingClientRect();
-                  const group = e.currentTarget.closest('.map-controls-group');
-                  const groupRect = group.getBoundingClientRect();
-                  const startLeft = groupRect.left - rect.left;
-                  const startBottom = rect.bottom - groupRect.bottom;
-                  mapControlsDragRef.current = { dragged: false };
-
-                  const onMove = (ev) => {
-                    const dx = ev.clientX - startX;
-                    const dy = ev.clientY - startY;
-                    if (!mapControlsDragRef.current.dragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-                      mapControlsDragRef.current.dragged = true;
-                    }
-                    if (mapControlsDragRef.current.dragged) {
-                      const newLeft = Math.max(0, Math.min(rect.width - 40, startLeft + dx));
-                      const newBottom = Math.max(0, Math.min(rect.height - 40, startBottom - dy));
-                      setMapControlsPos({ x: newLeft, y: newBottom });
-                    }
-                  };
-                  const onUp = () => {
-                    window.removeEventListener('mousemove', onMove);
-                    window.removeEventListener('mouseup', onUp);
-                  };
-                  window.addEventListener('mousemove', onMove);
-                  window.addEventListener('mouseup', onUp);
-                } : undefined}
-                title={mapControlsCollapsed ? 'Show controls (drag to reposition)' : 'Hide controls'}
+                className="map-autorotate-btn map-controls-collapse-btn"
+                onClick={() => setMapControlsCollapsed(prev => !prev)}
+                title={mapControlsCollapsed ? 'Show controls' : 'Hide controls'}
                 aria-label="Toggle map controls"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  {/* Arrow points toward the controls: down when controls below, up when controls above */}
                   {mapControlsCollapsed
-                    ? (arrowInBottomHalf
-                        ? <polyline points="6 15 12 9 18 15" />
-                        : <polyline points="6 9 12 15 18 9" />)
-                    : (arrowInBottomHalf
-                        ? <polyline points="6 9 12 15 18 9" />
-                        : <polyline points="6 15 12 9 18 15" />)
+                    ? <polyline points="6 15 12 9 18 15" />
+                    : <polyline points="6 9 12 15 18 9" />
                   }
                 </svg>
               </button>
@@ -6800,15 +6753,9 @@ function App({ initialPath }) {
           );
 
           return (
-            <div
-              className="map-controls-group"
-              style={mapControlsPos ? { left: mapControlsPos.x, bottom: mapControlsPos.y } : undefined}
-            >
-              {arrowInBottomHalf ? (
-                <>{controls}{collapseBtn}</>
-              ) : (
-                <>{collapseBtn}{controls}</>
-              )}
+            <div className="map-controls-group">
+              {controls}
+              {collapseBtn}
             </div>
           );
         })()}
