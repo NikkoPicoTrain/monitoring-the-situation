@@ -1333,8 +1333,49 @@ function App({ initialPath }) {
 
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
+  const sidebarResizeRef = useRef(null);
   const sidebarWidthRef = useRef(sidebarWidth);
   useEffect(() => { sidebarWidthRef.current = sidebarWidth; }, [sidebarWidth]);
+
+  // Native DOM listener for sidebar resize — capture phase like country view
+  useEffect(() => {
+    const handle = sidebarResizeRef.current;
+    if (!handle) return;
+    const onMouseDown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startW = sidebarWidthRef.current;
+      setSidebarResizing(true);
+      document.body.style.cursor = 'ew-resize';
+      document.body.style.userSelect = 'none';
+      const onMove = (ev) => {
+        ev.preventDefault();
+        const rawW = startW + (ev.clientX - startX);
+        if (rawW < 40) {
+          setSidebarExpanded(false);
+          setSidebarResizing(false);
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          return;
+        }
+        setSidebarWidth(Math.min(900, rawW));
+      };
+      const onUp = () => {
+        setSidebarResizing(false);
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+    handle.addEventListener('mousedown', onMouseDown, { capture: true });
+    return () => handle.removeEventListener('mousedown', onMouseDown, { capture: true });
+  });
 
 
   // Collapsible sidebar sections — all closed by default for a clean start
@@ -3858,41 +3899,7 @@ function App({ initialPath }) {
         <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
           {/* Resize drag handle — inside sidebar, absolutely positioned on right edge */}
           {sidebarExpanded && !countryPanel.open && !isMobile && (
-            <div
-              className="sidebar-resize-handle-inner"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                const startX = e.clientX;
-                const startW = sidebarWidthRef.current;
-                setSidebarResizing(true);
-                document.body.style.cursor = 'ew-resize';
-                document.body.style.userSelect = 'none';
-                const onMove = (ev) => {
-                  ev.preventDefault();
-                  const rawW = startW + (ev.clientX - startX);
-                  if (rawW < 40) {
-                    setSidebarExpanded(false);
-                    setSidebarResizing(false);
-                    document.body.style.cursor = '';
-                    document.body.style.userSelect = '';
-                    window.removeEventListener('mousemove', onMove);
-                    window.removeEventListener('mouseup', onUp);
-                    return;
-                  }
-                  setSidebarWidth(Math.min(900, rawW));
-                };
-                const onUp = () => {
-                  setSidebarResizing(false);
-                  document.body.style.cursor = '';
-                  document.body.style.userSelect = '';
-                  window.removeEventListener('mousemove', onMove);
-                  window.removeEventListener('mouseup', onUp);
-                };
-                window.addEventListener('mousemove', onMove);
-                window.addEventListener('mouseup', onUp);
-              }}
-            >
+            <div className="sidebar-resize-handle-inner" ref={sidebarResizeRef}>
               <div className="sidebar-resize-handle-dots" />
             </div>
           )}
