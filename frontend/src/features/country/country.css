@@ -67,17 +67,17 @@
 }
 
 .cp-panel--scope {
-  /* States/provinces — side drawer that overlays the sidebar, map stays visible */
+  /* States/provinces — right-side drawer, map & sidebar stay visible */
   inset: auto;  /* reset the base inset:0 */
   position: fixed;
   top: calc(var(--nav-height, 64px) + 32px); /* below navbar + news ticker */
-  left: 0;
+  right: 0;
   bottom: 0;
-  right: auto;
+  left: auto;
   width: 400px;
-  border-right: 1px solid rgba(var(--accent-rgb), 0.18);
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
-  z-index: 99;  /* below navbar/ticker (z-index 100+) but above map */
+  border-left: 1px solid rgba(var(--accent-rgb), 0.18);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.5);
+  z-index: 99;
 }
 
 .cp-panel--scope .cp-topbar {
