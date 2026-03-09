@@ -3443,6 +3443,17 @@ function App({ initialPath }) {
       setShowAccount(false);
       return;
     }
+    // Logo click (null) — return to world view, same as mini-globe expand
+    if (pageId === null) {
+      closeCountryPanel();
+      setMiniGlobe(false);
+      setAutoRotate(false);
+      setViewMode('world');
+      setSelectedRegion(null);
+      setActivePage(null);
+      setShowAccount(false);
+      return;
+    }
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
   };
