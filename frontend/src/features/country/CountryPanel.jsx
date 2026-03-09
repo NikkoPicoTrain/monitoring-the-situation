@@ -13,6 +13,9 @@ import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION 
 import InlineMarkets from '../../components/InlineMarkets';
 import { formatTimeForTimezone } from '../../services/timezoneMap';
 import HolidayPanel from './HolidayPanel';
+import { IdeologyBadge, StyleBadge } from '../leadership/leaderBadges.jsx';
+import LeaderSummaryPopup from '../leadership/LeaderSummaryPopup';
+import { getLeaderProfile } from '../leadership/leaderProfiles';
 import './country.css';
 
 const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
@@ -1062,10 +1065,21 @@ function RecessionGauge({ score, riskLevel }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null }) {
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null, leadershipData }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
+  const [showLeaderSummary, setShowLeaderSummary] = useState(false);
+  const leaderProfile = useMemo(() => {
+    // Static profiles provide instant ideology/style badges
+    const staticProfile = getLeaderProfile(data?.cca2, data?.name);
+    // API data enriches with influence, media activity, change risk
+    const apiProfile = leadershipData?.leaders?.find(
+      l => (data?.cca2 && l.iso2 === data.cca2) || (data?.name && l.country === data.name)
+    );
+    if (apiProfile && staticProfile) return { ...staticProfile, ...apiProfile };
+    return apiProfile || staticProfile || null;
+  }, [leadershipData, data?.cca2, data?.name]);
   const [showEconomic, setShowEconomic] = useState(false);
   const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
@@ -1283,24 +1297,38 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           <div className="cp-section">
             <div className="cp-section-label">Head of State / Government</div>
             <div className="cp-leader-card">
-              {data.leaderPhoto && !leaderImgError ? (
-                <img
-                  className="cp-leader-photo"
-                  src={data.leaderPhoto}
-                  alt={data.leader}
-                  onError={() => setLeaderImgError(true)}
-                />
-              ) : (
-                <div className="cp-leader-photo cp-leader-photo--placeholder">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                </div>
-              )}
+              <button
+                className="cp-leader-portrait-btn"
+                onClick={() => leaderProfile && setShowLeaderSummary(prev => !prev)}
+                style={{ cursor: leaderProfile ? 'pointer' : 'default' }}
+                aria-label={leaderProfile ? 'View leader profile' : undefined}
+                title={leaderProfile ? 'View leader profile' : undefined}
+              >
+                {data.leaderPhoto && !leaderImgError ? (
+                  <img
+                    className="cp-leader-photo"
+                    src={data.leaderPhoto}
+                    alt={data.leader}
+                    onError={() => setLeaderImgError(true)}
+                  />
+                ) : (
+                  <div className="cp-leader-photo cp-leader-photo--placeholder">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  </div>
+                )}
+              </button>
               <div className="cp-leader-info">
                 <div className="cp-leader-name">{data.leader}</div>
                 {data.leaderTitle && <div className="cp-leader-title">{data.leaderTitle}</div>}
+                {leaderProfile && (
+                  <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
+                    <IdeologyBadge ideology={leaderProfile.ideology} />
+                    <StyleBadge style={leaderProfile.style} />
+                  </div>
+                )}
               </div>
               {hasApproval && (
                 <button
@@ -1315,6 +1343,20 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                 </button>
               )}
             </div>
+            {showLeaderSummary && leaderProfile && (
+              <LeaderSummaryPopup
+                leader={leaderProfile}
+                onClose={() => setShowLeaderSummary(false)}
+              />
+            )}
+            {showApproval && hasApproval && (
+              <ApprovalPopup
+                countryName={data.name}
+                leaderName={data.leader}
+                onClose={() => setShowApproval(false)}
+                approval={approvalData}
+              />
+            )}
           </div>
         )}
         {!isScope && data.leader === 'Loading...' && (
@@ -1949,17 +1991,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             )}
           </>
         )}
-
-        {/* Prediction Markets */}
-        <div className="cp-section">
-          <InlineMarkets
-            require={[data.name]}
-            boost={isScope ? [data.region || '', data.leader || ''] : []}
-            title={`${data.name} Markets`}
-            enabled={true}
-            maxItems={4}
-          />
-        </div>
 
         {/* Weather section */}
         {(weather || weatherLoading) && (
