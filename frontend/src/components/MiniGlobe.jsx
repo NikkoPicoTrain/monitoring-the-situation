@@ -100,7 +100,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
       if (map && !map._removed) {
         lngRef.current += 0.15;
         if (lngRef.current > 180) lngRef.current -= 360;
-        try { map.setCenter([lngRef.current, 15]); } catch {}
+        try { map.setCenter([lngRef.current, 20]); } catch {}
       }
       rafRef.current = requestAnimationFrame(rotate);
     };
@@ -133,8 +133,8 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
         onLoad={handleLoad}
         initialViewState={{
           longitude: 0,
-          latitude: 15,
-          zoom: 1.0,
+          latitude: 20,
+          zoom: 1.3,
         }}
         style={{ width: '100%', height: '100%' }}
         interactive={false}

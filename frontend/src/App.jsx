@@ -678,7 +678,7 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 }
 
 const THEMES = [
-  { id: 'cyber-control-room', label: 'Azure', swatch: '#00d4ff' },
+  { id: 'cyber-control-room', label: 'Azure', swatch: '#3388ff' },
   { id: 'dark-minimal', label: 'Amethyst', swatch: '#9060ff' },
   { id: 'light-analytic', label: 'Opal', swatch: '#2060c0' },
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
@@ -6753,20 +6753,23 @@ function App({ initialPath }) {
         energyLoading={cpEnergyLoading}
         recessionData={cpRecessionData}
         recessionLoading={cpRecessionLoading}
-        countryNews={filteredDisplayFeed.filter(item => {
+        countryNews={layerFilteredFeed.filter(item => {
           const name = countryPanel.data?.name;
           if (!name) return false;
-          const text = `${item.title || ''} ${item.content || ''}`.toLowerCase();
+          const text = `${item.title || ''} ${item.content || ''} ${item.summary || ''}`.toLowerCase();
           if (text.includes(name.toLowerCase())) return true;
           // For US: also match state names, common abbreviations, and DC references
           if (name === 'United States') {
-            if (/\bu\.?s\.?\b|america|congress|white house|pentagon|capitol|senate|federal reserve/i.test(text)) return true;
+            if (/\bu\.?s\.?\b|america|congress|white house|pentagon|capitol|senate|federal reserve|trump|biden/i.test(text)) return true;
             return Object.keys(US_STATE_INFO).some(st => text.includes(st.toLowerCase()));
           }
           if (name === 'Canada') return Object.keys(CA_PROVINCE_INFO).some(p => text.includes(p.toLowerCase()));
           if (name === 'India') return Object.keys(IN_STATE_INFO).some(s => text.includes(s.toLowerCase()));
           if (name === 'Russia') return Object.keys(RU_OBLAST_INFO).some(o => text.includes(o.toLowerCase()));
           if (name === 'United Kingdom') return /\buk\b|britain|british|england|scotland|wales|northern ireland/i.test(text);
+          // For other countries: also match cca2 code and demonym
+          const cca2 = countryPanel.data?.cca2;
+          if (cca2 && text.includes(cca2.toLowerCase())) return true;
           return false;
         })}
         subdivisions={(() => {

@@ -2865,3 +2865,66 @@
     font-size: 16px;
   }
 }
+
+/* ═══ Light theme overrides ═══ */
+[data-theme="light-analytic"] .cp-panel {
+  background: rgba(240, 243, 250, 0.98);
+}
+[data-theme="light-analytic"] .cp-topbar {
+  background: rgba(255, 255, 255, 0.7);
+}
+[data-theme="light-analytic"] .cp-right-wrapper {
+  background: rgba(248, 250, 254, 0.9);
+  border-left-color: rgba(40, 60, 100, 0.12);
+}
+[data-theme="light-analytic"] .cp-ticker-strip {
+  background: rgba(240, 243, 250, 0.6);
+  border-bottom-color: rgba(40, 60, 100, 0.1);
+}
+[data-theme="light-analytic"] .cp-live-ticker-grid {
+  background: rgba(230, 235, 245, 0.8);
+}
+[data-theme="light-analytic"] .cp-live-tick {
+  background: rgba(248, 250, 254, 0.95);
+}
+[data-theme="light-analytic"] .cp-schematic-selector-area {
+  background: rgba(244, 246, 252, 0.6);
+  border-right-color: rgba(40, 60, 100, 0.1);
+}
+[data-theme="light-analytic"] .cp-econ-popup,
+[data-theme="light-analytic"] .cp-markets-popup {
+  background: rgba(248, 250, 254, 0.98);
+  border-color: rgba(40, 60, 100, 0.15);
+}
+[data-theme="light-analytic"] .cp-yield-grid {
+  background: rgba(244, 246, 252, 0.95);
+}
+[data-theme="light-analytic"] .cp-section-label {
+  color: var(--color-text-secondary);
+}
+[data-theme="light-analytic"] .cp-news-item {
+  border-bottom-color: rgba(40, 60, 100, 0.08);
+}
+[data-theme="light-analytic"] .cp-news-item:hover {
+  background: rgba(26, 80, 176, 0.04);
+}
+[data-theme="light-analytic"] .cp-stock-ticker {
+  background: rgba(240, 243, 250, 0.5);
+  border-bottom-color: rgba(40, 60, 100, 0.08);
+}
+[data-theme="light-analytic"] .cp-close {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(40, 60, 100, 0.15);
+}
+[data-theme="light-analytic"] .cp-close:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+[data-theme="light-analytic"] .cp-approval-popup {
+  background: rgba(248, 250, 254, 0.98);
+}
+[data-theme="light-analytic"] .cp-scotus-popup {
+  background: rgba(248, 250, 254, 0.98);
+}
+[data-theme="light-analytic"] .cp-overlay-popup {
+  background: rgba(240, 243, 250, 0.6);
+}
