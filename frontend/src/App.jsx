@@ -2095,7 +2095,10 @@ function App({ initialPath }) {
   const savedSidebarTabRef = useRef(null);
   const savedSectionsRef = useRef(null);
   useEffect(() => {
-    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
+    const isScope = countryPanel.data && ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(countryPanel.data.scope);
+    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open && !isScope);
+    // Scope panels (states) don't change the sidebar or view mode
+    if (isScope) return;
     // Ensure sidebar is expanded when country panel opens so control panel is visible
     if (countryPanel.open) {
       // Save current tab and switch to 'world' so settings/themes/overlays don't bleed through
@@ -6789,7 +6792,11 @@ function App({ initialPath }) {
     {countryPanel.open && countryPanel.data && (
       <CountryPanel
         data={countryPanel.data}
-        onClose={() => { closeCountryPanel(); setMiniGlobe(false); setViewMode('world'); setSelectedRegion(null); }}
+        onClose={() => {
+          const isScope = countryPanel.data && ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(countryPanel.data.scope);
+          closeCountryPanel();
+          if (!isScope) { setMiniGlobe(false); setViewMode('world'); setSelectedRegion(null); }
+        }}
         weather={panelWeather}
         weatherLoading={panelWeatherLoading}
         tempUnit={tempUnit}

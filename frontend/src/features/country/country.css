@@ -67,7 +67,54 @@
 }
 
 .cp-panel--scope {
-  /* States/provinces use the same fullscreen layout as countries */
+  /* States/provinces — side drawer that overlays the sidebar, map stays visible */
+  right: auto;
+  width: 380px;
+  border-right: 1px solid rgba(var(--accent-rgb), 0.18);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+}
+
+.cp-panel--scope .cp-topbar {
+  position: relative;
+  right: 0;
+}
+
+.cp-panel--scope .cp-fullscreen-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.cp-panel--scope .cp-right-wrapper {
+  width: 100%;
+  max-width: 100%;
+  flex: 1;
+}
+
+.cp-panel--scope .cp-detail-panel {
+  max-width: 100%;
+}
+
+.cp-scope-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--color-text-secondary);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  transition: background 0.15s, color 0.15s;
+}
+
+.cp-scope-close-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-primary);
 }
 
 @keyframes cp-fade-in {
