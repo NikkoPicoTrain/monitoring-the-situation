@@ -3814,7 +3814,6 @@ function App({ initialPath }) {
     if (!countryPanel.open || !countryPanel.data?.name) return [];
     const name = countryPanel.data.name;
     const nameLower = name.toLowerCase();
-    const cca2 = countryPanel.data.cca2;
     return layerFilteredFeed.filter(item => {
       const text = `${item.title || ''} ${item.content || ''} ${item.summary || ''}`.toLowerCase();
       if (text.includes(nameLower)) return true;
@@ -3826,10 +3825,9 @@ function App({ initialPath }) {
       if (name === 'India') return Object.keys(IN_STATE_INFO).some(s => text.includes(s.toLowerCase()));
       if (name === 'Russia') return Object.keys(RU_OBLAST_INFO).some(o => text.includes(o.toLowerCase()));
       if (name === 'United Kingdom') return /\buk\b|britain|british|england|scotland|wales|northern ireland/i.test(text);
-      if (cca2 && text.includes(cca2.toLowerCase())) return true;
       return false;
     });
-  }, [countryPanel.open, countryPanel.data?.name, countryPanel.data?.cca2, layerFilteredFeed]);
+  }, [countryPanel.open, countryPanel.data?.name, layerFilteredFeed]);
 
   return (
     <WindowManagerProvider>
@@ -4444,12 +4442,11 @@ function App({ initialPath }) {
             )}
           </div>
         </div>
-        {/* Right-edge resize handle — absolutely positioned on top of everything */}
+        {/* Right-edge resize handle — flex sibling between sidebar and map */}
         {sidebarExpanded && !countryPanel.open && (
           <div
             ref={resizeHandleRef}
             className="sidebar-resize-handle"
-            style={{ position: 'absolute', left: sidebarWidth - 3, top: 0, bottom: 0 }}
           />
         )}
 

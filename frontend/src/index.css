@@ -996,14 +996,30 @@ body {
 }
 
 .sidebar-resize-handle {
-  width: 10px;
+  width: 8px;
+  flex-shrink: 0;
   cursor: ew-resize;
   z-index: 9999;
+  position: relative;
+  margin-left: -4px;
+  margin-right: -4px;
+  touch-action: none;
+  user-select: none;
 }
 
 .sidebar-resize-handle:hover,
 .sidebar-resize-handle:active {
   background: rgba(var(--accent-rgb), 0.35);
+}
+
+/* Wider invisible hit area */
+.sidebar-resize-handle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  right: -6px;
 }
 
 .sidebar.collapsed {

@@ -269,6 +269,14 @@
 .cp-news-feed::-webkit-scrollbar { width: 3px; }
 .cp-news-feed::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
 
+/* Auto-scrolling mode: hide scrollbar during auto-scroll, show on hover */
+.cp-news-feed--autoscroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cp-news-feed--autoscroll::-webkit-scrollbar { width: 0; }
+.cp-news-feed--autoscroll:hover { scrollbar-width: thin; }
+.cp-news-feed--autoscroll:hover::-webkit-scrollbar { width: 3px; }
 
 .cp-news-item {
   display: block;

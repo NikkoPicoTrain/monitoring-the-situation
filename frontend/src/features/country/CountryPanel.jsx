@@ -20,8 +20,56 @@ import './country.css';
 
 const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
 
-/* Scrollable news feed for country panel */
+/* Auto-scrolling news feed that pauses on hover and allows manual scroll */
 function NewsFeedScroller({ items, countryName }) {
+  const feedRef = useRef(null);
+  const animRef = useRef(null);
+  const pausedRef = useRef(false);
+  const userScrollingRef = useRef(false);
+  const userScrollTimer = useRef(null);
+
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el || !items || items.length < 4) return;
+
+    const speed = 0.5;
+    let pos = el.scrollTop;
+
+    function tick() {
+      if (!pausedRef.current && !userScrollingRef.current && el) {
+        pos += speed;
+        const halfHeight = el.scrollHeight / 2;
+        if (halfHeight > 0 && pos >= halfHeight) {
+          pos -= halfHeight;
+        }
+        el.scrollTop = pos;
+      }
+      animRef.current = requestAnimationFrame(tick);
+    }
+
+    // When user manually scrolls, pause auto-scroll briefly
+    const onWheel = () => {
+      userScrollingRef.current = true;
+      clearTimeout(userScrollTimer.current);
+      userScrollTimer.current = setTimeout(() => {
+        userScrollingRef.current = false;
+        pos = el.scrollTop;
+      }, 3000);
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: true });
+    animRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+      clearTimeout(userScrollTimer.current);
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [items]);
+
+  const handleEnter = () => { pausedRef.current = true; };
+  const handleLeave = () => { pausedRef.current = false; userScrollingRef.current = false; };
+
   if (!items || items.length === 0) {
     return (
       <div className="cp-news-feed">
@@ -33,15 +81,25 @@ function NewsFeedScroller({ items, countryName }) {
     );
   }
 
+  const renderItem = (item, i, keyPrefix = '') => (
+    <a key={`${keyPrefix}${item.id || i}`} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
+      <div className="cp-news-item-source">{item.source?.name || item.source}</div>
+      <div className="cp-news-item-title">{item.title}</div>
+      <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+    </a>
+  );
+
+  const shouldLoop = items.length >= 4;
+
   return (
-    <div className="cp-news-feed">
-      {items.map((item, i) => (
-        <a key={item.id || i} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
-          <div className="cp-news-item-source">{item.source?.name || item.source}</div>
-          <div className="cp-news-item-title">{item.title}</div>
-          <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
-        </a>
-      ))}
+    <div
+      className="cp-news-feed cp-news-feed--autoscroll"
+      ref={feedRef}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      {items.map((item, i) => renderItem(item, i, 'a-'))}
+      {shouldLoop && items.map((item, i) => renderItem(item, i, 'b-'))}
     </div>
   );
 }
