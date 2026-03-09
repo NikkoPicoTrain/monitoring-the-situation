@@ -1515,9 +1515,9 @@ function App({ initialPath }) {
     {
       id: 'clean',
       label: 'Clean',
-      desc: 'News + protests only',
+      desc: 'Clear all overlays and markers',
       apply: wrapPresetApply(() => {
-        setStabilityMode(true); setShowStabilityPanel(false); setShowProtestHeatmap(true);
+        setStabilityMode(false); setShowStabilityPanel(false); setShowProtestHeatmap(false);
         setShowMilitaryOverlay(false); setShowRefugeePanel(false);
         setConflictMode(false); setActiveConflicts({});
         setElectionMode(false); setShowTariffHeatmap(false); setShowUSBases(false);
@@ -1529,6 +1529,7 @@ function App({ initialPath }) {
         setShowRegimePanel(false); setShowAlliancePanel(false); setShowTimeline(false);
         setShowSeverePanel(false);
         setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false);
+        setEnabledLayers({ news: true, twitter: true, reddit: true, flights: false, severeWeather: false, vessels: false });
         setOpenSections(new Set());
       }),
     },
