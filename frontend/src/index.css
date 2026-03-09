@@ -995,20 +995,21 @@ body {
   transition: none;
 }
 
-/* Resize handle — inside sidebar, absolutely positioned on right edge */
+/* Sidebar resize handle — flex sibling between sidebar and map (same pattern as cp-news-resize-handle) */
 .sidebar-resize-handle-inner {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -6px;
-  width: 12px;
+  width: 6px;
+  flex-shrink: 0;
   cursor: ew-resize;
-  z-index: 20;
+  position: relative;
+  margin-left: -3px;
+  margin-right: -3px;
+  z-index: 15;
   touch-action: none;
-  user-select: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+.sidebar-resize-handle-inner:hover,
+.sidebar-resize-handle-inner:active {
+  background: rgba(var(--accent-rgb), 0.35);
 }
 
 .sidebar-resize-handle-inner::before {
@@ -1016,41 +1017,8 @@ body {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 5px;
-  width: 2px;
-  background: rgba(var(--accent-rgb), 0.15);
-  border-radius: 1px;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.sidebar-resize-handle-dots {
-  width: 4px;
-  height: 32px;
-  border-radius: 2px;
-  background: rgba(var(--accent-rgb), 0.3);
-  position: relative;
-  z-index: 1;
-  transition: background 0.2s ease, height 0.2s ease, box-shadow 0.2s ease;
-}
-
-.sidebar-resize-handle-inner:hover::before {
-  background: rgba(var(--accent-rgb), 0.5);
-  box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.3);
-}
-
-.sidebar-resize-handle-inner:hover .sidebar-resize-handle-dots {
-  background: rgba(var(--accent-rgb), 0.7);
-  height: 48px;
-  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.3);
-}
-
-.sidebar-resize-handle-inner:active::before {
-  background: rgba(var(--accent-rgb), 0.7);
-}
-
-.sidebar-resize-handle-inner:active .sidebar-resize-handle-dots {
-  background: rgba(var(--accent-rgb), 0.9);
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.5);
+  left: -4px;
+  right: -4px;
 }
 
 .sidebar.collapsed {

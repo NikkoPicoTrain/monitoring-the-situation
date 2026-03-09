@@ -3897,12 +3897,6 @@ function App({ initialPath }) {
         )}
         {/* Sidebar */}
         <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
-          {/* Resize drag handle — inside sidebar, absolutely positioned on right edge */}
-          {sidebarExpanded && !countryPanel.open && !isMobile && (
-            <div className="sidebar-resize-handle-inner" ref={sidebarResizeRef}>
-              <div className="sidebar-resize-handle-dots" />
-            </div>
-          )}
           {/* Bottom drawer pull-tab handle (country view only) */}
           <div className="cp-drawer-handle" onClick={() => setSidebarExpanded(p => !p)}>
             <div className="cp-drawer-handle-bar" />
@@ -4477,6 +4471,10 @@ function App({ initialPath }) {
             )}
           </div>
         </div>
+        {/* Sidebar resize handle — sibling element like country view news resize */}
+        {sidebarExpanded && !countryPanel.open && !isMobile && (
+          <div className="sidebar-resize-handle-inner" ref={sidebarResizeRef} />
+        )}
 
         {/* Map */}
         <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-hidden' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
