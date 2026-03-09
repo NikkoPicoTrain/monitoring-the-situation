@@ -4387,11 +4387,11 @@ function App({ initialPath }) {
               </div>
             )}
           </div>
-          {/* Right-edge resize handle */}
-          {sidebarExpanded && (
-            <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
-          )}
         </div>
+        {/* Right-edge resize handle — outside sidebar so it can't be clipped */}
+        {sidebarExpanded && (
+          <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
+        )}
 
         {/* Map */}
         <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-hidden' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>

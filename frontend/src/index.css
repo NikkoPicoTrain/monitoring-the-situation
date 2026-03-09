@@ -806,7 +806,8 @@ body {
   padding: 4px 0;
 }
 
-.cp-panel-open .sidebar .sidebar-resize-handle {
+.cp-panel-open .sidebar .sidebar-resize-handle,
+.cp-panel-open .sidebar-resize-handle {
   display: none;
 }
 
@@ -997,13 +998,11 @@ body {
 }
 
 .sidebar-resize-handle {
-  position: absolute;
-  top: 0;
-  right: -4px;
-  width: 8px;
-  height: 100%;
+  width: 6px;
+  flex-shrink: 0;
   cursor: ew-resize;
   z-index: 20;
+  position: relative;
 }
 
 .sidebar-resize-handle:hover,
