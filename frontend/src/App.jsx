@@ -1339,8 +1339,16 @@ function App({ initialPath }) {
     const startW = sidebarWidth;
     setSidebarResizing(true);
     const onMove = (ev) => {
-      const newW = Math.max(280, Math.min(560, startW + (ev.clientX - startX)));
-      setSidebarWidth(newW);
+      const rawW = startW + (ev.clientX - startX);
+      // Collapse if dragged below 120px, otherwise clamp between 200–700px
+      if (rawW < 120) {
+        setSidebarExpanded(false);
+        setSidebarResizing(false);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        return;
+      }
+      setSidebarWidth(Math.max(200, Math.min(700, rawW)));
     };
     const onUp = () => {
       setSidebarResizing(false);
