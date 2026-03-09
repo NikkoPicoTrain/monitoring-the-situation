@@ -288,8 +288,8 @@
   --timezone-name-color: rgba(60, 80, 120, 0.85);
   --timezone-time-color: rgba(26, 32, 48, 0.95);
   --timezone-bg: rgba(255, 255, 255, 0.8);
-  --mini-globe-bg: #e8edf4;
-  --mini-globe-land: #f0f4f8;
+  --mini-globe-bg: #a0c4e4;
+  --mini-globe-land: #d4dfe8;
   --mini-globe-border-rgb: 32, 96, 192;
 }
 

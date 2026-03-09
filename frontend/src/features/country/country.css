@@ -2951,3 +2951,61 @@
 [data-theme="light-analytic"] .cp-overlay-popup {
   background: rgba(240, 243, 250, 0.6);
 }
+/* Right panel text readability in Opal (light) mode */
+[data-theme="light-analytic"] .cp-detail-row {
+  border-bottom-color: rgba(40, 60, 100, 0.1);
+}
+[data-theme="light-analytic"] .cp-detail-key {
+  color: #3a4a60;
+}
+[data-theme="light-analytic"] .cp-detail-val {
+  color: #1a2a3c;
+}
+[data-theme="light-analytic"] .cp-section-label {
+  color: #1a5090;
+  opacity: 1;
+}
+[data-theme="light-analytic"] .cp-leader-name {
+  color: #1a2a3c;
+}
+[data-theme="light-analytic"] .cp-leader-title {
+  color: #3a4a60;
+}
+[data-theme="light-analytic"] .cp-details-card {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(40, 60, 100, 0.15);
+}
+[data-theme="light-analytic"] .cp-content--dense .cp-section-label {
+  color: #1a5090;
+  opacity: 1;
+}
+[data-theme="light-analytic"] .cp-content--dense .cp-detail-key {
+  color: #3a4a60;
+}
+[data-theme="light-analytic"] .cp-content--dense .cp-detail-val {
+  color: #1a2a3c;
+}
+[data-theme="light-analytic"] .cp-left-column {
+  background: rgba(235, 240, 250, 0.95);
+  border-right-color: rgba(40, 60, 100, 0.12);
+}
+[data-theme="light-analytic"] .cp-news-header {
+  color: #1a5090;
+}
+[data-theme="light-analytic"] .cp-news-title {
+  color: #1a5090;
+}
+[data-theme="light-analytic"] .cp-news-item-title {
+  color: #1a2a3c;
+}
+[data-theme="light-analytic"] .cp-news-item-source {
+  color: #1a5090;
+}
+[data-theme="light-analytic"] .cp-news-item-time {
+  color: #5a6a80;
+}
+[data-theme="light-analytic"] .cp-region-chip {
+  background: rgba(26, 80, 176, 0.08);
+  border-color: rgba(26, 80, 176, 0.2);
+  color: #2a4a6c;
+}

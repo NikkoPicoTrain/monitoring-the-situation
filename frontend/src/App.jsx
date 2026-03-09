@@ -2084,13 +2084,24 @@ function App({ initialPath }) {
     window.localStorage.setItem('navCollapsed', String(navCollapsed));
   }, [navCollapsed]);
 
+  const savedSidebarTabRef = useRef(null);
   useEffect(() => {
     document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
     // Ensure sidebar is expanded when country panel opens so control panel is visible
     if (countryPanel.open) {
+      // Save current tab and switch to 'world' so settings/themes/overlays don't bleed through
+      if (sidebarTab !== 'world') {
+        savedSidebarTabRef.current = sidebarTab;
+        setSidebarTab('world');
+      }
       setSidebarExpanded(true);
       setControlsOpen(true);
     } else {
+      // Restore previous tab when leaving country view
+      if (savedSidebarTabRef.current) {
+        setSidebarTab(savedSidebarTabRef.current);
+        savedSidebarTabRef.current = null;
+      }
       setCountryBottomTab(null);
     }
   }, [countryPanel.open]);
