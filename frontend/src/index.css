@@ -726,7 +726,7 @@ body {
   flex-shrink: 0;
   z-index: 10;
   min-height: 0;
-  contain: layout style;
+  contain: style;
 }
 
 /* When country panel is open, move sidebar to bottom-center as a floating horizontal control strip */
