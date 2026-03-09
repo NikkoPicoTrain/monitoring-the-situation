@@ -1336,51 +1336,6 @@ function App({ initialPath }) {
   const sidebarWidthRef = useRef(sidebarWidth);
   useEffect(() => { sidebarWidthRef.current = sidebarWidth; }, [sidebarWidth]);
 
-  // Callback ref for resize handle — attaches native mousedown directly when DOM mounts
-  const resizeHandleCleanupRef = useRef(null);
-  const resizeHandleRef = useCallback((node) => {
-    // Cleanup previous listener
-    if (resizeHandleCleanupRef.current) {
-      resizeHandleCleanupRef.current();
-      resizeHandleCleanupRef.current = null;
-    }
-    if (!node) return;
-
-    const onMouseDown = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const startX = e.clientX;
-      const startW = sidebarWidthRef.current;
-      setSidebarResizing(true);
-      document.body.style.cursor = 'ew-resize';
-      document.body.style.userSelect = 'none';
-      const onMove = (ev) => {
-        ev.preventDefault();
-        const rawW = startW + (ev.clientX - startX);
-        if (rawW < 80) {
-          setSidebarExpanded(false);
-          setSidebarResizing(false);
-          document.body.style.cursor = '';
-          document.body.style.userSelect = '';
-          window.removeEventListener('mousemove', onMove);
-          window.removeEventListener('mouseup', onUp);
-          return;
-        }
-        setSidebarWidth(Math.max(100, Math.min(900, rawW)));
-      };
-      const onUp = () => {
-        setSidebarResizing(false);
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
-        window.removeEventListener('mousemove', onMove);
-        window.removeEventListener('mouseup', onUp);
-      };
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
-    };
-    node.addEventListener('mousedown', onMouseDown);
-    resizeHandleCleanupRef.current = () => node.removeEventListener('mousedown', onMouseDown);
-  }, []);
 
   // Collapsible sidebar sections — all closed by default for a clean start
   const [openSections, setOpenSections] = useState(new Set());
@@ -4464,46 +4419,6 @@ function App({ initialPath }) {
             )}
           </div>
         </div>
-        {/* Resize handle — fixed position overlay at sidebar edge */}
-        {sidebarExpanded && !countryPanel.open && (
-          <div
-            ref={resizeHandleRef}
-            className="sidebar-resize-handle"
-            style={{ left: sidebarWidth - 5 }}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              const startX = e.clientX;
-              const startW = sidebarWidthRef.current;
-              setSidebarResizing(true);
-              document.body.style.cursor = 'ew-resize';
-              document.body.style.userSelect = 'none';
-              const onMove = (ev) => {
-                ev.preventDefault();
-                const rawW = startW + (ev.clientX - startX);
-                if (rawW < 80) {
-                  setSidebarExpanded(false);
-                  setSidebarResizing(false);
-                  document.body.style.cursor = '';
-                  document.body.style.userSelect = '';
-                  window.removeEventListener('mousemove', onMove);
-                  window.removeEventListener('mouseup', onUp);
-                  return;
-                }
-                setSidebarWidth(Math.max(100, Math.min(900, rawW)));
-              };
-              const onUp = () => {
-                setSidebarResizing(false);
-                document.body.style.cursor = '';
-                document.body.style.userSelect = '';
-                window.removeEventListener('mousemove', onMove);
-                window.removeEventListener('mouseup', onUp);
-              };
-              window.addEventListener('mousemove', onMove);
-              window.addEventListener('mouseup', onUp);
-            }}
-          />
-        )}
 
         {/* Map */}
         <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-hidden' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
@@ -6957,6 +6872,45 @@ function App({ initialPath }) {
     />
     <OfflineIndicator />
     <OnboardingTour />
+    {/* Sidebar resize handle — at root level with position:fixed for guaranteed z-index */}
+    {sidebarExpanded && !countryPanel.open && (
+      <div
+        className="sidebar-resize-handle"
+        style={{ left: sidebarWidth - 6 }}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startX = e.clientX;
+          const startW = sidebarWidthRef.current;
+          setSidebarResizing(true);
+          document.body.style.cursor = 'ew-resize';
+          document.body.style.userSelect = 'none';
+          const onMove = (ev) => {
+            ev.preventDefault();
+            const rawW = startW + (ev.clientX - startX);
+            if (rawW < 80) {
+              setSidebarExpanded(false);
+              setSidebarResizing(false);
+              document.body.style.cursor = '';
+              document.body.style.userSelect = '';
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+              return;
+            }
+            setSidebarWidth(Math.max(100, Math.min(900, rawW)));
+          };
+          const onUp = () => {
+            setSidebarResizing(false);
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        }}
+      />
+    )}
     </>
     </WindowManagerProvider>
   );

@@ -1914,12 +1914,13 @@ body {
 /* Wrapper for all bottom-left map controls (draggable when collapsed) */
 .map-controls-group {
   position: absolute;
-  bottom: 150px;
+  bottom: 100px;
   left: 17px;
   z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
 }
 
 .map-controls-bl {
