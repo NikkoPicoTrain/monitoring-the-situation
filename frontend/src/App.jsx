@@ -3871,7 +3871,7 @@ function App({ initialPath }) {
                 const onMove = (ev) => {
                   ev.preventDefault();
                   const rawW = startW + (ev.clientX - startX);
-                  if (rawW < 80) {
+                  if (rawW < 40) {
                     setSidebarExpanded(false);
                     setSidebarResizing(false);
                     document.body.style.cursor = '';
@@ -3880,7 +3880,7 @@ function App({ initialPath }) {
                     window.removeEventListener('mouseup', onUp);
                     return;
                   }
-                  setSidebarWidth(Math.max(100, Math.min(900, rawW)));
+                  setSidebarWidth(Math.min(900, rawW));
                 };
                 const onUp = () => {
                   setSidebarResizing(false);
