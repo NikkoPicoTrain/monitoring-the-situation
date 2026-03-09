@@ -678,13 +678,13 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 }
 
 const THEMES = [
+  { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
+  { id: 'amber', label: 'Amber', swatch: '#ff8c00' },
+  { id: 'dune', label: 'Dune', swatch: '#e0a020' },
+  { id: 'terra', label: 'Terra', swatch: '#30c050' },
   { id: 'cyber-control-room', label: 'Azure', swatch: '#3388ff' },
   { id: 'dark-minimal', label: 'Amethyst', swatch: '#9060ff' },
-  { id: 'light-analytic', label: 'Opal', swatch: '#2060c0' },
-  { id: 'dune', label: 'Dune', swatch: '#e0a020' },
-  { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
-  { id: 'terra', label: 'Terra', swatch: '#30c050' },
-  { id: 'amber', label: 'Amber', swatch: '#ff8c00' },
+  { id: 'light-analytic', label: 'Opal', swatch: '#AECFFF' },
 ];
 
 // Chat Panel Component (sidebar inline)
