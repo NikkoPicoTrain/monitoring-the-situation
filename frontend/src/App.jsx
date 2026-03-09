@@ -3845,6 +3845,46 @@ function App({ initialPath }) {
         )}
         {/* Sidebar */}
         <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
+          {/* Resize drag handle — inside sidebar, absolutely positioned on right edge */}
+          {sidebarExpanded && !countryPanel.open && !isMobile && (
+            <div
+              className="sidebar-resize-handle-inner"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const startX = e.clientX;
+                const startW = sidebarWidthRef.current;
+                setSidebarResizing(true);
+                document.body.style.cursor = 'ew-resize';
+                document.body.style.userSelect = 'none';
+                const onMove = (ev) => {
+                  ev.preventDefault();
+                  const rawW = startW + (ev.clientX - startX);
+                  if (rawW < 80) {
+                    setSidebarExpanded(false);
+                    setSidebarResizing(false);
+                    document.body.style.cursor = '';
+                    document.body.style.userSelect = '';
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('mouseup', onUp);
+                    return;
+                  }
+                  setSidebarWidth(Math.max(100, Math.min(900, rawW)));
+                };
+                const onUp = () => {
+                  setSidebarResizing(false);
+                  document.body.style.cursor = '';
+                  document.body.style.userSelect = '';
+                  window.removeEventListener('mousemove', onMove);
+                  window.removeEventListener('mouseup', onUp);
+                };
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+              }}
+            >
+              <div className="sidebar-resize-handle-dots" />
+            </div>
+          )}
           {/* Bottom drawer pull-tab handle (country view only) */}
           <div className="cp-drawer-handle" onClick={() => setSidebarExpanded(p => !p)}>
             <div className="cp-drawer-handle-bar" />
@@ -6895,47 +6935,6 @@ function App({ initialPath }) {
     />
     <OfflineIndicator />
     <OnboardingTour />
-    {/* Sidebar resize handle — at root level with position:fixed for guaranteed z-index */}
-    {sidebarExpanded && !countryPanel.open && (
-      <div
-        className="sidebar-resize-handle"
-        style={{ left: sidebarWidth - 6 }}
-        onMouseDown={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const startX = e.clientX;
-          const startW = sidebarWidthRef.current;
-          setSidebarResizing(true);
-          document.body.style.cursor = 'ew-resize';
-          document.body.style.userSelect = 'none';
-          const onMove = (ev) => {
-            ev.preventDefault();
-            const rawW = startW + (ev.clientX - startX);
-            if (rawW < 80) {
-              setSidebarExpanded(false);
-              setSidebarResizing(false);
-              document.body.style.cursor = '';
-              document.body.style.userSelect = '';
-              window.removeEventListener('mousemove', onMove);
-              window.removeEventListener('mouseup', onUp);
-              return;
-            }
-            setSidebarWidth(Math.max(100, Math.min(900, rawW)));
-          };
-          const onUp = () => {
-            setSidebarResizing(false);
-            document.body.style.cursor = '';
-            document.body.style.userSelect = '';
-            window.removeEventListener('mousemove', onMove);
-            window.removeEventListener('mouseup', onUp);
-          };
-          window.addEventListener('mousemove', onMove);
-          window.addEventListener('mouseup', onUp);
-        }}
-      >
-        <div className="sidebar-resize-handle-dots" />
-      </div>
-    )}
     </>
     </WindowManagerProvider>
   );

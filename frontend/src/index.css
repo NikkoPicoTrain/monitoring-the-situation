@@ -995,29 +995,30 @@ body {
   transition: none;
 }
 
-.sidebar-resize-handle {
-  position: fixed;
-  top: var(--nav-height, 64px);
+/* Resize handle — inside sidebar, absolutely positioned on right edge */
+.sidebar-resize-handle-inner {
+  position: absolute;
+  top: 0;
   bottom: 0;
+  right: -6px;
   width: 12px;
   cursor: ew-resize;
-  z-index: 10000;
+  z-index: 20;
   touch-action: none;
   user-select: none;
-  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.sidebar-resize-handle::before {
+.sidebar-resize-handle-inner::before {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
   left: 5px;
   width: 2px;
-  background: rgba(var(--accent-rgb), 0.2);
+  background: rgba(var(--accent-rgb), 0.15);
   border-radius: 1px;
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
@@ -1026,28 +1027,28 @@ body {
   width: 4px;
   height: 32px;
   border-radius: 2px;
-  background: rgba(var(--accent-rgb), 0.35);
+  background: rgba(var(--accent-rgb), 0.3);
   position: relative;
   z-index: 1;
   transition: background 0.2s ease, height 0.2s ease, box-shadow 0.2s ease;
 }
 
-.sidebar-resize-handle:hover::before {
+.sidebar-resize-handle-inner:hover::before {
   background: rgba(var(--accent-rgb), 0.5);
   box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.3);
 }
 
-.sidebar-resize-handle:hover .sidebar-resize-handle-dots {
+.sidebar-resize-handle-inner:hover .sidebar-resize-handle-dots {
   background: rgba(var(--accent-rgb), 0.7);
   height: 48px;
   box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.3);
 }
 
-.sidebar-resize-handle:active::before {
+.sidebar-resize-handle-inner:active::before {
   background: rgba(var(--accent-rgb), 0.7);
 }
 
-.sidebar-resize-handle:active .sidebar-resize-handle-dots {
+.sidebar-resize-handle-inner:active .sidebar-resize-handle-dots {
   background: rgba(var(--accent-rgb), 0.9);
   box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.5);
 }

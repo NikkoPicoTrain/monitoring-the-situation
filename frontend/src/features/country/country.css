@@ -7,9 +7,12 @@
   flex-wrap: wrap;
   gap: 1px;
   background: var(--color-bg-hover, rgba(0, 0, 0, 0.5));
-  border-bottom: 1px solid rgba(var(--accent-rgb), 0.15);
-  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 1;
+  min-width: 0;
   font-family: var(--font-mono);
+  margin-left: 16px;
 }
 
 .cp-live-tick {
@@ -75,7 +78,7 @@
 /* ── Top Bar ── */
 
 .cp-topbar {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   padding: 6px 14px;
   gap: 10px;
@@ -88,6 +91,7 @@
   position: absolute;
   top: 0;
   left: 0;
+  right: 0;
   z-index: 10;
 }
 
