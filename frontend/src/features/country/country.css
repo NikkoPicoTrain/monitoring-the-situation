@@ -1764,6 +1764,67 @@
   padding: 8px 12px;
 }
 
+/* ── Gov Section Button & Stat Rows ── */
+
+.cp-gov-section-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #eef2ff;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.cp-gov-section-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.cp-gov-section-icon {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+.cp-gov-section-title {
+  flex: 1;
+  text-align: left;
+}
+.cp-gov-section-badge {
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(78, 205, 196, 0.15);
+  color: #4ecdc4;
+  font-weight: 700;
+}
+.cp-gov-section-chevron {
+  opacity: 0.5;
+  transition: transform 0.2s;
+}
+
+.cp-gov-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: 0.72rem;
+}
+.cp-gov-stat-label {
+  color: rgba(255, 255, 255, 0.6);
+  flex: 0 0 auto;
+  max-width: 45%;
+}
+.cp-gov-stat-value {
+  color: #eef2ff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Economic Indicators Button ── */
 
 .cp-econ-btn {
@@ -3008,4 +3069,43 @@
   background: rgba(26, 80, 176, 0.08);
   border-color: rgba(26, 80, 176, 0.2);
   color: #2a4a6c;
+}
+/* Econ & Markets buttons in Opal mode */
+[data-theme="light-analytic"] .cp-econ-btn {
+  background: rgba(79, 70, 180, 0.1);
+  border-color: rgba(79, 70, 180, 0.3);
+  color: #3730a3;
+}
+[data-theme="light-analytic"] .cp-econ-btn:hover {
+  background: rgba(79, 70, 180, 0.18);
+}
+[data-theme="light-analytic"] .cp-markets-btn {
+  background: rgba(16, 140, 100, 0.1);
+  border-color: rgba(16, 140, 100, 0.3);
+  color: #065f46;
+}
+[data-theme="light-analytic"] .cp-markets-btn:hover {
+  background: rgba(16, 140, 100, 0.18);
+}
+/* Gov section buttons & stat rows in Opal mode */
+[data-theme="light-analytic"] .cp-gov-section-btn {
+  background: rgba(40, 60, 100, 0.06);
+  border-color: rgba(40, 60, 100, 0.18);
+  color: #1a2a3c;
+}
+[data-theme="light-analytic"] .cp-gov-section-btn:hover {
+  background: rgba(40, 60, 100, 0.12);
+}
+[data-theme="light-analytic"] .cp-gov-section-badge {
+  background: rgba(16, 140, 100, 0.12);
+  color: #065f46;
+}
+[data-theme="light-analytic"] .cp-gov-stat-row {
+  border-bottom-color: rgba(40, 60, 100, 0.08);
+}
+[data-theme="light-analytic"] .cp-gov-stat-label {
+  color: #3a4a60;
+}
+[data-theme="light-analytic"] .cp-gov-stat-value {
+  color: #1a2a3c;
 }

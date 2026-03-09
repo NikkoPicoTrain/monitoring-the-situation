@@ -1333,26 +1333,35 @@ function App({ initialPath }) {
 
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
-  const resizeHandleRef = useRef(null);
   const sidebarWidthRef = useRef(sidebarWidth);
   useEffect(() => { sidebarWidthRef.current = sidebarWidth; }, [sidebarWidth]);
 
-  // Use native DOM listener for resize handle — React synthetic events get swallowed by MapLibre canvas
-  useEffect(() => {
-    const handle = resizeHandleRef.current;
-    if (!handle) return;
+  // Callback ref for resize handle — attaches native mousedown directly when DOM mounts
+  const resizeHandleCleanupRef = useRef(null);
+  const resizeHandleRef = useCallback((node) => {
+    // Cleanup previous listener
+    if (resizeHandleCleanupRef.current) {
+      resizeHandleCleanupRef.current();
+      resizeHandleCleanupRef.current = null;
+    }
+    if (!node) return;
+
     const onMouseDown = (e) => {
       e.preventDefault();
       e.stopPropagation();
       const startX = e.clientX;
       const startW = sidebarWidthRef.current;
       setSidebarResizing(true);
+      document.body.style.cursor = 'ew-resize';
+      document.body.style.userSelect = 'none';
       const onMove = (ev) => {
         ev.preventDefault();
         const rawW = startW + (ev.clientX - startX);
         if (rawW < 80) {
           setSidebarExpanded(false);
           setSidebarResizing(false);
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
           return;
@@ -1361,15 +1370,17 @@ function App({ initialPath }) {
       };
       const onUp = () => {
         setSidebarResizing(false);
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
       };
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     };
-    handle.addEventListener('mousedown', onMouseDown, { capture: true });
-    return () => handle.removeEventListener('mousedown', onMouseDown, { capture: true });
-  });
+    node.addEventListener('mousedown', onMouseDown);
+    resizeHandleCleanupRef.current = () => node.removeEventListener('mousedown', onMouseDown);
+  }, []);
 
   // Collapsible sidebar sections — all closed by default for a clean start
   const [openSections, setOpenSections] = useState(new Set());
@@ -4453,11 +4464,43 @@ function App({ initialPath }) {
             )}
           </div>
         </div>
-        {/* Right-edge resize handle — flex sibling between sidebar and map */}
+        {/* Resize handle — outside sidebar, between sidebar and map */}
         {sidebarExpanded && !countryPanel.open && (
           <div
             ref={resizeHandleRef}
             className="sidebar-resize-handle"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const startX = e.clientX;
+              const startW = sidebarWidthRef.current;
+              setSidebarResizing(true);
+              document.body.style.cursor = 'ew-resize';
+              document.body.style.userSelect = 'none';
+              const onMove = (ev) => {
+                ev.preventDefault();
+                const rawW = startW + (ev.clientX - startX);
+                if (rawW < 80) {
+                  setSidebarExpanded(false);
+                  setSidebarResizing(false);
+                  document.body.style.cursor = '';
+                  document.body.style.userSelect = '';
+                  window.removeEventListener('mousemove', onMove);
+                  window.removeEventListener('mouseup', onUp);
+                  return;
+                }
+                setSidebarWidth(Math.max(100, Math.min(900, rawW)));
+              };
+              const onUp = () => {
+                setSidebarResizing(false);
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onUp);
+              };
+              window.addEventListener('mousemove', onMove);
+              window.addEventListener('mouseup', onUp);
+            }}
           />
         )}
 

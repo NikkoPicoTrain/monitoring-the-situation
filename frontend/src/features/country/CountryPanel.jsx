@@ -971,26 +971,17 @@ function CollapsibleGovSection({ title, icon, badge, children, defaultOpen = fal
       <button
         className="cp-gov-section-btn"
         onClick={() => setOpen(o => !o)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 6, width: '100%',
-          padding: '8px 10px', background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8,
-          color: '#eef2ff', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
-          fontFamily: 'inherit', transition: 'background 0.15s',
-        }}
       >
-        {icon && <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>{icon}</span>}
-        <span style={{ flex: 1, textAlign: 'left' }}>{title}</span>
+        {icon && <span className="cp-gov-section-icon">{icon}</span>}
+        <span className="cp-gov-section-title">{title}</span>
         {badge && (
-          <span style={{
-            fontSize: '0.65rem', padding: '1px 6px', borderRadius: 4,
-            background: 'rgba(78,205,196,0.15)', color: '#4ecdc4', fontWeight: 700,
-          }}>{badge}</span>
+          <span className="cp-gov-section-badge">{badge}</span>
         )}
         <svg
+          className="cp-gov-section-chevron"
           width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', opacity: 0.5 }}
+          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -1004,17 +995,13 @@ function CollapsibleGovSection({ title, icon, badge, children, defaultOpen = fal
 function GovStatRow({ label, value, unit, change, trend, color }) {
   if (value == null) return null;
   const display = typeof value === 'number' ? (Number.isInteger(value) ? value.toLocaleString() : value.toFixed(2)) : value;
-  const changeColor = change > 0 ? '#22c55e' : change < 0 ? '#ef4444' : 'rgba(255,255,255,0.4)';
+  const changeColor = change > 0 ? '#22c55e' : change < 0 ? '#ef4444' : 'var(--color-text-muted)';
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)',
-      fontSize: '0.72rem',
-    }}>
-      <span style={{ color: 'rgba(255,255,255,0.6)', flex: '0 0 auto', maxWidth: '45%' }}>{label}</span>
+    <div className="cp-gov-stat-row">
+      <span className="cp-gov-stat-label">{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         {trend && <MiniSparkline values={trend} color={color || '#4ecdc4'} />}
-        <span style={{ color: color || '#eef2ff', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        <span className="cp-gov-stat-value" style={color ? { color } : undefined}>
           {display}{unit || ''}
         </span>
         {change != null && (

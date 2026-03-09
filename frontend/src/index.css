@@ -288,8 +288,8 @@
   --timezone-name-color: rgba(60, 80, 120, 0.85);
   --timezone-time-color: rgba(26, 32, 48, 0.95);
   --timezone-bg: rgba(255, 255, 255, 0.8);
-  --mini-globe-bg: #a0c4e4;
-  --mini-globe-land: #d4dfe8;
+  --mini-globe-bg: #6aaed6;
+  --mini-globe-land: #7bc07b;
   --mini-globe-border-rgb: 32, 96, 192;
 }
 
@@ -996,30 +996,22 @@ body {
 }
 
 .sidebar-resize-handle {
-  width: 8px;
+  width: 10px;
+  height: 100%;
   flex-shrink: 0;
   cursor: ew-resize;
-  z-index: 9999;
+  z-index: 100;
   position: relative;
-  margin-left: -4px;
-  margin-right: -4px;
+  margin-left: -5px;
+  margin-right: -5px;
   touch-action: none;
   user-select: none;
+  background: transparent;
 }
 
 .sidebar-resize-handle:hover,
 .sidebar-resize-handle:active {
-  background: rgba(var(--accent-rgb), 0.35);
-}
-
-/* Wider invisible hit area */
-.sidebar-resize-handle::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -6px;
-  right: -6px;
+  background: rgba(var(--accent-rgb), 0.4);
 }
 
 .sidebar.collapsed {
