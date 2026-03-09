@@ -67,7 +67,11 @@
 }
 
 .cp-panel--scope {
-  /* States/provinces use simpler layout */
+  /* States/provinces — show as a side panel next to the sidebar, not fullscreen */
+  left: var(--sidebar-width, 290px);
+  right: auto;
+  width: 360px;
+  border-right: 1px solid rgba(var(--accent-rgb), 0.15);
 }
 
 @keyframes cp-fade-in {
