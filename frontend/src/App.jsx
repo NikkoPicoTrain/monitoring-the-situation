@@ -4629,7 +4629,7 @@ function App({ initialPath }) {
               <span className="folder-drawer-minimize" onClick={() => toggleMinimize(drawer.id)} onMouseDown={e => e.stopPropagation()} title={minimizedDrawers.has(drawer.id) ? 'Expand' : 'Minimize'}>{minimizedDrawers.has(drawer.id) ? '▢' : '▁'}</span>
               <span className="folder-drawer-close" onClick={() => toggleSection(drawer.id)} onMouseDown={e => e.stopPropagation()}>✕</span>
             </div>
-            {!minimizedDrawers.has(drawer.id) && drawer.content}
+            {!minimizedDrawers.has(drawer.id) && <div className="snap-zone-drawer-content">{drawer.content}</div>}
             {/* Resize handles — all edges + corners */}
             {!minimizedDrawers.has(drawer.id) && <>
               <div className="drawer-resize drawer-resize-n" onMouseDown={e => startDrawerDrag(e, drawer.id, 'n')} />

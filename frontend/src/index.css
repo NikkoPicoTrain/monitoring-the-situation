@@ -5167,8 +5167,7 @@ body {
   z-index: 8;
   width: 320px;
   max-height: 50vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   border-radius: 6px;
   border: 1px solid rgba(var(--accent-rgb), 0.2);
   border-left: 3px solid var(--color-accent);
@@ -5179,6 +5178,16 @@ body {
   pointer-events: auto;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.snap-zone-drawer-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 10px 12px;
 }
 
@@ -5186,9 +5195,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 1;
+  flex-shrink: 0;
   padding-top: 2px;
   background: inherit;
-  margin: 0 -12px;
+  margin: 0;
   padding-left: 12px;
   padding-right: 12px;
 }
