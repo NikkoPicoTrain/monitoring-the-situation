@@ -164,7 +164,8 @@ function CountrySchematic({ countryCode, data, capitalName, minimal = false }) {
     // distance of the largest polygon's centroid (to keep nearby islands/territories)
     const mainPoly = polys[0];
     const mainCentroid = geoCentroid({ type: 'Polygon', coordinates: mainPoly.coords });
-    const threshold = 30; // degrees — keeps neighboring territories, drops far-flung ones
+    // USA needs a wider threshold to include Alaska & Hawaii
+    const threshold = countryCode === 'US' ? 80 : 30;
 
     const keptCoords = polys.filter(p => {
       if (p.idx === mainPoly.idx) return true;
