@@ -1216,28 +1216,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
 
   return (
     <div className={`cp-panel ${isScope ? 'cp-panel--scope' : 'cp-panel--fullscreen'}`}>
-      {/* Static live-updating stock/economic ticker grid */}
-      {!isScope && tickerItems.length > 0 && (
-        <div className="cp-live-ticker-grid" key={tickerFlicker}>
-          {tickerItems.map((t, i) => {
-            // Simulate micro-fluctuation for live feel
-            const jitter = (Math.random() - 0.5) * 0.04;
-            const displayChg = t.chg != null ? t.chg + jitter : null;
-            return (
-              <div key={`${t.sym}-${i}`} className={`cp-live-tick ${displayChg != null ? (displayChg >= 0 ? 'up' : 'down') : ''}`}>
-                <span className="cp-live-tick-sym">{t.sym}</span>
-                <span className="cp-live-tick-val">{t.val}</span>
-                {displayChg != null && (
-                  <span className={`cp-live-tick-chg ${displayChg >= 0 ? 'up' : 'down'}`}>
-                    {displayChg >= 0 ? '▲' : '▼'} {Math.abs(displayChg).toFixed(2)}%
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
       {/* Top bar */}
       <div className="cp-topbar">
         <div className="cp-topbar-left">
@@ -1259,7 +1237,26 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             </span>
           )}
         </div>
-        {/* Close button removed — user exits via mini globe expand or Escape */}
+        {/* Ticker grid — centered in topbar */}
+        {!isScope && tickerItems.length > 0 && (
+          <div className="cp-live-ticker-grid" key={tickerFlicker}>
+            {tickerItems.map((t, i) => {
+              const jitter = (Math.random() - 0.5) * 0.04;
+              const displayChg = t.chg != null ? t.chg + jitter : null;
+              return (
+                <div key={`${t.sym}-${i}`} className={`cp-live-tick ${displayChg != null ? (displayChg >= 0 ? 'up' : 'down') : ''}`}>
+                  <span className="cp-live-tick-sym">{t.sym}</span>
+                  <span className="cp-live-tick-val">{t.val}</span>
+                  {displayChg != null && (
+                    <span className={`cp-live-tick-chg ${displayChg >= 0 ? 'up' : 'down'}`}>
+                      {displayChg >= 0 ? '▲' : '▼'} {Math.abs(displayChg).toFixed(2)}%
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="cp-fullscreen-body">
