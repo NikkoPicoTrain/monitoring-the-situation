@@ -2095,8 +2095,7 @@ function App({ initialPath }) {
   const savedSidebarTabRef = useRef(null);
   const savedSectionsRef = useRef(null);
   useEffect(() => {
-    const isScope = countryPanel.data && ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(countryPanel.data.scope);
-    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open && !isScope);
+    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
     // Ensure sidebar is expanded when country panel opens so control panel is visible
     if (countryPanel.open) {
       // Save current tab and switch to 'world' so settings/themes/overlays don't bleed through
