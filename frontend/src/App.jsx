@@ -1311,7 +1311,6 @@ function App({ initialPath }) {
   // Sidebar state — start collapsed on mobile so the map is visible
   const [sidebarExpanded, setSidebarExpanded] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
   const [sidebarWidth, setSidebarWidth] = useState(240);
-  const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [controlsOpen, setControlsOpen] = useState(true);
   const [countryBottomTab, setCountryBottomTab] = useState(null);
@@ -1334,10 +1333,8 @@ function App({ initialPath }) {
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
   const sidebarResizeRef = useRef(null);
-  const sidebarWidthRef = useRef(sidebarWidth);
-  useEffect(() => { sidebarWidthRef.current = sidebarWidth; }, [sidebarWidth]);
 
-  // Native DOM listener for sidebar resize — capture phase like country view
+  // Native DOM listener for sidebar resize — exact same pattern as country view news column
   useEffect(() => {
     const handle = sidebarResizeRef.current;
     if (!handle) return;
@@ -1345,28 +1342,30 @@ function App({ initialPath }) {
       e.preventDefault();
       e.stopPropagation();
       const startX = e.clientX;
-      const startW = sidebarWidthRef.current;
-      setSidebarResizing(true);
+      const startW = sidebarWidth;
+      // Kill transition immediately via DOM so width changes snap
+      const sidebarEl = handle.previousElementSibling;
+      if (sidebarEl) sidebarEl.style.transition = 'none';
       document.body.style.cursor = 'ew-resize';
       document.body.style.userSelect = 'none';
       const onMove = (ev) => {
         ev.preventDefault();
-        const rawW = startW + (ev.clientX - startX);
-        if (rawW < 40) {
+        const newW = startW + (ev.clientX - startX);
+        if (newW < 40) {
           setSidebarExpanded(false);
-          setSidebarResizing(false);
           document.body.style.cursor = '';
           document.body.style.userSelect = '';
+          if (sidebarEl) sidebarEl.style.transition = '';
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
           return;
         }
-        setSidebarWidth(Math.min(900, rawW));
+        setSidebarWidth(Math.max(80, Math.min(900, newW)));
       };
       const onUp = () => {
-        setSidebarResizing(false);
         document.body.style.cursor = '';
         document.body.style.userSelect = '';
+        if (sidebarEl) sidebarEl.style.transition = '';
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
       };
@@ -3896,7 +3895,7 @@ function App({ initialPath }) {
           <div className="mobile-sidebar-backdrop" onClick={() => setSidebarExpanded(false)} />
         )}
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
           {/* Bottom drawer pull-tab handle (country view only) */}
           <div className="cp-drawer-handle" onClick={() => setSidebarExpanded(p => !p)}>
             <div className="cp-drawer-handle-bar" />

@@ -990,11 +990,6 @@ body {
   overflow: auto;
 }
 
-.sidebar.sidebar-resizing {
-  user-select: none;
-  transition: none;
-}
-
 /* Sidebar resize handle — flex sibling between sidebar and map (same pattern as cp-news-resize-handle) */
 .sidebar-resize-handle-inner {
   width: 6px;
