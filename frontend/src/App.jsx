@@ -1310,7 +1310,7 @@ function App({ initialPath }) {
 
   // Sidebar state — start collapsed on mobile so the map is visible
   const [sidebarExpanded, setSidebarExpanded] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
-  const [sidebarWidth, setSidebarWidth] = useState(300);
+  const [sidebarWidth, setSidebarWidth] = useState(240);
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [controlsOpen, setControlsOpen] = useState(true);
@@ -6932,7 +6932,9 @@ function App({ initialPath }) {
           window.addEventListener('mousemove', onMove);
           window.addEventListener('mouseup', onUp);
         }}
-      />
+      >
+        <div className="sidebar-resize-handle-dots" />
+      </div>
     )}
     </>
     </WindowManagerProvider>
