@@ -1938,6 +1938,13 @@ body {
   margin-top: 8px;
 }
 
+.map-zoom-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
 .map-rotation-controls {
   display: flex;
   flex-direction: column;

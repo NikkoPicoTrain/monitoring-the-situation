@@ -6557,7 +6557,6 @@ function App({ initialPath }) {
             </>
           )}
 
-          <NavigationControl position="bottom-left" showCompass={false} />
         </MapGL>
 
         {/* Fixed cardinal directions for 3D globe — hidden in mini globe */}
@@ -6663,6 +6662,30 @@ function App({ initialPath }) {
                     <line x1="2" y1="12" x2="22" y2="12" />
                   </svg>
                 </button>
+              )}
+              {!mapControlsCollapsed && (
+                <div className="map-zoom-controls">
+                  <button
+                    className="map-autorotate-btn"
+                    onClick={() => mapRef.current?.zoomIn({ duration: 300 })}
+                    title="Zoom in"
+                    aria-label="Zoom in"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </button>
+                  <button
+                    className="map-autorotate-btn"
+                    onClick={() => mapRef.current?.zoomOut({ duration: 300 })}
+                    title="Zoom out"
+                    aria-label="Zoom out"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </button>
+                </div>
               )}
             </div>
           );
