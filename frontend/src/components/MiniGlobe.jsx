@@ -17,10 +17,6 @@ const WORLD_FEATURES = worldData?.objects?.countries
 const MINI_COUNTRIES_GEOJSON = {
   type: 'FeatureCollection',
   features: WORLD_FEATURES
-    .filter((f) => {
-      const name = f.properties?.name || '';
-      return !(String(f.id).padStart(3, '0') === '010' || name === 'Antarctica');
-    })
     .map((f, i) => ({
       type: 'Feature',
       id: i,
@@ -28,6 +24,7 @@ const MINI_COUNTRIES_GEOJSON = {
       properties: {
         name: f.properties?.name || '',
         originalId: String(f.id),
+        isAntarctica: String(f.id).padStart(3, '0') === '010' || (f.properties?.name || '') === 'Antarctica',
       },
     })),
 };
@@ -120,7 +117,10 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
   // Filter for selected country highlight
   const selectedFilter = useMemo(() => {
     if (selectedRegion?.type === 'country' && selectedRegion.id != null) {
-      return ['==', ['get', 'originalId'], String(selectedRegion.id)];
+      return ['all',
+        ['==', ['get', 'originalId'], String(selectedRegion.id)],
+        ['!=', ['get', 'isAntarctica'], true],
+      ];
     }
     return ['==', ['get', 'originalId'], '__none__'];
   }, [selectedRegion]);
