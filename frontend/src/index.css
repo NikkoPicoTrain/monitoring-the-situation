@@ -1918,7 +1918,7 @@ body {
 /* Wrapper for all bottom-left map controls (draggable when collapsed) */
 .map-controls-group {
   position: absolute;
-  bottom: 100px;
+  bottom: 65px;
   left: 17px;
   z-index: 10;
   display: flex;
