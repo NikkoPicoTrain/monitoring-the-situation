@@ -4396,9 +4396,13 @@ function App({ initialPath }) {
             )}
           </div>
         </div>
-        {/* Right-edge resize handle — outside sidebar so it can't be clipped */}
+        {/* Right-edge resize handle — absolutely positioned on top of everything */}
         {sidebarExpanded && (
-          <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
+          <div
+            className="sidebar-resize-handle"
+            style={{ position: 'absolute', left: sidebarWidth - 3, top: 0, bottom: 0 }}
+            onMouseDown={handleSidebarResizeStart}
+          />
         )}
 
         {/* Map */}

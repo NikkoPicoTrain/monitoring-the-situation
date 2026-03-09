@@ -708,6 +708,7 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: row;
+  position: relative;
 }
 
 /* Sidebar Layout */
@@ -995,21 +996,14 @@ body {
 }
 
 .sidebar-resize-handle {
-  width: 8px;
-  flex-shrink: 0;
+  width: 10px;
   cursor: ew-resize;
-  z-index: 1100;
-  position: relative;
-  /* Expand hit area with padding but keep visual width narrow */
-  margin: 0 -4px;
-  padding: 0 4px;
-  background-clip: content-box;
+  z-index: 9999;
 }
 
 .sidebar-resize-handle:hover,
 .sidebar-resize-handle:active {
-  background-color: rgba(var(--accent-rgb), 0.35);
-  background-clip: content-box;
+  background: rgba(var(--accent-rgb), 0.35);
 }
 
 .sidebar.collapsed {
