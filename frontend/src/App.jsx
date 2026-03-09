@@ -1342,9 +1342,9 @@ function App({ initialPath }) {
       e.preventDefault();
       e.stopPropagation();
       const startX = e.clientX;
-      const startW = sidebarWidth;
-      // Kill transition immediately via DOM so width changes snap
       const sidebarEl = handle.previousElementSibling;
+      // Use actual rendered width, not state — content may force sidebar wider than state value
+      const startW = sidebarEl ? sidebarEl.getBoundingClientRect().width : sidebarWidth;
       if (sidebarEl) sidebarEl.style.transition = 'none';
       document.body.style.cursor = 'ew-resize';
       document.body.style.userSelect = 'none';
