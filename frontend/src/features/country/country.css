@@ -68,10 +68,16 @@
 
 .cp-panel--scope {
   /* States/provinces — side drawer that overlays the sidebar, map stays visible */
+  inset: auto;  /* reset the base inset:0 */
+  position: fixed;
+  top: calc(var(--nav-height, 64px) + 32px); /* below navbar + news ticker */
+  left: 0;
+  bottom: 0;
   right: auto;
-  width: 380px;
+  width: 400px;
   border-right: 1px solid rgba(var(--accent-rgb), 0.18);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+  z-index: 99;  /* below navbar/ticker (z-index 100+) but above map */
 }
 
 .cp-panel--scope .cp-topbar {
@@ -82,6 +88,7 @@
 .cp-panel--scope .cp-fullscreen-body {
   flex: 1;
   overflow-y: auto;
+  flex-direction: column;
 }
 
 .cp-panel--scope .cp-right-wrapper {
@@ -92,6 +99,15 @@
 
 .cp-panel--scope .cp-detail-panel {
   max-width: 100%;
+}
+
+/* News section inside scope panels */
+.cp-scope-news {
+  padding: 0 12px 8px;
+}
+
+.cp-scope-news .cp-news-header {
+  padding: 0 0 6px;
 }
 
 .cp-scope-close-btn {

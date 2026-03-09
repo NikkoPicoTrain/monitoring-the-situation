@@ -2179,6 +2179,18 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         </div>
 
+        {/* Scope (state/province) news section */}
+        {isScope && countryNews && countryNews.length > 0 && (
+          <div className="cp-section cp-scope-news">
+            <div className="cp-news-header">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><line x1="10" y1="6" x2="18" y2="6" /><line x1="10" y1="10" x2="18" y2="10" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
+              <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
+              <span className="cp-news-count">{countryNews.length}</span>
+            </div>
+            <NewsFeedScroller items={countryNews} countryName={data.name} />
+          </div>
+        )}
+
         {/* Infrastructure & Communication */}
         {!isScope && (data.dialingCode || data.tld || data.drivingSide || data.timezoneCount || data.startOfWeek) && (
           <div className="cp-section">
