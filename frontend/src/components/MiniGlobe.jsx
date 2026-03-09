@@ -183,19 +183,6 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
           />
         </Source>
       </MapGL>
-
-      {/* Expand button */}
-      <button
-        className="mini-globe-expand-btn"
-        title="Expand to full Earth view"
-        onClick={(e) => { e.stopPropagation(); onExpand(); }}
-        aria-label="Expand globe"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="7 17 17 7" />
-          <polyline points="10 7 17 7 17 14" />
-        </svg>
-      </button>
     </div>
   );
 }
