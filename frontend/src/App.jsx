@@ -1333,32 +1333,43 @@ function App({ initialPath }) {
 
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
-  const handleSidebarResizeStart = useCallback((e) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = sidebarWidth;
-    setSidebarResizing(true);
-    const onMove = (ev) => {
-      const rawW = startW + (ev.clientX - startX);
-      // Auto-collapse only if dragged below 80px
-      if (rawW < 80) {
-        setSidebarExpanded(false);
+  const resizeHandleRef = useRef(null);
+  const sidebarWidthRef = useRef(sidebarWidth);
+  useEffect(() => { sidebarWidthRef.current = sidebarWidth; }, [sidebarWidth]);
+
+  // Use native DOM listener for resize handle — React synthetic events get swallowed by MapLibre canvas
+  useEffect(() => {
+    const handle = resizeHandleRef.current;
+    if (!handle) return;
+    const onMouseDown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startW = sidebarWidthRef.current;
+      setSidebarResizing(true);
+      const onMove = (ev) => {
+        ev.preventDefault();
+        const rawW = startW + (ev.clientX - startX);
+        if (rawW < 80) {
+          setSidebarExpanded(false);
+          setSidebarResizing(false);
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          return;
+        }
+        setSidebarWidth(Math.max(100, Math.min(900, rawW)));
+      };
+      const onUp = () => {
         setSidebarResizing(false);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
-        return;
-      }
-      // Allow full range from 100px up to 900px
-      setSidebarWidth(Math.max(100, Math.min(900, rawW)));
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
     };
-    const onUp = () => {
-      setSidebarResizing(false);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-  }, [sidebarWidth]);
+    handle.addEventListener('mousedown', onMouseDown, { capture: true });
+    return () => handle.removeEventListener('mousedown', onMouseDown, { capture: true });
+  });
 
   // Collapsible sidebar sections — all closed by default for a clean start
   const [openSections, setOpenSections] = useState(new Set());
@@ -1582,7 +1593,8 @@ function App({ initialPath }) {
   const mapControlsDragRef = useRef(null);
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
-  const mapCenterRef = useRef({ lng: 0, lat: 20 });
+  const mapCenterRef = useRef({ lng: -95, lat: 38 });
+  const savedMapViewRef = useRef(null); // Save map position before entering country view
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [streamOpen, setStreamOpen] = useState(false);
@@ -3195,8 +3207,13 @@ function App({ initialPath }) {
                 openCountryPanel(name);
               }
             }
-            // Shrink globe to mini-view in corner when a country is selected in 3D mode
+            // Save current map position before shrinking to mini-globe
             if (useGlobeRef.current) {
+              const map = mapRef.current;
+              if (map) {
+                const c = map.getCenter();
+                savedMapViewRef.current = { lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+              }
               setMiniGlobe(true);
             }
           }
@@ -3560,6 +3577,9 @@ function App({ initialPath }) {
   // Store map ref on load
   const onMapLoad = useCallback((evt) => {
     mapRef.current = evt.target;
+    // Force initial center to US so auto-rotate starts from there, not 0,0
+    evt.target.setCenter([-95, 38]);
+    mapCenterRef.current = { lng: -95, lat: 38 };
     setMapLoaded(true);
     // Smooth, Apple-Maps-like scroll zoom (slower = more controlled)
     const sh = evt.target.scrollZoom;
@@ -3573,7 +3593,7 @@ function App({ initialPath }) {
 
   // Track map center for globe hemisphere visibility check
   const lastZoomRef = useRef(2);
-  const [mapCenter, setMapCenter] = useState({ lng: 0, lat: 20 });
+  const [mapCenter, setMapCenter] = useState({ lng: -95, lat: 38 });
   const mapCenterThrottleRef = useRef(null);
   const handleMapMove = useCallback((evt) => {
     const c = evt.viewState;
@@ -3619,7 +3639,7 @@ function App({ initialPath }) {
     const map = mapRef.current;
     if (!map) return;
     map.flyTo({
-      center: [0, 20],
+      center: [-95, 38],
       zoom: 2.8,
       pitch: 0,
       bearing: 0,
@@ -3665,9 +3685,15 @@ function App({ initialPath }) {
     // Wait for CSS transition to complete before triggering resize
     const timer = setTimeout(() => {
       map.resize();
-      // Exiting mini mode — zoom back to default world view
+      // Exiting mini mode — restore saved position or default world view
       if (!miniGlobe) {
-        map.easeTo({ zoom: 2.8, center: [0, 20], duration: 800 });
+        const saved = savedMapViewRef.current;
+        if (saved) {
+          map.easeTo({ center: [saved.lng, saved.lat], zoom: saved.zoom, pitch: saved.pitch || 0, bearing: saved.bearing || 0, duration: 800 });
+          savedMapViewRef.current = null;
+        } else {
+          map.easeTo({ zoom: 2.8, center: [-95, 38], duration: 800 });
+        }
       }
       // In mini mode, zoom out to show full spinning earth
       if (miniGlobe) {
@@ -3782,6 +3808,28 @@ function App({ initialPath }) {
       map.off('zoomend', onInteractionEnd);
     };
   }, [useGlobe, autoRotate, mapLoaded]);
+
+  // Memoize country news so the NewsFeedScroller doesn't re-mount on unrelated re-renders
+  const countryNewsFiltered = useMemo(() => {
+    if (!countryPanel.open || !countryPanel.data?.name) return [];
+    const name = countryPanel.data.name;
+    const nameLower = name.toLowerCase();
+    const cca2 = countryPanel.data.cca2;
+    return layerFilteredFeed.filter(item => {
+      const text = `${item.title || ''} ${item.content || ''} ${item.summary || ''}`.toLowerCase();
+      if (text.includes(nameLower)) return true;
+      if (name === 'United States') {
+        if (/\bu\.?s\.?\b|america|congress|white house|pentagon|capitol|senate|federal reserve|trump|biden/i.test(text)) return true;
+        return Object.keys(US_STATE_INFO).some(st => text.includes(st.toLowerCase()));
+      }
+      if (name === 'Canada') return Object.keys(CA_PROVINCE_INFO).some(p => text.includes(p.toLowerCase()));
+      if (name === 'India') return Object.keys(IN_STATE_INFO).some(s => text.includes(s.toLowerCase()));
+      if (name === 'Russia') return Object.keys(RU_OBLAST_INFO).some(o => text.includes(o.toLowerCase()));
+      if (name === 'United Kingdom') return /\buk\b|britain|british|england|scotland|wales|northern ireland/i.test(text);
+      if (cca2 && text.includes(cca2.toLowerCase())) return true;
+      return false;
+    });
+  }, [countryPanel.open, countryPanel.data?.name, countryPanel.data?.cca2, layerFilteredFeed]);
 
   return (
     <WindowManagerProvider>
@@ -4397,11 +4445,11 @@ function App({ initialPath }) {
           </div>
         </div>
         {/* Right-edge resize handle — absolutely positioned on top of everything */}
-        {sidebarExpanded && (
+        {sidebarExpanded && !countryPanel.open && (
           <div
+            ref={resizeHandleRef}
             className="sidebar-resize-handle"
             style={{ position: 'absolute', left: sidebarWidth - 3, top: 0, bottom: 0 }}
-            onMouseDown={handleSidebarResizeStart}
           />
         )}
 
@@ -5806,7 +5854,9 @@ function App({ initialPath }) {
                 'text-transform': 'uppercase',
                 'text-letter-spacing': 0.12,
                 'text-max-width': 8,
-                'text-padding': 4,
+                'text-padding': 40,
+                'text-allow-overlap': false,
+                'symbol-spacing': 500,
                 'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
               }}
               paint={{
@@ -6757,25 +6807,7 @@ function App({ initialPath }) {
         energyLoading={cpEnergyLoading}
         recessionData={cpRecessionData}
         recessionLoading={cpRecessionLoading}
-        countryNews={layerFilteredFeed.filter(item => {
-          const name = countryPanel.data?.name;
-          if (!name) return false;
-          const text = `${item.title || ''} ${item.content || ''} ${item.summary || ''}`.toLowerCase();
-          if (text.includes(name.toLowerCase())) return true;
-          // For US: also match state names, common abbreviations, and DC references
-          if (name === 'United States') {
-            if (/\bu\.?s\.?\b|america|congress|white house|pentagon|capitol|senate|federal reserve|trump|biden/i.test(text)) return true;
-            return Object.keys(US_STATE_INFO).some(st => text.includes(st.toLowerCase()));
-          }
-          if (name === 'Canada') return Object.keys(CA_PROVINCE_INFO).some(p => text.includes(p.toLowerCase()));
-          if (name === 'India') return Object.keys(IN_STATE_INFO).some(s => text.includes(s.toLowerCase()));
-          if (name === 'Russia') return Object.keys(RU_OBLAST_INFO).some(o => text.includes(o.toLowerCase()));
-          if (name === 'United Kingdom') return /\buk\b|britain|british|england|scotland|wales|northern ireland/i.test(text);
-          // For other countries: also match cca2 code and demonym
-          const cca2 = countryPanel.data?.cca2;
-          if (cca2 && text.includes(cca2.toLowerCase())) return true;
-          return false;
-        })}
+        countryNews={countryNewsFiltered}
         subdivisions={(() => {
           const name = countryPanel.data?.name;
           if (name === 'United States') return Object.entries(US_STATE_INFO).map(([n, v]) => ({ name: n, ...v }));

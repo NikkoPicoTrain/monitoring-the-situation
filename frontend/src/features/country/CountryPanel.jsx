@@ -20,41 +20,8 @@ import './country.css';
 
 const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
 
-/* Auto-scrolling news feed that loops continuously */
+/* Scrollable news feed for country panel */
 function NewsFeedScroller({ items, countryName }) {
-  const feedRef = useRef(null);
-  const animRef = useRef(null);
-  const pausedRef = useRef(false);
-
-  useEffect(() => {
-    const el = feedRef.current;
-    if (!el || !items || items.length < 4) return;
-
-    const speed = 0.5; // pixels per frame (~30px/s at 60fps)
-    let pos = 0;
-
-    function tick() {
-      if (!pausedRef.current && el) {
-        pos += speed;
-        // When we've scrolled past the first copy, jump back seamlessly
-        const halfHeight = el.scrollHeight / 2;
-        if (halfHeight > 0 && pos >= halfHeight) {
-          pos -= halfHeight;
-        }
-        el.scrollTop = pos;
-      }
-      animRef.current = requestAnimationFrame(tick);
-    }
-    animRef.current = requestAnimationFrame(tick);
-
-    return () => {
-      if (animRef.current) cancelAnimationFrame(animRef.current);
-    };
-  }, [items]);
-
-  const handleEnter = () => { pausedRef.current = true; };
-  const handleLeave = () => { pausedRef.current = false; };
-
   if (!items || items.length === 0) {
     return (
       <div className="cp-news-feed">
@@ -66,26 +33,15 @@ function NewsFeedScroller({ items, countryName }) {
     );
   }
 
-  const renderItem = (item, i, keyPrefix = '') => (
-    <a key={`${keyPrefix}${item.id || i}`} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
-      <div className="cp-news-item-source">{item.source?.name || item.source}</div>
-      <div className="cp-news-item-title">{item.title}</div>
-      <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
-    </a>
-  );
-
-  // Duplicate items for seamless looping (only if enough items to scroll)
-  const shouldLoop = items.length >= 4;
-
   return (
-    <div
-      className="cp-news-feed cp-news-feed--autoscroll"
-      ref={feedRef}
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
-    >
-      {items.map((item, i) => renderItem(item, i, 'a-'))}
-      {shouldLoop && items.map((item, i) => renderItem(item, i, 'b-'))}
+    <div className="cp-news-feed">
+      {items.map((item, i) => (
+        <a key={item.id || i} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
+          <div className="cp-news-item-source">{item.source?.name || item.source}</div>
+          <div className="cp-news-item-title">{item.title}</div>
+          <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+        </a>
+      ))}
     </div>
   );
 }
