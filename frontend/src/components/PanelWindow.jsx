@@ -316,12 +316,8 @@ export default function PanelWindow({
     </div>
   );
 
-  // Portal maximized and floating windows to document.body so they escape
-  // the map-container's stacking context (isolation: isolate) and render
-  // above the sidebar and everything else.
-  if (mode === 'maximized' || mode === 'floating') {
-    return createPortal(panel, document.body);
-  }
-
-  return panel;
+  // Portal all windows to document.body so they escape the map-container's
+  // stacking context (isolation: isolate) and render above everything,
+  // including the country panel overlay.
+  return createPortal(panel, document.body);
 }

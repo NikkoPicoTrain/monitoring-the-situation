@@ -18,17 +18,17 @@
 const THEMES = {
   'cyber-control-room': {
     id: 'cyber-control-room',
-    label: 'Cyber Control Room',
+    label: 'Azure',
     // CSS variables are defined in index.css :root (default theme)
   },
   'dark-minimal': {
     id: 'dark-minimal',
-    label: 'Obsidian',
+    label: 'Amethyst',
     // CSS variables are defined in index.css [data-theme="dark-minimal"]
   },
   'light-analytic': {
     id: 'light-analytic',
-    label: 'Light Analytic',
+    label: 'Opal',
     // CSS variables are defined in index.css [data-theme="light-analytic"]
   },
   'dune': {

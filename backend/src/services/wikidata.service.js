@@ -188,7 +188,7 @@ class WikidataService {
         // For presidential systems, the president (Head of State) IS the primary leader.
         // For parliamentary systems, the PM (Head of Government) is the primary leader.
         const presidentialCountries = [
-          'Russia', 'Ukraine', 'United States', 'France', 'Brazil', 'Argentina',
+          'China', 'Russia', 'Ukraine', 'United States', 'France', 'Brazil', 'Argentina',
           'Mexico', 'South Korea', 'Indonesia', 'Turkey', 'Iran', 'Egypt',
           'South Africa', 'Nigeria', 'Kenya', 'Colombia', 'Chile', 'Peru',
           'Venezuela', 'Philippines', 'Taiwan', 'Ecuador', 'Bolivia',

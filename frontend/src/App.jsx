@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Map as MapGL, Source, Layer, Marker, NavigationControl } from '@vis.gl/react-maplibre';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -63,6 +64,7 @@ import MinimizedTray from './components/MinimizedTray';
 import AccountPanel from './components/AccountPanel';
 import GlobalStatusBar from './components/GlobalStatusBar';
 import NewsTicker from './components/NewsTicker';
+import MiniGlobe from './components/MiniGlobe';
 import { useDisasters } from './hooks/useDisasters';
 import { useCyber } from './hooks/useCyber';
 import { useHealth } from './hooks/useHealth';
@@ -106,7 +108,7 @@ import { AlliancePanel } from './features/alliance/AlliancePanel';
 import { InfrastructurePanel } from './features/infrastructure/InfrastructurePanel';
 import { DemographicPanel } from './features/demographic/DemographicPanel';
 import { CredibilityPanel } from './features/credibility/CredibilityPanel';
-import { LeadershipPanel } from './features/leadership/LeadershipPanel';
+// LeadershipPanel removed — leader data now shown inline in CountryPanel
 import StreamPanel from './features/streaming/StreamPanel';
 import { TimelineNavigator } from './components/TimelineNavigator';
 import { useI18n } from './i18n/I18nContext';
@@ -677,13 +679,13 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 }
 
 const THEMES = [
-  { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
-  { id: 'dark-minimal', label: 'Obsidian', swatch: '#9060ff' },
-  { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
-  { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
-  { id: 'terra', label: 'Terra', swatch: '#30c050' },
   { id: 'amber', label: 'Amber', swatch: '#ff8c00' },
+  { id: 'dune', label: 'Dune', swatch: '#e0a020' },
+  { id: 'terra', label: 'Terra', swatch: '#30c050' },
+  { id: 'cyber-control-room', label: 'Azure', swatch: '#3388ff' },
+  { id: 'dark-minimal', label: 'Amethyst', swatch: '#9060ff' },
+  { id: 'light-analytic', label: 'Opal', swatch: '#AECFFF' },
 ];
 
 // Chat Panel Component (sidebar inline)
@@ -1309,9 +1311,12 @@ function App({ initialPath }) {
 
   // Sidebar state — start collapsed on mobile so the map is visible
   const [sidebarExpanded, setSidebarExpanded] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
-  const [sidebarWidth, setSidebarWidth] = useState(400);
-  const [sidebarResizing, setSidebarResizing] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(350);
   const [sidebarTab, setSidebarTab] = useState('world');
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const [countryBottomTab, setCountryBottomTab] = useState(null);
+  const [newsOpen, setNewsOpen] = useState(true);
+  const [earthOpen, setEarthOpen] = useState(true);
   const [sidebarTabOrder, setSidebarTabOrder] = useState([
     { id: 'world', label: 'World' },
     { id: 'overlays', label: 'Overlays' },
@@ -1328,23 +1333,50 @@ function App({ initialPath }) {
 
   const navbarRef = useRef(null);
   const dragTabRef = useRef(null);
-  const handleSidebarResizeStart = useCallback((e) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = sidebarWidth;
-    setSidebarResizing(true);
-    const onMove = (ev) => {
-      const newW = Math.max(280, Math.min(560, startW + (ev.clientX - startX)));
-      setSidebarWidth(newW);
+  const sidebarResizeRef = useRef(null);
+
+  // Native DOM listener for sidebar resize — exact same pattern as country view news column
+  useEffect(() => {
+    const handle = sidebarResizeRef.current;
+    if (!handle) return;
+    const onMouseDown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const sidebarEl = handle.previousElementSibling;
+      // Use actual rendered width, not state — content may force sidebar wider than state value
+      const startW = sidebarEl ? sidebarEl.getBoundingClientRect().width : sidebarWidth;
+      if (sidebarEl) sidebarEl.style.transition = 'none';
+      document.body.style.cursor = 'ew-resize';
+      document.body.style.userSelect = 'none';
+      const onMove = (ev) => {
+        ev.preventDefault();
+        const newW = startW + (ev.clientX - startX);
+        if (newW < 40) {
+          setSidebarExpanded(false);
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+          if (sidebarEl) sidebarEl.style.transition = '';
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+          return;
+        }
+        setSidebarWidth(Math.max(80, Math.min(900, newW)));
+      };
+      const onUp = () => {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        if (sidebarEl) sidebarEl.style.transition = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
     };
-    const onUp = () => {
-      setSidebarResizing(false);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-  }, [sidebarWidth]);
+    handle.addEventListener('mousedown', onMouseDown, { capture: true });
+    return () => handle.removeEventListener('mousedown', onMouseDown, { capture: true });
+  });
+
 
   // Collapsible sidebar sections — all closed by default for a clean start
   const [openSections, setOpenSections] = useState(new Set());
@@ -1484,9 +1516,9 @@ function App({ initialPath }) {
     {
       id: 'clean',
       label: 'Clean',
-      desc: 'News + protests only',
+      desc: 'Clear all overlays and markers',
       apply: wrapPresetApply(() => {
-        setStabilityMode(true); setShowStabilityPanel(false); setShowProtestHeatmap(true);
+        setStabilityMode(false); setShowStabilityPanel(false); setShowProtestHeatmap(false);
         setShowMilitaryOverlay(false); setShowRefugeePanel(false);
         setConflictMode(false); setActiveConflicts({});
         setElectionMode(false); setShowTariffHeatmap(false); setShowUSBases(false);
@@ -1495,9 +1527,10 @@ function App({ initialPath }) {
         setShowClimatePanel(false); setShowAiTechPanel(false);
         setShowCommoditiesPanel(false); setShowShippingMode(false); setShowShippingPanel(false);
         setShowWatchlistPanel(false); setShowDemographicPanel(false);
-        setShowRegimePanel(false); setShowAlliancePanel(false); setShowLeadershipPanel(false); setShowTimeline(false);
+        setShowRegimePanel(false); setShowAlliancePanel(false); setShowTimeline(false);
         setShowSeverePanel(false);
         setShowEarthquakePanel(false); setShowEnergyPanel(false); setShowEdgarPanel(false); setShowFoodSecurityPanel(false);
+        setEnabledLayers({ news: true, twitter: true, reddit: true, flights: false, severeWeather: false, vessels: false });
         setOpenSections(new Set());
       }),
     },
@@ -1540,7 +1573,7 @@ function App({ initialPath }) {
         setShowClimatePanel(true); setShowAiTechPanel(true);
         setShowCommoditiesPanel(true); setShowShippingMode(true); setShowShippingPanel(true);
         setShowWatchlistPanel(true); setShowDemographicPanel(true);
-        setShowRegimePanel(true); setShowAlliancePanel(true); setShowLeadershipPanel(true);
+        setShowRegimePanel(true); setShowAlliancePanel(true);
         setShowSeverePanel(true); setEnabledLayers(prev => ({ ...prev, severeWeather: true }));
         setShowEarthquakePanel(true); setShowEnergyPanel(true); setShowEdgarPanel(true); setShowFoodSecurityPanel(true);
         setOpenSections(new Set(['live-data', 'us-politics', 'conflicts', 'intel', 'disasters', 'env-tech', 'trade', 'elections', 'geopolitical', 'lifestyle']));
@@ -1558,6 +1591,7 @@ function App({ initialPath }) {
   }, [showTimezones]);
   const [selectedCapital, setSelectedCapital] = useState(null);
   const [useGlobe, setUseGlobe] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
+  const [miniGlobe, setMiniGlobe] = useState(false); // shrink globe to corner when country selected
   const [projectionTransition, setProjectionTransition] = useState(null); // null | 'to-2d' | 'to-3d'
   const [autoRotate, setAutoRotate] = useState(true);
   const [rotateSpeed, setRotateSpeed] = useState(0.06);
@@ -1567,7 +1601,8 @@ function App({ initialPath }) {
   const mapControlsDragRef = useRef(null);
   const [holoMode, setHoloMode] = useState(true);
   const [transparentGlobe, setTransparentGlobe] = useState(false);
-  const mapCenterRef = useRef({ lng: 0, lat: 20 });
+  const mapCenterRef = useRef({ lng: -95, lat: 38 });
+  const savedMapViewRef = useRef(null); // Save map position before entering country view
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.5);
   const [streamOpen, setStreamOpen] = useState(false);
@@ -1600,7 +1635,7 @@ function App({ initialPath }) {
   const [showRUOblasts, setShowRUOblasts] = useState(false);
   const [showUKNations, setShowUKNations] = useState(false);
   const [showEUCountries, setShowEUCountries] = useState(false);
-  const [mapZoom, setMapZoom] = useState(2);
+  const [mapZoom, setMapZoom] = useState(2.8);
   const [showTariffHeatmap, setShowTariffHeatmap] = useState(false);
   const [electionMode, setElectionMode] = useState(false);
   const [electionMapView, setElectionMapView] = useState('senate'); // 'senate' | 'house'
@@ -1769,7 +1804,7 @@ function App({ initialPath }) {
   const [showInfrastructurePanel, setShowInfrastructurePanel] = useState(false);
   const [showDemographicPanel, setShowDemographicPanel] = useState(false);
   const [showCredibilityPanel, setShowCredibilityPanel] = useState(false);
-  const [showLeadershipPanel, setShowLeadershipPanel] = useState(false);
+  // showLeadershipPanel removed — leader info now inline in CountryPanel
   const [showTimeline, setShowTimeline] = useState(false);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
   const [showClimatePanel, setShowClimatePanel] = useState(false);
@@ -1807,7 +1842,7 @@ function App({ initialPath }) {
     showClimatePanel, showAiTechPanel,
     showCommoditiesPanel, showShippingMode,
     showWatchlistPanel, showRegimePanel, showAlliancePanel,
-    showLeadershipPanel, showTimeline,
+    showTimeline,
     showNewsTicker, panelOpacity, textSize, tempUnit, theme,
     visualLayers, holoMode, transparentGlobe,
     showUSStates, showCAProvinces, showINStates, showRUOblasts,
@@ -1824,7 +1859,7 @@ function App({ initialPath }) {
     showCourtPanel, showSanctionsPanel, showInfrastructurePanel,
     showNuclearPanel, showDemographicPanel, showClimatePanel, showAiTechPanel,
     showCommoditiesPanel, showShippingMode, showWatchlistPanel, showRegimePanel,
-    showAlliancePanel, showLeadershipPanel, showTimeline, showNewsTicker,
+    showAlliancePanel, showTimeline, showNewsTicker,
     panelOpacity, textSize, tempUnit, theme, visualLayers, holoMode,
     transparentGlobe, showUSStates, showCAProvinces, showINStates,
     showRUOblasts, showUKNations, showEUCountries, sidebarTab,
@@ -1860,7 +1895,7 @@ function App({ initialPath }) {
     if (typeof cfg.showWatchlistPanel === 'boolean') setShowWatchlistPanel(cfg.showWatchlistPanel);
     if (typeof cfg.showRegimePanel === 'boolean') setShowRegimePanel(cfg.showRegimePanel);
     if (typeof cfg.showAlliancePanel === 'boolean') setShowAlliancePanel(cfg.showAlliancePanel);
-    if (typeof cfg.showLeadershipPanel === 'boolean') setShowLeadershipPanel(cfg.showLeadershipPanel);
+    // showLeadershipPanel config load removed
     if (typeof cfg.showTimeline === 'boolean') setShowTimeline(cfg.showTimeline);
     if (typeof cfg.showNewsTicker === 'boolean') setShowNewsTicker(cfg.showNewsTicker);
     if (typeof cfg.panelOpacity === 'number') setPanelOpacity(cfg.panelOpacity);
@@ -1929,7 +1964,7 @@ function App({ initialPath }) {
   const { data: infrastructureData, loading: infrastructureLoading, refresh: refreshInfrastructure } = useInfrastructure(showInfrastructurePanel);
   const { data: demographicData, loading: demographicLoading, refresh: refreshDemographic } = useDemographic(showDemographicPanel);
   const { data: credibilityData, loading: credibilityLoading, refresh: refreshCredibility } = useCredibility(showTimeline);
-  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(showLeadershipPanel || showTimeline);
+  const { data: leadershipData, loading: leadershipLoading, refresh: refreshLeadership } = useLeadership(true);
   const { data: climateData, loading: climateLoading, refresh: refreshClimate } = useClimate(showClimatePanel);
   const { data: nuclearData, loading: nuclearLoading, refresh: refreshNuclear } = useNuclear(showNuclearPanel);
   const { data: aitechData, loading: aitechLoading, refresh: refreshAiTech } = useAiTech(showAiTechPanel);
@@ -1951,16 +1986,19 @@ function App({ initialPath }) {
     // Set zones immediately (client-side math)
     setNuclearSimData({ lat, lon, yieldKt, burstType, zones, population: null, populationLoading: true });
 
+    // Pause auto-rotate when simulating
+    setAutoRotate(false);
+
     // Fly to detonation point — fitBounds so blast circles are visible in context
     if (mapRef.current) {
       const kmPerDegLat = 111.32;
       const kmPerDegLng = 111.32 * Math.cos((lat * Math.PI) / 180);
-      const padFactor = 1.4;
+      const padFactor = 2.2;
       const dLat = (outerRadius * padFactor) / kmPerDegLat;
       const dLng = (outerRadius * padFactor) / kmPerDegLng;
       mapRef.current.fitBounds(
         [[lon - dLng, lat - dLat], [lon + dLng, lat + dLat]],
-        { duration: 1400, essential: true, maxZoom: 14, padding: 50 }
+        { duration: 1800, essential: true, maxZoom: 10, padding: 60 }
       );
     }
 
@@ -2010,7 +2048,6 @@ function App({ initialPath }) {
         [showAiTechPanel, setShowAiTechPanel],
         [showNuclearPanel, setShowNuclearPanel],
         [showClimatePanel, setShowClimatePanel],
-        [showLeadershipPanel, setShowLeadershipPanel],
         [showCredibilityPanel, setShowCredibilityPanel],
         [showDemographicPanel, setShowDemographicPanel],
         [showInfrastructurePanel, setShowInfrastructurePanel],
@@ -2034,7 +2071,7 @@ function App({ initialPath }) {
       for (const [isOpen, setter] of panelSetters) {
         if (isOpen) { setter(false); return; }
       }
-      if (countryPanel.open) closeCountryPanel();
+      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); setViewMode('world'); setSelectedRegion(null); }
     },
     onHelp: () => setShowShortcutsHelp(prev => !prev),
     onToggleRotate: () => setAutoRotate(prev => !prev),
@@ -2055,8 +2092,37 @@ function App({ initialPath }) {
     window.localStorage.setItem('navCollapsed', String(navCollapsed));
   }, [navCollapsed]);
 
+  const savedSidebarTabRef = useRef(null);
+  const savedSectionsRef = useRef(null);
   useEffect(() => {
-    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
+    const isScope = countryPanel.data && ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(countryPanel.data.scope);
+    document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open && !isScope);
+    // Scope panels (states) don't change the sidebar or view mode
+    if (isScope) return;
+    // Ensure sidebar is expanded when country panel opens so control panel is visible
+    if (countryPanel.open) {
+      // Save current tab and switch to 'world' so settings/themes/overlays don't bleed through
+      if (sidebarTab !== 'world') {
+        savedSidebarTabRef.current = sidebarTab;
+        setSidebarTab('world');
+      }
+      // Save which sections were open before entering country view
+      savedSectionsRef.current = new Set(openSections);
+      setSidebarExpanded(true);
+      setControlsOpen(true);
+    } else {
+      // Restore previous tab when leaving country view
+      if (savedSidebarTabRef.current) {
+        setSidebarTab(savedSidebarTabRef.current);
+        savedSidebarTabRef.current = null;
+      }
+      // Close any sections that were opened during country view
+      if (savedSectionsRef.current) {
+        setOpenSections(savedSectionsRef.current);
+        savedSectionsRef.current = null;
+      }
+      setCountryBottomTab(null);
+    }
   }, [countryPanel.open]);
 
   useEffect(() => {
@@ -3160,13 +3226,25 @@ function App({ initialPath }) {
           if (!showTariffHeatmap) {
             // Close conflict panel to avoid overlap with country panel
             setConflictPanelOpen(false);
-            // If a country panel is already open, open this as an extra panel
-            if (countryPanel.open && countryPanel.data?.name !== name) {
-              openExtraPanel('country', { name, loading: true }, { position: { x, y } });
-              // Also fetch full data for the extra panel
-              openCountryPanel(name);
-            } else {
-              openCountryPanel(name);
+            // Prevent duplicate country panels — if the same country is already open, just focus it
+            const alreadyOpen = countryPanel.open && countryPanel.data?.name === name;
+            const alreadyExtra = extraPanels.some(p => p.type === 'country' && p.data?.name === name);
+            if (!alreadyOpen && !alreadyExtra) {
+              if (countryPanel.open && countryPanel.data?.name !== name) {
+                // Replace the main country panel with the new country (no duplicates)
+                openCountryPanel(name);
+              } else {
+                openCountryPanel(name);
+              }
+            }
+            // Save current map position before shrinking to mini-globe
+            if (useGlobeRef.current) {
+              const map = mapRef.current;
+              if (map) {
+                const c = map.getCenter();
+                savedMapViewRef.current = { lng: c.lng, lat: c.lat, zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+              }
+              setMiniGlobe(true);
             }
           }
         }
@@ -3418,6 +3496,17 @@ function App({ initialPath }) {
       setShowAccount(false);
       return;
     }
+    // Logo click (null) — return to world view, same as mini-globe expand
+    if (pageId === null) {
+      closeCountryPanel();
+      setMiniGlobe(false);
+      setAutoRotate(false);
+      setViewMode('world');
+      setSelectedRegion(null);
+      setActivePage(null);
+      setShowAccount(false);
+      return;
+    }
     setActivePage(prev => (prev === pageId ? null : pageId));
     setShowAccount(false);
   };
@@ -3441,6 +3530,7 @@ function App({ initialPath }) {
     setSelectedRegion(null);
     setSelectedHotspotId(null);
     setSelectedCapital(null);
+    setMiniGlobe(false);
   };
 
   // Double-click: zoom into the clicked country/state centered on click point
@@ -3528,6 +3618,9 @@ function App({ initialPath }) {
   // Store map ref on load
   const onMapLoad = useCallback((evt) => {
     mapRef.current = evt.target;
+    // Force initial center to US so auto-rotate starts from there, not 0,0
+    evt.target.setCenter([-95, 38]);
+    mapCenterRef.current = { lng: -95, lat: 38 };
     setMapLoaded(true);
     // Smooth, Apple-Maps-like scroll zoom (slower = more controlled)
     const sh = evt.target.scrollZoom;
@@ -3541,7 +3634,7 @@ function App({ initialPath }) {
 
   // Track map center for globe hemisphere visibility check
   const lastZoomRef = useRef(2);
-  const [mapCenter, setMapCenter] = useState({ lng: 0, lat: 20 });
+  const [mapCenter, setMapCenter] = useState({ lng: -95, lat: 38 });
   const mapCenterThrottleRef = useRef(null);
   const handleMapMove = useCallback((evt) => {
     const c = evt.viewState;
@@ -3587,8 +3680,8 @@ function App({ initialPath }) {
     const map = mapRef.current;
     if (!map) return;
     map.flyTo({
-      center: [0, 20],
-      zoom: 2.0,
+      center: [-95, 38],
+      zoom: 2.8,
       pitch: 0,
       bearing: 0,
       duration: 1400,
@@ -3599,6 +3692,7 @@ function App({ initialPath }) {
   // ── Memoized overlay callbacks (stable refs prevent overlay re-renders) ──
   const handleConflictTroopClick = useCallback(() => {
     closeCountryPanel();
+    setMiniGlobe(false);
     setConflictPanelOpen(true);
   }, [closeCountryPanel]);
 
@@ -3619,6 +3713,43 @@ function App({ initialPath }) {
   useEffect(() => { rotateSpeedRef.current = rotateSpeed; }, [rotateSpeed]);
   useEffect(() => { rotateCCWRef.current = rotateCCW; }, [rotateCCW]);
   useEffect(() => { useGlobeRef.current = useGlobe; }, [useGlobe]);
+
+  // Resize map when mini-globe mode changes (container size changes via CSS transition)
+  // Also reduce rendering overhead in mini mode for performance
+  const miniGlobeRef = useRef(false);
+  miniGlobeRef.current = miniGlobe;
+  useEffect(() => {
+    const map = mapRef.current;
+    const container = mapContainerRef.current;
+    if (!map || !container) return;
+
+    // Wait for CSS transition to complete before triggering resize
+    const timer = setTimeout(() => {
+      map.resize();
+      // Exiting mini mode — restore saved position or default world view
+      if (!miniGlobe) {
+        const saved = savedMapViewRef.current;
+        if (saved) {
+          map.easeTo({ center: [saved.lng, saved.lat], zoom: saved.zoom, pitch: saved.pitch || 0, bearing: saved.bearing || 0, duration: 800 });
+          savedMapViewRef.current = null;
+        } else {
+          map.easeTo({ zoom: 2.8, center: [-95, 38], duration: 800 });
+        }
+      }
+      // In mini mode, zoom out to show full spinning earth
+      if (miniGlobe) {
+        map.easeTo({ zoom: 1.0, center: [0, 20], duration: 800 });
+        // Force auto-rotate: set it to false first, then true, to ensure the
+        // auto-rotate effect re-runs even if it was already true
+        setAutoRotate(false);
+        setTimeout(() => {
+          setAutoRotate(true);
+          userInteractingRef.current = false;
+        }, 100);
+      }
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [miniGlobe]);
 
   // Fly to conflict center and stop rotation when a conflict is toggled on
   const prevConflictModeRef = useRef(conflictMode);
@@ -3719,10 +3850,30 @@ function App({ initialPath }) {
     };
   }, [useGlobe, autoRotate, mapLoaded]);
 
+  // Memoize country news so the NewsFeedScroller doesn't re-mount on unrelated re-renders
+  const countryNewsFiltered = useMemo(() => {
+    if (!countryPanel.open || !countryPanel.data?.name) return [];
+    const name = countryPanel.data.name;
+    const nameLower = name.toLowerCase();
+    return layerFilteredFeed.filter(item => {
+      const text = `${item.title || ''} ${item.content || ''} ${item.summary || ''}`.toLowerCase();
+      if (text.includes(nameLower)) return true;
+      if (name === 'United States') {
+        if (/\bu\.?s\.?\b|america|congress|white house|pentagon|capitol|senate|federal reserve|trump|biden/i.test(text)) return true;
+        return Object.keys(US_STATE_INFO).some(st => text.includes(st.toLowerCase()));
+      }
+      if (name === 'Canada') return Object.keys(CA_PROVINCE_INFO).some(p => text.includes(p.toLowerCase()));
+      if (name === 'India') return Object.keys(IN_STATE_INFO).some(s => text.includes(s.toLowerCase()));
+      if (name === 'Russia') return Object.keys(RU_OBLAST_INFO).some(o => text.includes(o.toLowerCase()));
+      if (name === 'United Kingdom') return /\buk\b|britain|british|england|scotland|wales|northern ireland/i.test(text);
+      return false;
+    });
+  }, [countryPanel.open, countryPanel.data?.name, layerFilteredFeed]);
+
   return (
     <WindowManagerProvider>
     <>
-    <div className={`app ${sidebarExpanded ? '' : 'sidebar-is-collapsed'}`}>
+    <div className={`app ${sidebarExpanded ? '' : 'sidebar-is-collapsed'}`} style={{ '--sidebar-width': sidebarExpanded ? `${sidebarWidth}px` : '64px' }}>
       <audio ref={audioRef} src="/suspense_music.mp3" loop preload="auto" />
       <Navbar
         ref={navbarRef}
@@ -3757,7 +3908,34 @@ function App({ initialPath }) {
           <div className="mobile-sidebar-backdrop" onClick={() => setSidebarExpanded(false)} />
         )}
         {/* Sidebar */}
-        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}${sidebarResizing ? ' sidebar-resizing' : ''}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
+        <div className={`sidebar ${sidebarExpanded ? 'expanded' : 'collapsed'}`} style={{ '--panel-opacity': panelOpacity, ...(sidebarExpanded ? (isMobile ? {} : { width: sidebarWidth }) : {}) }}>
+          {/* Bottom drawer pull-tab handle (country view only) */}
+          <div className="cp-drawer-handle" onClick={() => setSidebarExpanded(p => !p)}>
+            <div className="cp-drawer-handle-bar" />
+          </div>
+
+          {/* Country info tabs inside drawer (Buildings, Landmarks, etc.) */}
+          {countryPanel.open && (
+            <div className="cp-drawer-country-tabs">
+              {[
+                { id: 'buildings', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>, label: 'Buildings' },
+                { id: 'landmarks', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20h20" /><path d="M5 20V8l7-5 7 5v12" /><rect x="9" y="12" width="6" height="8" /><line x1="12" y1="3" x2="12" y2="7" /></svg>, label: 'Landmarks' },
+                { id: 'events', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>, label: 'Events' },
+                { id: 'holidays', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>, label: 'Holidays' },
+                { id: 'population', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>, label: 'Population' },
+              ].map(toggle => (
+                <button
+                  key={toggle.id}
+                  className={`cp-drawer-ctab ${countryBottomTab === toggle.id ? 'cp-drawer-ctab--active' : ''}`}
+                  onClick={() => setCountryBottomTab(prev => prev === toggle.id ? null : toggle.id)}
+                >
+                  {toggle.icon}
+                  <span>{toggle.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="sidebar-header">
             {viewMode !== 'world' && (
               <div className="sidebar-breadcrumb">
@@ -3932,20 +4110,30 @@ function App({ initialPath }) {
             )}
           </div>
 
-          <div className="sidebar-content">
-            {sidebarTab === 'world' && feedLoading && sidebarExpanded && (
-              <div className="notice" style={{ marginBottom: '12px' }}>
-                Loading live feed...
-              </div>
-            )}
-            {sidebarTab === 'world' && feedError && sidebarExpanded && (
-              <div className="notice" style={{ marginBottom: '12px' }}>
-                Feed unavailable: {feedError.message}
-              </div>
-            )}
+          <div className="sidebar-content sidebar-content--sections">
+
+            {/* ═══ SECTION 1: CONTROL PANEL ═══ */}
+            {sidebarExpanded && (
+              <div className={`sidebar-section ${controlsOpen ? 'sidebar-section--open' : ''}`}>
+                <button className="sidebar-section-header" onClick={() => setControlsOpen(p => !p)}>
+                  <span className="sidebar-section-label">CONTROL PANEL</span>
+                  <svg className={`sidebar-section-chevron ${controlsOpen ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
+                {controlsOpen && (
+                  <div className="sidebar-section-body">
+                    {sidebarTab === 'world' && feedLoading && (
+                      <div className="notice" style={{ marginBottom: '12px' }}>
+                        Loading live feed...
+                      </div>
+                    )}
+                    {sidebarTab === 'world' && feedError && (
+                      <div className="notice" style={{ marginBottom: '12px' }}>
+                        Feed unavailable: {feedError.message}
+                      </div>
+                    )}
 
             {/* ═══ Folder-Card Layer Grid ═══ */}
-            {sidebarExpanded && sidebarTab === 'world' && (
+            {(sidebarTab === 'world' || countryPanel.open) && (
               <div className="source-toggles">
                 {/* ── Preset Tabs ── */}
                 <div className="preset-tabs">
@@ -3984,16 +4172,6 @@ function App({ initialPath }) {
 
                 {/* Drawers render as snap-zone panels over the map */}
               </div>
-            )}
-
-            {/* News Feed */}
-            {sidebarExpanded && sidebarTab === 'world' && (
-              <NewsFeed
-                items={filteredDisplayFeed}
-                viewMode={viewMode}
-                selectedRegion={selectedRegion}
-                onBackToWorld={handleBackToWorld}
-              />
             )}
 
             {/* Overlays Tab */}
@@ -4242,8 +4420,59 @@ function App({ initialPath }) {
               </div>
             )}
 
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* Chat moved to navbar PanelWindow */}
+            {/* ═══ SECTION 2: NEWS ═══ */}
+            {sidebarExpanded && sidebarTab === 'world' && (
+              <div className={`sidebar-section sidebar-section--news ${newsOpen ? 'sidebar-section--open' : ''}`}>
+                <button className="sidebar-section-header" onClick={() => setNewsOpen(p => !p)}>
+                  <span className="sidebar-section-label">NEWS</span>
+                  <span className="sidebar-section-badge">{filteredDisplayFeed.length}</span>
+                  <svg className={`sidebar-section-chevron ${newsOpen ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
+                {newsOpen && (
+                  <div className="sidebar-section-body sidebar-section-body--news">
+                    <NewsFeed
+                      items={filteredDisplayFeed}
+                      viewMode={viewMode}
+                      selectedRegion={selectedRegion}
+                      onBackToWorld={handleBackToWorld}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ═══ SECTION 3: MINI EARTH ═══ */}
+            {sidebarExpanded && sidebarTab === 'world' && (
+              <div className={`sidebar-section sidebar-section--earth ${earthOpen ? 'sidebar-section--open' : ''}`}>
+                <button className="sidebar-section-header" onClick={() => setEarthOpen(p => !p)}>
+                  <span className="sidebar-section-label">EARTH</span>
+                  {miniGlobe && <span className="sidebar-section-badge" style={{ background: 'rgba(73,198,255,0.15)', color: '#49c6ff' }}>MINI</span>}
+                  <svg className={`sidebar-section-chevron ${earthOpen ? 'open' : ''}`} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+                </button>
+                {earthOpen && (
+                  <div className="sidebar-section-body sidebar-section-body--earth">
+                    <div className="sidebar-earth-placeholder">
+                      {miniGlobe ? (
+                        <button className="sidebar-earth-expand-btn" onClick={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); setViewMode('world'); setSelectedRegion(null); }}>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
+                          Expand Earth
+                        </button>
+                      ) : (
+                        <div className="sidebar-earth-status">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.4"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg>
+                          <span>Click a country to activate</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {!sidebarExpanded && (
               <div className="sidebar-expand-area" onClick={() => setSidebarExpanded(true)} title="Expand sidebar">
@@ -4253,14 +4482,14 @@ function App({ initialPath }) {
               </div>
             )}
           </div>
-          {/* Right-edge resize handle */}
-          {sidebarExpanded && (
-            <div className="sidebar-resize-handle" onMouseDown={handleSidebarResizeStart} />
-          )}
         </div>
+        {/* Sidebar resize handle — sibling element like country view news resize */}
+        {sidebarExpanded && !countryPanel.open && !isMobile && (
+          <div className="sidebar-resize-handle-inner" ref={sidebarResizeRef} />
+        )}
 
         {/* Map */}
-        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
+        <div className={`map-container${useGlobe ? ' globe-mode' : ''}${miniGlobe ? ' mini-globe-hidden' : ''}${mapControlsCollapsed ? ' map-controls-hidden' : ''}`} ref={mapContainerRef}>
         {/* Projection transition overlay */}
         {projectionTransition && (
           <div className={`projection-transition projection-transition--${projectionTransition}`} />
@@ -4331,7 +4560,7 @@ function App({ initialPath }) {
                   <span className="conflict-sidebar-day">Day {CONFLICT_SUMMARY.daysSince()}</span>
                   <strong>Russia–Ukraine War</strong>
                   <div className="conflict-sidebar-toggles"><label className="switch switch-neutral" style={{ fontSize: '11px' }}><span className="switch-label">Troop Positions</span><input type="checkbox" checked={conflictShowTroops} onChange={() => setConflictShowTroops(prev => !prev)} /><span className="slider" /></label></div>
-                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) closeCountryPanel(); return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
+                  <button className="conflict-sidebar-open-btn" style={{ marginTop:'8px',width:'100%',padding:'7px 10px',background:'rgba(255,50,50,0.12)',border:'1px solid rgba(255,50,50,0.25)',borderRadius:'6px',color:'#ff6b6b',fontSize:'11px',fontWeight:600,cursor:'pointer' }} onClick={() => { setConflictPanelOpen(prev => { if (!prev) { closeCountryPanel(); setMiniGlobe(false); } return !prev; }); }}>{conflictPanelOpen ? 'Close' : 'Open'} Statistics</button>
                 </div>
               )}
               {ADDITIONAL_CONFLICTS.map((c) => (
@@ -4463,7 +4692,6 @@ function App({ initialPath }) {
             <div className="source-group-items">
               <label className="switch switch-neutral"><span className="switch-label">Regime Stability<InfoTip tip="Government stability indices, coup risk analysis, and regime change probability by country. Sources: Political stability indices, OSINT." /></span><input type="checkbox" checked={showRegimePanel} onChange={() => setShowRegimePanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Alliance Networks<InfoTip tip="Alliance network visualization showing bilateral relations, treaty organizations, and geopolitical alignment. Sources: Geopolitical relationship databases." /></span><input type="checkbox" checked={showAlliancePanel} onChange={() => setShowAlliancePanel(p => !p)} /><span className="slider" /></label>
-              <label className="switch switch-neutral"><span className="switch-label">Leadership Intel<InfoTip tip="Political and military leadership profiles, succession risks, and power structure analysis for key countries. Sources: Government/military intelligence databases." /></span><input type="checkbox" checked={showLeadershipPanel} onChange={() => setShowLeadershipPanel(p => !p)} /><span className="slider" /></label>
               <label className="switch switch-neutral"><span className="switch-label">Timeline Navigator<InfoTip tip="Interactive historical event timeline for tracking geopolitical developments and conflict milestones chronologically." /></span><input type="checkbox" checked={showTimeline} onChange={() => setShowTimeline(p => !p)} /><span className="slider" /></label>
             </div>
           )},
@@ -4475,40 +4703,45 @@ function App({ initialPath }) {
               ))}
             </div>
           )},
-        ].map(drawer => openSections.has(drawer.id) && (
-          <div
-            key={drawer.id}
-            className={`snap-zone-drawer${minimizedDrawers.has(drawer.id) ? ' snap-zone-drawer--minimized' : ''}`}
-            style={{
-              ...(drawerStates[drawer.id]
-                ? { left: drawerStates[drawer.id].x, top: drawerStates[drawer.id].y, right: 'auto', bottom: 'auto',
-                    width: drawerStates[drawer.id].w || 320,
-                    ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
-                : DRAWER_POSITIONS[drawer.id]),
-              background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
-              zIndex: drawerZ[drawer.id] || 8,
-            }}
-            onMouseDown={() => bringDrawerToFront(drawer.id)}
-          >
-            <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
-              <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}
-              <span className="folder-drawer-minimize" onClick={() => toggleMinimize(drawer.id)} onMouseDown={e => e.stopPropagation()} title={minimizedDrawers.has(drawer.id) ? 'Expand' : 'Minimize'}>{minimizedDrawers.has(drawer.id) ? '▢' : '▁'}</span>
-              <span className="folder-drawer-close" onClick={() => toggleSection(drawer.id)} onMouseDown={e => e.stopPropagation()}>✕</span>
+        ].map(drawer => {
+          if (!openSections.has(drawer.id)) return null;
+          const isCP = countryPanel.open;
+          const el = (
+            <div
+              key={drawer.id}
+              className={`snap-zone-drawer${minimizedDrawers.has(drawer.id) ? ' snap-zone-drawer--minimized' : ''}${isCP ? ' snap-zone-drawer--portaled' : ''}`}
+              style={{
+                ...(drawerStates[drawer.id]
+                  ? { left: drawerStates[drawer.id].x, top: drawerStates[drawer.id].y, right: 'auto', bottom: 'auto',
+                      width: drawerStates[drawer.id].w || 320,
+                      ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
+                  : DRAWER_POSITIONS[drawer.id]),
+                background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
+                zIndex: isCP ? 1200 : (drawerZ[drawer.id] || 8),
+              }}
+              onMouseDown={() => bringDrawerToFront(drawer.id)}
+            >
+              <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
+                <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}
+                <span className="folder-drawer-minimize" onClick={() => toggleMinimize(drawer.id)} onMouseDown={e => e.stopPropagation()} title={minimizedDrawers.has(drawer.id) ? 'Expand' : 'Minimize'}>{minimizedDrawers.has(drawer.id) ? '▢' : '▁'}</span>
+                <span className="folder-drawer-close" onClick={() => toggleSection(drawer.id)} onMouseDown={e => e.stopPropagation()}>✕</span>
+              </div>
+              {!minimizedDrawers.has(drawer.id) && drawer.content}
+              {/* Resize handles — all edges + corners */}
+              {!minimizedDrawers.has(drawer.id) && <>
+                <div className="drawer-resize drawer-resize-n" onMouseDown={e => startDrawerDrag(e, drawer.id, 'n')} />
+                <div className="drawer-resize drawer-resize-s" onMouseDown={e => startDrawerDrag(e, drawer.id, 's')} />
+                <div className="drawer-resize drawer-resize-e" onMouseDown={e => startDrawerDrag(e, drawer.id, 'e')} />
+                <div className="drawer-resize drawer-resize-w" onMouseDown={e => startDrawerDrag(e, drawer.id, 'w')} />
+                <div className="drawer-resize drawer-resize-nw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'nw')} />
+                <div className="drawer-resize drawer-resize-ne" onMouseDown={e => startDrawerDrag(e, drawer.id, 'ne')} />
+                <div className="drawer-resize drawer-resize-sw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'sw')} />
+                <div className="drawer-resize drawer-resize-se" onMouseDown={e => startDrawerDrag(e, drawer.id, 'se')} />
+              </>}
             </div>
-            {!minimizedDrawers.has(drawer.id) && drawer.content}
-            {/* Resize handles — all edges + corners */}
-            {!minimizedDrawers.has(drawer.id) && <>
-              <div className="drawer-resize drawer-resize-n" onMouseDown={e => startDrawerDrag(e, drawer.id, 'n')} />
-              <div className="drawer-resize drawer-resize-s" onMouseDown={e => startDrawerDrag(e, drawer.id, 's')} />
-              <div className="drawer-resize drawer-resize-e" onMouseDown={e => startDrawerDrag(e, drawer.id, 'e')} />
-              <div className="drawer-resize drawer-resize-w" onMouseDown={e => startDrawerDrag(e, drawer.id, 'w')} />
-              <div className="drawer-resize drawer-resize-nw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'nw')} />
-              <div className="drawer-resize drawer-resize-ne" onMouseDown={e => startDrawerDrag(e, drawer.id, 'ne')} />
-              <div className="drawer-resize drawer-resize-sw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'sw')} />
-              <div className="drawer-resize drawer-resize-se" onMouseDown={e => startDrawerDrag(e, drawer.id, 'se')} />
-            </>}
-          </div>
-        ))}
+          );
+          return isCP ? createPortal(el, document.body) : el;
+        })}
 
         {/* Timezone Labels Top */}
         {showTimezones && (
@@ -5221,29 +5454,6 @@ function App({ initialPath }) {
 
         {/* Source Credibility Panel removed — lean indicators shown inline on news articles */}
 
-        {/* ══════════ Leadership Intelligence Panel ══════════ */}
-        {showLeadershipPanel && (
-          <PanelWindow
-            id="leadership"
-            title="Leadership Intelligence"
-            onClose={() => setShowLeadershipPanel(false)}
-            defaultWidth={440}
-            defaultHeight={620}
-            defaultMode="floating"
-          >
-            <LeadershipPanel
-              data={leadershipData}
-              loading={leadershipLoading}
-              onRefresh={refreshLeadership}
-              onCountryClick={(item) => {
-                if (item.lat && item.lon && mapRef.current) {
-                  mapRef.current.flyTo({ center: [item.lon, item.lat], zoom: 5, duration: 1400, essential: true });
-                }
-              }}
-            />
-          </PanelWindow>
-        )}
-
         {/* FRED/BLS/Treasury/Census/Recession panels merged into US Country Panel */}
 
         {/* ══════════ Earthquake Monitor ══════════ */}
@@ -5310,7 +5520,7 @@ function App({ initialPath }) {
 
 
         {/* ══════════ Timeline Navigator ══════════ */}
-        {showTimeline && (
+        {showTimeline && !countryPanel.open && (
           <TimelineNavigator
             events={timelineEvents}
             onTimeSelect={(date) => {
@@ -5325,7 +5535,7 @@ function App({ initialPath }) {
         )}
 
         {/* News Ticker */}
-        <NewsTicker items={feed} visible={showNewsTicker && !activeConflicts['iran-israel']} />
+        <NewsTicker items={feed} visible={showNewsTicker && !activeConflicts['iran-israel'] && !countryPanel.open} />
 
         {/* Global Status Bar — removed, time moved to navbar */}
 
@@ -5357,63 +5567,7 @@ function App({ initialPath }) {
           </div>
         )}
 
-        {countryPanel.open && countryPanel.data && (
-          <PanelWindow
-            id="country"
-            title={countryPanel.data?.name || 'Country'}
-            onClose={closeCountryPanel}
-            defaultWidth={360}
-            defaultHeight={600}
-          >
-            <CountryPanel
-              data={countryPanel.data}
-              onClose={closeCountryPanel}
-              weather={panelWeather}
-              weatherLoading={panelWeatherLoading}
-              tempUnit={tempUnit}
-              currencyData={currencyData}
-              currencyLoading={currencyLoading}
-              approvalData={approvalData}
-              approvalLoading={approvalLoading}
-              economicData={economicData}
-              economicLoading={economicLoading}
-              marketData={marketData}
-              marketLoading={marketLoading}
-              fredData={cpFredData}
-              fredLoading={cpFredLoading}
-              blsData={cpBlsData}
-              blsLoading={cpBlsLoading}
-              treasuryData={cpTreasuryData}
-              treasuryLoading={cpTreasuryLoading}
-              censusData={cpCensusData}
-              censusLoading={cpCensusLoading}
-              energyData={cpEnergyData}
-              energyLoading={cpEnergyLoading}
-              recessionData={cpRecessionData}
-              recessionLoading={cpRecessionLoading}
-            />
-          </PanelWindow>
-        )}
-
-        {/* Extra panels (multi-instance — opened when clicking countries while a panel is already open) */}
-        {extraPanels.filter(p => p.type === 'country' && !p.minimized).map(panel => (
-          <PanelWindow
-            key={panel.id}
-            id={panel.id}
-            title={panel.data?.name || 'Country'}
-            onClose={() => closeExtraPanel(panel.id)}
-            defaultWidth={360}
-            defaultHeight={600}
-            defaultMode="floating"
-            defaultPosition={panel.position}
-          >
-            <CountryPanel
-              data={panel.data}
-              onClose={() => closeExtraPanel(panel.id)}
-              tempUnit={tempUnit}
-            />
-          </PanelWindow>
-        ))}
+        {/* CountryPanel moved outside map-container — see below app closing div */}
 
         <MapGL
           mapLib={maplibregl}
@@ -5421,9 +5575,9 @@ function App({ initialPath }) {
           projection={useGlobe ? 'globe' : 'mercator'}
           onLoad={onMapLoad}
           initialViewState={{
-            longitude: 0,
-            latitude: 20,
-            zoom: 2.0,
+            longitude: -95,
+            latitude: 38,
+            zoom: 2.2,
           }}
           style={{ width: '100%', height: '100%' }}
           interactiveLayerIds={[
@@ -5438,15 +5592,16 @@ function App({ initialPath }) {
             ...(enabledLayers.vessels ? ['vessel-points'] : []),
             ...(enabledLayers.flights ? ['flight-points'] : []),
           ]}
-          onMove={handleMapMove}
-          onMouseMove={handleMapMouseMove}
-          onMouseLeave={handleMapMouseLeave}
-          onClick={handleMapClick}
-          onDblClick={handleMapDblClick}
-          doubleClickZoom={false}
-          dragRotate={useGlobe}
-          pitchWithRotate={conflictMode && !useGlobe}
-          touchPitch={conflictMode && !useGlobe}
+          onMove={miniGlobe ? undefined : handleMapMove}
+          onMouseMove={miniGlobe ? undefined : handleMapMouseMove}
+          onMouseLeave={miniGlobe ? undefined : handleMapMouseLeave}
+          onClick={miniGlobe ? undefined : handleMapClick}
+          onDblClick={miniGlobe ? undefined : handleMapDblClick}
+          doubleClickZoom={!miniGlobe}
+          dragRotate={!miniGlobe && useGlobe}
+          pitchWithRotate={!miniGlobe && conflictMode && !useGlobe}
+          touchPitch={!miniGlobe && conflictMode && !useGlobe}
+          scrollZoom={!miniGlobe}
           renderWorldCopies={!useGlobe}
           maxBounds={useGlobe ? undefined : [[-Infinity, -50], [Infinity, 85]]}
           maxZoom={8}
@@ -5454,12 +5609,12 @@ function App({ initialPath }) {
         >
           {/* Basemap raster + hillshade are baked into mapStyle for globe compatibility */}
 
-          {/* Graticule (Micro Topographic Contours) */}
+          {/* Graticule (Micro Topographic Contours) — hidden in mini globe */}
           <Source id="graticule" type="geojson" data={GRATICULE_GEOJSON}>
             <Layer
               id="graticule-lines"
               type="line"
-              layout={{ visibility: visualLayers.contours ? 'visible' : 'none' }}
+              layout={{ visibility: !miniGlobe && visualLayers.contours ? 'visible' : 'none' }}
               paint={{
                 'line-color': isLightTheme ? 'rgba(100, 120, 160, 0.18)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.14)', 'rgba(224, 48, 80, 0.14)', 'rgba(48, 192, 80, 0.14)', 'rgba(73, 198, 255, 0.16)', 'rgba(144, 96, 255, 0.16)', 'rgba(255, 140, 0, 0.14)') : 'rgba(73, 198, 255, 0.16)',
                 'line-width': 0.7,
@@ -5467,8 +5622,8 @@ function App({ initialPath }) {
             />
           </Source>
 
-          {/* Compass crosshair lines — holographic glow through globe */}
-          <Source id="compass-lines" type="geojson" data={COMPASS_LINES_GEOJSON}>
+          {/* Compass crosshair lines — holographic glow through globe (hidden in mini globe) */}
+          {!miniGlobe && <Source id="compass-lines" type="geojson" data={COMPASS_LINES_GEOJSON}>
             {/* Outer glow layer */}
             <Layer
               id="compass-lines-glow"
@@ -5489,10 +5644,10 @@ function App({ initialPath }) {
                 'line-dasharray': [8, 6],
               }}
             />
-          </Source>
+          </Source>}
 
-          {/* Equator line (always visible) */}
-          <Source id="equator" type="geojson" data={EQUATOR_GEOJSON}>
+          {/* Equator line — hidden in mini globe */}
+          {!miniGlobe && <Source id="equator" type="geojson" data={EQUATOR_GEOJSON}>
             <Layer
               id="equator-line"
               type="line"
@@ -5502,10 +5657,10 @@ function App({ initialPath }) {
                 'line-dasharray': [6, 4],
               }}
             />
-          </Source>
+          </Source>}
 
-          {/* Timezone Lines (dashed) */}
-          <Source id="timezone-lines" type="geojson" data={TIMEZONE_LINES_GEOJSON}>
+          {/* Timezone Lines (dashed) — hidden in mini globe */}
+          {!miniGlobe && <Source id="timezone-lines" type="geojson" data={TIMEZONE_LINES_GEOJSON}>
             <Layer
               id="timezone-lines-dashed"
               type="line"
@@ -5525,7 +5680,7 @@ function App({ initialPath }) {
                 'line-width': 1.5,
               }}
             />
-          </Source>
+          </Source>}
 
           {/* Countries */}
           <Source id="countries" type="geojson" data={countriesGeoJSON}>
@@ -5560,8 +5715,8 @@ function App({ initialPath }) {
                 'fill-opacity': showTariffHeatmap ? 0.85 : (visualLayers.countryFill ? 0.75 : 0),
               }}
             />
-            {/* Holo glow layers: outer blur, mid glow, inner bright */}
-            {holoMode && (
+            {/* Holo glow layers: outer blur, mid glow, inner bright (hidden in mini globe) */}
+            {holoMode && !miniGlobe && (
               <Layer
                 id="countries-glow-outer"
                 type="line"
@@ -5575,7 +5730,7 @@ function App({ initialPath }) {
                 }}
               />
             )}
-            {holoMode && (
+            {holoMode && !miniGlobe && (
               <Layer
                 id="countries-glow-mid"
                 type="line"
@@ -5625,29 +5780,31 @@ function App({ initialPath }) {
                   : 1,
               }}
             />
-            {/* Selected country highlight */}
+            {/* Selected country highlight — brighter in mini globe mode */}
             <Layer
               id="countries-selected-fill"
               type="fill"
               filter={selectedCountryFilter}
               paint={{
-                'fill-color': holoMode
-                  ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(160, 112, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
-                  : (isLightTheme
-                      ? 'rgba(194, 120, 62, 0.25)'
-                      : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(140, 90, 220, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
+                'fill-color': miniGlobe
+                  ? 'rgba(73, 198, 255, 0.45)'
+                  : holoMode
+                    ? (isLightTheme ? 'rgba(100, 189, 169, 0.47)' : isThemedDark ? themedColor('rgba(224, 160, 32, 0.1)', 'rgba(224, 48, 80, 0.1)', 'rgba(48, 192, 80, 0.1)', 'rgba(160, 112, 255, 0.1)') : 'rgba(73, 198, 255, 0.1)')
+                    : (isLightTheme
+                        ? 'rgba(194, 120, 62, 0.25)'
+                        : isThemedDark ? themedColor('rgba(224, 160, 32, 0.20)', 'rgba(224, 48, 80, 0.20)', 'rgba(48, 192, 80, 0.20)', 'rgba(140, 90, 220, 0.25)') : 'rgba(61, 194, 208, 0.25)'),
               }}
             />
-            {holoMode && (
+            {(holoMode || miniGlobe) && (
               <Layer
                 id="countries-selected-glow"
                 type="line"
                 filter={selectedCountryFilter}
                 paint={{
-                  'line-color': isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff',
-                  'line-width': 5,
-                  'line-blur': 6,
-                  'line-opacity': 0.5,
+                  'line-color': miniGlobe ? '#49c6ff' : (isLightTheme ? '#2a8a94' : isThemedDark ? themedColor('#e0a020', '#e03050', '#30c050', '#a070ff') : '#49c6ff'),
+                  'line-width': miniGlobe ? 3 : 5,
+                  'line-blur': miniGlobe ? 4 : 6,
+                  'line-opacity': miniGlobe ? 0.8 : 0.5,
                 }}
               />
             )}
@@ -5722,7 +5879,7 @@ function App({ initialPath }) {
                 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 8, 1.5, 12, 3],
               }}
             />
-            {/* Water body labels */}
+            {/* Water body labels — hidden in mini globe */}
             <Layer
               id="water-name-labels"
               type="symbol"
@@ -5730,13 +5887,16 @@ function App({ initialPath }) {
               minzoom={2}
               filter={['has', 'name']}
               layout={{
+                visibility: miniGlobe ? 'none' : 'visible',
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
                 'text-font': ['Noto Sans Bold'],
                 'text-size': ['interpolate', ['linear'], ['zoom'], 3, 11, 6, 13, 10, 15],
                 'text-transform': 'uppercase',
                 'text-letter-spacing': 0.12,
                 'text-max-width': 8,
-                'text-padding': 4,
+                'text-padding': 40,
+                'text-allow-overlap': false,
+                'symbol-spacing': 500,
                 'symbol-sort-key': ['case', ['==', ['get', 'class'], 'ocean'], 0, ['==', ['get', 'class'], 'sea'], 1, 2],
               }}
               paint={{
@@ -5752,6 +5912,7 @@ function App({ initialPath }) {
               minzoom={5}
               filter={['all', ['has', 'name'], ['in', 'class', 'river', 'canal']]}
               layout={{
+                visibility: miniGlobe ? 'none' : 'visible',
                 'symbol-placement': 'line',
                 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
                 'text-font': ['Noto Sans Regular'],
@@ -6214,8 +6375,8 @@ function App({ initialPath }) {
             fleetPositions={stabilityData?.fleetPositions}
           />
 
-          {/* Nuclear blast simulator overlay */}
-          {nuclearSimData && nuclearSimData.zones && (
+          {/* Nuclear blast simulator overlay (hidden in mini globe) */}
+          {!miniGlobe && nuclearSimData && nuclearSimData.zones && (
             <NuclearSimOverlay simData={nuclearSimData} />
           )}
 
@@ -6245,13 +6406,13 @@ function App({ initialPath }) {
             />
           )}
 
-          {/* Live AIS vessel positions */}
-          {enabledLayers.vessels && vesselData?.vessels && (
+          {/* Live AIS vessel positions (hidden in mini globe) */}
+          {!miniGlobe && enabledLayers.vessels && vesselData?.vessels && (
             <VesselOverlay vessels={vesselData.vessels} />
           )}
 
-          {/* Refugee displacement markers on map */}
-          {showRefugeePanel && refugeeData?.situations && (
+          {/* Refugee displacement markers on map (hidden in mini globe) */}
+          {!miniGlobe && showRefugeePanel && refugeeData?.situations && (
             <RefugeeOverlay
               situations={refugeeData.situations}
               isMarkerVisible={isMarkerVisible}
@@ -6259,8 +6420,8 @@ function App({ initialPath }) {
             />
           )}
 
-          {/* Country risk markers on map */}
-          {showCountryRiskMode && countryRiskData?.scores && (
+          {/* Country risk markers on map (hidden in mini globe) */}
+          {!miniGlobe && showCountryRiskMode && countryRiskData?.scores && (
             <RiskOverlay
               scores={countryRiskData.scores}
               isMarkerVisible={isMarkerVisible}
@@ -6311,13 +6472,13 @@ function App({ initialPath }) {
             </Source>
           )}
 
-          {/* Live aircraft positions from OpenSky */}
-          {enabledLayers.flights && flightData?.flights && (
+          {/* Live aircraft positions from OpenSky (hidden in mini globe) */}
+          {!miniGlobe && enabledLayers.flights && flightData?.flights && (
             <FlightOverlay flights={flightData.flights} />
           )}
 
-          {/* Severe weather event markers */}
-          {enabledLayers.severeWeather && severeEvents
+          {/* Severe weather event markers (hidden in mini globe) */}
+          {!miniGlobe && enabledLayers.severeWeather && severeEvents
             .filter((e) => isMarkerVisible(e.lon, e.lat))
             .slice(0, 150)
             .map((event) => {
@@ -6398,8 +6559,8 @@ function App({ initialPath }) {
             </>
           )}
 
-          {/* Selected country capital — hidden when conflict overlay is active (it renders its own styled capitals) */}
-          {selectedCapital && !conflictMode && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
+          {/* Selected country capital — hidden when conflict overlay is active or in mini globe */}
+          {selectedCapital && !conflictMode && !miniGlobe && isMarkerVisible(selectedCapital.lon, selectedCapital.lat) && (
             <Marker longitude={selectedCapital.lon} latitude={selectedCapital.lat} anchor="center">
               <div className="selected-capital-marker">
                 <svg width="14" height="14" viewBox="-7 -7 14 14">
@@ -6415,8 +6576,8 @@ function App({ initialPath }) {
             </Marker>
           )}
 
-          {/* Hotspots — dot size scales with article count */}
-          {spreadHotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
+          {/* Hotspots — dot size scales with article count (hidden in mini globe for perf) */}
+          {!miniGlobe && spreadHotspots.filter((h) => isMarkerVisible(h.lon, h.lat)).filter((h) => !(conflictMode && /^(ukraine|russia)$/i.test(h.name))).map((hotspot) => {
             const isActive = hotspot.id === selectedHotspotId;
             const ageMs = Date.now() - new Date(hotspot.lastUpdated).getTime();
             const isRecent = ageMs < 3600000;
@@ -6469,11 +6630,10 @@ function App({ initialPath }) {
             </>
           )}
 
-          <NavigationControl position="bottom-left" showCompass={false} />
         </MapGL>
 
-        {/* Fixed cardinal directions for 3D globe */}
-        {useGlobe && (
+        {/* Fixed cardinal directions for 3D globe — hidden in mini globe */}
+        {useGlobe && !miniGlobe && (
           <div className="cardinal-overlay">
             <span className="cardinal-fixed cardinal-n">N</span>
             <span className="cardinal-fixed cardinal-s">S</span>
@@ -6482,68 +6642,22 @@ function App({ initialPath }) {
           </div>
         )}
 
+        {/* Old mini-globe expand button removed — MiniGlobe is now a separate component */}
+
         {/* Map controls - bottom left, grouped with zoom */}
         {(() => {
-          // Determine if arrow is in top or bottom half of map — controls expand away from the edge
-          const containerH = mapContainerRef.current?.getBoundingClientRect().height || 600;
-          const bottomPx = mapControlsPos ? mapControlsPos.y : 150;
-          const arrowInBottomHalf = bottomPx < containerH / 2;
-          // When arrow is in bottom half → controls above arrow (column, arrow last)
-          // When arrow is in top half → controls below arrow (column-reverse, arrow first)
-
           const collapseBtn = (
             <div className="map-collapse-toggle-bl">
               <button
-                className={`map-autorotate-btn map-controls-collapse-btn${mapControlsCollapsed ? ' map-controls-draggable' : ''}`}
-                onClick={() => {
-                  if (!mapControlsDragRef.current?.dragged) {
-                    setMapControlsCollapsed(prev => !prev);
-                  }
-                  if (mapControlsDragRef.current) mapControlsDragRef.current.dragged = false;
-                }}
-                onMouseDown={mapControlsCollapsed ? (e) => {
-                  const startX = e.clientX;
-                  const startY = e.clientY;
-                  const container = mapContainerRef.current;
-                  if (!container) return;
-                  const rect = container.getBoundingClientRect();
-                  const group = e.currentTarget.closest('.map-controls-group');
-                  const groupRect = group.getBoundingClientRect();
-                  const startLeft = groupRect.left - rect.left;
-                  const startBottom = rect.bottom - groupRect.bottom;
-                  mapControlsDragRef.current = { dragged: false };
-
-                  const onMove = (ev) => {
-                    const dx = ev.clientX - startX;
-                    const dy = ev.clientY - startY;
-                    if (!mapControlsDragRef.current.dragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-                      mapControlsDragRef.current.dragged = true;
-                    }
-                    if (mapControlsDragRef.current.dragged) {
-                      const newLeft = Math.max(0, Math.min(rect.width - 40, startLeft + dx));
-                      const newBottom = Math.max(0, Math.min(rect.height - 40, startBottom - dy));
-                      setMapControlsPos({ x: newLeft, y: newBottom });
-                    }
-                  };
-                  const onUp = () => {
-                    window.removeEventListener('mousemove', onMove);
-                    window.removeEventListener('mouseup', onUp);
-                  };
-                  window.addEventListener('mousemove', onMove);
-                  window.addEventListener('mouseup', onUp);
-                } : undefined}
-                title={mapControlsCollapsed ? 'Show controls (drag to reposition)' : 'Hide controls'}
+                className="map-autorotate-btn map-controls-collapse-btn"
+                onClick={() => setMapControlsCollapsed(prev => !prev)}
+                title={mapControlsCollapsed ? 'Show controls' : 'Hide controls'}
                 aria-label="Toggle map controls"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  {/* Arrow points toward the controls: down when controls below, up when controls above */}
                   {mapControlsCollapsed
-                    ? (arrowInBottomHalf
-                        ? <polyline points="6 15 12 9 18 15" />
-                        : <polyline points="6 9 12 15 18 9" />)
-                    : (arrowInBottomHalf
-                        ? <polyline points="6 9 12 15 18 9" />
-                        : <polyline points="6 15 12 9 18 15" />)
+                    ? <polyline points="6 15 12 9 18 15" />
+                    : <polyline points="6 9 12 15 18 9" />
                   }
                 </svg>
               </button>
@@ -6622,19 +6736,37 @@ function App({ initialPath }) {
                   </svg>
                 </button>
               )}
+              {!mapControlsCollapsed && (
+                <div className="map-zoom-controls">
+                  <button
+                    className="map-autorotate-btn"
+                    onClick={() => mapRef.current?.zoomIn({ duration: 300 })}
+                    title="Zoom in"
+                    aria-label="Zoom in"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </button>
+                  <button
+                    className="map-autorotate-btn"
+                    onClick={() => mapRef.current?.zoomOut({ duration: 300 })}
+                    title="Zoom out"
+                    aria-label="Zoom out"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
           );
 
           return (
-            <div
-              className="map-controls-group"
-              style={mapControlsPos ? { left: mapControlsPos.x, bottom: mapControlsPos.y } : undefined}
-            >
-              {arrowInBottomHalf ? (
-                <>{controls}{collapseBtn}</>
-              ) : (
-                <>{collapseBtn}{controls}</>
-              )}
+            <div className="map-controls-group">
+              {controls}
+              {collapseBtn}
             </div>
           );
         })()}
@@ -6648,6 +6780,68 @@ function App({ initialPath }) {
       </div>
     </div>
     </div>
+    {/* Standalone mini globe — separate MapGL instance, no shared state with main map */}
+    {miniGlobe && (
+      <MiniGlobe
+        selectedRegion={selectedRegion}
+        onExpand={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); setViewMode('world'); setSelectedRegion(null); }}
+      />
+    )}
+
+    {/* Fullscreen country panel — outside app/map-container so position:fixed works */}
+    {countryPanel.open && countryPanel.data && (
+      <CountryPanel
+        data={countryPanel.data}
+        onClose={() => {
+          const isScope = countryPanel.data && ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(countryPanel.data.scope);
+          closeCountryPanel();
+          if (!isScope) { setMiniGlobe(false); setViewMode('world'); setSelectedRegion(null); }
+        }}
+        weather={panelWeather}
+        weatherLoading={panelWeatherLoading}
+        tempUnit={tempUnit}
+        currencyData={currencyData}
+        currencyLoading={currencyLoading}
+        approvalData={approvalData}
+        approvalLoading={approvalLoading}
+        economicData={economicData}
+        economicLoading={economicLoading}
+        marketData={marketData}
+        marketLoading={marketLoading}
+        fredData={cpFredData}
+        fredLoading={cpFredLoading}
+        blsData={cpBlsData}
+        blsLoading={cpBlsLoading}
+        treasuryData={cpTreasuryData}
+        treasuryLoading={cpTreasuryLoading}
+        censusData={cpCensusData}
+        censusLoading={cpCensusLoading}
+        energyData={cpEnergyData}
+        energyLoading={cpEnergyLoading}
+        recessionData={cpRecessionData}
+        recessionLoading={cpRecessionLoading}
+        countryNews={countryNewsFiltered}
+        subdivisions={(() => {
+          const name = countryPanel.data?.name;
+          if (name === 'United States') return Object.entries(US_STATE_INFO).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'Canada') return Object.entries(CA_PROVINCE_INFO).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'India') return Object.entries(IN_STATE_INFO).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'Russia') return Object.entries(RU_OBLAST_INFO).filter(([, v]) => v.capital).map(([n, v]) => ({ name: n, ...v }));
+          if (name === 'United Kingdom') return Object.entries(UK_NATION_INFO).map(([n, v]) => ({ name: n, ...v }));
+          return null;
+        })()}
+        bottomToggle={countryBottomTab}
+        leadershipData={leadershipData}
+        onSubdivisionClick={(subName) => {
+          const name = countryPanel.data?.name;
+          if (name === 'United States') openStatePanel(subName);
+          else if (name === 'Canada') openProvincePanel(subName);
+          else if (name === 'India') openIndiaStatePanel(subName);
+          else if (name === 'Russia') openRUOblastPanel(subName);
+          else if (name === 'United Kingdom') openUKNationPanel(subName);
+        }}
+      />
+    )}
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />
     {showPrivacy && <PrivacyPolicy onClose={handleClosePrivacy} />}
     {showTerms && <TermsOfUse onClose={handleCloseTerms} />}
@@ -6767,7 +6961,6 @@ function App({ initialPath }) {
             alliance: setShowAlliancePanel,
             infrastructure: setShowInfrastructurePanel,
             demographic: setShowDemographicPanel,
-            leadership: setShowLeadershipPanel,
             watchlist: setShowWatchlistPanel,
             'severe-weather': () => { setEnabledLayers(prev => ({ ...prev, severeWeather: true })); setShowSeverePanel(true); },
             'country-risk': () => { setShowCountryRiskMode(true); setShowCountryRiskPanel(true); },

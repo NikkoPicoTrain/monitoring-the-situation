@@ -61,11 +61,6 @@ export function NewsFeed({ items = [], viewMode, selectedRegion, onBackToWorld }
               ? 'No items in this hotspot.'
               : 'No items match your current filters.'}
         </div>
-        {viewMode !== 'world' && (
-          <button className="btn-back-to-world" onClick={onBackToWorld}>
-            Back to World View
-          </button>
-        )}
       </div>
     );
   }

@@ -4,10 +4,301 @@
  */
 
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { feature } from 'topojson-client';
+import { geoPath, geoMercator, geoCentroid, geoArea } from 'd3-geo';
+import worldTopo from 'world-atlas/countries-50m.json';
+import countriesList from 'world-countries';
+import CAPITAL_COORDS from '../../capitalCoords';
 import { SCOTUS_JUSTICES, SCOTUS_PENDING_CASES, SCOTUS_TERM, SCOTUS_COMPOSITION } from './scotusData';
 import InlineMarkets from '../../components/InlineMarkets';
 import { formatTimeForTimezone } from '../../services/timezoneMap';
+import HolidayPanel from './HolidayPanel';
+import { IdeologyBadge, StyleBadge } from '../leadership/leaderBadges.jsx';
+import LeaderSummaryPopup from '../leadership/LeaderSummaryPopup';
+import { getLeaderProfile } from '../leadership/leaderProfiles';
 import './country.css';
+
+const worldFeatures = feature(worldTopo, worldTopo.objects.countries).features;
+
+/* Auto-scrolling news feed that pauses on hover and allows manual scroll */
+function NewsFeedScroller({ items, countryName }) {
+  const feedRef = useRef(null);
+  const animRef = useRef(null);
+  const pausedRef = useRef(false);
+  const userScrollingRef = useRef(false);
+  const userScrollTimer = useRef(null);
+
+  useEffect(() => {
+    const el = feedRef.current;
+    if (!el || !items || items.length < 4) return;
+
+    const speed = 0.5;
+    let pos = el.scrollTop;
+
+    function tick() {
+      if (!pausedRef.current && !userScrollingRef.current && el) {
+        pos += speed;
+        const halfHeight = el.scrollHeight / 2;
+        if (halfHeight > 0 && pos >= halfHeight) {
+          pos -= halfHeight;
+        }
+        el.scrollTop = pos;
+      }
+      animRef.current = requestAnimationFrame(tick);
+    }
+
+    // When user manually scrolls, pause auto-scroll briefly
+    const onWheel = () => {
+      userScrollingRef.current = true;
+      clearTimeout(userScrollTimer.current);
+      userScrollTimer.current = setTimeout(() => {
+        userScrollingRef.current = false;
+        pos = el.scrollTop;
+      }, 3000);
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: true });
+    animRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+      clearTimeout(userScrollTimer.current);
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [items]);
+
+  const handleEnter = () => { pausedRef.current = true; };
+  const handleLeave = () => { pausedRef.current = false; userScrollingRef.current = false; };
+
+  if (!items || items.length === 0) {
+    return (
+      <div className="cp-news-feed">
+        <div className="cp-news-empty">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /></svg>
+          <span>No recent news for {countryName}</span>
+        </div>
+      </div>
+    );
+  }
+
+  const renderItem = (item, i, keyPrefix = '') => (
+    <a key={`${keyPrefix}${item.id || i}`} href={item.url} target="_blank" rel="noopener noreferrer" className="cp-news-item">
+      <div className="cp-news-item-source">{item.source?.name || item.source}</div>
+      <div className="cp-news-item-title">{item.title}</div>
+      <div className="cp-news-item-time">{item.publishedAt ? new Date(item.publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+    </a>
+  );
+
+  const shouldLoop = items.length >= 4;
+
+  return (
+    <div
+      className="cp-news-feed cp-news-feed--autoscroll"
+      ref={feedRef}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      {items.map((item, i) => renderItem(item, i, 'a-'))}
+      {shouldLoop && items.map((item, i) => renderItem(item, i, 'b-'))}
+    </div>
+  );
+}
+
+function getNumericCodeFromAlpha2(alpha2) {
+  const c = countriesList.find(x => x.cca2 === alpha2);
+  return c ? c.ccn3 : null;
+}
+
+/* Schematic pointer line — angled line from origin to a label position */
+function SchematicPointer({ x1, y1, bendX, bendY, x2, y2, label, sublabel, side = 'right', color = 'var(--color-accent, #49c6ff)' }) {
+  const textAnchor = side === 'right' ? 'start' : 'end';
+  const labelOffset = side === 'right' ? 6 : -6;
+  return (
+    <g className="cp-schematic-pointer">
+      {/* Dot at origin */}
+      <circle cx={x1} cy={y1} r="3" fill={color} opacity="0.8" />
+      <circle cx={x1} cy={y1} r="6" fill={color} opacity="0.15" />
+      {/* Line from origin to bend */}
+      <line x1={x1} y1={y1} x2={bendX} y2={bendY} stroke={color} strokeWidth="1" opacity="0.5" />
+      {/* Line from bend to end (horizontal) */}
+      <line x1={bendX} y1={bendY} x2={x2} y2={y2} stroke={color} strokeWidth="1" opacity="0.5" />
+      {/* Small tick at end */}
+      <line x1={x2} y1={y2 - 4} x2={x2} y2={y2 + 4} stroke={color} strokeWidth="1" opacity="0.4" />
+      {/* Label at bend */}
+      <text x={bendX + labelOffset} y={bendY - 5} fill={color} fontSize="9" fontWeight="700" textAnchor={textAnchor} letterSpacing="1.2" fontFamily="inherit" textTransform="uppercase" opacity="0.9">
+        {label}
+      </text>
+      {sublabel && (
+        <text x={bendX + labelOffset} y={bendY + 8} fill="rgba(255,255,255,0.6)" fontSize="11" textAnchor={textAnchor} fontFamily="inherit">
+          {sublabel}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/* Large country shape SVG with schematic pointer annotations */
+function CountrySchematic({ countryCode, data, capitalName, minimal = false }) {
+  const numCode = getNumericCodeFromAlpha2(countryCode);
+  const countryFeature = useMemo(
+    () => worldFeatures.find(f => f.id === numCode),
+    [numCode]
+  );
+
+  // For countries with non-contiguous territories (USA, France, etc.),
+  // focus on the main landmass cluster so it doesn't appear tiny
+  const displayFeature = useMemo(() => {
+    if (!countryFeature) return null;
+    const geom = countryFeature.geometry;
+    if (geom.type !== 'MultiPolygon' || geom.coordinates.length <= 1) return countryFeature;
+
+    // Measure each polygon's geographic area
+    const polys = geom.coordinates.map((coords, i) => ({
+      idx: i,
+      coords,
+      area: geoArea({ type: 'Polygon', coordinates: coords }),
+    }));
+    polys.sort((a, b) => b.area - a.area);
+
+    // Keep the largest polygon and any polygon whose centroid is within a reasonable
+    // distance of the largest polygon's centroid (to keep nearby islands/territories)
+    const mainPoly = polys[0];
+    const mainCentroid = geoCentroid({ type: 'Polygon', coordinates: mainPoly.coords });
+    // USA needs a wider threshold to include Alaska & Hawaii
+    const threshold = countryCode === 'US' ? 80 : 30;
+
+    const keptCoords = polys.filter(p => {
+      if (p.idx === mainPoly.idx) return true;
+      const c = geoCentroid({ type: 'Polygon', coordinates: p.coords });
+      const dist = Math.sqrt((c[0] - mainCentroid[0]) ** 2 + (c[1] - mainCentroid[1]) ** 2);
+      return dist < threshold;
+    }).map(p => p.coords);
+
+    if (keptCoords.length === geom.coordinates.length) return countryFeature;
+    return {
+      ...countryFeature,
+      geometry: { type: 'MultiPolygon', coordinates: keptCoords },
+    };
+  }, [countryFeature]);
+
+  if (!displayFeature) return null;
+
+  const width = 800;
+  const height = 600;
+  const pad = minimal ? 30 : 80;
+  const centroid = geoCentroid(displayFeature);
+  const projectionFit = geoMercator().fitExtent(
+    [[pad, pad], [width - pad, height - pad]],
+    displayFeature
+  );
+  const pathGen = geoPath(projectionFit);
+  const pathD = pathGen(displayFeature);
+  const accentColor = 'var(--color-accent, #49c6ff)';
+
+  /* Find capital position on the map */
+  const capitalCoords = numCode && CAPITAL_COORDS[numCode];
+  const capitalPx = capitalCoords ? projectionFit([capitalCoords[1], capitalCoords[0]]) : null;
+  const centroidPx = projectionFit(centroid);
+
+  /* Generate pointer positions around the shape */
+  const pointers = [];
+
+  /* Capital pointer — route to nearest side based on capital position */
+  if (capitalPx && capitalName) {
+    const goLeft = capitalPx[0] < width / 2;
+    pointers.push({
+      key: 'capital',
+      x1: capitalPx[0], y1: capitalPx[1],
+      bendX: goLeft ? 100 : width - 100, bendY: capitalPx[1] - 30,
+      x2: goLeft ? 40 : width - 40, y2: capitalPx[1] - 30,
+      label: 'CAPITAL', sublabel: capitalName, side: goLeft ? 'left' : 'right',
+    });
+  }
+
+  /* Leader pointer — from top of country to upper-left (hidden in minimal mode) */
+  if (!minimal && data?.leader && data.leader !== 'Unavailable' && data.leader !== 'Loading...') {
+    const topY = Math.max(40, centroidPx[1] - 80);
+    pointers.push({
+      key: 'leader',
+      x1: centroidPx[0] - 30, y1: topY,
+      bendX: 50, bendY: topY - 40,
+      x2: 10, y2: topY - 40,
+      label: data.leaderTitle || 'LEADER', sublabel: data.leader, side: 'right',
+    });
+  }
+
+  /* Population pointer — from bottom of country to lower-right (hidden in minimal mode) */
+  if (!minimal && data?.population && data.population !== 'Loading...') {
+    const botY = Math.min(height - 40, centroidPx[1] + 80);
+    pointers.push({
+      key: 'population',
+      x1: centroidPx[0] + 40, y1: botY,
+      bendX: width - 100, bendY: botY + 30,
+      x2: width - 40, y2: botY + 30,
+      label: 'POPULATION', sublabel: data.population, side: 'right',
+    });
+  }
+
+  /* Currency pointer — from left of country to lower-left (hidden in minimal mode) */
+  if (!minimal && data?.currency) {
+    const leftY = Math.min(height - 60, centroidPx[1] + 30);
+    pointers.push({
+      key: 'currency',
+      x1: centroidPx[0] - 60, y1: leftY,
+      bendX: 50, bendY: leftY + 40,
+      x2: 10, y2: leftY + 40,
+      label: 'CURRENCY', sublabel: `${data.currency.name} (${data.currency.symbol})`, side: 'right',
+    });
+  }
+
+  /* Region pointer — from upper-right (hidden in minimal mode) */
+  if (!minimal && data?.region) {
+    const ury = Math.max(30, centroidPx[1] - 50);
+    pointers.push({
+      key: 'region',
+      x1: centroidPx[0] + 50, y1: ury,
+      bendX: width - 100, bendY: ury - 30,
+      x2: width - 40, y2: ury - 30,
+      label: 'REGION', sublabel: data.subregion || data.region, side: 'right',
+    });
+  }
+
+  return (
+    <div className="cp-schematic">
+      <svg viewBox={`0 0 ${width} ${height}`} className="cp-schematic-svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id={`cp-glow-lg-${countryCode}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={accentColor} stopOpacity="0.15" />
+            <stop offset="100%" stopColor={accentColor} stopOpacity="0" />
+          </radialGradient>
+          <filter id={`cp-shadow-lg-${countryCode}`}>
+            <feDropShadow dx="0" dy="2" stdDeviation="6" floodColor={accentColor} floodOpacity="0.3" />
+          </filter>
+        </defs>
+
+        {/* Background glow */}
+        <ellipse cx={centroidPx[0]} cy={centroidPx[1]} rx="200" ry="160" fill={`url(#cp-glow-lg-${countryCode})`} />
+
+        {/* Country shape */}
+        <path d={pathD} fill={accentColor} fillOpacity="0.08" stroke={accentColor} strokeWidth="1.5" filter={`url(#cp-shadow-lg-${countryCode})`} />
+        <path d={pathD} fill="none" stroke={accentColor} strokeWidth="0.5" strokeOpacity="0.4" />
+
+        {/* Capital marker star */}
+        {capitalPx && (
+          <g>
+            <circle cx={capitalPx[0]} cy={capitalPx[1]} r="2.5" fill="#fff" opacity="0.9" />
+            <circle cx={capitalPx[0]} cy={capitalPx[1]} r="6" fill="none" stroke="#fff" strokeWidth="0.8" opacity="0.4" />
+          </g>
+        )}
+
+        {/* Schematic pointer lines */}
+        {pointers.map(p => (
+          <SchematicPointer key={p.key} {...p} color={accentColor} />
+        ))}
+      </svg>
+    </div>
+  );
+}
 
 /**
  * Get formatted local time and timezone abbreviation.
@@ -681,26 +972,17 @@ function CollapsibleGovSection({ title, icon, badge, children, defaultOpen = fal
       <button
         className="cp-gov-section-btn"
         onClick={() => setOpen(o => !o)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 6, width: '100%',
-          padding: '8px 10px', background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8,
-          color: '#eef2ff', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
-          fontFamily: 'inherit', transition: 'background 0.15s',
-        }}
       >
-        {icon && <span style={{ fontSize: '0.85rem', opacity: 0.7 }}>{icon}</span>}
-        <span style={{ flex: 1, textAlign: 'left' }}>{title}</span>
+        {icon && <span className="cp-gov-section-icon">{icon}</span>}
+        <span className="cp-gov-section-title">{title}</span>
         {badge && (
-          <span style={{
-            fontSize: '0.65rem', padding: '1px 6px', borderRadius: 4,
-            background: 'rgba(78,205,196,0.15)', color: '#4ecdc4', fontWeight: 700,
-          }}>{badge}</span>
+          <span className="cp-gov-section-badge">{badge}</span>
         )}
         <svg
+          className="cp-gov-section-chevron"
           width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', opacity: 0.5 }}
+          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
         >
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -714,17 +996,13 @@ function CollapsibleGovSection({ title, icon, badge, children, defaultOpen = fal
 function GovStatRow({ label, value, unit, change, trend, color }) {
   if (value == null) return null;
   const display = typeof value === 'number' ? (Number.isInteger(value) ? value.toLocaleString() : value.toFixed(2)) : value;
-  const changeColor = change > 0 ? '#22c55e' : change < 0 ? '#ef4444' : 'rgba(255,255,255,0.4)';
+  const changeColor = change > 0 ? '#22c55e' : change < 0 ? '#ef4444' : 'var(--color-text-muted)';
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)',
-      fontSize: '0.72rem',
-    }}>
-      <span style={{ color: 'rgba(255,255,255,0.6)', flex: '0 0 auto', maxWidth: '45%' }}>{label}</span>
+    <div className="cp-gov-stat-row">
+      <span className="cp-gov-stat-label">{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         {trend && <MiniSparkline values={trend} color={color || '#4ecdc4'} />}
-        <span style={{ color: color || '#eef2ff', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        <span className="cp-gov-stat-value" style={color ? { color } : undefined}>
           {display}{unit || ''}
         </span>
         {change != null && (
@@ -789,14 +1067,57 @@ function RecessionGauge({ score, riskLevel }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading }) {
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null, leadershipData, onSubdivisionClick }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
+  const [newsColWidth, setNewsColWidth] = useState(300);
+  const newsResizeRef = useRef(null);
+
+  // Native DOM listener for news column resize handle
+  useEffect(() => {
+    const handle = newsResizeRef.current;
+    if (!handle) return;
+    const onMouseDown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startW = newsColWidth;
+      document.body.style.cursor = 'ew-resize';
+      document.body.style.userSelect = 'none';
+      const onMove = (ev) => {
+        ev.preventDefault();
+        const newW = startW + (ev.clientX - startX);
+        setNewsColWidth(Math.max(150, Math.min(600, newW)));
+      };
+      const onUp = () => {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+    handle.addEventListener('mousedown', onMouseDown, { capture: true });
+    return () => handle.removeEventListener('mousedown', onMouseDown, { capture: true });
+  });
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
+  const [showLeaderSummary, setShowLeaderSummary] = useState(false);
+  const leaderProfile = useMemo(() => {
+    // Static profiles provide instant ideology/style badges
+    const staticProfile = getLeaderProfile(data?.cca2, data?.name);
+    // API data enriches with influence, media activity, change risk
+    const apiProfile = leadershipData?.leaders?.find(
+      l => (data?.cca2 && l.iso2 === data.cca2) || (data?.name && l.country === data.name)
+    );
+    if (apiProfile && staticProfile) return { ...staticProfile, ...apiProfile };
+    return apiProfile || staticProfile || null;
+  }, [leadershipData, data?.cca2, data?.name]);
   const [showEconomic, setShowEconomic] = useState(false);
   const econBtnRef = useRef(null);
   const [showSCOTUS, setShowSCOTUS] = useState(false);
   const [showMarkets, setShowMarkets] = useState(false);
+  /* Bottom toggle is now passed as prop from App (rendered in sidebar drawer) */
   const hasApproval = !!(approvalData && approvalData.approvalHistory?.length > 0);
   const hasMarkets = !!(marketData && (marketData.indices?.length > 0 || marketData.forex));
 
@@ -836,6 +1157,58 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
     return () => clearInterval(timer);
   }, [data?.timezone, data?.ianaTimezone]);
 
+  // Build static ticker items from all available country data
+  const tickerItems = useMemo(() => {
+    const items = [];
+    if (marketData?.indices?.length) {
+      marketData.indices.forEach(idx => {
+        items.push({ sym: idx.symbol || idx.name?.split(' ')[0], val: idx.price?.toLocaleString(undefined, { maximumFractionDigits: 0 }), chg: idx.changePercent, type: 'index' });
+      });
+    }
+    if (marketData?.topStocks?.length) {
+      marketData.topStocks.forEach(s => {
+        items.push({ sym: s.symbol?.split('.')[0], val: s.price?.toLocaleString(undefined, { maximumFractionDigits: 2 }), chg: s.changePercent, type: 'stock' });
+      });
+    }
+    if (marketData?.commodities?.length) {
+      marketData.commodities.forEach(c => {
+        items.push({ sym: c.name, val: c.price != null ? `$${c.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : null, chg: c.changePercent, type: 'commodity' });
+      });
+    }
+    if (marketData?.bonds?.length) {
+      marketData.bonds.forEach(b => {
+        items.push({ sym: b.name || b.symbol, val: b.yield != null ? `${b.yield.toFixed(3)}%` : b.price?.toFixed(2), chg: b.changePercent, type: 'bond' });
+      });
+    }
+    if (currencyData?.rate) {
+      items.push({ sym: `USD/${currencyData.code || data?.currency?.code || ''}`, val: currencyData.rate?.toFixed(2), chg: currencyData.changePercent, type: 'fx' });
+    }
+    if (economicData) {
+      if (economicData.gdpGrowth != null) items.push({ sym: 'GDP', val: `${economicData.gdpGrowth}%`, chg: economicData.gdpGrowth >= 0 ? economicData.gdpGrowth : economicData.gdpGrowth, type: 'econ' });
+      if (economicData.inflation != null) items.push({ sym: 'CPI', val: `${economicData.inflation}%`, chg: null, type: 'econ' });
+      if (economicData.unemployment != null) items.push({ sym: 'UNEMP', val: `${economicData.unemployment}%`, chg: null, type: 'econ' });
+      if (economicData.policyRate != null) items.push({ sym: 'RATE', val: `${economicData.policyRate}%`, chg: null, type: 'econ' });
+    }
+    if (fredData?.summary) {
+      const s = fredData.summary;
+      if (s.realGdpGrowth != null && !economicData?.gdpGrowth) items.push({ sym: 'GDP', val: `${s.realGdpGrowth}%`, chg: s.realGdpGrowth, type: 'econ' });
+    }
+    if (treasuryData?.yields?.length) {
+      treasuryData.yields.slice(0, 4).forEach(y => {
+        items.push({ sym: y.label || y.maturity, val: `${y.yield?.toFixed(3)}%`, chg: y.change, type: 'bond' });
+      });
+    }
+    return items;
+  }, [marketData, currencyData, economicData, fredData, treasuryData, data?.currency?.code]);
+
+  // Simulate live micro-fluctuations every second
+  const [tickerFlicker, setTickerFlicker] = useState(0);
+  useEffect(() => {
+    if (tickerItems.length === 0) return;
+    const iv = setInterval(() => setTickerFlicker(n => n + 1), 1000);
+    return () => clearInterval(iv);
+  }, [tickerItems.length]);
+
   if (!data) return null;
 
   const isScope = ['state', 'province', 'inState', 'ruOblast', 'ukNation'].includes(data.scope);
@@ -843,37 +1216,88 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
   const bgImage = weather?.image?.url;
 
   return (
-    <div className="cp-panel">
-      {/* Header */}
-      <div className="cp-header">
-        <div className="cp-header-left">
-          {data.flag && <span className="cp-flag-emoji">{data.flag}</span>}
-          {!data.flag && data.flagUrl && (
-            <img className="cp-flag-img" src={data.flagUrl} alt="" />
-          )}
+    <div className={`cp-panel ${isScope ? 'cp-panel--scope' : 'cp-panel--fullscreen'}`}>
+      {/* Close button for scope (state) panels */}
+      {isScope && (
+        <button className="cp-scope-close-btn" onClick={onClose} aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      )}
+      {/* Top bar */}
+      <div className="cp-topbar">
+        <div className="cp-topbar-left">
+          {data.flagUrl ? (
+            <img className="cp-topbar-flag-img" src={data.flagUrl} alt={`${data.name} flag`} />
+          ) : data.flag ? (
+            <span className="cp-topbar-flag">{data.flag}</span>
+          ) : null}
           <div>
-            <div className="cp-title-row">
-              <h3 className="cp-title">{data.name}</h3>
-              {localTimeDisplay.time !== '--' && (
-                <span className="cp-header-time">
-                  {localTimeDisplay.time}{localTimeDisplay.abbr ? ` ${localTimeDisplay.abbr}` : ''}
-                </span>
-              )}
-            </div>
+            <h2 className="cp-topbar-title">{data.name}</h2>
             {data.officialName && data.officialName !== data.name && (
-              <div className="cp-official-name">{data.officialName}</div>
-            )}
-            {data.region && (
-              <span className="cp-subtitle">
-                {data.region}{data.subregion ? ` — ${data.subregion}` : ''}
-              </span>
+              <span className="cp-topbar-subtitle">{data.officialName}</span>
             )}
           </div>
+          {data.cca2 && !isScope && <span className="cp-topbar-code">{data.cca2}</span>}
+          {localTimeDisplay.time !== '--' && (
+            <span className="cp-topbar-time">
+              {localTimeDisplay.time}{localTimeDisplay.abbr ? ` ${localTimeDisplay.abbr}` : ''}
+            </span>
+          )}
         </div>
+        {/* Ticker grid — centered in topbar */}
+        {!isScope && tickerItems.length > 0 && (
+          <div className="cp-live-ticker-grid" key={tickerFlicker}>
+            {tickerItems.map((t, i) => {
+              const jitter = (Math.random() - 0.5) * 0.04;
+              const displayChg = t.chg != null ? t.chg + jitter : null;
+              return (
+                <div key={`${t.sym}-${i}`} className={`cp-live-tick ${displayChg != null ? (displayChg >= 0 ? 'up' : 'down') : ''}`}>
+                  <span className="cp-live-tick-sym">{t.sym}</span>
+                  <span className="cp-live-tick-val">{t.val}</span>
+                  {displayChg != null && (
+                    <span className={`cp-live-tick-chg ${displayChg >= 0 ? 'up' : 'down'}`}>
+                      {displayChg >= 0 ? '▲' : '▼'} {Math.abs(displayChg).toFixed(2)}%
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Scrollable content */}
-      <div className="cp-content">
+      <div className="cp-fullscreen-body">
+        {/* Left column: country news + mini rotating globe */}
+        {!isScope && (
+          <>
+            <div className="cp-left-column" style={{ width: newsColWidth }}>
+              {/* Country news feed */}
+              <div className="cp-news-section">
+                <div className="cp-news-header">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><line x1="10" y1="6" x2="18" y2="6" /><line x1="10" y1="10" x2="18" y2="10" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
+                  <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
+                  {countryNews && <span className="cp-news-count">{countryNews.length}</span>}
+                </div>
+                <NewsFeedScroller items={countryNews} countryName={data.name} />
+              </div>
+            </div>
+            <div className="cp-news-resize-handle" ref={newsResizeRef} />
+          </>
+        )}
+
+        {/* Center: country schematic */}
+        {data.cca2 && !isScope && (
+          <div className="cp-schematic-area">
+            <CountrySchematic countryCode={data.cca2} data={data} capitalName={data.capital} minimal />
+          </div>
+        )}
+
+        {/* Right wrapper: scrollable detail panel */}
+        <div className="cp-right-wrapper">
+          <div className="cp-detail-panel">
+          <div className="cp-content cp-content--dense">
         {/* State/Province leader + nickname */}
         {isScope && data.leader && (
           <div className="cp-section">
@@ -914,24 +1338,38 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           <div className="cp-section">
             <div className="cp-section-label">Head of State / Government</div>
             <div className="cp-leader-card">
-              {data.leaderPhoto && !leaderImgError ? (
-                <img
-                  className="cp-leader-photo"
-                  src={data.leaderPhoto}
-                  alt={data.leader}
-                  onError={() => setLeaderImgError(true)}
-                />
-              ) : (
-                <div className="cp-leader-photo cp-leader-photo--placeholder">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                  </svg>
-                </div>
-              )}
+              <button
+                className="cp-leader-portrait-btn"
+                onClick={() => leaderProfile && setShowLeaderSummary(prev => !prev)}
+                style={{ cursor: leaderProfile ? 'pointer' : 'default' }}
+                aria-label={leaderProfile ? 'View leader profile' : undefined}
+                title={leaderProfile ? 'View leader profile' : undefined}
+              >
+                {data.leaderPhoto && !leaderImgError ? (
+                  <img
+                    className="cp-leader-photo"
+                    src={data.leaderPhoto}
+                    alt={data.leader}
+                    onError={() => setLeaderImgError(true)}
+                  />
+                ) : (
+                  <div className="cp-leader-photo cp-leader-photo--placeholder">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  </div>
+                )}
+              </button>
               <div className="cp-leader-info">
                 <div className="cp-leader-name">{data.leader}</div>
                 {data.leaderTitle && <div className="cp-leader-title">{data.leaderTitle}</div>}
+                {leaderProfile && (
+                  <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
+                    <IdeologyBadge ideology={leaderProfile.ideology} />
+                    <StyleBadge style={leaderProfile.style} />
+                  </div>
+                )}
               </div>
               {hasApproval && (
                 <button
@@ -946,6 +1384,12 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
                 </button>
               )}
             </div>
+            {showLeaderSummary && leaderProfile && (
+              <LeaderSummaryPopup
+                leader={leaderProfile}
+                onClose={() => setShowLeaderSummary(false)}
+              />
+            )}
             {showApproval && hasApproval && (
               <ApprovalPopup
                 countryName={data.name}
@@ -1589,17 +2033,6 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </>
         )}
 
-        {/* Prediction Markets */}
-        <div className="cp-section">
-          <InlineMarkets
-            require={[data.name]}
-            boost={isScope ? [data.region || '', data.leader || ''] : []}
-            title={`${data.name} Markets`}
-            enabled={true}
-            maxItems={4}
-          />
-        </div>
-
         {/* Weather section */}
         {(weather || weatherLoading) && (
           <div className="cp-section">
@@ -1746,6 +2179,18 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         </div>
 
+        {/* Scope (state/province) news section */}
+        {isScope && countryNews && countryNews.length > 0 && (
+          <div className="cp-section cp-scope-news">
+            <div className="cp-news-header">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><line x1="10" y1="6" x2="18" y2="6" /><line x1="10" y1="10" x2="18" y2="10" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
+              <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
+              <span className="cp-news-count">{countryNews.length}</span>
+            </div>
+            <NewsFeedScroller items={countryNews} countryName={data.name} />
+          </div>
+        )}
+
         {/* Infrastructure & Communication */}
         {!isScope && (data.dialingCode || data.tld || data.drivingSide || data.timezoneCount || data.startOfWeek) && (
           <div className="cp-section">
@@ -1835,6 +2280,30 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
           </div>
         )}
 
+        {/* Regions / Subdivisions */}
+        {!isScope && subdivisions && subdivisions.length > 0 && (
+          <div className="cp-section">
+            <div className="cp-section-label">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></svg>
+              Regions ({subdivisions.length})
+            </div>
+            <div className="cp-regions-grid">
+              {subdivisions.map((sub, i) => (
+                <div
+                  key={sub.name || i}
+                  className={`cp-region-chip${onSubdivisionClick ? ' cp-region-chip--clickable' : ''}`}
+                  onClick={onSubdivisionClick ? () => onSubdivisionClick(sub.name) : undefined}
+                  style={onSubdivisionClick ? { cursor: 'pointer' } : undefined}
+                >
+                  {sub.abbr && <span className="cp-region-abbr">{sub.abbr}</span>}
+                  <span className="cp-region-name">{sub.name}</span>
+                  {sub.population && <span className="cp-region-pop">{(sub.population / 1e6).toFixed(1)}M</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* EU-specific statistics */}
         {isEU && data.euStats && (
           <div className="cp-section">
@@ -1910,7 +2379,79 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
             <div className="cp-error-notice">{data.error}</div>
           </div>
         )}
-      </div>
+          </div>{/* end cp-content */}
+        </div>{/* end cp-detail-panel */}
+        </div>{/* end cp-right-wrapper */}
+      </div>{/* end cp-fullscreen-body */}
+
+      {/* Bottom toggle content — tab buttons are now in the sidebar drawer */}
+      {bottomToggle && (
+        <div className="cp-bottom-content">
+          {bottomToggle === 'buildings' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Notable government and institutional buildings in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'landmarks' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Historical landmarks and heritage sites in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'events' && (
+            <div className="cp-bottom-content-inner">
+              <span className="cp-bottom-placeholder">Upcoming national events in {data.name} — data loading...</span>
+            </div>
+          )}
+          {bottomToggle === 'holidays' && (
+            <div className="cp-bottom-content-inner cp-bottom-content-inner--holidays">
+              <HolidayPanel countryName={data.name} cca2={data.cca2} />
+            </div>
+          )}
+          {bottomToggle === 'population' && (
+            <div className="cp-bottom-content-inner">
+              <div className="cp-pop-pyramid">
+                <div className="cp-pop-pyramid-title">Population Distribution — {data.name}</div>
+                <div className="cp-pop-pyramid-chart">
+                  {[
+                    { age: '80+', m: 2, f: 3 },
+                    { age: '70-79', m: 4, f: 5 },
+                    { age: '60-69', m: 6, f: 7 },
+                    { age: '50-59', m: 7, f: 8 },
+                    { age: '40-49', m: 8, f: 8 },
+                    { age: '30-39', m: 9, f: 9 },
+                    { age: '20-29', m: 8, f: 8 },
+                    { age: '10-19', m: 7, f: 7 },
+                    { age: '0-9', m: 6, f: 6 },
+                  ].map(row => (
+                    <div key={row.age} className="cp-pop-row">
+                      <div className="cp-pop-bar-m" style={{ width: `${row.m * 10}%` }} />
+                      <span className="cp-pop-age">{row.age}</span>
+                      <div className="cp-pop-bar-f" style={{ width: `${row.f * 10}%` }} />
+                    </div>
+                  ))}
+                  <div className="cp-pop-legend">
+                    <span className="cp-pop-legend-m">Male</span>
+                    <span className="cp-pop-legend-f">Female</span>
+                  </div>
+                </div>
+                {data.population && <div className="cp-pop-total">Total: {data.population}</div>}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Approval popup overlay */}
+      {showApproval && hasApproval && (
+        <div className="cp-overlay-popup">
+          <ApprovalPopup
+            countryName={data.name}
+            leaderName={data.leader}
+            onClose={() => setShowApproval(false)}
+            approval={approvalData}
+          />
+        </div>
+      )}
     </div>
   );
 }
