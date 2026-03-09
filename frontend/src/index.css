@@ -995,16 +995,21 @@ body {
 }
 
 .sidebar-resize-handle {
-  width: 6px;
+  width: 8px;
   flex-shrink: 0;
   cursor: ew-resize;
-  z-index: 20;
+  z-index: 1100;
   position: relative;
+  /* Expand hit area with padding but keep visual width narrow */
+  margin: 0 -4px;
+  padding: 0 4px;
+  background-clip: content-box;
 }
 
 .sidebar-resize-handle:hover,
 .sidebar-resize-handle:active {
-  background: rgba(var(--accent-rgb), 0.25);
+  background-color: rgba(var(--accent-rgb), 0.35);
+  background-clip: content-box;
 }
 
 .sidebar.collapsed {

@@ -62,7 +62,7 @@ function buildStyle(bgColor) {
 export default function MiniGlobe({ selectedRegion, onExpand }) {
   const mapRef = useRef(null);
   const rafRef = useRef(null);
-  const lngRef = useRef(0);
+  const lngRef = useRef(-95);
   const [colors, setColors] = useState(getThemeColors);
 
   // Watch for theme changes via data-theme attribute
@@ -132,7 +132,7 @@ export default function MiniGlobe({ selectedRegion, onExpand }) {
         projection="globe"
         onLoad={handleLoad}
         initialViewState={{
-          longitude: 0,
+          longitude: -95,
           latitude: 20,
           zoom: 1.3,
         }}

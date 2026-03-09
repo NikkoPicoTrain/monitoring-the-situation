@@ -1310,7 +1310,7 @@ function App({ initialPath }) {
 
   // Sidebar state — start collapsed on mobile so the map is visible
   const [sidebarExpanded, setSidebarExpanded] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
-  const [sidebarWidth, setSidebarWidth] = useState(400);
+  const [sidebarWidth, setSidebarWidth] = useState(300);
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [controlsOpen, setControlsOpen] = useState(true);
@@ -2051,7 +2051,7 @@ function App({ initialPath }) {
       for (const [isOpen, setter] of panelSetters) {
         if (isOpen) { setter(false); return; }
       }
-      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); }
+      if (countryPanel.open) { closeCountryPanel(); setMiniGlobe(false); setViewMode('world'); setSelectedRegion(null); }
     },
     onHelp: () => setShowShortcutsHelp(prev => !prev),
     onToggleRotate: () => setAutoRotate(prev => !prev),
@@ -4371,7 +4371,7 @@ function App({ initialPath }) {
                   <div className="sidebar-section-body sidebar-section-body--earth">
                     <div className="sidebar-earth-placeholder">
                       {miniGlobe ? (
-                        <button className="sidebar-earth-expand-btn" onClick={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); }}>
+                        <button className="sidebar-earth-expand-btn" onClick={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); setViewMode('world'); setSelectedRegion(null); }}>
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 3 21 3 21 9" /><polyline points="9 21 3 21 3 15" /><line x1="21" y1="3" x2="14" y2="10" /><line x1="3" y1="21" x2="10" y2="14" /></svg>
                           Expand Earth
                         </button>
@@ -5483,8 +5483,8 @@ function App({ initialPath }) {
           projection={useGlobe ? 'globe' : 'mercator'}
           onLoad={onMapLoad}
           initialViewState={{
-            longitude: 0,
-            latitude: 20,
+            longitude: -95,
+            latitude: 38,
             zoom: 2.2,
           }}
           style={{ width: '100%', height: '100%' }}
@@ -6721,7 +6721,7 @@ function App({ initialPath }) {
     {miniGlobe && (
       <MiniGlobe
         selectedRegion={selectedRegion}
-        onExpand={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); }}
+        onExpand={() => { setMiniGlobe(false); setAutoRotate(false); closeCountryPanel(); setViewMode('world'); setSelectedRegion(null); }}
       />
     )}
 
@@ -6729,7 +6729,7 @@ function App({ initialPath }) {
     {countryPanel.open && countryPanel.data && (
       <CountryPanel
         data={countryPanel.data}
-        onClose={() => { closeCountryPanel(); setMiniGlobe(false); }}
+        onClose={() => { closeCountryPanel(); setMiniGlobe(false); setViewMode('world'); setSelectedRegion(null); }}
         weather={panelWeather}
         weatherLoading={panelWeatherLoading}
         tempUnit={tempUnit}
