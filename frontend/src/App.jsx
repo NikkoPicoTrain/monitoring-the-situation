@@ -1311,7 +1311,7 @@ function App({ initialPath }) {
 
   // Sidebar state — start collapsed on mobile so the map is visible
   const [sidebarExpanded, setSidebarExpanded] = useState(() => !window.matchMedia('(max-width: 768px)').matches);
-  const [sidebarWidth, setSidebarWidth] = useState(290);
+  const [sidebarWidth, setSidebarWidth] = useState(350);
   const [sidebarTab, setSidebarTab] = useState('world');
   const [controlsOpen, setControlsOpen] = useState(true);
   const [countryBottomTab, setCountryBottomTab] = useState(null);
