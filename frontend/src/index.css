@@ -5167,7 +5167,8 @@ body {
   z-index: 8;
   width: 320px;
   max-height: 50vh;
-  overflow: visible;
+  overflow-y: auto;
+  overflow-x: hidden;
   border-radius: 6px;
   border: 1px solid rgba(var(--accent-rgb), 0.2);
   border-left: 3px solid var(--color-accent);
@@ -5178,16 +5179,6 @@ body {
   pointer-events: auto;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.snap-zone-drawer-content {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
   padding: 10px 12px;
 }
 
@@ -5195,10 +5186,9 @@ body {
   position: sticky;
   top: 0;
   z-index: 1;
-  flex-shrink: 0;
   padding-top: 2px;
   background: inherit;
-  margin: 0;
+  margin: 0 -12px;
   padding-left: 12px;
   padding-right: 12px;
 }
@@ -5212,14 +5202,14 @@ body {
   position: absolute;
   z-index: 10;
 }
-.drawer-resize-n { top: -5px; left: 8px; right: 8px; height: 10px; cursor: ns-resize; }
-.drawer-resize-s { bottom: -5px; left: 8px; right: 8px; height: 10px; cursor: ns-resize; }
-.drawer-resize-e { top: 8px; bottom: 8px; right: -5px; width: 10px; cursor: ew-resize; }
-.drawer-resize-w { top: 8px; bottom: 8px; left: -5px; width: 10px; cursor: ew-resize; }
-.drawer-resize-nw { top: -6px; left: -6px; width: 14px; height: 14px; cursor: nw-resize; }
-.drawer-resize-ne { top: -6px; right: -6px; width: 14px; height: 14px; cursor: ne-resize; }
-.drawer-resize-sw { bottom: -6px; left: -6px; width: 14px; height: 14px; cursor: sw-resize; }
-.drawer-resize-se { bottom: -6px; right: -6px; width: 14px; height: 14px; cursor: se-resize; }
+.drawer-resize-n { top: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.drawer-resize-s { bottom: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.drawer-resize-e { top: 8px; bottom: 8px; right: 0; width: 6px; cursor: ew-resize; }
+.drawer-resize-w { top: 8px; bottom: 8px; left: 0; width: 6px; cursor: ew-resize; }
+.drawer-resize-nw { top: 0; left: 0; width: 10px; height: 10px; cursor: nw-resize; }
+.drawer-resize-ne { top: 0; right: 0; width: 10px; height: 10px; cursor: ne-resize; }
+.drawer-resize-sw { bottom: 0; left: 0; width: 10px; height: 10px; cursor: sw-resize; }
+.drawer-resize-se { bottom: 0; right: 0; width: 10px; height: 10px; cursor: se-resize; }
 
 /* ─── Text Size Selector ─── */
 .text-size-selector {
