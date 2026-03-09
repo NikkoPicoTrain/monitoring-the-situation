@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Map as MapGL, Source, Layer, Marker, NavigationControl } from '@vis.gl/react-maplibre';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -2092,6 +2093,7 @@ function App({ initialPath }) {
   }, [navCollapsed]);
 
   const savedSidebarTabRef = useRef(null);
+  const savedSectionsRef = useRef(null);
   useEffect(() => {
     document.documentElement.classList.toggle('cp-panel-open', !!countryPanel.open);
     // Ensure sidebar is expanded when country panel opens so control panel is visible
@@ -2101,6 +2103,8 @@ function App({ initialPath }) {
         savedSidebarTabRef.current = sidebarTab;
         setSidebarTab('world');
       }
+      // Save which sections were open before entering country view
+      savedSectionsRef.current = new Set(openSections);
       setSidebarExpanded(true);
       setControlsOpen(true);
     } else {
@@ -2108,6 +2112,11 @@ function App({ initialPath }) {
       if (savedSidebarTabRef.current) {
         setSidebarTab(savedSidebarTabRef.current);
         savedSidebarTabRef.current = null;
+      }
+      // Close any sections that were opened during country view
+      if (savedSectionsRef.current) {
+        setOpenSections(savedSectionsRef.current);
+        savedSectionsRef.current = null;
       }
       setCountryBottomTab(null);
     }
@@ -4691,40 +4700,45 @@ function App({ initialPath }) {
               ))}
             </div>
           )},
-        ].map(drawer => openSections.has(drawer.id) && (
-          <div
-            key={drawer.id}
-            className={`snap-zone-drawer${minimizedDrawers.has(drawer.id) ? ' snap-zone-drawer--minimized' : ''}`}
-            style={{
-              ...(drawerStates[drawer.id]
-                ? { left: drawerStates[drawer.id].x, top: drawerStates[drawer.id].y, right: 'auto', bottom: 'auto',
-                    width: drawerStates[drawer.id].w || 320,
-                    ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
-                : DRAWER_POSITIONS[drawer.id]),
-              background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
-              zIndex: drawerZ[drawer.id] || 8,
-            }}
-            onMouseDown={() => bringDrawerToFront(drawer.id)}
-          >
-            <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
-              <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}
-              <span className="folder-drawer-minimize" onClick={() => toggleMinimize(drawer.id)} onMouseDown={e => e.stopPropagation()} title={minimizedDrawers.has(drawer.id) ? 'Expand' : 'Minimize'}>{minimizedDrawers.has(drawer.id) ? '▢' : '▁'}</span>
-              <span className="folder-drawer-close" onClick={() => toggleSection(drawer.id)} onMouseDown={e => e.stopPropagation()}>✕</span>
+        ].map(drawer => {
+          if (!openSections.has(drawer.id)) return null;
+          const isCP = countryPanel.open;
+          const el = (
+            <div
+              key={drawer.id}
+              className={`snap-zone-drawer${minimizedDrawers.has(drawer.id) ? ' snap-zone-drawer--minimized' : ''}${isCP ? ' snap-zone-drawer--portaled' : ''}`}
+              style={{
+                ...(drawerStates[drawer.id]
+                  ? { left: drawerStates[drawer.id].x, top: drawerStates[drawer.id].y, right: 'auto', bottom: 'auto',
+                      width: drawerStates[drawer.id].w || 320,
+                      ...(!minimizedDrawers.has(drawer.id) && drawerStates[drawer.id].h ? { height: drawerStates[drawer.id].h, maxHeight: 'none' } : {}) }
+                  : DRAWER_POSITIONS[drawer.id]),
+                background: `rgba(var(--snap-bg-rgb, 8,12,20), ${panelOpacity})`,
+                zIndex: isCP ? 1200 : (drawerZ[drawer.id] || 8),
+              }}
+              onMouseDown={() => bringDrawerToFront(drawer.id)}
+            >
+              <div className="folder-drawer-header" onMouseDown={e => startDrawerDrag(e, drawer.id, 'move')} style={{ cursor: 'grab' }}>
+                <span className="folder-drawer-icon">{drawer.icon}</span> {drawer.label}
+                <span className="folder-drawer-minimize" onClick={() => toggleMinimize(drawer.id)} onMouseDown={e => e.stopPropagation()} title={minimizedDrawers.has(drawer.id) ? 'Expand' : 'Minimize'}>{minimizedDrawers.has(drawer.id) ? '▢' : '▁'}</span>
+                <span className="folder-drawer-close" onClick={() => toggleSection(drawer.id)} onMouseDown={e => e.stopPropagation()}>✕</span>
+              </div>
+              {!minimizedDrawers.has(drawer.id) && drawer.content}
+              {/* Resize handles — all edges + corners */}
+              {!minimizedDrawers.has(drawer.id) && <>
+                <div className="drawer-resize drawer-resize-n" onMouseDown={e => startDrawerDrag(e, drawer.id, 'n')} />
+                <div className="drawer-resize drawer-resize-s" onMouseDown={e => startDrawerDrag(e, drawer.id, 's')} />
+                <div className="drawer-resize drawer-resize-e" onMouseDown={e => startDrawerDrag(e, drawer.id, 'e')} />
+                <div className="drawer-resize drawer-resize-w" onMouseDown={e => startDrawerDrag(e, drawer.id, 'w')} />
+                <div className="drawer-resize drawer-resize-nw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'nw')} />
+                <div className="drawer-resize drawer-resize-ne" onMouseDown={e => startDrawerDrag(e, drawer.id, 'ne')} />
+                <div className="drawer-resize drawer-resize-sw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'sw')} />
+                <div className="drawer-resize drawer-resize-se" onMouseDown={e => startDrawerDrag(e, drawer.id, 'se')} />
+              </>}
             </div>
-            {!minimizedDrawers.has(drawer.id) && drawer.content}
-            {/* Resize handles — all edges + corners */}
-            {!minimizedDrawers.has(drawer.id) && <>
-              <div className="drawer-resize drawer-resize-n" onMouseDown={e => startDrawerDrag(e, drawer.id, 'n')} />
-              <div className="drawer-resize drawer-resize-s" onMouseDown={e => startDrawerDrag(e, drawer.id, 's')} />
-              <div className="drawer-resize drawer-resize-e" onMouseDown={e => startDrawerDrag(e, drawer.id, 'e')} />
-              <div className="drawer-resize drawer-resize-w" onMouseDown={e => startDrawerDrag(e, drawer.id, 'w')} />
-              <div className="drawer-resize drawer-resize-nw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'nw')} />
-              <div className="drawer-resize drawer-resize-ne" onMouseDown={e => startDrawerDrag(e, drawer.id, 'ne')} />
-              <div className="drawer-resize drawer-resize-sw" onMouseDown={e => startDrawerDrag(e, drawer.id, 'sw')} />
-              <div className="drawer-resize drawer-resize-se" onMouseDown={e => startDrawerDrag(e, drawer.id, 'se')} />
-            </>}
-          </div>
-        ))}
+          );
+          return isCP ? createPortal(el, document.body) : el;
+        })}
 
         {/* Timezone Labels Top */}
         {showTimezones && (

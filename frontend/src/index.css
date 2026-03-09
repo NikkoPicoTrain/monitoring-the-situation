@@ -5206,6 +5206,11 @@ body {
   padding: 10px 12px;
 }
 
+/* When portaled to body (country view), use fixed positioning */
+.snap-zone-drawer--portaled {
+  position: fixed;
+}
+
 .snap-zone-drawer .folder-drawer-header {
   position: sticky;
   top: 0;
