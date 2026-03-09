@@ -3861,7 +3861,7 @@ function App({ initialPath }) {
   return (
     <WindowManagerProvider>
     <>
-    <div className={`app ${sidebarExpanded ? '' : 'sidebar-is-collapsed'}`}>
+    <div className={`app ${sidebarExpanded ? '' : 'sidebar-is-collapsed'}`} style={{ '--sidebar-width': sidebarExpanded ? `${sidebarWidth}px` : '64px' }}>
       <audio ref={audioRef} src="/suspense_music.mp3" loop preload="auto" />
       <Navbar
         ref={navbarRef}
