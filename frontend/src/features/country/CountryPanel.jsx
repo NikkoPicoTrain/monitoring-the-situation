@@ -1065,7 +1065,7 @@ function RecessionGauge({ score, riskLevel }) {
   );
 }
 
-export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null, leadershipData }) {
+export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null, leadershipData, onSubdivisionClick }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
@@ -2235,16 +2235,18 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
               Regions ({subdivisions.length})
             </div>
             <div className="cp-regions-grid">
-              {subdivisions.slice(0, 12).map((sub, i) => (
-                <div key={sub.name || i} className="cp-region-chip">
+              {subdivisions.map((sub, i) => (
+                <div
+                  key={sub.name || i}
+                  className={`cp-region-chip${onSubdivisionClick ? ' cp-region-chip--clickable' : ''}`}
+                  onClick={onSubdivisionClick ? () => onSubdivisionClick(sub.name) : undefined}
+                  style={onSubdivisionClick ? { cursor: 'pointer' } : undefined}
+                >
                   {sub.abbr && <span className="cp-region-abbr">{sub.abbr}</span>}
                   <span className="cp-region-name">{sub.name}</span>
                   {sub.population && <span className="cp-region-pop">{(sub.population / 1e6).toFixed(1)}M</span>}
                 </div>
               ))}
-              {subdivisions.length > 12 && (
-                <div className="cp-region-chip cp-region-chip--more">+{subdivisions.length - 12} more</div>
-              )}
             </div>
           </div>
         )}

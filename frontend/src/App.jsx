@@ -678,9 +678,9 @@ function NewsPanel({ hotspot, position, onClose, onPositionChange }) {
 }
 
 const THEMES = [
-  { id: 'cyber-control-room', label: 'Cyber Control Room', swatch: '#00d4ff' },
-  { id: 'dark-minimal', label: 'Obsidian', swatch: '#9060ff' },
-  { id: 'light-analytic', label: 'Light Analytic', swatch: '#2060c0' },
+  { id: 'cyber-control-room', label: 'Azure', swatch: '#00d4ff' },
+  { id: 'dark-minimal', label: 'Amethyst', swatch: '#9060ff' },
+  { id: 'light-analytic', label: 'Opal', swatch: '#2060c0' },
   { id: 'dune', label: 'Dune', swatch: '#e0a020' },
   { id: 'ruby', label: 'Ruby', swatch: '#e03050' },
   { id: 'terra', label: 'Terra', swatch: '#30c050' },
@@ -1340,15 +1340,16 @@ function App({ initialPath }) {
     setSidebarResizing(true);
     const onMove = (ev) => {
       const rawW = startW + (ev.clientX - startX);
-      // Collapse if dragged below 120px, otherwise clamp between 200–700px
-      if (rawW < 120) {
+      // Auto-collapse only if dragged below 80px
+      if (rawW < 80) {
         setSidebarExpanded(false);
         setSidebarResizing(false);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
         return;
       }
-      setSidebarWidth(Math.max(200, Math.min(700, rawW)));
+      // Allow full range from 100px up to 900px
+      setSidebarWidth(Math.max(100, Math.min(900, rawW)));
     };
     const onUp = () => {
       setSidebarResizing(false);
@@ -6756,7 +6757,17 @@ function App({ initialPath }) {
           const name = countryPanel.data?.name;
           if (!name) return false;
           const text = `${item.title || ''} ${item.content || ''}`.toLowerCase();
-          return text.includes(name.toLowerCase());
+          if (text.includes(name.toLowerCase())) return true;
+          // For US: also match state names, common abbreviations, and DC references
+          if (name === 'United States') {
+            if (/\bu\.?s\.?\b|america|congress|white house|pentagon|capitol|senate|federal reserve/i.test(text)) return true;
+            return Object.keys(US_STATE_INFO).some(st => text.includes(st.toLowerCase()));
+          }
+          if (name === 'Canada') return Object.keys(CA_PROVINCE_INFO).some(p => text.includes(p.toLowerCase()));
+          if (name === 'India') return Object.keys(IN_STATE_INFO).some(s => text.includes(s.toLowerCase()));
+          if (name === 'Russia') return Object.keys(RU_OBLAST_INFO).some(o => text.includes(o.toLowerCase()));
+          if (name === 'United Kingdom') return /\buk\b|britain|british|england|scotland|wales|northern ireland/i.test(text);
+          return false;
         })}
         subdivisions={(() => {
           const name = countryPanel.data?.name;
@@ -6769,6 +6780,14 @@ function App({ initialPath }) {
         })()}
         bottomToggle={countryBottomTab}
         leadershipData={leadershipData}
+        onSubdivisionClick={(subName) => {
+          const name = countryPanel.data?.name;
+          if (name === 'United States') openStatePanel(subName);
+          else if (name === 'Canada') openProvincePanel(subName);
+          else if (name === 'India') openIndiaStatePanel(subName);
+          else if (name === 'Russia') openRUOblastPanel(subName);
+          else if (name === 'United Kingdom') openUKNationPanel(subName);
+        }}
       />
     )}
     <PagePanel pageId={activePage} onClose={() => setActivePage(null)} onNavigate={handleNavigate} />
