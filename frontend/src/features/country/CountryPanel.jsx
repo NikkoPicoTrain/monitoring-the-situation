@@ -1081,6 +1081,37 @@ function RecessionGauge({ score, riskLevel }) {
 
 export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit = 'F', currencyData, currencyLoading, approvalData, approvalLoading, economicData, economicLoading, marketData, marketLoading, fredData, fredLoading, blsData, blsLoading, treasuryData, treasuryLoading, censusData, censusLoading, energyData, energyLoading, recessionData, recessionLoading, countryNews = [], subdivisions = null, bottomToggle = null, leadershipData, onSubdivisionClick }) {
   const [leaderImgError, setLeaderImgError] = useState(false);
+  const [newsColWidth, setNewsColWidth] = useState(300);
+  const newsResizeRef = useRef(null);
+
+  // Native DOM listener for news column resize handle
+  useEffect(() => {
+    const handle = newsResizeRef.current;
+    if (!handle) return;
+    const onMouseDown = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startW = newsColWidth;
+      document.body.style.cursor = 'ew-resize';
+      document.body.style.userSelect = 'none';
+      const onMove = (ev) => {
+        ev.preventDefault();
+        const newW = startW + (ev.clientX - startX);
+        setNewsColWidth(Math.max(150, Math.min(600, newW)));
+      };
+      const onUp = () => {
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+    handle.addEventListener('mousedown', onMouseDown, { capture: true });
+    return () => handle.removeEventListener('mousedown', onMouseDown, { capture: true });
+  });
   useEffect(() => { setLeaderImgError(false); }, [data?.name, data?.leaderPhoto]);
   const [showApproval, setShowApproval] = useState(false);
   const [showLeaderSummary, setShowLeaderSummary] = useState(false);
@@ -1247,17 +1278,20 @@ export function CountryPanel({ data, onClose, weather, weatherLoading, tempUnit 
       <div className="cp-fullscreen-body">
         {/* Left column: country news + mini rotating globe */}
         {!isScope && (
-          <div className="cp-left-column">
-            {/* Country news feed */}
-            <div className="cp-news-section">
-              <div className="cp-news-header">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><line x1="10" y1="6" x2="18" y2="6" /><line x1="10" y1="10" x2="18" y2="10" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
-                <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
-                {countryNews && <span className="cp-news-count">{countryNews.length}</span>}
+          <>
+            <div className="cp-left-column" style={{ width: newsColWidth }}>
+              {/* Country news feed */}
+              <div className="cp-news-section">
+                <div className="cp-news-header">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><line x1="10" y1="6" x2="18" y2="6" /><line x1="10" y1="10" x2="18" y2="10" /><line x1="10" y1="14" x2="14" y2="14" /></svg>
+                  <span className="cp-news-title">{data.name.toUpperCase()} NEWS</span>
+                  {countryNews && <span className="cp-news-count">{countryNews.length}</span>}
+                </div>
+                <NewsFeedScroller items={countryNews} countryName={data.name} />
               </div>
-              <NewsFeedScroller items={countryNews} countryName={data.name} />
             </div>
-          </div>
+            <div className="cp-news-resize-handle" ref={newsResizeRef} />
+          </>
         )}
 
         {/* Center: country schematic */}
